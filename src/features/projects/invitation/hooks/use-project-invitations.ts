@@ -44,6 +44,11 @@ export function useAcceptProjectInvitation() {
       queryClient.invalidateQueries({ queryKey: invitationKeys.myInvitations });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['projects-header'] });
+      if (data?.projectId) {
+        queryClient.invalidateQueries({ queryKey: ['project', data.projectId] });
+        queryClient.invalidateQueries({ queryKey: ['project-members', data.projectId] });
+        queryClient.invalidateQueries({ queryKey: ['project-overview', data.projectId] });
+      }
     },
     onError: (err) => {
       toast.error(getErrorMessage(err) || 'Failed to accept invitation');
@@ -82,6 +87,11 @@ export function useJoinProjectByCode() {
       queryClient.invalidateQueries({ queryKey: invitationKeys.myInvitations });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['projects-header'] });
+      if (data?.projectId) {
+        queryClient.invalidateQueries({ queryKey: ['project', data.projectId] });
+        queryClient.invalidateQueries({ queryKey: ['project-members', data.projectId] });
+        queryClient.invalidateQueries({ queryKey: ['project-overview', data.projectId] });
+      }
     },
     onError: (err) => {
       toast.error(getErrorMessage(err) || 'Failed to join project');

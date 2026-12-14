@@ -221,7 +221,12 @@ export interface UseKanbanOptions {
   items?: Item[];
   workItems?: Item[];
   columns: Column[];
-  onMoveItem?: (cardId: string, targetColumnId: string, laneData?: { subGroupBy?: string; laneId?: string }, sourceColumnId?: string) => void;
+  onMoveItem?: (
+    cardId: string,
+    targetColumnId: string,
+    laneData?: { subGroupBy?: string; laneId?: string; sourceLaneId?: string },
+    sourceColumnId?: string,
+  ) => void;
   onReorderItem?: (workItemId: string, targetColumnId: string, rank: number, sourceColumnId?: string) => void;
   isReadOnly?: boolean;
   subGroupBy?: string;
@@ -289,7 +294,12 @@ export interface BoardViewProps extends BaseViewProps, Partial<ItemHandlers> {
   projectStates?: Column[];
   labelMap?: Map<string, ItemCardLabel>;
   onAddItem?: (columnId: string, title?: string, swimlaneData?: { subGroupBy?: string; laneId?: string }) => void;
-  onMoveItem?: (itemId: string, newColumnId: string, laneData?: { subGroupBy?: string; laneId?: string }, sourceColumnId?: string) => void;
+  onMoveItem?: (
+    itemId: string,
+    newColumnId: string,
+    laneData?: { subGroupBy?: string; laneId?: string; sourceLaneId?: string },
+    sourceColumnId?: string,
+  ) => void;
   onReorderItem?: (itemId: string, newColumnId: string, rank: number, sourceColumnId?: string) => void;
   onUpdateItem?: (itemId: string, data: Partial<Item>) => void;
 }

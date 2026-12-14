@@ -60,7 +60,24 @@ export function filterAndSortProjectMembers(
     return matchSearch && matchRole;
   });
 
+const ROLE_HIERARCHY_RANK: Record<string, number> = {
+  owner: 0,
+  coordinator: 1,
+  admin: 1,
+  contributor: 2,
+  member: 2,
+  reviewer: 3,
+  commenter: 3,
+  viewer: 4,
+};
+
   return [...list].sort((a, b) => {
+    if (sortField === 'role') {
+      const rankA = ROLE_HIERARCHY_RANK[a.role.toLowerCase()] ?? 99;
+      const rankB = ROLE_HIERARCHY_RANK[b.role.toLowerCase()] ?? 99;
+      const rankCmp = rankA !== rankB ? rankA - rankB : a.role.localeCompare(b.role);
+      return sortAsc ? rankCmp : -rankCmp;
+    }
     let valA = '';
     let valB = '';
     if (sortField === 'name') {
@@ -72,9 +89,6 @@ export function filterAndSortProjectMembers(
     } else if (sortField === 'email') {
       valA = (a.user.email || '').toLowerCase();
       valB = (b.user.email || '').toLowerCase();
-    } else if (sortField === 'role') {
-      valA = a.role.toLowerCase();
-      valB = b.role.toLowerCase();
     } else if (sortField === 'date') {
       valA = a.joinedAt || '';
       valB = b.joinedAt || '';

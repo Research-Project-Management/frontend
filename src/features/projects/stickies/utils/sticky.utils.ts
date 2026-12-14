@@ -1,18 +1,26 @@
 import type { Sticky } from '../types/sticky.types';
 
 /**
- * Strips HTML tags and collapses whitespace to plain text
+ * Strips HTML tags and decodes common entities to plain text while preserving
+ * line breaks and mathematical `<` / `>` comparison expressions.
  */
 export function stripHtml(html: string): string {
   return html
-    .replace(/<[^>]*>/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(?:br\s*\/?|\/?(?:p|div|li|h[1-6]|tr)(?:\s+[^>]*)?)>/gi, '\n')
+    .replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s+[^>]*)?\/?>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/&#160;/g, ' ')
     .replace(/&zwnj;/g, ' ')
     .replace(/&zwj;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/[^\S\n]*\n[^\S\n]*/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 

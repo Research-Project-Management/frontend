@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fromPartial } from '@total-typescript/shoehorn';
 import {
   ItemHelpers,
   compareItems,
@@ -12,12 +13,13 @@ import {
 import { TableView } from '@/features/projects/project-id/work-items/components/views/TableView';
 import { CalendarView } from '@/features/projects/project-id/work-items/components/views/CalendarView';
 import { TimelineView } from '@/features/projects/project-id/work-items/components/views/TimelineView';
-import type {
-  Column,
-  Item,
-  ItemCardLabel,
-  Label,
-  ProjectMember,
+import {
+  DEFAULT_DISPLAY_OPTIONS,
+  type Column,
+  type Item,
+  type ItemCardLabel,
+  type Label,
+  type ProjectMember,
 } from '@/features/projects/project-id/work-items/types/item.types';
 
 vi.mock('next/navigation', () => ({
@@ -35,10 +37,10 @@ function renderWithQuery(ui: React.ReactElement) {
 }
 
 const mockColumns: Column[] = [
-  { id: 'col-backlog', name: 'Backlog', title: 'Backlog', group: 'backlog', color: '#64748B', sequence: 10 },
-  { id: 'col-progress', name: 'In Progress', title: 'In Progress', group: 'started', color: '#2563EB', sequence: 20 },
-  { id: 'col-done', name: 'Done', title: 'Done', group: 'completed', color: '#16A34A', sequence: 30 },
-  { id: 'col-cancelled', name: 'Cancelled', title: 'Cancelled', group: 'cancelled', color: '#94A3B8', sequence: 40 },
+  { id: 'col-backlog', name: 'Backlog', title: 'Backlog', group: 'backlog', color: '#64748B', sequence: 10, isDefault: true },
+  { id: 'col-progress', name: 'In Progress', title: 'In Progress', group: 'started', color: '#2563EB', sequence: 20, isDefault: false },
+  { id: 'col-done', name: 'Done', title: 'Done', group: 'completed', color: '#16A34A', sequence: 30, isDefault: false },
+  { id: 'col-cancelled', name: 'Cancelled', title: 'Cancelled', group: 'cancelled', color: '#94A3B8', sequence: 40, isDefault: false },
 ];
 
 const mockLabels: Label[] = [
@@ -73,12 +75,12 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
     });
 
     it('resolves string label UUIDs via labelMap without flashing raw IDs', () => {
-      const item: Item = {
+      const item = fromPartial<Item>({
         id: 'it-1',
         title: 'Quantized AdamW',
         columnId: 'col-progress',
         labels: ['lbl-dl', 'lbl-opt'],
-      };
+      });
       const resolved = ItemHelpers.resolveLabels(item, mockLabelMap);
       expect(resolved).toEqual([
         { id: 'lbl-dl', name: 'Deep Learning', color: '#3B82F6' },
@@ -90,26 +92,26 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-10-20T12:00:00.000Z'));
 
-      const activePastDue: Item = {
+      const activePastDue = fromPartial<Item>({
         id: 'it-active',
         title: 'Active overdue',
         columnId: 'col-progress',
         dueDate: '2026-10-10',
-      };
-      const donePastDue: Item = {
+      });
+      const donePastDue = fromPartial<Item>({
         id: 'it-done',
         title: 'Completed item',
         columnId: 'col-done',
         completed: false,
         dueDate: '2026-10-10',
-      };
-      const cancelledPastDue: Item = {
+      });
+      const cancelledPastDue = fromPartial<Item>({
         id: 'it-cancel',
         title: 'Cancelled item',
         columnId: 'col-cancelled',
         completed: false,
         dueDate: '2026-10-10',
-      };
+      });
 
       expect(ItemHelpers.isItemOverdue(activePastDue, mockColumns)).toBe(true);
       expect(ItemHelpers.isItemOverdue(donePastDue, mockColumns)).toBe(false);
@@ -119,26 +121,26 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
 
   describe('2. Multi-Label / Multi-Assignee Bucketing & Non-Destructive Group Moves', () => {
     it('places multi-label and multi-assignee items into every matching group bucket', () => {
-      const item: Item = {
+      const item = fromPartial<Item>({
         id: 'it-multi',
         title: 'Multi-bucket task',
         columnId: 'col-backlog',
         assigneeIds: ['u-1', 'u-2'],
         labels: ['lbl-dl', 'lbl-opt'],
-      };
+      });
 
       expect(getItemBucketKeys(item, 'assignee', mockLabelMap)).toEqual(['u-1', 'u-2']);
       expect(getItemBucketKeys(item, 'labels', mockLabelMap)).toEqual(['lbl-dl', 'lbl-opt']);
     });
 
     it('swaps only sourceBucketId -> targetBucketId on move while preserving co-labels and co-assignees', () => {
-      const item: Item = {
+      const item = fromPartial<Item>({
         id: 'it-swap',
         title: 'Swap group task',
         columnId: 'col-backlog',
         assigneeIds: ['u-1', 'u-2'],
         labels: ['lbl-dl', 'lbl-opt'],
-      };
+      });
 
       const labelMove = buildGroupMoveUpdates('labels', 'lbl-unused', undefined, item, 'lbl-dl');
       expect(labelMove).toEqual({ labels: ['lbl-opt', 'lbl-unused'] });
@@ -154,9 +156,9 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
   describe('3. Unified Sorting (state sequence & identifier numeric parsing)', () => {
     it('sorts by state column sequence and parses numeric suffixes from identifier strings', () => {
       const items: Item[] = [
-        { id: 'a', identifier: 'FLUX-12', title: 'Task 12', columnId: 'col-done' },
-        { id: 'b', identifier: 'FLUX-2', title: 'Task 2', columnId: 'col-backlog' },
-        { id: 'c', identifier: 'FLUX-9', title: 'Task 9', columnId: 'col-progress' },
+        fromPartial<Item>({ id: 'a', identifier: 'FLUX-12', title: 'Task 12', columnId: 'col-done' }),
+        fromPartial<Item>({ id: 'b', identifier: 'FLUX-2', title: 'Task 2', columnId: 'col-backlog' }),
+        fromPartial<Item>({ id: 'c', identifier: 'FLUX-9', title: 'Task 9', columnId: 'col-progress' }),
       ];
 
       const byIdentifierAsc = [...items].sort((x, y) => compareItems(x, y, 'identifier', 'asc', mockColumns));
@@ -174,7 +176,7 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
     it('syncs sort with displayOptions, renders link count, and groups multi-label items cleanly', () => {
       const onUpdateSort = vi.fn();
       const items: Item[] = [
-        {
+        fromPartial<Item>({
           id: 't-1',
           identifier: 'FLUX-1',
           title: 'Low Priority Item',
@@ -187,15 +189,15 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
               { title: 'Benchmark Repo', url: 'https://github.com/example/bench' },
             ],
           },
-        },
-        {
+        }),
+        fromPartial<Item>({
           id: 't-2',
           identifier: 'FLUX-2',
           title: 'Urgent Priority Item',
           columnId: 'col-progress',
           priority: 'urgent',
           labels: ['lbl-opt'],
-        },
+        }),
       ];
 
       renderWithQuery(
@@ -214,18 +216,20 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           onMoveItem={vi.fn()}
           onUpdateSort={onUpdateSort}
           displayOptions={{
+            ...DEFAULT_DISPLAY_OPTIONS,
             groupBy: 'labels',
             showEmptyGroups: true,
             orderBy: 'priority',
             orderDirection: 'desc',
             properties: {
+              ...DEFAULT_DISPLAY_OPTIONS.properties,
               state: true,
               priority: true,
               assignee: false,
               dueDate: false,
               startDate: false,
               labels: true,
-              identifier: true,
+              id: true,
               childWorkItemCount: false,
               attachmentCount: false,
               link: true,
@@ -253,7 +257,7 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
   describe('5. TimelineView Scheduled vs Unscheduled Item Filtering', () => {
     it('renders scheduled items on the timeline and omits unscheduled items', () => {
       const items: Item[] = [
-        {
+        fromPartial<Item>({
           id: 'scheduled-1',
           identifier: 'FLUX-10',
           title: 'Scheduled Milestone',
@@ -261,14 +265,14 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           startDate: '2026-10-05',
           dueDate: '2026-10-12',
           labels: ['lbl-dl', 'lbl-opt'],
-        },
-        {
+        }),
+        fromPartial<Item>({
           id: 'unscheduled-1',
           identifier: 'FLUX-11',
           title: 'Unscheduled Backlog Task',
           columnId: 'col-backlog',
           labels: ['lbl-dl'],
-        },
+        }),
       ];
 
       renderWithQuery(
@@ -278,6 +282,9 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           projectStates={mockColumns}
           onAddItem={vi.fn()}
           onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
         />,
       );
 
@@ -292,22 +299,22 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
       vi.setSystemTime(new Date('2026-10-05T12:00:00.000Z'));
 
       const items: Item[] = [
-        {
+        fromPartial<Item>({
           id: 'cal-parent',
           identifier: 'FLUX-1',
           title: 'Parent Calendar Task',
           columnId: 'col-progress',
           startDate: '2026-10-05',
           dueDate: '2026-10-07',
-        },
-        {
+        }),
+        fromPartial<Item>({
           id: 'cal-child',
           identifier: 'FLUX-2',
           title: 'Hidden Calendar Subtask',
           parentId: 'cal-parent',
           columnId: 'col-backlog',
           dueDate: '2026-10-05',
-        },
+        }),
       ];
 
       const { container } = renderWithQuery(
@@ -315,7 +322,7 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           items={items}
           columns={mockColumns}
           projectId="proj-1"
-          displayOptions={{ showChildWorkItems: false }}
+          displayOptions={{ ...DEFAULT_DISPLAY_OPTIONS, showChildWorkItems: false }}
           onAddItem={vi.fn()}
           onOpenItemDetail={vi.fn()}
         />,

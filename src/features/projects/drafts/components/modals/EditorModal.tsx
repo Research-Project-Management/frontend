@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -25,10 +25,8 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { Switch } from '@/shared/components/ui/switch';
 import {
   ChevronDown,
-  Users,
   Tag,
   Calendar,
-  Network,
   Folder,
 } from 'lucide-react';
 import { StatusIcon } from '@/shared/components/icons';
@@ -104,23 +102,34 @@ export const EditorModal: React.FC<EditorModalProps> = ({
 
   // Label input helper in popover
   const [newLabelText, setNewLabelText] = useState('');
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
 
   useEffect(() => {
     if (isOpen) {
+      const currentProjects = projectsRef.current;
       if (draft) {
+        const targetProjId = draft.projectId || currentProjects[0]?.id || '';
+        const targetProj = currentProjects.find((p) => p.id === targetProjId);
+        const projCols = targetProj?.workItemColumns || targetProj?.columns || [];
+        const matchedCol = projCols.find((c) => c.id === draft.columnId) ||
+          STATE_OPTIONS.find((s) => s.key === draft.columnId);
         setTitle(draft.title || '');
         setDescription(draft.description || draft.content || '');
         setPriority(draft.priority || 'none');
         setColumnName(
-          draft.columnId
-            ? draft.columnId.charAt(0).toUpperCase() + draft.columnId.slice(1).replace(/_/g, ' ')
-            : 'Backlog'
+          matchedCol
+            ? ('name' in matchedCol ? matchedCol.name : matchedCol.label)
+            : draft.columnId && !/^[0-9a-f-]{32,36}$/i.test(draft.columnId)
+              ? draft.columnId.charAt(0).toUpperCase() + draft.columnId.slice(1).replace(/_/g, ' ')
+              : 'Backlog'
         );
         setColumnId(draft.columnId || undefined);
-        setSelectedProjectId(draft.projectId || projects[0]?.id || '');
+        setSelectedProjectId(targetProjId);
         setLabels(draft.labels || []);
         setStartDate(draft.startDate ? draft.startDate.split('T')[0] : '');
         setDueDate(draft.dueDate ? draft.dueDate.split('T')[0] : '');
+        setCreateMore(false);
         setIsEditingDesc(Boolean(draft.description || draft.content));
       } else {
         setTitle('');
@@ -128,14 +137,20 @@ export const EditorModal: React.FC<EditorModalProps> = ({
         setPriority('none');
         setColumnName('Backlog');
         setColumnId(undefined);
-        setSelectedProjectId(projects[0]?.id || '');
+        setSelectedProjectId(currentProjects[0]?.id || '');
         setLabels([]);
         setStartDate('');
         setDueDate('');
         setIsEditingDesc(false);
       }
     }
-  }, [isOpen, draft, projects]);
+  }, [isOpen, draft]);
+
+  useEffect(() => {
+    if (isOpen && !draft && !selectedProjectId && projects.length > 0) {
+      setSelectedProjectId(projects[0].id);
+    }
+  }, [isOpen, draft, selectedProjectId, projects]);
 
   const currentProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
@@ -155,16 +170,19 @@ export const EditorModal: React.FC<EditorModalProps> = ({
       title: finalTitle,
       description: description.trim(),
       priority,
-      columnId: columnId || 'backlog',
+      columnId: columnId || availableStates[0]?.key || 'backlog',
       projectId: selectedProjectId || undefined,
       labels,
       startDate: startDate || undefined,
       dueDate: dueDate || undefined,
     });
 
-    if (createMore) {
+    if (createMore && !draft) {
       setTitle('');
       setDescription('');
+      setLabels([]);
+      setStartDate('');
+      setDueDate('');
       setIsEditingDesc(false);
     } else {
       onClose();
@@ -219,7 +237,13 @@ export const EditorModal: React.FC<EditorModalProps> = ({
                 {projects.map((proj) => (
                   <DropdownMenuItem
                     key={proj.id}
-                    onClick={() => setSelectedProjectId(proj.id)}
+                    onClick={() => {
+                      if (proj.id !== selectedProjectId) {
+                        setSelectedProjectId(proj.id);
+                        setColumnId(undefined);
+                        setColumnName('Backlog');
+                      }
+                    }}
                     className="flex items-center gap-2 cursor-pointer text-12"
                   >
                     <Folder className="size-3.5 text-muted-foreground shrink-0" />
@@ -323,15 +347,6 @@ export const EditorModal: React.FC<EditorModalProps> = ({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Assignees Pill */}
-            <button
-              type="button"
-              className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-            >
-              <Users className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>Assignees</span>
-            </button>
-
             {/* Labels Pill */}
             <Popover>
               <PopoverTrigger asChild>
@@ -419,35 +434,30 @@ export const EditorModal: React.FC<EditorModalProps> = ({
                 />
               </PopoverContent>
             </Popover>
-
-            {/* Add Parent Pill */}
-            <button
-              type="button"
-              className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-            >
-              <Network className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>Add parent</span>
-            </button>
           </div>
         </div>
 
         {/* Footer */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-border bg-background">
-          {/* Create More Toggle */}
-          <div className="flex items-center gap-2 select-none">
-            <Switch
-              size="sm"
-              checked={createMore}
-              onCheckedChange={setCreateMore}
-              id="create-more-toggle"
-            />
-            <label
-              htmlFor="create-more-toggle"
-              className="text-12 text-foreground font-medium cursor-pointer"
-            >
-              Create more
-            </label>
-          </div>
+          {/* Create More Toggle (create mode only) */}
+          {!draft ? (
+            <div className="flex items-center gap-2 select-none">
+              <Switch
+                size="sm"
+                checked={createMore}
+                onCheckedChange={setCreateMore}
+                id="create-more-toggle"
+              />
+              <label
+                htmlFor="create-more-toggle"
+                className="text-12 text-foreground font-medium cursor-pointer"
+              >
+                Create more
+              </label>
+            </div>
+          ) : (
+            <div />
+          )}
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2">

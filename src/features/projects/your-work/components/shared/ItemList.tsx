@@ -148,7 +148,12 @@ export function ItemList({
           colName = String(matched.title || matched.name);
         }
       }
-      const group = inferStateGroup(item.columnId, colName || '');
+      const extra = item as { stateGroup?: string; state?: { group?: string } };
+      const rawGroup = extra.stateGroup || extra.state?.group;
+      const group =
+        rawGroup && rawGroup in STATE_GROUP_CONFIG
+          ? (rawGroup as StateGroup)
+          : inferStateGroup(item.columnId, colName || '');
       if (!map.has(group)) map.set(group, []);
       map.get(group)!.push(item);
     });

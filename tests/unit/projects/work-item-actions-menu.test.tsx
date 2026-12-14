@@ -2,6 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fromPartial } from '@total-typescript/shoehorn';
+import type { Column, Item } from '@/features/projects/project-id/work-items/types/item.types';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
 import { DetailModalHeader } from '@/features/projects/project-id/work-items/components/modals/DetailModalHeader';
 import NavigationBar, { TABS } from '@/features/projects/your-work/components/layout/NavigationBar';
@@ -34,7 +36,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
 
     render(
       <DetailModalHeader
-        columns={[{ id: 'todo', name: 'To Do', color: '#3b82f6' }]}
+        columns={[fromPartial<Column>({ id: 'todo', name: 'To Do', color: '#3b82f6' })]}
         columnId="todo"
         onColumnChange={vi.fn()}
         isArchived={false}
@@ -70,7 +72,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
 
     render(
       <DetailModalHeader
-        columns={[{ id: 'todo', name: 'To Do', color: '#3b82f6' }]}
+        columns={[fromPartial<Column>({ id: 'todo', name: 'To Do', color: '#3b82f6' })]}
         columnId="todo"
         onColumnChange={vi.fn()}
         isArchived
@@ -111,15 +113,15 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
       });
-      const columns = [
-        { id: 'backlog', name: 'Backlog', color: '#6b7280' },
-        { id: 'todo', name: 'Todo', color: '#94a3b8' },
-        { id: 'in_progress', name: 'In Progress', color: '#d97706' },
+      const columns: Column[] = [
+        fromPartial<Column>({ id: 'backlog', name: 'Backlog', color: '#6b7280' }),
+        fromPartial<Column>({ id: 'todo', name: 'Todo', color: '#94a3b8' }),
+        fromPartial<Column>({ id: 'in_progress', name: 'In Progress', color: '#d97706' }),
       ];
-      const itemsByColumnId = new Map([
-        ['backlog', [{ id: 'i-1', title: 'Backlog task', columnId: 'backlog' }]],
-        ['todo', [{ id: 'i-2', title: 'Todo task', columnId: 'todo' }]],
-        ['in_progress', [{ id: 'i-3', title: 'In Progress task', columnId: 'in_progress' }]],
+      const itemsByColumnId = new Map<string, Item[]>([
+        ['backlog', [fromPartial<Item>({ id: 'i-1', title: 'Backlog task', columnId: 'backlog' })]],
+        ['todo', [fromPartial<Item>({ id: 'i-2', title: 'Todo task', columnId: 'todo' })]],
+        ['in_progress', [fromPartial<Item>({ id: 'i-3', title: 'In Progress task', columnId: 'in_progress' })]],
       ]);
 
       const { container } = render(
@@ -200,6 +202,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               researchField="Scientific Machine Learning"
               createdAt="2026-10-01T00:00:00.000Z"
               lead={{ name: 'Dr. Minh' }}
+              status="active"
               priority="high"
               startDate="2026-10-01"
               targetDate="2027-06-30"
@@ -210,6 +213,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               onDescriptionChange={vi.fn()}
               onInstitutionChange={vi.fn()}
               onResearchFieldChange={vi.fn()}
+              onStatusChange={vi.fn()}
               onPriorityChange={vi.fn()}
               onStartDateChange={vi.fn()}
               onTargetDateChange={vi.fn()}
@@ -233,10 +237,10 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     expect(screen.getByLabelText('Institution')).toHaveValue('TDTU — AI Lab');
     expect(screen.getByLabelText('Research field')).toHaveValue('Scientific Machine Learning');
 
-    expect(screen.getByText('Stage')).toBeInTheDocument();
+    expect(screen.getByText('Status')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByText('Start date')).toBeInTheDocument();
     expect(screen.getByText('Target date')).toBeInTheDocument();
-    expect(screen.getByText('Priority')).toBeInTheDocument();
     expect(screen.getByText('Dr. Minh')).toBeInTheDocument();
     expect(screen.getByText(/Created on/i)).toBeInTheDocument();
 

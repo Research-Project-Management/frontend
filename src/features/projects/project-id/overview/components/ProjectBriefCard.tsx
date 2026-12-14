@@ -19,10 +19,11 @@ export function ProjectBriefCard({
   onSave,
 }: ProjectBriefCardProps) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(description);
+  const safeDescription = description || '';
+  const [draft, setDraft] = useState(safeDescription);
 
   const handleStartEdit = () => {
-    setDraft(description);
+    setDraft(safeDescription);
     setEditing(true);
   };
 
@@ -50,10 +51,11 @@ export function ProjectBriefCard({
           <button
             type="button"
             onClick={handleStartEdit}
-            className="inline-flex items-center gap-1 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            aria-label="Edit project brief"
+            title="Edit project brief"
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
-            <Pencil className="size-3 shrink-0" aria-hidden="true" />
-            <span>Edit</span>
+            <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -93,9 +95,9 @@ export function ProjectBriefCard({
             </button>
           </div>
         </div>
-      ) : description.trim() ? (
+      ) : safeDescription.trim() ? (
         <div className="prose prose-sm dark:prose-invert max-w-none text-13 text-foreground leading-relaxed">
-          {renderMarkdown(description)}
+          {renderMarkdown(safeDescription)}
         </div>
       ) : (
         <p className="text-12 text-muted-foreground">

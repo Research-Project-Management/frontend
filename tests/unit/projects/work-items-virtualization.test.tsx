@@ -2,11 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
 import { CalendarView } from '@/features/projects/project-id/work-items/components/views/CalendarView';
 import { ListView } from '@/features/projects/project-id/work-items/components/views/ListView';
 import { TableView } from '@/features/projects/project-id/work-items/components/views/TableView';
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/item.types';
+import {
+  DEFAULT_DISPLAY_OPTIONS,
+  type Item,
+  type Column,
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1' }),
@@ -27,6 +32,8 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
       title: 'Backlog',
       group: 'backlog',
       color: '#6B7280',
+      sequence: 0,
+      isDefault: true,
     },
     {
       id: 'todo',
@@ -34,25 +41,29 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
       title: 'Todo',
       group: 'unstarted',
       color: '#94A3B8',
+      sequence: 1,
+      isDefault: false,
     },
   ];
 
   function createMockItems(count: number, columnId = 'backlog'): Item[] {
-    return Array.from({ length: count }, (_, i) => ({
-      id: `item-${columnId}-${i + 1}`,
-      title: `Research Task ${i + 1}`,
-      identifier: `FLUX-${i + 1}`,
-      columnId,
-      state: {
-        id: columnId,
-        name: columnId === 'backlog' ? 'Backlog' : 'Todo',
-        group: columnId === 'backlog' ? 'backlog' : 'unstarted',
-        color: '#6B7280',
-      },
-      priority: 'medium',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }));
+    return Array.from({ length: count }, (_, i) =>
+      fromPartial<Item>({
+        id: `item-${columnId}-${i + 1}`,
+        title: `Research Task ${i + 1}`,
+        identifier: `FLUX-${i + 1}`,
+        columnId,
+        state: {
+          id: columnId,
+          name: columnId === 'backlog' ? 'Backlog' : 'Todo',
+          group: columnId === 'backlog' ? 'backlog' : 'unstarted',
+          color: '#6B7280',
+        },
+        priority: 'medium',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }),
+    );
   }
 
   function renderWithProviders(ui: React.ReactElement) {
@@ -75,12 +86,11 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
         <BoardView
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          projectId="proj-1"
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
         />
       );
 
@@ -97,12 +107,11 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
         <BoardView
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          projectId="proj-1"
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
         />
       );
 
@@ -123,13 +132,14 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
         <ListView
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
           projectId="proj-1"
           displayOptions={{
+            ...DEFAULT_DISPLAY_OPTIONS,
             groupBy: 'none',
           }}
         />
@@ -150,14 +160,15 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           items={items}
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
           displayOptions={{
+            ...DEFAULT_DISPLAY_OPTIONS,
             groupBy: 'none',
           }}
         />
@@ -179,14 +190,15 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           items={items}
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
           displayOptions={{
+            ...DEFAULT_DISPLAY_OPTIONS,
             groupBy: 'none',
           }}
         />
@@ -212,14 +224,15 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           items={allItems}
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
           displayOptions={{
+            ...DEFAULT_DISPLAY_OPTIONS,
             groupBy: 'state',
           }}
         />
@@ -245,11 +258,11 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
 
     it('renders sticky weekday headers and multi-day task date range badges', () => {
       const calendarColumns: Column[] = [
-        { id: 'todo', name: 'To Do', color: '#6B7280', sequence: 0 },
-        { id: 'in_progress', name: 'In Progress', color: '#3B82F6', sequence: 1 },
+        { id: 'todo', name: 'To Do', group: 'unstarted', color: '#6B7280', sequence: 0, isDefault: true },
+        { id: 'in_progress', name: 'In Progress', group: 'started', color: '#3B82F6', sequence: 1, isDefault: false },
       ];
       const calendarItems: Item[] = [
-        {
+        fromPartial<Item>({
           id: 'item-1',
           sequenceNumber: 19,
           identifier: 'FLUX-19',
@@ -258,8 +271,8 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           startDate: '2026-09-28T00:00:00.000Z',
           dueDate: '2026-10-08T00:00:00.000Z',
           labels: [],
-        },
-        {
+        }),
+        fromPartial<Item>({
           id: 'item-2',
           sequenceNumber: 23,
           identifier: 'FLUX-23',
@@ -268,7 +281,7 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           startDate: '2026-09-29T00:00:00.000Z',
           dueDate: '2026-10-10T00:00:00.000Z',
           labels: [],
-        },
+        }),
       ];
 
       renderWithProviders(
@@ -297,7 +310,7 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
 
     it('anchors LabelPicker and MemberPicker directly to visible cell triggers in TableView, ListView, and BoardView', () => {
       const items: Item[] = [
-        {
+        fromPartial<Item>({
           id: 'item-anchor-1',
           identifier: 'FLUX-5',
           title: 'Explore 8-bit quantized optimizer states',
@@ -309,7 +322,7 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           ],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-        },
+        }),
       ];
       const itemsByColumnId = new Map([['backlog', items], ['todo', []]]);
 
@@ -322,9 +335,10 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           onEditItem={vi.fn()}
           onDeleteItem={vi.fn()}
           onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
           onUpdateItem={vi.fn()}
           projectId="proj-1"
-          displayOptions={{ groupBy: 'none' }}
+          displayOptions={{ ...DEFAULT_DISPLAY_OPTIONS, groupBy: 'none' }}
         />,
       );
 
@@ -379,7 +393,6 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           onDuplicateItem={vi.fn()}
           onMoveItem={vi.fn()}
           onUpdateItem={vi.fn()}
-          projectId="proj-1"
         />,
       );
       const boardLabelTrigger = screen

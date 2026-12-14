@@ -393,7 +393,8 @@ export const formatMetaDate = (dateStr?: string | null): string | null => {
       minute: '2-digit',
       hour12: true,
     });
-  } catch {
+  } catch (_err) {
+    // Fallback to raw date string when Intl date formatting is unavailable
     return dateStr;
   }
 };
@@ -412,7 +413,8 @@ export const getTimeAgo = (dateStr?: string | null): string => {
     if (diffDays < 30) return `${diffDays} days ago`;
     const diffMonths = Math.floor(diffDays / 30);
     return `${diffMonths} months ago`;
-  } catch {
+  } catch (_err) {
+    // Fallback relative timestamp when date parsing throws
     return 'recently';
   }
 };

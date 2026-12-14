@@ -12,7 +12,7 @@ export function useModules(projectId: string) {
   const updateMutation = useUpdateProject();
 
   const DEFAULT_MODULES = useMemo(
-    () => ['work-items', 'pages', 'chat', 'experiments', 'analytics', 'archives'],
+    () => ['work-items', 'milestones', 'pages', 'chat', 'experiments', 'analytics', 'archives'],
     [],
   );
 
@@ -47,7 +47,9 @@ export function useModules(projectId: string) {
 
       if (id === 'chat' && isEnabling) {
         import('@/features/chat/services/chat.service').then(({ chatService }) => {
-          chatService.enableProjectChat(projectId).catch(() => {});
+          chatService.enableProjectChat(projectId).catch((_err) => {
+            /* Best-effort chat provisioning on module toggle */
+          });
         });
       }
 

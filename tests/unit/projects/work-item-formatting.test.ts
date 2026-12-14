@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
-import { formatBytes } from '@/shared/utils/format';
+import {
+  formatBytes,
+  formatLocalDateKey,
+  parseLocalDateKey,
+  sanitizeExternalHref,
+} from '@/shared/utils/format';
 
 describe('Work-Item Information Formatting Standards', () => {
   beforeEach(() => {
@@ -83,6 +88,29 @@ describe('Work-Item Information Formatting Standards', () => {
       expect(formatBytes(1536)).toBe('1.5 KB');
       expect(formatBytes(10485760)).toBe('10 MB');
       expect(formatBytes(2684354560)).toBe('2.5 GB');
+    });
+  });
+
+  describe('5. Local Calendar Date Keys & Safe External URL Sanitization', () => {
+    it('preserves bare YYYY-MM-DD strings and round-trips local midnight dates', () => {
+      expect(formatLocalDateKey('2026-10-14')).toBe('2026-10-14');
+      const localDate = parseLocalDateKey('2026-02-05');
+      expect(localDate).toBeInstanceOf(Date);
+      expect(localDate?.getFullYear()).toBe(2026);
+      expect(localDate?.getMonth()).toBe(1);
+      expect(localDate?.getDate()).toBe(5);
+      expect(formatLocalDateKey(localDate)).toBe('2026-02-05');
+      expect(parseLocalDateKey('not-a-date')).toBeUndefined();
+    });
+
+    it('blocks dangerous URI schemes while allowing https, mailto, and relative paths', () => {
+      expect(sanitizeExternalHref('javascript:alert(1)')).toBeNull();
+      expect(sanitizeExternalHref('DATA:text/html,<script>alert(1)</script>')).toBeNull();
+      expect(sanitizeExternalHref('vbscript:msgbox(1)')).toBeNull();
+      expect(sanitizeExternalHref('//evil.example.com/phish')).toBeNull();
+      expect(sanitizeExternalHref('https://arxiv.org/abs/2401.00001')).toBe('https://arxiv.org/abs/2401.00001');
+      expect(sanitizeExternalHref('mailto:lab@example.edu')).toBe('mailto:lab@example.edu');
+      expect(sanitizeExternalHref('/projects/123')).toBe('/projects/123');
     });
   });
 });

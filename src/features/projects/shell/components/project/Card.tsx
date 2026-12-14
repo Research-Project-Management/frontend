@@ -21,6 +21,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avat
 import { ProjectAvatar } from "@/shared/components/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { copyToClipboard, cn } from "@/shared/lib/utils";
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { useFavorites } from '@/features/projects/favorite/hooks/use-favorites';
 import { useArchiveProject, useDeleteProject } from '../../hooks/use-project';
 import {
@@ -44,6 +46,10 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const favorited = isFavorite(projectId);
+
+  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = React.useState(false);
+  const activeSpaceId = useSpaceStore((s) => s.activeSpace.spaceId);
+  const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
 
   const archiveProjectMutation = useArchiveProject();
   const deleteProjectMutation = useDeleteProject();
@@ -84,12 +90,22 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
     if (onArchive) {
       onArchive(projectId);
     } else {
-      archiveProjectMutation.mutate({ projectId });
+      archiveProjectMutation.mutate(
+        { projectId },
+        {
+          onSuccess: () => {
+            if (activeSpaceId === projectId) {
+              setPersonalSpace();
+            }
+          },
+        },
+      );
     }
   };
 
   return (
-    <div
+    <>
+      <div
       onMouseEnter={() => prefetchProjectWorkspace(queryClient, projectId)}
       onFocus={() => prefetchProjectWorkspace(queryClient, projectId)}
       className="group relative flex flex-col rounded-lg border border-border bg-card overflow-hidden transition-colors duration-200 hover:border-border min-w-0 content-auto-card"
@@ -169,7 +185,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    deleteProjectMutation.mutate({ projectId });
+                    setIsConfirmDeleteOpen(true);
                   }}
                   disabled={deleteProjectMutation.isPending}
                   className="cursor-pointer font-medium text-destructive flex items-center gap-2"
@@ -304,6 +320,31 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
         </div>
       </div>
     </div>
+
+    <ConfirmDeleteDialog
+      open={isConfirmDeleteOpen}
+      onOpenChange={setIsConfirmDeleteOpen}
+      title="Move project to trash?"
+      itemName={project.name}
+      description="You can restore this project later from Trash."
+      confirmLabel="Move to trash"
+      loadingLabel="Moving to trash..."
+      isLoading={deleteProjectMutation.isPending}
+      onConfirm={() => {
+        deleteProjectMutation.mutate(
+          { projectId },
+          {
+            onSuccess: () => {
+              if (activeSpaceId === projectId) {
+                setPersonalSpace();
+              }
+              setIsConfirmDeleteOpen(false);
+            },
+          },
+        );
+      }}
+    />
+    </>
   );
 });
 

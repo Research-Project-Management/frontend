@@ -63,7 +63,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
     openCreateChannelModal,
   } = useChatStore();
 
-  const messagesHref = `/projects/${projectId}/messages`;
+  const messagesHref = `/projects/${projectId}/chat`;
   const isOnMessagesPage = pathname === messagesHref || pathname?.startsWith(`${messagesHref}/`);
 
   const activeChannelId = useMemo(() => {
@@ -295,7 +295,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
                         const url = `${window.location.origin}${messagesHref}`;
                         await navigator.clipboard.writeText(url);
                         toast.success('Link copied');
-                      } catch {
+                      } catch (_err) {
                         toast.error('Failed to copy link');
                       }
                     }}

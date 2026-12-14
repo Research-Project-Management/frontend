@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Topbar from '@/features/projects/project-id/work-items/components/layout/Topbar';
 import { FilterPillsBar } from '@/features/projects/project-id/work-items/components/filters/FilterPillsBar';
@@ -14,6 +14,7 @@ import {
   useProject,
   useBulkDelete,
   useItemSelection,
+  fetchWorkItemById,
 } from '@/features/projects/project-id/work-items/hooks/use-work-item';
 import { useGrouping } from '@/features/projects/project-id/work-items/hooks/use-grouping';
 import {
@@ -30,6 +31,7 @@ import type {
   Priority,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { Button } from '@/shared/components/ui/button';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   WorkspaceRowListSkeleton,
   WorkspaceBoardSkeleton,
@@ -73,6 +75,8 @@ export function WorkItemPage({
     labels,
     labelMap,
     isLoading,
+    isError,
+    error,
   } = projectState;
   const allItems = projectItems || EMPTY_ITEMS;
 
@@ -100,7 +104,7 @@ export function WorkItemPage({
         .then(() => {
           handleClearSelection();
         })
-        .catch(() => {
+        .catch((_err) => {
           // Handled by bulk mutation hook
         });
     },
@@ -201,8 +205,20 @@ export function WorkItemPage({
 
   // ── 5. Unified Modal State & Keyboard Shortcuts ────────────────────────────
   const [modal, setModal] = useState<ModalState>({ type: 'idle' });
-  const closeModal = useCallback(() => setModal({ type: 'idle' }), []);
+  const modalRef = useRef<ModalState>(modal);
+  modalRef.current = modal;
+  const handledDeepLinkIdRef = useRef<string | null>(null);
   const pathname = usePathname();
+  const closeModal = useCallback(() => {
+    setModal({ type: 'idle' });
+    if (searchParams.has('itemId') || searchParams.has('item')) {
+      const nextParams = new URLSearchParams(searchParams.toString());
+      nextParams.delete('itemId');
+      nextParams.delete('item');
+      const qs = nextParams.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [searchParams, router, pathname]);
 
   const activeModal = useMemo<ModalState>(() => {
     if (modal.type !== 'detail' || !modal.item?.id) return modal;
@@ -218,7 +234,9 @@ export function WorkItemPage({
   }, [modal, allItems]);
 
   useEffect(() => {
+    if (isReadOnly) return undefined;
     const handleOpenModal = () => {
+      if (modalRef.current.type !== 'idle') return;
       const defaultCol = columns.find((c) => c.isDefault) || columns[0];
       const defaultColumnId = defaultCol ? resolveStateId(defaultCol) : 'backlog';
       setModal({
@@ -245,6 +263,7 @@ export function WorkItemPage({
         !['input', 'textarea'].includes((e.target as HTMLElement)?.tagName?.toLowerCase() || '') &&
         !(e.target as HTMLElement)?.isContentEditable
       ) {
+        if (modalRef.current.type !== 'idle') return;
         e.preventDefault();
         handleOpenModal();
       }
@@ -256,12 +275,16 @@ export function WorkItemPage({
       window.removeEventListener('open-new-work-item-modal', handleOpenModal);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [columns, searchParams, pathname, router]);
+  }, [columns, isReadOnly, searchParams, pathname, router]);
 
   // Deep link auto-open via ?itemId= or ?item=
   useEffect(() => {
     const requestedItemId = searchParams.get('itemId') || searchParams.get('item');
-    if (!requestedItemId || allItems.length === 0) return;
+    if (!requestedItemId) {
+      handledDeepLinkIdRef.current = null;
+      return undefined;
+    }
+    if (handledDeepLinkIdRef.current === requestedItemId) return undefined;
 
     const matchedItem = allItems.find(
       (item) =>
@@ -270,9 +293,25 @@ export function WorkItemPage({
     );
 
     if (matchedItem) {
+      handledDeepLinkIdRef.current = requestedItemId;
       setModal({ type: 'detail', item: matchedItem });
+      return undefined;
     }
-  }, [searchParams, allItems]);
+    if (isLoading || !projectId) return undefined;
+
+    let cancelled = false;
+    handledDeepLinkIdRef.current = requestedItemId;
+    void fetchWorkItemById(requestedItemId)
+      .then((item) => {
+        if (!cancelled && item) setModal({ type: 'detail', item });
+      })
+      .catch((_err) => {
+        // Ignore deep-link lookup failure when item does not exist or access is denied
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, allItems, isLoading, projectId]);
 
   // ── 6. Action Handlers ─────────────────────────────────────────────────────
   const handleOpenAddDialog = useCallback((
@@ -351,7 +390,7 @@ export function WorkItemPage({
   const handleMoveCard = useCallback((
     workItemId: string,
     newColumnId: string,
-    laneData?: { subGroupBy?: string; laneId?: string },
+    laneData?: { subGroupBy?: string; laneId?: string; sourceLaneId?: string },
     sourceColumnId?: string,
   ) => {
     if (!workItemId || !newColumnId) return;
@@ -457,25 +496,27 @@ export function WorkItemPage({
       projectId: targetProjectId,
     };
 
+    let result: ({ subItem?: Item; workItem?: Item; item?: Item } & Partial<Item>) | undefined;
     try {
-      const result = (await projectActions.create(payload)) as {
+      result = (await projectActions.create(payload)) as {
         subItem?: Item;
         workItem?: Item;
         item?: Item;
       } & Partial<Item>;
-      const createdItem = result?.subItem || result?.workItem || result?.item || (result?.id ? (result as Item) : undefined);
-      if (createMore) {
-        setModal({
-          type: 'create',
-          initialData: { columnId: formData.columnId },
-        });
-      } else if (createdItem?.id && targetProjectId === projectId) {
-        setModal({ type: 'detail', item: createdItem });
-      } else {
-        closeModal();
-      }
-    } catch {
+    } catch (_err) {
       // Error handled by mutation hook
+      return;
+    }
+    const createdItem = result?.subItem || result?.workItem || result?.item || (result?.id ? (result as Item) : undefined);
+    if (createMore) {
+      setModal({
+        type: 'create',
+        initialData: { columnId: formData.columnId },
+      });
+    } else if (createdItem?.id && targetProjectId === projectId) {
+      setModal({ type: 'detail', item: createdItem });
+    } else {
+      closeModal();
     }
   }, [columns, projectId, projectActions, closeModal]);
 
@@ -556,6 +597,7 @@ export function WorkItemPage({
         title="Work Items"
         Icon={WorkItemsIcon}
         count={displayItems.length}
+        items={allItems}
         viewMode={viewMode}
         onViewChange={setViewMode}
         columns={columns}
@@ -614,6 +656,16 @@ export function WorkItemPage({
           ) : (
             <WorkspaceBoardSkeleton columns={4} />
           )
+        ) : isError && allItems.length === 0 ? (
+          <WorkspaceErrorState
+            title="Unable to load work items"
+            error={error}
+            action={
+              <Button variant="outline" size="sm" onClick={() => projectActions.refetch()}>
+                Retry
+              </Button>
+            }
+          />
         ) : (
           <ViewContainer
             viewMode={viewMode}

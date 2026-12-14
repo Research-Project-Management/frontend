@@ -247,7 +247,6 @@ export const workItemApi = {
       unwrapItem(await apiPost<{ workItem: Item; item?: Item; message?: string }>(`/api/v1/work-items/${id}/convert-to-root`)),
 
     reorder: ({
-      projectId,
       id,
       workItemId,
       columnId,
@@ -255,9 +254,7 @@ export const workItemApi = {
     }: ReorderItemInput) => {
       const targetId = id || workItemId || '';
       const payload = { workItemId: targetId, columnId, rank };
-      return projectId
-        ? apiPut<{ message: string }>(`/api/v1/spaces/${projectId}/work-items/reorder`, payload)
-        : apiPut<{ message: string }>(`/api/v1/work-items/${targetId}/reorder`, payload);
+      return apiPut<{ message: string }>(`/api/v1/work-items/${targetId}/reorder`, payload);
     },
 
     bulkUpdate: ({
@@ -267,11 +264,15 @@ export const workItemApi = {
       data,
       projectId,
     }: BulkUpdateItemInput) => {
+      if (!projectId) {
+        throw new Error('projectId is required for bulk work-item update');
+      }
       const targetIds = ids || itemIds || workItemIds || [];
       const payload = { workItemIds: targetIds, data, projectId };
-      return projectId
-        ? apiPut<{ message: string; count: number }>(`/api/v1/spaces/${projectId}/work-items/bulk`, payload)
-        : apiPut<{ message: string; count: number }>(`/api/v1/work-items/bulk`, payload);
+      return apiPut<{ message: string; count: number }>(
+        `/api/v1/spaces/${projectId}/work-items/bulk`,
+        payload,
+      );
     },
 
     bulkDelete: ({
@@ -280,11 +281,12 @@ export const workItemApi = {
       workItemIds,
       projectId,
     }: { ids?: string[]; itemIds?: string[]; workItemIds?: string[]; projectId?: string }) => {
+      if (!projectId) {
+        throw new Error('projectId is required for bulk work-item delete');
+      }
       const targetIds = ids || itemIds || workItemIds || [];
-      const payload = { workItemIds: targetIds, ...(projectId && { projectId }) };
-      return projectId
-        ? apiPost(`/api/v1/spaces/${projectId}/work-items/bulk-delete`, payload)
-        : apiPost(`/api/v1/work-items/bulk-delete`, payload);
+      const payload = { workItemIds: targetIds, projectId };
+      return apiPost(`/api/v1/spaces/${projectId}/work-items/bulk-delete`, payload);
     },
   },
 
@@ -405,7 +407,7 @@ export const workItemApi = {
       if (normalizedType) params.append('type', normalizedType);
 
       const queryStr = params.toString() ? `?${params.toString()}` : '';
-      const data = await apiGet<Label[] | { labels?: Label[]; data?: Label[] }>(`/api/labels${queryStr}`);
+      const data = await apiGet<Label[] | { labels?: Label[]; data?: Label[] }>(`/api/v1/labels${queryStr}`);
       if (Array.isArray(data)) return data;
       if (Array.isArray(data?.labels)) return data.labels;
       if (Array.isArray(data?.data)) return data.data;
@@ -455,7 +457,7 @@ export const workItemApi = {
       }>(`/api/v1/work-items/${itemId}/attachments`),
 
     getAttachment: (attachmentId: string) =>
-      apiGet<unknown>(`/api/attachments/${attachmentId}`),
+      apiGet<unknown>(`/api/v1/attachments/${attachmentId}`),
 
     uploadFile: async (
       itemId: string,

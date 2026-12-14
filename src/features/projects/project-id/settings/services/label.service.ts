@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from "@/shared/lib/api";
+import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 import type {
   Label,
   CreateLabelInput,
@@ -92,7 +92,7 @@ export const LabelService = {
     const queryStr = params.toString() ? `?${params.toString()}` : '';
 
     const data = await apiGet<{ labels?: Label[] }>(
-      `/api/labels${queryStr}`,
+      `/api/v1/labels${queryStr}`,
     );
     return data.labels ?? [];
   },
@@ -102,22 +102,22 @@ export const LabelService = {
       return LabelService.createProjectLabel(input.projectId, input as CreateProjectLabelInput);
     }
     const data = await apiPost<{ label?: Label }>(
-      `/api/labels`,
+      `/api/v1/labels`,
       input,
     );
     return data.label!;
   },
 
   update: async (labelId: string, input: UpdateLabelInput): Promise<Label> => {
-    const data = await apiPut<{ label?: Label }>(
-      `/api/labels/${labelId}`,
+    const data = await apiPatch<{ label?: Label }>(
+      `/api/v1/labels/${labelId}`,
       input,
     );
     return data.label!;
   },
 
   delete: async (labelId: string): Promise<void> => {
-    await apiDelete<{ message?: string }>(`/api/labels/${labelId}`);
+    await apiDelete<{ message?: string }>(`/api/v1/labels/${labelId}`);
   },
 };
 

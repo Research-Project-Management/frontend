@@ -12,6 +12,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ProjectAvatar } from '@/shared/components/icons';
 import {
   useMyProjectInvitations,
@@ -32,7 +33,7 @@ export function ProjectInvitesModal({
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
 
-  const { data: invitations = [], isLoading } = useMyProjectInvitations();
+  const { data: invitations = [], isLoading, isError, error, refetch } = useMyProjectInvitations();
   const acceptMutation = useAcceptProjectInvitation();
   const declineMutation = useDeclineProjectInvitation();
 
@@ -40,16 +41,18 @@ export function ProjectInvitesModal({
 
   const handleAccept = async (inv: ProjectInvitation) => {
     setPendingId(inv.id);
+    let res: Awaited<ReturnType<typeof acceptMutation.mutateAsync>> | undefined;
     try {
-      const res = await acceptMutation.mutateAsync(inv.id);
-      onOpenChange(false);
-      if (res?.projectId) {
-        router.push(`/projects/${encodeURIComponent(res.projectId)}`);
-      }
-    } catch {
+      res = await acceptMutation.mutateAsync(inv.id);
+    } catch (_err) {
       // Error notification is handled by the mutation
     } finally {
       setPendingId(null);
+    }
+    if (!res) return;
+    onOpenChange(false);
+    if (res.projectId) {
+      router.push(`/projects/${encodeURIComponent(res.projectId)}`);
     }
   };
 
@@ -57,7 +60,7 @@ export function ProjectInvitesModal({
     setPendingId(inv.id);
     try {
       await declineMutation.mutateAsync(inv.id);
-    } catch {
+    } catch (_err) {
       // Error notification is handled by the mutation
     } finally {
       setPendingId(null);
@@ -95,6 +98,17 @@ export function ProjectInvitesModal({
                 </div>
               ))}
             </div>
+          ) : isError && invitations.length === 0 ? (
+            <WorkspaceErrorState
+              isCompact
+              title="Unable to load invitations"
+              error={error}
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                  Retry
+                </Button>
+              }
+            />
           ) : invitations.length === 0 ? (
             <WorkspaceEmptyState
               isCompact

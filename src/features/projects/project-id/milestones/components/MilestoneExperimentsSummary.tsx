@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/shared/lib/api';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 
 interface MilestoneLinkedRunRecord {
@@ -42,11 +43,20 @@ export function MilestoneExperimentsSummary({
   });
 
   const matchingRuns = useMemo(() => {
-    const all = query.data ?? [];
+    const raw = query.data as
+      | MilestoneLinkedRunRecord[]
+      | { links?: MilestoneLinkedRunRecord[]; items?: MilestoneLinkedRunRecord[]; data?: MilestoneLinkedRunRecord[] }
+      | null
+      | undefined;
+    const all = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object'
+        ? (raw.links ?? raw.items ?? raw.data ?? [])
+        : [];
     const seen = new Set<string>();
     const out: MilestoneLinkedRunRecord[] = [];
     for (const item of all) {
-      if (!idSet.has(item.workItemId)) continue;
+      if (!item || !idSet.has(item.workItemId)) continue;
       if (seen.has(item.entityId)) continue;
       seen.add(item.entityId);
       out.push(item);
@@ -65,8 +75,8 @@ export function MilestoneExperimentsSummary({
         {matchingRuns.slice(0, 6).map((rec) => {
           const run = rec.linkedRun;
           const href = run
-            ? `/projects/${encodeURIComponent(projectId)}/experiments?runId=${encodeURIComponent(run.id)}`
-            : `/projects/${encodeURIComponent(projectId)}/experiments?groupId=${encodeURIComponent(rec.entityId)}`;
+            ? buildExperimentsHref({ projectId, runId: run.id })
+            : buildExperimentsHref({ projectId, groupId: rec.entityId });
           const label = run?.name ?? rec.title ?? rec.entityId.slice(0, 8);
           const status = run?.status ?? 'completed';
 

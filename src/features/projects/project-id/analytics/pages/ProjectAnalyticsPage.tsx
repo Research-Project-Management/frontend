@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { BarChart3, Copy, Download, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,11 +9,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { cn } from '@/shared/lib/utils';
 import { AttentionNeededCard } from '../components/AttentionNeededCard';
 import { BreakdownSection } from '../components/BreakdownSection';
 import { HealthKpiStrip } from '../components/HealthKpiStrip';
@@ -23,12 +25,19 @@ import { useProjectAnalytics } from '../hooks/use-project-analytics';
 import { AnalyticsService } from '../services/analytics.service';
 import type { ThroughputRange } from '../types/analytics.types';
 
+const REPORT_DAY_OPTIONS = [7, 14, 30, 90] as const;
+
 export function ProjectAnalyticsPage() {
   const params = useParams<{ projectId?: string }>();
   const projectId = params?.projectId ?? '';
   const [range, setRange] = useState<ThroughputRange>('30d');
   const [milestoneId, setMilestoneId] = useState<string | null>(null);
+  const [reportDays, setReportDays] = useState<number>(7);
   const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    setMilestoneId(null);
+  }, [projectId]);
 
   const {
     summary,
@@ -46,7 +55,10 @@ export function ProjectAnalyticsPage() {
     if (!projectId || isExporting) return;
     setIsExporting(true);
     try {
-      const report = await AnalyticsService.getWeeklyReport(projectId, 7);
+      const report = await AnalyticsService.getWeeklyReport(
+        projectId,
+        reportDays,
+      );
       if (mode === 'copy') {
         await navigator.clipboard.writeText(report.markdown);
         toast.success('Weekly progress report copied');
@@ -105,20 +117,43 @@ export function ProjectAnalyticsPage() {
               <span>Export report</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-52">
+            <div className="px-2 py-1.5 space-y-1.5">
+              <span className="block text-11 font-medium text-muted-foreground">
+                Report window
+              </span>
+              <div className="grid grid-cols-4 gap-1">
+                {REPORT_DAY_OPTIONS.map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setReportDays(days)}
+                    className={cn(
+                      'h-6 rounded-sm text-11 font-medium transition-colors cursor-pointer tabular-nums',
+                      reportDays === days
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                  >
+                    {days}d
+                  </button>
+                ))}
+              </div>
+            </div>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => void handleExportReport('copy')}
               className="text-12 flex items-center gap-2 cursor-pointer"
             >
               <Copy className="size-3.5 text-muted-foreground" />
-              <span>Copy Markdown (7d)</span>
+              <span>Copy Markdown ({reportDays}d)</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => void handleExportReport('download')}
               className="text-12 flex items-center gap-2 cursor-pointer"
             >
               <Download className="size-3.5 text-muted-foreground" />
-              <span>Download .md (7d)</span>
+              <span>Download .md ({reportDays}d)</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

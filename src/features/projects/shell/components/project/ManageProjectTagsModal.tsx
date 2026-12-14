@@ -86,19 +86,21 @@ export function ManageProjectTagsModal({
     const trimmed = newTagName.trim();
     if (!trimmed) return;
 
+    let created: { id: string } | undefined;
     try {
-      const created = await createLabelMutation.mutateAsync({
+      created = await createLabelMutation.mutateAsync({
         name: trimmed,
         color: newTagColor,
       });
-      setNewTagName('');
-      setIsCreating(false);
-      // Automatically check the newly created tag for the current project
-      if (project) {
-        setSelectedTagIds((prev) => [...prev, created.id]);
-      }
-    } catch {
+    } catch (_err) {
       // Error handled by mutation hook toast
+      return;
+    }
+    setNewTagName('');
+    setIsCreating(false);
+    // Automatically check the newly created tag for the current project
+    if (project && created) {
+      setSelectedTagIds((prev) => [...prev, created.id]);
     }
   };
 

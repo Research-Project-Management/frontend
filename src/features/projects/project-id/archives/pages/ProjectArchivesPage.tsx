@@ -46,6 +46,10 @@ export function ProjectArchivesPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [activeTab, debouncedSearch, priorityFilter, projectId]);
+
   const {
     workItems,
     pages,

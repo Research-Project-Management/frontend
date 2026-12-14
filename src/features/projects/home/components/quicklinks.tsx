@@ -32,7 +32,8 @@ const getDisplayTitle = (title: string, url: string) => {
   try {
     const hostname = new URL(url).hostname;
     return hostname.replace(/^www\./, '');
-  } catch {
+  } catch (_err) {
+    // Fallback to raw title or url when quicklink URL is relative or malformed
     return title || url;
   }
 };

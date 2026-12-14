@@ -1,8 +1,19 @@
-import { apiGet } from "@/shared/lib/api";
+import { apiGet } from '@/shared/lib/api';
 
 import type { RecentItem } from '../types/home.types';
 
-export const getRecentItems = (_spaceId?: string, signal?: AbortSignal) =>
-  apiGet<RecentItem[]>('/api/activity/recent', { signal });
+export const getRecentItems = async (
+  spaceId?: string,
+  signal?: AbortSignal,
+): Promise<RecentItem[]> => {
+  const res = await apiGet<
+    RecentItem[] | { activities?: RecentItem[]; items?: RecentItem[]; data?: RecentItem[] }
+  >('/api/v1/activities/recent', {
+    params: spaceId ? { spaceId } : undefined,
+    signal,
+  });
+  if (Array.isArray(res)) return res;
+  return res?.activities ?? res?.items ?? res?.data ?? [];
+};
 
 export { getStickies, createSticky } from '@/features/projects/stickies/services/sticky.service';

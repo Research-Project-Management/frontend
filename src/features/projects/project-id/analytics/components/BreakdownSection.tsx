@@ -119,7 +119,8 @@ export function BreakdownSection({
             </thead>
             <tbody className="divide-y divide-border/60 text-13">
               {data.byMember.map((member) => {
-                const initials = member.name.slice(0, 2).toUpperCase();
+                const displayName = member.name || 'Unknown';
+                const initials = displayName.slice(0, 2).toUpperCase();
                 return (
                   <tr
                     key={member.userId}
@@ -131,7 +132,7 @@ export function BreakdownSection({
                           {member.avatarUrl && (
                             <AvatarImage
                               src={member.avatarUrl}
-                              alt={member.name}
+                              alt={displayName}
                             />
                           )}
                           <AvatarFallback className="text-10">
@@ -139,7 +140,7 @@ export function BreakdownSection({
                           </AvatarFallback>
                         </Avatar>
                         <span className="font-medium text-foreground truncate">
-                          {member.name}
+                          {displayName}
                         </span>
                       </div>
                     </td>

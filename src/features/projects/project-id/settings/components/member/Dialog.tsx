@@ -36,25 +36,33 @@ export function AddMemberDialog({
 }: AddMemberDialogProps) {
   const [search, setSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState<ProjectRole>('contributor');
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [selectedUsersMap, setSelectedUsersMap] = useState<Record<string, CandidateUser>>({});
   const [searchedUsers, setSearchedUsers] = useState<CandidateUser[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const selectedUserIds = React.useMemo(
+    () => Object.keys(selectedUsersMap),
+    [selectedUsersMap],
+  );
 
   // Reset states on dialog close/open
   useEffect(() => {
     if (!open) {
+      abortControllerRef.current?.abort();
       setSearch('');
-      setSelectedUserIds([]);
+      setSelectedUsersMap({});
       setSearchedUsers([]);
       setIsSearching(false);
     }
   }, [open]);
 
-  // Asynchronous user search against /api/users/search
+  // Asynchronous user search against /api/v1/users/search
   useEffect(() => {
     const trimmed = search.trim();
     if (trimmed.length < 2) {
+      abortControllerRef.current?.abort();
       setSearchedUsers([]);
       setIsSearching(false);
       return;
@@ -66,9 +74,16 @@ export function AddMemberDialog({
     }
 
     debounceTimerRef.current = setTimeout(async () => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
       try {
         const queryParams = new URLSearchParams({ query: trimmed });
-        const res = await apiGet<CandidateUser[] | { users?: CandidateUser[] }>(`/api/users/search?${queryParams.toString()}`);
+        const res = await apiGet<CandidateUser[] | { users?: CandidateUser[] }>(
+          `/api/v1/users/search?${queryParams.toString()}`,
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
         const rawUsers = Array.isArray(res) ? res : res?.users || [];
         const mapped: CandidateUser[] = rawUsers.map((u: Partial<CandidateUser>) => ({
           id: u.id || '',
@@ -77,10 +92,14 @@ export function AddMemberDialog({
           avatar: u.avatar || null,
         }));
         setSearchedUsers(mapped);
-      } catch {
+      } catch (err: unknown) {
+        // Ignore request cancellations or clear stale results on failed lookup
+        if (err instanceof Error && err.name === 'AbortError') return;
         setSearchedUsers([]);
       } finally {
-        setIsSearching(false);
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     }, 300);
 
@@ -88,6 +107,7 @@ export function AddMemberDialog({
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
+      abortControllerRef.current?.abort();
     };
   }, [search]);
 
@@ -98,24 +118,28 @@ export function AddMemberDialog({
     return [];
   }, [search, searchedUsers, existingMemberIds]);
 
-  const toggleUser = (userId: string) => {
-    setSelectedUserIds((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
-    );
+  const toggleUser = (user: CandidateUser) => {
+    setSelectedUsersMap((prev) => {
+      if (prev[user.id]) {
+        const next = { ...prev };
+        delete next[user.id];
+        return next;
+      }
+      return { ...prev, [user.id]: user };
+    });
   };
 
   const handleConfirm = async () => {
-    if (selectedUserIds.length === 0) return;
-    const selectedEmails = searchedUsers
-      .filter((u) => selectedUserIds.includes(u.id) && u.email)
-      .map((u) => u.email);
+    const selectedUsers = Object.values(selectedUsersMap);
+    if (selectedUsers.length === 0) return;
+    const selectedEmails = selectedUsers
+      .map((u) => u.email)
+      .filter((email): email is string => Boolean(email));
     if (selectedEmails.length === 0) return;
     await onAdd(selectedEmails, selectedRole);
     setSearch('');
     setSearchedUsers([]);
-    setSelectedUserIds([]);
+    setSelectedUsersMap({});
     onOpenChange(false);
   };
 
@@ -191,13 +215,13 @@ export function AddMemberDialog({
               ) : (
                 <div className="space-y-0.5">
                 {displayedUsers.map((u) => {
-                  const isSelected = selectedUserIds.includes(u.id);
+                  const isSelected = Boolean(selectedUsersMap[u.id]);
 
                   return (
                     <button
                       key={u.id}
                       type="button"
-                      onClick={() => toggleUser(u.id)}
+                      onClick={() => toggleUser(u)}
                       className={cn(
                         'relative w-full flex items-center justify-between px-2.5 py-2 rounded-md transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
                         isSelected ? 'bg-muted/70 font-medium' : 'hover:bg-muted/40'

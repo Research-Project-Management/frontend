@@ -32,7 +32,7 @@ interface ItemProps {
 
 function formatDate(dateStr?: string): string {
   const formatted = formatGlobalDate(dateStr);
-  return formatted === '-' ? 'Aug 15, 2026' : formatted;
+  return formatted === '-' ? '—' : formatted;
 }
 
 function getDisplayName(user: { name: string; email?: string }): string {

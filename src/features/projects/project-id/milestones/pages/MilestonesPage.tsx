@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -53,7 +54,7 @@ export function MilestonesPage() {
   const statusQuery: MilestoneStatus | undefined =
     activeTab === 'all' ? undefined : activeTab;
 
-  const { data, isLoading } = useMilestonesQuery(projectId, statusQuery);
+  const { data, isLoading, isError, error, refetch } = useMilestonesQuery(projectId, statusQuery);
   const createMutation = useCreateMilestone(projectId);
   const updateMutation = useUpdateMilestone(projectId);
   const deleteMutation = useDeleteMilestone(projectId);
@@ -262,6 +263,16 @@ export function MilestonesPage() {
       <div className="flex-1 overflow-y-auto min-h-0">
         {isLoading ? (
           <WorkspaceRowListSkeleton variant="work-items" rows={6} />
+        ) : isError && milestones.length === 0 ? (
+          <WorkspaceErrorState
+            title="Unable to load milestones"
+            error={error}
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            }
+          />
         ) : milestones.length === 0 ? (
           hasActiveFilter ? (
             <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-3 text-center px-4">

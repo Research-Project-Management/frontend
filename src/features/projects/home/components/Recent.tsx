@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
 } from "@/shared/components/ui/dropdown-menu";
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import type { RecentItem, RecentItemUser } from '../types/home.types';
 
 export default function Recent() {
@@ -142,9 +143,7 @@ export default function Recent() {
                   : `/pages/${item.id}`;
               }
               if (item.type === 'file' || item.type === 'experiment') {
-                return item.project?.id
-                  ? `/projects/${item.project.id}/experiments`
-                  : '/experiments';
+                return buildExperimentsHref({ projectId: item.project?.id });
               }
               return item.project?.id ? `/projects/${item.project.id}/overview` : '/home';
             })();

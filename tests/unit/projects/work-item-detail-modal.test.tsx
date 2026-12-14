@@ -54,25 +54,25 @@ function renderWithQuery(ui: React.ReactElement) {
 }
 
 const mockColumns: Column[] = [
-  { id: 'col-todo', name: 'To Do', title: 'To Do', group: 'unstarted', color: '#64748B', sequence: 10 },
-  { id: 'col-done', name: 'Done', title: 'Done', group: 'completed', color: '#16A34A', sequence: 20 },
+  { id: 'col-todo', name: 'To Do', title: 'To Do', group: 'unstarted', color: '#64748B', sequence: 10, isDefault: true },
+  { id: 'col-done', name: 'Done', title: 'Done', group: 'completed', color: '#16A34A', sequence: 20, isDefault: false },
 ];
 
-const parentWorkItem: Item = {
+const parentWorkItem: Item = fromPartial<Item>({
   id: 'item-parent',
   identifier: 'FLUX-1',
   title: 'Parent Research Milestone',
   columnId: 'col-todo',
-};
+});
 
-const childSubItem: Item = {
+const childSubItem: Item = fromPartial<Item>({
   id: 'item-sub-1',
   identifier: 'FLUX-3',
   title: 'Run ablation study on 8B model',
   columnId: 'col-todo',
-};
+});
 
-const baseWorkItem: Item = {
+const baseWorkItem: Item = fromPartial<Item>({
   id: 'item-main',
   identifier: 'FLUX-2',
   title: 'Investigate AdamW weight decay scaling',
@@ -89,9 +89,10 @@ const baseWorkItem: Item = {
       title: 'Run ablation study on 8B model',
       completed: false,
       columnId: 'col-todo',
+      rank: 0,
     },
   ],
-};
+});
 
 describe('Work Item DetailModal Architecture & Functional Contracts', () => {
   afterEach(() => {
@@ -222,19 +223,19 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     const onAddRelation = vi.fn();
     const onSelectItem = vi.fn();
 
-    const itemA: Item = {
+    const itemA: Item = fromPartial<Item>({
       id: 'item-a',
       identifier: 'FLUX-10',
       title: 'Prepare dataset',
       columnId: 'col-todo',
-    };
-    const itemB: Item = {
+    });
+    const itemB: Item = fromPartial<Item>({
       id: 'item-b',
       identifier: 'FLUX-11',
       title: 'Train baseline',
       columnId: 'col-todo',
       relations: [{ id: 'rel-existing', type: 'blocks', targetId: 'item-a' }],
-    };
+    });
 
     render(
       <Relations
@@ -264,12 +265,12 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
 
     // Selecting relation type and target dispatches onAddRelation cleanly
     cleanup();
-    const itemC: Item = {
+    const itemC: Item = fromPartial<Item>({
       id: 'item-c',
       identifier: 'FLUX-12',
       title: 'Upstream dependency',
       columnId: 'col-todo',
-    };
+    });
 
     render(
       <Relations
@@ -454,7 +455,7 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
       <DetailModal
         open={true}
         onOpenChange={vi.fn()}
-        card={baseWorkItem}
+        item={baseWorkItem}
         columns={mockColumns}
         availableItems={[parentWorkItem, baseWorkItem, childSubItem]}
         onSave={vi.fn()}

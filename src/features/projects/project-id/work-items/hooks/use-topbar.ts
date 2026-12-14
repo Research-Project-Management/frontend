@@ -58,15 +58,23 @@ export function useTopbar({
   const { projects = [] } = useProjects();
 
 
-  // ── View Mode State (SSR-safe initial default to prevent hydration mismatch) ──
+  // ── View & Display Options State (SSR-safe defaults) ──
   const [mode, setModeState] = useState<ViewMode>('board');
+  const storageKey = useMemo(() => getDisplayOptionsStorageKey(projectId, mode), [projectId, mode]);
+  const [displayOptions, setDisplayOptionsState] = useState<DisplayOptions>(() => ({
+    ...DEFAULT_DISPLAY_OPTIONS,
+    groupBy: 'state',
+    showChildWorkItems: false,
+  }));
 
   const setMode = useCallback((newMode: ViewMode) => {
     setModeState(newMode);
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(ITEMS_VIEW_STORAGE_KEY, newMode);
-      } catch {}
+      } catch (_err) {
+        // Ignore storage errors in restricted browser environments
+      }
     }
     // Switch display options to the target mode's layout preferences
     const modeOptions = getInitialDisplayOptions(projectId, newMode);
@@ -75,17 +83,18 @@ export function useTopbar({
 
   // Client-side hydration sync for saved view mode & display options
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(ITEMS_VIEW_STORAGE_KEY) as ViewMode;
-        const targetMode = saved && VALID_MODES.includes(saved) ? saved : 'board';
-        if (targetMode !== 'board') {
-          setModeState(targetMode);
-        }
-        const modeOptions = getInitialDisplayOptions(projectId, targetMode);
-        setDisplayOptionsState(modeOptions);
-      } catch {}
+    if (typeof window === 'undefined') return;
+    let saved: ViewMode | null = null;
+    try {
+      saved = localStorage.getItem(ITEMS_VIEW_STORAGE_KEY) as ViewMode;
+    } catch (_err) {
+      // Ignore storage errors in restricted browser environments
     }
+    const targetMode = saved && VALID_MODES.includes(saved) ? saved : 'board';
+    if (targetMode !== 'board') {
+      setModeState(targetMode);
+    }
+    setDisplayOptionsState(getInitialDisplayOptions(projectId, targetMode));
   }, [projectId]);
 
   // ── Unified Filter State ──────────────────────────────────────────────────
@@ -108,27 +117,20 @@ export function useTopbar({
   const [filterOpen, setFilterOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
 
-  // ── Display Options State ─────────────────────────────────────────────────
-  const storageKey = useMemo(() => getDisplayOptionsStorageKey(projectId, mode), [projectId, mode]);
-
-  const [displayOptions, setDisplayOptionsState] = useState<DisplayOptions>(() => ({
-    ...DEFAULT_DISPLAY_OPTIONS,
-    groupBy: 'state',
-    showChildWorkItems: false,
-  }));
-
   const setDisplayOptions = useCallback((options: DisplayOptions) => {
     setDisplayOptionsState(options);
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(storageKey, JSON.stringify(options));
-      } catch {}
+      } catch (_err) {
+        // Ignore storage errors in restricted browser environments
+      }
     }
   }, [storageKey]);
 
   const updateDisplayProperty = useCallback((key: DisplayPropertyKey, value: boolean) => {
     setDisplayOptionsState((prev) => {
-      const nextProps: Record<string, boolean> = {
+      const nextProps: DisplayOptions['properties'] & Record<string, boolean> = {
         ...prev.properties,
         [key]: value,
       };
@@ -146,14 +148,16 @@ export function useTopbar({
         nextProps.link = value;
         nextProps.dependencies = value;
       }
-      const next = {
+      const next: DisplayOptions = {
         ...prev,
-        properties: nextProps as unknown as DisplayOptions['properties'],
+        properties: nextProps,
       };
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem(storageKey, JSON.stringify(next));
-        } catch {}
+        } catch (_err) {
+          // Ignore storage errors in restricted browser environments
+        }
       }
       return next;
     });

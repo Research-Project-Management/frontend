@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, UserPlus, Loader2, CheckCircle2, LogIn } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useJoinProjectByCode } from '../hooks/use-project-invitations';
-import { toast } from 'sonner';
 import { getErrorMessage } from '@/shared/lib/utils';
 
 interface InviteAcceptPageProps {
@@ -19,22 +18,29 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
   const { user, isLoading: isAuthLoading } = useAuth();
   const joinMutation = useJoinProjectByCode();
   const [isSuccess, setIsSuccess] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleJoin = async () => {
+    if (joinMutation.isPending || isSuccess) return;
     let res: { projectId?: string } | undefined;
     try {
       res = await joinMutation.mutateAsync({ code: token });
-    } catch (err: unknown) {
-      const message =
-        getErrorMessage(err) ||
-        'Failed to accept invitation. The code may be expired or already used.';
-      toast.error(message);
+    } catch (_err) {
+      // Error toast and inline alert state are handled by useJoinProjectByCode
       return;
     }
 
     setIsSuccess(true);
-    toast.success('Joined project');
-    setTimeout(() => {
+    redirectTimerRef.current = setTimeout(() => {
       if (res?.projectId) {
         router.replace(`/projects/${res.projectId}`);
       } else {

@@ -47,6 +47,8 @@ export function useCreateMilestone(projectId: string) {
       MilestoneService.create(projectId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: milestoneKeys.all(projectId) });
+      queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     },
   });
 }
@@ -63,6 +65,8 @@ export function useUpdateMilestone(projectId: string) {
     }) => MilestoneService.update(projectId, milestoneId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: milestoneKeys.all(projectId) });
+      queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     },
   });
 }
@@ -74,6 +78,8 @@ export function useDeleteMilestone(projectId: string) {
       MilestoneService.remove(projectId, milestoneId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: milestoneKeys.all(projectId) });
+      queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     },
   });
 }
@@ -90,6 +96,8 @@ export function useLinkMilestoneWorkItems(projectId: string) {
     }) => MilestoneService.linkWorkItems(projectId, milestoneId, workItemIds),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: milestoneKeys.all(projectId) });
+      queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     },
   });
 }
@@ -106,6 +114,8 @@ export function useUnlinkMilestoneWorkItem(projectId: string) {
     }) => MilestoneService.unlinkWorkItem(projectId, milestoneId, workItemId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: milestoneKeys.all(projectId) });
+      queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     },
   });
 }

@@ -69,8 +69,10 @@ export function AttentionNeededCard({
                     : 'text-muted-foreground',
                 )}
               >
-                {item.reason === 'overdue' && item.daysOverdue
-                  ? `${item.daysOverdue}d overdue`
+                {item.reason === 'overdue'
+                  ? item.daysOverdue && item.daysOverdue > 0
+                    ? `${item.daysOverdue}d overdue`
+                    : 'Due today'
                   : 'Blocked'}
               </span>
             </Link>

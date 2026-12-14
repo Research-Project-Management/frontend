@@ -1,7 +1,13 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import {
+  clearOfflineWorkItemCache,
+  readCachedProjectItems,
+  writeCachedProjectItems,
+} from '@/features/projects/project-id/work-items/utils/offline-db';
 import {
   workItemApi,
   AVAILABLE_LABEL_COLORS,
@@ -21,6 +27,11 @@ import {
 } from '@/features/projects/shell/services/project.service';
 
 export { AVAILABLE_LABEL_COLORS, DEFAULT_LABEL_COLOR };
+
+export async function fetchWorkItemById(id: string): Promise<Item | null> {
+  const res = await workItemApi.items.getById(id);
+  return res?.item ?? res?.workItem ?? null;
+}
 
 export const labelKeys = {
   all: ['labels'] as const,
@@ -80,15 +91,38 @@ export const useProjectStates = (projectId: string) =>
     staleTime: 5 * 60_000,
   });
 
+type NormalizedQueryValue = string | string[] | number | boolean;
+
+function normalizeQueryParams(
+  params?: Record<string, string | string[] | number | boolean | undefined>,
+): Record<string, NormalizedQueryValue> | undefined {
+  if (!params) return undefined;
+  const result: Record<string, NormalizedQueryValue> = {};
+  const keys = Object.keys(params).sort((a, b) => a.localeCompare(b));
+  for (const key of keys) {
+    const val = params[key];
+    if (val === undefined || val === null || val === '') continue;
+    if (Array.isArray(val)) {
+      if (val.length === 0) continue;
+      result[key] = [...val].sort();
+    } else {
+      result[key] = val;
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 export const itemKeys = {
   all: ['work-items'] as const,
   project: (
     projectId: string,
     params?: Record<string, string | string[] | number | boolean | undefined>,
-  ) =>
-    params && Object.keys(params).length > 0
-      ? (['work-items', projectId, params] as const)
-      : (['work-items', projectId] as const),
+  ) => {
+    const normalized = normalizeQueryParams(params);
+    return normalized
+      ? (['work-items', projectId, normalized] as const)
+      : (['work-items', projectId] as const);
+  },
   detail: (id: string) => ['work-item', id] as const,
   comments: (id: string) => ['comments', id] as const,
   activity: (id: string) => ['work-item-activity', id] as const,
@@ -109,11 +143,6 @@ export const useProjectItems = (
     placeholderData: (prev) => prev,
   });
 
-import {
-  readCachedProjectItems,
-  writeCachedProjectItems,
-} from '@/features/projects/project-id/work-items/utils/offline-db';
-
 const workItemMergeStrategy = new MapDedupeMergeStrategy<Item>((item) => item.id);
 
 export const useInfiniteProjectItems = (
@@ -122,19 +151,32 @@ export const useInfiniteProjectItems = (
   pageSize: number = DEFAULT_WORK_ITEM_PAGE_SIZE,
 ) => {
   const queryClient = useQueryClient();
-  const isUnfiltered = !params || Object.keys(params).length === 0;
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const prevUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const prevUserId = prevUserIdRef.current;
+    prevUserIdRef.current = userId;
+    if (prevUserId && prevUserId !== userId) {
+      void clearOfflineWorkItemCache();
+    }
+  }, [userId]);
+
+  const normalizedParams = useMemo(() => normalizeQueryParams(params), [params]);
+  const isUnfiltered = !normalizedParams;
   const queryKey = useMemo(
-    () => [...itemKeys.project(projectId, params), 'infinite', pageSize] as const,
-    [projectId, params, pageSize],
+    () => [...itemKeys.project(projectId, normalizedParams), 'infinite', pageSize] as const,
+    [projectId, normalizedParams, pageSize],
   );
 
   useEffect(() => {
-    if (!projectId || !isUnfiltered) return;
+    if (!projectId || !userId || !isUnfiltered) return;
     let cancelled = false;
     const existing = queryClient.getQueryData(queryKey);
     if (existing) return;
 
-    void readCachedProjectItems(projectId).then((cachedItems) => {
+    void readCachedProjectItems(projectId, undefined, userId).then((cachedItems) => {
       if (cancelled || !cachedItems || cachedItems.length === 0) return;
       if (queryClient.getQueryData(queryKey)) return;
       queryClient.setQueryData(queryKey, {
@@ -146,7 +188,7 @@ export const useInfiniteProjectItems = (
     return () => {
       cancelled = true;
     };
-  }, [projectId, isUnfiltered, queryClient, queryKey]);
+  }, [projectId, userId, isUnfiltered, queryClient, queryKey]);
 
   const query = useInfiniteQuery({
     queryKey,
@@ -154,17 +196,13 @@ export const useInfiniteProjectItems = (
     maxPages: 4,
     queryFn: async ({ pageParam }): Promise<Item[]> => {
       const res = await workItemApi.items.getProjectItems(projectId, {
-        ...params,
+        ...normalizedParams,
         page: pageParam,
         limit: pageSize,
       });
-      const pageItems = Array.isArray(res)
+      return Array.isArray(res)
         ? (res as Item[])
         : ((res?.items ?? res?.workItems ?? []) as Item[]);
-      if (isUnfiltered && pageParam === 1) {
-        void writeCachedProjectItems(projectId, pageItems);
-      }
-      return pageItems;
     },
     getNextPageParam: (lastPage, allPages, lastPageParam) =>
       resolveNextPageParam(lastPage, allPages, pageSize, lastPageParam),
@@ -174,6 +212,31 @@ export const useInfiniteProjectItems = (
     enabled: Boolean(projectId),
     staleTime: 60_000,
   });
+
+  const firstFetchedPage = query.data?.pages?.[0];
+  const firstPageParam = query.data?.pageParams?.[0];
+  useEffect(() => {
+    if (
+      !projectId ||
+      !userId ||
+      !isUnfiltered ||
+      !query.isFetchedAfterMount ||
+      query.isPlaceholderData ||
+      firstPageParam !== 1 ||
+      !firstFetchedPage
+    ) {
+      return;
+    }
+    void writeCachedProjectItems(projectId, firstFetchedPage, userId);
+  }, [
+    projectId,
+    userId,
+    isUnfiltered,
+    query.isFetchedAfterMount,
+    query.isPlaceholderData,
+    firstPageParam,
+    firstFetchedPage,
+  ]);
 
   const items = useMemo(
     () => workItemMergeStrategy.merge(query.data?.pages ?? []),

@@ -1,6 +1,10 @@
-import type { Metadata } from 'next';
-import ProjectModulesPage from '@/features/projects/project-id/settings/pages/ModulesPage';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Modules · Project Settings' };
-
-export default function Page() { return <ProjectModulesPage />; }
+export default async function ProjectModulesRedirectPage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = await params;
+  redirect(`/projects/${projectId}/settings`);
+}

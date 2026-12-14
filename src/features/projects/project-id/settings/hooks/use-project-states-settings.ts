@@ -39,7 +39,7 @@ export function useProjectStatesSettings(projectId: string) {
   const invalidateStatesCache = () => {
     qc.invalidateQueries({ queryKey: projectStateKeys.all(projectId) });
     qc.invalidateQueries({ queryKey: projectStateKeys.current(projectId) });
-    qc.invalidateQueries({ queryKey: ['project-details', projectId] });
+    qc.invalidateQueries({ queryKey: ['project', projectId] });
     qc.invalidateQueries({ queryKey: ['projects'] });
   };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useYourWork } from '../hooks/use-your-work';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
@@ -73,11 +73,16 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
   const [selectedProjectId, setSelectedProjectIdState] = useState<string | null>(
     activeSpaceProjectId
   );
+  const prevActiveSpaceProjectIdRef = useRef<string | null | undefined>(undefined);
   const base = useYourWork();
 
-  // Sync with active space (Personal vs Project) or URL query parameter
+  // Sync with active space (Personal vs Project) or initial URL query parameter
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const isInitialMount = prevActiveSpaceProjectIdRef.current === undefined;
+    const spaceChanged = prevActiveSpaceProjectIdRef.current !== activeSpaceProjectId;
+    prevActiveSpaceProjectIdRef.current = activeSpaceProjectId;
+
+    if (isInitialMount && typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const proj = urlParams.get('project');
       if (proj) {
@@ -85,7 +90,18 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
         return;
       }
     }
-    setSelectedProjectIdState(activeSpaceProjectId);
+    if (spaceChanged) {
+      setSelectedProjectIdState(activeSpaceProjectId);
+      if (!isInitialMount && typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        if (activeSpaceProjectId) {
+          url.searchParams.set('project', activeSpaceProjectId);
+        } else {
+          url.searchParams.delete('project');
+        }
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
   }, [activeSpaceProjectId]);
 
   const setSelectedProjectId = useCallback((id: string | null) => {

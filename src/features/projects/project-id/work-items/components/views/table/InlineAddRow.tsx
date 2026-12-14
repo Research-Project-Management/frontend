@@ -18,12 +18,22 @@ export function InlineAddRow({
   const [isAdding, setIsAdding] = useState(false);
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (isAdding) {
       inputRef.current?.focus();
     }
   }, [isAdding]);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+    };
+  }, []);
 
   if (isReadOnly) return null;
 
@@ -36,7 +46,9 @@ export function InlineAddRow({
     }
     onAddItem(targetColumnId, trimmed);
     setTitle('');
-    setTimeout(() => {
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    focusTimerRef.current = setTimeout(() => {
+      focusTimerRef.current = null;
       inputRef.current?.focus();
     }, 50);
   };

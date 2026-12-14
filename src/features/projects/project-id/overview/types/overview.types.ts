@@ -25,7 +25,8 @@ export interface OverviewStatusUpdate {
   author: {
     id: string;
     name: string;
-    avatarUrl: string | null;
+    avatarUrl?: string | null;
+    avatar?: string | null;
   };
 }
 

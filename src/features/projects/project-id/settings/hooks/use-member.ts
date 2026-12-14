@@ -99,25 +99,45 @@ export function useMembers(projectId: string) {
   const addMembers = useCallback(
     async (emails: string[], role: ProjectRole | string = 'contributor') => {
       setIsInviting(true);
+      let succeededCount = 0;
+      let firstError: unknown = null;
       try {
-        for (const email of emails) {
-          await createProjectInvitation(projectId, {
-            email,
-            role: role as ProjectRole,
+        const results = await Promise.allSettled(
+          emails.map((email) =>
+            createProjectInvitation(projectId, {
+              email,
+              role: role as ProjectRole,
+            }),
+          ),
+        );
+        for (const res of results) {
+          if (res.status === 'fulfilled') {
+            succeededCount += 1;
+          } else if (!firstError) {
+            firstError = res.reason;
+          }
+        }
+        if (succeededCount === emails.length) {
+          toast.success(
+            emails.length > 1 ? 'Invitations sent' : 'Invitation sent',
+            { id: 'settings-member' },
+          );
+        } else if (succeededCount > 0) {
+          toast.warning(
+            `Sent ${succeededCount} of ${emails.length} invitations: ${getErrorMessage(firstError) || 'Some invitations failed'}`,
+            { id: 'settings-member' },
+          );
+        } else {
+          toast.error(getErrorMessage(firstError) || 'Failed to send invitation', {
+            id: 'settings-member',
           });
         }
-        await queryClient.invalidateQueries({
-          queryKey: invitationKeys.projectInvitations(projectId),
-        });
-        toast.success(
-          emails.length > 1 ? 'Invitations sent' : 'Invitation sent',
-          { id: 'settings-member' },
-        );
-      } catch (err: unknown) {
-        toast.error(getErrorMessage(err) || 'Failed to send invitation', {
-          id: 'settings-member',
-        });
       } finally {
+        if (succeededCount > 0) {
+          await queryClient.invalidateQueries({
+            queryKey: invitationKeys.projectInvitations(projectId),
+          });
+        }
         setIsInviting(false);
       }
     },

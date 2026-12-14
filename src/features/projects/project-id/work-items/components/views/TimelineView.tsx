@@ -21,6 +21,7 @@ import {
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/shared/lib/utils';
+import { formatLocalDateKey, parseLocalDateKey } from '@/shared/utils/format';
 import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/item';
 import type {
   Item,
@@ -53,15 +54,15 @@ function startOfDay(d: Date): Date {
 
 function parseDate(raw?: string | Date | null): Date | null {
   if (!raw) return null;
-  const d = raw instanceof Date ? raw : new Date(raw);
-  return Number.isNaN(d.getTime()) ? null : startOfDay(d);
+  if (typeof raw === 'string') {
+    const parsedLocal = parseLocalDateKey(raw);
+    return parsedLocal ? startOfDay(parsedLocal) : null;
+  }
+  return Number.isNaN(raw.getTime()) ? null : startOfDay(raw);
 }
 
 function toIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return formatLocalDateKey(d);
 }
 
 function addDays(d: Date, days: number): Date {
@@ -352,9 +353,11 @@ export const TimelineView = memo(function TimelineView({
 
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
     return () => {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
     };
   }, [drag, pxPerDay, onUpdateItem, isReadOnly]);
 
@@ -554,7 +557,9 @@ export const TimelineView = memo(function TimelineView({
               const item = scheduledItems[rowIndex];
               if (!item) return null;
               const colId = resolveColumnId(item);
-              const stateMeta = stateMetaMap.get(colId) ?? { name: 'Backlog', color: '#64748b' };
+              const stateKey = item.stateId || item.columnId || colId;
+              const stateMeta = stateMetaMap.get(stateKey) ??
+                stateMetaMap.get(colId) ?? { name: 'Backlog', color: '#64748b' };
               const color = stateMeta.color;
               const rawStart = parseDate(item.startDate);
               const rawEnd = parseDate(item.dueDate);
@@ -733,7 +738,7 @@ export const TimelineView = memo(function TimelineView({
                         onMouseEnter={() => setHoveredBarId(item.id)}
                         onMouseLeave={() => setHoveredBarId((prev) => (prev === item.id ? null : prev))}
                         className={cn(
-                          'absolute top-1.5 bottom-1.5',
+                          'group/bar absolute top-1.5 bottom-1.5',
                           isDragging ? 'z-30' : hoveredBarId === item.id ? 'z-25' : 'z-15',
                         )}
                       >

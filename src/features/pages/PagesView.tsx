@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
@@ -62,15 +62,16 @@ const ImportGithubModal = dynamic(
 
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
   all: 'Project pages',
+  recent: 'Recent',
   favorites: 'Starred',
   'needs-review': 'Needs review',
   templates: 'Templates',
+  archived: 'Archived',
   trash: 'Trash',
 };
 
-export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
+function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const [viewMode, setViewMode] = useState<PagesViewMode>('grid');
-  const [activeFilter, setActiveFilter] = useState<PagesFilterTab>('all');
   const isTablet = useIsTablet();
   const {
     router,
@@ -79,6 +80,8 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     mounted,
     isSidebarVisible,
     handleToggleSidebar,
+    activeFilter,
+    setActiveFilter,
   } = usePagesWorkspace(propSpaceId);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -205,8 +208,12 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     const q = searchQuery.toLowerCase().trim();
     const hasLabelFilter = selectedLabelIdSet.size > 0;
 
-    return pages.filter((page) => {
-      if (page.status === 'archived') return false;
+    const filtered = pages.filter((page) => {
+      if (activeFilter === 'archived') {
+        if (page.status !== 'archived') return false;
+      } else if (page.status === 'archived') {
+        return false;
+      }
       if (activeFilter === 'favorites' && !favoritePageIdSet.has(page.id)) {
         return false;
       }
@@ -226,6 +233,16 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       if (q && !matchesSearch(page, q)) return false;
       return true;
     });
+
+    if (activeFilter === 'recent') {
+      return [...filtered].sort((a, b) => {
+        const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+        const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+        return tb - ta;
+      });
+    }
+
+    return filtered;
   }, [
     isTrashTab,
     trashPages,
@@ -448,11 +465,13 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 variant={
                   isTrashTab
                     ? 'trash'
-                    : activeFilter === 'favorites'
-                      ? 'starred'
-                      : activeFilter === 'needs-review'
-                        ? 'needs-review'
-                        : undefined
+                    : activeFilter === 'archived'
+                      ? 'archived'
+                      : activeFilter === 'favorites'
+                        ? 'starred'
+                        : activeFilter === 'needs-review'
+                          ? 'needs-review'
+                          : undefined
                 }
                 labelName={
                   selectedLabels.length === 1
@@ -541,6 +560,14 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
         </PageLayout>
       </div>
     </div>
+  );
+}
+
+export function PagesView(props: { spaceId?: string } = {}) {
+  return (
+    <Suspense fallback={null}>
+      <PagesViewContent {...props} />
+    </Suspense>
   );
 }
 

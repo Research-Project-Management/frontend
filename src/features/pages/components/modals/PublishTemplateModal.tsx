@@ -162,7 +162,7 @@ export function PublishTemplateModal({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="w-[var(--radix-select-trigger-width)] [&_[data-radix-select-viewport]]:max-h-none">
                   {CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat} className="text-13 capitalize">
                       {cat}

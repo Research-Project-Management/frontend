@@ -5,7 +5,7 @@
  * Shortcut definitions live in `../model/default-shortcuts.ts`.
  */
 
-import { isPrimaryModKey } from '@/features/editor/core';
+import { isMacPlatform } from '@/features/editor/domain/constants/editor.constants';
 import {
   createDefaultShortcuts,
   type KeybindingScope,
@@ -111,8 +111,9 @@ export class KeybindingCoordinator {
 
     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     const inFormInput = this.isFormInputElement(activeEl);
-    const mod = isPrimaryModKey(e);
+    const isMac = isMacPlatform();
     const ctrl = e.ctrlKey;
+    const meta = e.metaKey;
     const shift = e.shiftKey;
     const alt = e.altKey;
 
@@ -121,7 +122,7 @@ export class KeybindingCoordinator {
       if (inFormInput && (!shortcut.scope || shortcut.scope === 'any') && keyLower !== 'escape') {
         continue;
       }
-      if (this.matchesParsed(parsed, mod, ctrl, shift, alt)) {
+      if (this.matchesParsed(parsed, ctrl, meta, shift, alt, isMac)) {
         if (this.isScopeActive(shortcut.scope)) {
           shortcut.handler(e);
           return;
@@ -132,19 +133,20 @@ export class KeybindingCoordinator {
 
   private matchesParsed(
     parsed: ParsedShortcut,
-    mod: boolean,
     ctrl: boolean,
+    meta: boolean,
     shift: boolean,
     alt: boolean,
+    isMac: boolean,
   ): boolean {
-    if (parsed.needsCtrl) {
-      if (!ctrl) return false;
-    } else if (parsed.needsMod !== mod) {
-      return false;
-    }
-    if (parsed.needsShift !== shift) return false;
-    if (parsed.needsAlt !== alt) return false;
-    return true;
+    const wantMeta = isMac ? parsed.needsMod : false;
+    const wantCtrl = isMac ? parsed.needsCtrl : parsed.needsMod || parsed.needsCtrl;
+    return (
+      ctrl === wantCtrl &&
+      meta === wantMeta &&
+      shift === parsed.needsShift &&
+      alt === parsed.needsAlt
+    );
   }
 
   private isScopeActive(scope?: KeybindingScope): boolean {

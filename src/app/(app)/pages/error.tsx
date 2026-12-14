@@ -18,7 +18,7 @@ export default function PagesRouteError({
   return (
     <WorkspaceErrorState
       title="Pages is currently unavailable"
-      description="An issue occurred while loading workspace documents. Other project data and modules remain safe."
+      description="An issue occurred while loading space documents. Other project data and modules remain safe."
       error={error}
       reset={reset}
     />

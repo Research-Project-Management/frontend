@@ -89,11 +89,16 @@ export function usePdfSearch({
   const [matches, setMatches] = useState<PdfSearchMatch[]>([]);
   const matchesRef = useRef<PdfSearchMatch[]>([]);
   const [currentMatchIndex, setCurrentMatchIndex] = useState<number>(0);
+  const currentMatchIndexRef = useRef<number>(0);
   const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
     matchesRef.current = matches;
   }, [matches]);
+
+  useEffect(() => {
+    currentMatchIndexRef.current = currentMatchIndex;
+  }, [currentMatchIndex]);
 
   // Clear any existing DOM highlight spans in .textLayer / .react-pdf__Page__textContent
   const clearDomHighlights = useCallback(() => {
@@ -116,7 +121,7 @@ export function usePdfSearch({
   // Apply visual highlight marks into DOM .textLayer
   const applyDomHighlights = useCallback(
     (
-      activeMatchIdx: number = currentMatchIndex,
+      activeMatchIdx: number = currentMatchIndexRef.current,
       searchQuery: string = query,
       cs: boolean = caseSensitive,
       ww: boolean = wholeWord,
@@ -226,7 +231,6 @@ export function usePdfSearch({
       caseSensitive,
       wholeWord,
       regex,
-      currentMatchIndex,
     ],
   );
 

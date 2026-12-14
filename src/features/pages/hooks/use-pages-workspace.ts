@@ -8,11 +8,22 @@
  */
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from '@/shared/hooks/use-media-query';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
+import type { PagesFilterTab } from '../components/layout/PagesSidebar';
+
+const VALID_FILTER_TABS: ReadonlySet<string> = new Set<PagesFilterTab>([
+  'all',
+  'recent',
+  'favorites',
+  'needs-review',
+  'templates',
+  'archived',
+  'trash',
+]);
 
 function readDesktopSidebarPref(): boolean {
   let saved: string | null = null;
@@ -27,8 +38,29 @@ function readDesktopSidebarPref(): boolean {
 export function usePagesWorkspace(propSpaceId?: string) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const params = useParams() as { projectId?: string };
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+
+  const rawView = searchParams.get('view');
+  const activeFilter: PagesFilterTab =
+    rawView && VALID_FILTER_TABS.has(rawView) ? (rawView as PagesFilterTab) : 'all';
+
+  const setActiveFilter = useCallback(
+    (nextTab: PagesFilterTab) => {
+      if (nextTab === activeFilter) return;
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (nextTab === 'all') {
+        nextParams.delete('view');
+      } else {
+        nextParams.set('view', nextTab);
+      }
+      const queryString = nextParams.toString();
+      const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.push(nextUrl, { scroll: false });
+    },
+    [activeFilter, pathname, router, searchParams],
+  );
 
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -94,5 +126,7 @@ export function usePagesWorkspace(propSpaceId?: string) {
     mounted,
     isSidebarVisible,
     handleToggleSidebar,
+    activeFilter,
+    setActiveFilter,
   };
 }

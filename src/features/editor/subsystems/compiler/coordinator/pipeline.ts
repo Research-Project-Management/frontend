@@ -204,13 +204,6 @@ export const CompilePipeline = {
     // 3. Compile: Enter compiling phase
     onPhaseChange?.('compiling');
 
-    if (opts.forceClean) {
-      const cleanTargetId = pageId || projectId;
-      if (cleanTargetId) {
-        await pagesService.compiler.cleanAuxFiles(cleanTargetId);
-      }
-    }
-
     const payload = buildCompileRequestPayload({
       projectId,
       pageId,
@@ -246,6 +239,13 @@ export const CompilePipeline = {
         };
       }
 
+      if (opts.forceClean) {
+        const cleanTargetId = pageId || projectId;
+        if (cleanTargetId) {
+          await pagesService.compiler.cleanAuxFiles(cleanTargetId);
+        }
+      }
+
       const data = await pagesService.compiler.compile(payload, currentSignal);
 
       if (currentSignal.aborted || data?.error?.toLowerCase().includes('aborted')) {
@@ -270,7 +270,6 @@ export const CompilePipeline = {
       if (hasInlinePdf) {
         resolvedPdf = createPdfBlobAndUrl(rawPdf);
       } else if (
-        data?.success &&
         artifactUrl &&
         typeof pagesService.compiler.fetchArtifactBlob === 'function'
       ) {

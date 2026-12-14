@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import {
   navigationCoordinator,
   editorCommandBus,
@@ -58,8 +59,8 @@ describe('Detached PDF Viewer Multi-Window SyncTeX & Dual-Scroll Bus', () => {
 
     usePageStore.setState({
       projectId: 'proj-123',
-      currentPage: { id: 'file-main', title: 'main.tex', path: 'main.tex' } as any,
-      activeFilePage: { id: 'file-main', title: 'main.tex', path: 'main.tex' } as any,
+      currentPage: fromPartial({ id: 'file-main', title: 'main.tex', path: 'main.tex' }),
+      activeFilePage: fromPartial({ id: 'file-main', title: 'main.tex', path: 'main.tex' }),
     });
 
     useWorkspaceStore.setState({
@@ -70,7 +71,7 @@ describe('Detached PDF Viewer Multi-Window SyncTeX & Dual-Scroll Bus', () => {
 
     useWorkspaceStore.setState({
       tabsByProject: {
-        'proj-123': [{ id: 'file-main', title: 'main.tex', path: 'main.tex' } as any],
+        'proj-123': [fromPartial({ id: 'file-main', title: 'main.tex', path: 'main.tex' })],
       },
       activeByProject: {
         'proj-123': 'file-main',

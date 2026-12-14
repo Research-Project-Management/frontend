@@ -365,23 +365,28 @@ export function executeResolveConflictHelper(params: {
   reindex: (fileId: string, content: string) => void;
 }): void {
   const { host, fileId, resolution, mergedContent, reindex } = params;
-  const conflict = host.conflicts.takeConflict(fileId);
+  const conflict = host.conflicts.getConflict(fileId);
   if (!conflict) return;
 
+  if (
+    resolution === 'take-remote' &&
+    conflict.hasAuthoritativeRemote === false &&
+    conflict.remoteContent === '' &&
+    conflict.localContent.length > 0
+  ) {
+    logger.warn(
+      `[SessionCoordinator] Refusing 'take-remote' empty overwrite for ${fileId}: authoritative remote content unavailable.`,
+    );
+    return;
+  }
+
+  host.conflicts.takeConflict(fileId);
   host.transitionFsm(fileId, { type: 'CONFLICT_RESOLVED', resolution });
   if (resolution === 'take-remote') {
-    if (
-      conflict.hasAuthoritativeRemote === false &&
-      conflict.remoteContent === '' &&
-      conflict.localContent.length > 0
-    ) {
-      logger.warn(
-        `[SessionCoordinator] Refusing 'take-remote' empty overwrite for ${fileId}: authoritative remote content unavailable.`,
-      );
-      return;
-    }
+    const model = lruDocumentCache.getModel(fileId);
     lruDocumentCache.updateContent(fileId, conflict.remoteContent, false);
     lruDocumentCache.markClean(fileId);
+    clearWorkspaceTabDirty(fileId, model?.projectId);
     reindex(fileId, conflict.remoteContent);
     editorCommandBus.dispatch({
       type: 'editor:set-content',
@@ -466,9 +471,9 @@ export function finalizeTabCloseEviction(
   warmEditorStatePool.delete(fileId);
   const model = lruDocumentCache.getModel(fileId);
   params.lastCompiledContentMap.delete(fileId);
-  params.realtimeConnected.delete(fileId);
 
   const finalizeEviction = () => {
+    params.realtimeConnected.delete(fileId);
     const stillOpen = Object.values(useWorkspaceStore.getState().tabsByProject).some((tabs) =>
       tabs?.some((t) => t.id === fileId),
     );
@@ -481,6 +486,7 @@ export function finalizeTabCloseEviction(
   if (model?.isDirty || params.hasInFlightFlush) {
     void params.flushFile(fileId).finally(finalizeEviction);
   } else {
+    params.realtimeConnected.delete(fileId);
     lruDocumentCache.evictModel(fileId);
     params.conflicts.evictFile(fileId);
   }

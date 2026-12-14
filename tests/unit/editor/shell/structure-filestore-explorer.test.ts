@@ -404,7 +404,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
     await pagesService.search.batchReplace('space-proj-1', 'foo', 'bar', { pageId: 'page-proj-1' });
 
     expect(String(fetchSpy.mock.calls[0][0])).toContain(
-      `${PAGES_API_BASE}/pages/page-personal-1/search`,
+      `${PAGES_API_BASE}/spaces/personal/search`,
     );
     expect(String(fetchSpy.mock.calls[1][0])).toContain(
       `${PAGES_API_BASE}/spaces/space-proj-1/replace`,

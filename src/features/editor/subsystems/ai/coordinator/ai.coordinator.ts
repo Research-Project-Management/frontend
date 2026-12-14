@@ -193,11 +193,19 @@ export class AiCoordinator {
     const engine = engineOverride ?? (fileId ? getEditorEngineForFile(fileId) : null);
     if (!engine || engine.isReadOnly?.()) return { applied: 0, failed: 0 };
 
+    const wasAutoApply = this.pendingStore.isAutoApply(fileId, knownPath);
     const queued = this.pendingStore.takeAllPatches(fileId, knownPath);
-    return queued.length > 0 ? this.applyPatchItemsToEngine(engine, queued) : { applied: 0, failed: 0 };
+    const result =
+      queued.length > 0 ? this.applyPatchItemsToEngine(engine, queued) : { applied: 0, failed: 0 };
+    if (wasAutoApply && this.pendingStore.listAutoApplyEntries().length > 0) {
+      queueMicrotask(() => this.drainMountedAutoApplyPatches(true));
+    }
+    return result;
   }
 
-  private drainMountedAutoApplyPatches(): void {
+  private drainMountedAutoApplyPatches(openNextUnmounted = false): void {
+    let drainedAny = false;
+    let nextUnmounted: { targetKey: string; filePath: string } | null = null;
     for (const entry of this.pendingStore.listAutoApplyEntries()) {
       const resolvedId =
         entry.fileId ||
@@ -211,8 +219,24 @@ export class AiCoordinator {
         const queued = this.pendingStore.takeAllPatches(entry.fileId, entry.filePath);
         if (queued.length > 0) {
           this.applyPatchItemsToEngine(engine, queued);
+          drainedAny = true;
+        }
+      } else if (!engine && !nextUnmounted) {
+        const targetKey = resolvedId || entry.filePath;
+        if (targetKey) {
+          nextUnmounted = { targetKey, filePath: entry.patches[0]?.filePath || entry.filePath };
         }
       }
+    }
+    if ((drainedAny || openNextUnmounted) && nextUnmounted) {
+      const target = nextUnmounted;
+      queueMicrotask(() => {
+        editorCommandBus.dispatch({
+          type: 'workspace:open-file',
+          fileId: target.targetKey,
+          filePath: target.filePath,
+        });
+      });
     }
   }
 
@@ -351,24 +375,25 @@ export class AiCoordinator {
     return false;
   }
 
-  public applyAllPatches(patches: readonly EditorPatchItem[]): {
+  public applyAllPatches(patches: readonly EditorPatchItem[]): { applied: number; failed: number } {
+    const { applied, failed } = this.applyAllPatchesDetailed(patches);
+    return { applied, failed };
+  }
+
+  public applyAllPatchesDetailed(patches: readonly EditorPatchItem[]): {
     applied: number;
     failed: number;
+    queued: number;
+    failedFilePaths: string[];
   } {
     let applied = 0;
     let failed = 0;
+    let queued = 0;
+    const failedFilePaths: string[] = [];
     let openedDeferred = false;
 
-    const byTarget = new Map<
-      string,
-      {
-        targetFileId: string;
-        cleanPatchPath: string;
-        engine: IEditorEngine | null;
-        isActive: boolean;
-        items: EditorPatchItem[];
-      }
-    >();
+    type TargetGroup = ReturnType<AiCoordinator['resolveTargetFile']> & { items: EditorPatchItem[] };
+    const byTarget = new Map<string, TargetGroup>();
     for (const patch of patches) {
       const target = this.resolveTargetFile(patch);
       const bucketKey = target.targetFileId || target.cleanPatchPath;
@@ -381,9 +406,10 @@ export class AiCoordinator {
       const { targetFileId, cleanPatchPath, engine, isActive, items } = group;
       if (!engine || engine.isReadOnly?.()) {
         if (!engine && targetKey && !isActive && items.length > 0) {
-          const shouldAutoApplyNow = !openedDeferred;
-          this.pendingStore.setPatches(targetFileId, cleanPatchPath, items, shouldAutoApplyNow, true);
-          if (shouldAutoApplyNow) {
+          // Mark every unopened target file for auto-apply so FIFO draining handles all of them
+          this.pendingStore.setPatches(targetFileId, cleanPatchPath, items, true, true);
+          queued += items.length;
+          if (!openedDeferred) {
             editorCommandBus.dispatch({
               type: 'workspace:open-file',
               fileId: targetKey,
@@ -394,15 +420,21 @@ export class AiCoordinator {
           continue;
         }
         failed += items.length;
+        const failedPath = cleanPatchPath || normalizePatchFileKey(items[0]?.filePath);
+        if (failedPath) failedFilePaths.push(failedPath);
         continue;
       }
 
       const res = this.applyPatchItemsToEngine(engine, items);
       applied += res.applied;
       failed += res.failed;
+      if (res.failed > 0) {
+        const failedPath = cleanPatchPath || normalizePatchFileKey(items[0]?.filePath);
+        if (failedPath) failedFilePaths.push(failedPath);
+      }
     }
 
-    return { applied, failed };
+    return { applied, failed, queued, failedFilePaths };
   }
 
   public initCommandSubscriptions(force = false): void {

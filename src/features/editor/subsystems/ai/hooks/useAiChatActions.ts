@@ -134,8 +134,11 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
   }, []);
 
   const applyAllEditorPatches = useCallback((patches: EditorPatchItem[]) => {
-    const result = aiCoordinator.applyAllPatches(patches);
-    aiNotify.patchesApplied(result.applied, result.failed);
+    const result = aiCoordinator.applyAllPatchesDetailed(patches);
+    if (result.applied > 0 || result.failed > 0) {
+      aiNotify.patchesApplied(result.applied, result.failed);
+    }
+    return result;
   }, []);
 
   const copyCode = useCallback(async (code: string, onSuccess?: () => void) => {

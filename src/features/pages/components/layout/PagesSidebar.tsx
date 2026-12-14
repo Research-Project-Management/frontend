@@ -6,11 +6,14 @@ import { APP_EVENTS, emitAppEvent } from '@/config/events';
 import {
   PanelLeft,
   FileText,
+  Clock,
   Star,
   FileCheck2,
   Layers,
+  Archive,
   Trash2,
 } from 'lucide-react';
+import { PagesIcon } from '@/shared/components/icons';
 import {
   Tooltip,
   TooltipContent,
@@ -20,9 +23,11 @@ import { cn } from '@/shared/lib/utils';
 
 export type PagesFilterTab =
   | 'all'
+  | 'recent'
   | 'favorites'
   | 'needs-review'
   | 'templates'
+  | 'archived'
   | 'trash';
 
 export interface PinnedPageShortcut {
@@ -112,8 +117,17 @@ export function PagesSidebar({
             onClick={() => selectTab('all')}
             className={navItemClass(activeFilter === 'all' && selectedLabelIds.length === 0)}
           >
-            <FileText className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <PagesIcon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">{allPagesLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectTab('recent')}
+            className={navItemClass(activeFilter === 'recent' && selectedLabelIds.length === 0)}
+          >
+            <Clock className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">Recent</span>
           </button>
 
           <button
@@ -149,6 +163,15 @@ export function PagesSidebar({
 
           <button
             type="button"
+            onClick={() => selectTab('archived')}
+            className={navItemClass(activeFilter === 'archived' && selectedLabelIds.length === 0)}
+          >
+            <Archive className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">Archived</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => selectTab('trash')}
             className={navItemClass(activeFilter === 'trash' && selectedLabelIds.length === 0)}
           >
@@ -159,7 +182,7 @@ export function PagesSidebar({
 
         {/* Pinned Shortcuts (only shown when user has starred pages) */}
         {pinnedPages.length > 0 && (
-          <div className="flex flex-col gap-1 shrink-0 pt-2.5 border-t border-border/60">
+          <div className="flex flex-col gap-1 shrink-0 pt-2">
             <span className="px-2.5 text-11 font-medium text-muted-foreground select-none">
               Pinned
             </span>

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fromAny } from '@total-typescript/shoehorn';
 import {
   extractTextItemsFromTextContent,
   coalesceHorizontalFragments,
@@ -55,7 +56,7 @@ describe('PDF Recursive XY-Cut Multi-Column Layout Analysis & Reading Order', ()
 
     it('returns empty array when textContent is empty or invalid', () => {
       expect(extractTextItemsFromTextContent({ items: [] })).toEqual([]);
-      expect(extractTextItemsFromTextContent(null as any)).toEqual([]);
+      expect(extractTextItemsFromTextContent(fromAny(null))).toEqual([]);
     });
   });
 

@@ -15,6 +15,7 @@ import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { Download, FileArchive, FileText, FileCode, Archive, Calculator, Settings, History } from 'lucide-react';
 import { GitHubIcon } from '@/shared/components/icons';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -173,7 +174,10 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
         <MenubarSeparator />
 
         <MenubarItem
-          onClick={() => editorCommandBus.dispatch({ type: 'history:open' })}
+          onClick={async () => {
+            await sessionCoordinator.flushAllPending();
+            editorCommandBus.dispatch({ type: 'history:open' });
+          }}
           className="cursor-pointer flex items-center gap-2"
         >
           <History className="size-3.5 text-foreground/80 shrink-0" />

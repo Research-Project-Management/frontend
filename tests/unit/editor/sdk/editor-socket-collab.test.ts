@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fromAny } from '@total-typescript/shoehorn';
 import * as Y from 'yjs';
 import * as syncProtocol from 'y-protocols/sync';
 import * as encoding from 'lib0/encoding';
@@ -13,6 +14,29 @@ import {
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { yCollab } from 'y-codemirror.next';
+
+interface YjsProviderTestHooks {
+  handleRemoteCursor: (payload: {
+    userId: string;
+    socketId: string;
+    name: string;
+    color: string;
+    cursor: { row: number; column: number; selection?: { start: { row: number; column: number }; end: { row: number; column: number } } | null };
+  }) => void;
+  handleUserJoined: (payload: {
+    userId: string;
+    socketId: string;
+    name: string;
+    color: string;
+    role: string;
+  }) => void;
+  handleUserLeft: (payload: { userId: string; socketId: string }) => void;
+  socket: { connected: boolean; emit: ReturnType<typeof vi.fn> } | null;
+}
+
+function providerHooks(provider: YjsSocketIOProvider): YjsProviderTestHooks {
+  return fromAny(provider);
+}
 
 describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
   describe('1. Line & Column <-> Character Offset Transformations', () => {
@@ -139,7 +163,7 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
       };
 
       // Access private handler for unit testing
-      (provider as any).handleRemoteCursor(remoteSocketPayload);
+      providerHooks(provider).handleRemoteCursor(remoteSocketPayload);
 
       expect(changeFired).toBe(true);
 
@@ -163,7 +187,7 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
     });
 
     it('should handle remote user join and leave gracefully', () => {
-      let collaboratorsUpdate: any[] = [];
+      let collaboratorsUpdate: Array<{ name: string }> = [];
       const provider = new YjsSocketIOProvider(projectId, pageId, doc, {
         user: { id: 'usr-local', name: 'Local' },
         onCollaboratorsChange: (collabs) => {
@@ -172,7 +196,7 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
       });
 
       // 1. Peer joins
-      (provider as any).handleUserJoined({
+      providerHooks(provider).handleUserJoined({
         userId: 'usr-carol',
         socketId: 'sock-carol-1',
         name: 'Carol Collaborator',
@@ -184,7 +208,7 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
       expect(collaboratorsUpdate[0].name).toBe('Carol Collaborator');
 
       // 2. Peer leaves
-      (provider as any).handleUserLeft({
+      providerHooks(provider).handleUserLeft({
         userId: 'usr-carol',
         socketId: 'sock-carol-1',
       });
@@ -241,7 +265,7 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
       expect(view.state.doc.toString()).toContain('\\section{Introduction}');
 
       // Simulate remote cursor from collaborator
-      (provider as any).handleRemoteCursor({
+      providerHooks(provider).handleRemoteCursor({
         userId: 'u2',
         socketId: 's2',
         name: 'Remote Peer',
@@ -286,16 +310,16 @@ describe('Editor Real-Time Socket.IO & Yjs Collaboration Subsystem', () => {
       // Client had offline local edit
       clientDoc.getText('latex').insert(0, 'Local offline edit: ');
 
-      const emittedEvents: Array<{ event: string; payload: any }> = [];
-      const mockSocket: any = {
+      const emittedEvents: Array<{ event: string; payload: unknown }> = [];
+      const mockSocket = {
         connected: true,
-        emit: vi.fn((event: string, payload: any) => {
+        emit: vi.fn((event: string, payload: unknown) => {
           emittedEvents.push({ event, payload });
         }),
       };
 
       const provider = new YjsSocketIOProvider('p-test', 'd-test', clientDoc);
-      (provider as any).socket = mockSocket;
+      providerHooks(provider).socket = mockSocket;
 
       // Server prepares reply to client's SyncStep1:
       // It includes writeSyncStep2 (server missing to client) + writeSyncStep1 (server state vector)

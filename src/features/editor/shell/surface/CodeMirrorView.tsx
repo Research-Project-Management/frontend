@@ -221,7 +221,8 @@ export function CodeMirrorView({
           pendingContentSyncRef,
         });
       }
-      const initialText = resolveInitialEditorDocumentText(docFileId, docValue, yText);
+      const provider = docFileId ? getActiveYjsProvider(docFileId, projectId) : null;
+      const initialText = resolveInitialEditorDocumentText(docFileId, docValue, yText, !provider || provider.isSynced);
       return buildEditorState({
         fileId: docFileId,
         filePath: docFilePath,
@@ -423,7 +424,7 @@ export function CodeMirrorView({
       handleFocus,
     });
     return () => {
-      latestLifecycleRef.current.cancelPendingContentSync();
+      latestLifecycleRef.current.flushPendingContentSync();
       teardownBus();
     };
   }, []);

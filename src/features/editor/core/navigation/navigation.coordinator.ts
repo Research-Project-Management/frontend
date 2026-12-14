@@ -1,10 +1,7 @@
 ﻿/** Unified document navigation, tab management, SyncTeX jump, and diagnostic focus coordinator. */
 
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
-import {
-  getActiveEditorEngine,
-  getEditorEngineForFile,
-} from '@/features/editor/core/bus/engine-registry';
+import { getEditorEngineForFile } from '@/features/editor/core/bus/engine-registry';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
@@ -416,11 +413,11 @@ export class NavigationCoordinator {
       };
       this.scheduleDeterministicAction(() => {
         if (this.pendingLineJump && this.pendingLineJump.fileId === fileId) {
-          const pending = this.pendingLineJump;
-          if (getActiveEditorEngine()) {
+          if (getEditorEngineForFile(fileId)) {
+            const pending = this.pendingLineJump;
             this.pendingLineJump = null;
+            this.executeLineJump(pending);
           }
-          this.executeLineJump(pending);
         }
       });
     } else {

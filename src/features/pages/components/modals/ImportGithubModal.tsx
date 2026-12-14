@@ -1,40 +1,56 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  GitBranch,
-  FolderGit2,
-  Search,
-  Loader2,
-  CheckCircle2,
   ExternalLink,
-  RefreshCw,
+  FolderGit2,
+  GitBranch,
+  Loader2,
+  Search,
+  X,
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/shared/components/ui/dialog';
-import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { PageService } from '@/features/pages/services/page.service';
-import { integrationService } from '@/features/settings/services/integration.service';
-import type { IntegrationStatusItem, RemoteCollection } from '@/features/settings/types/integration.types';
 import { pageKeys } from '@/features/pages/hooks/use-page';
+import { PageService } from '@/features/pages/services/page.service';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
+import { integrationService } from '@/features/settings/services/integration.service';
+import type {
+  IntegrationStatusItem,
+  RemoteCollection,
+} from '@/features/settings/types/integration.types';
 
 interface ImportGithubModalProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   spaceId: string;
+}
+
+function splitRepoName(fullName: string): { owner: string | null; name: string } {
+  const slashIdx = fullName.indexOf('/');
+  if (slashIdx <= 0) return { owner: null, name: fullName };
+  return {
+    owner: fullName.slice(0, slashIdx + 1),
+    name: fullName.slice(slashIdx + 1),
+  };
 }
 
 export function ImportGithubModal({
@@ -61,7 +77,6 @@ export function ImportGithubModal({
     };
   }, []);
 
-  // 1. Fetch connection status
   const {
     data: statuses = [],
     isLoading: isStatusLoading,
@@ -83,9 +98,7 @@ export function ImportGithubModal({
     [statuses],
   );
   const isConnected = Boolean(githubStatus);
-  const accountName = githubStatus?.accountName;
 
-  // 2. Fetch repos if connected
   const {
     data: repos = [],
     isLoading: isReposLoading,
@@ -97,7 +110,6 @@ export function ImportGithubModal({
     staleTime: 60_000,
   });
 
-  // 3. Fetch branches when repo is selected
   const { data: branches = [], isLoading: isBranchesLoading } = useQuery<string[]>({
     queryKey: ['github-branches', selectedRepo],
     queryFn: () => (selectedRepo ? integrationService.listGithubBranches(selectedRepo) : []),
@@ -139,11 +151,12 @@ export function ImportGithubModal({
             oauthTimerRef.current = null;
           }
           setIsConnecting(false);
-          refetchStatus();
-          refetchRepos();
+          void refetchStatus();
+          void refetchRepos();
         }
       }, 1000);
     } catch (_err) {
+      // OAuth popup failure is surfaced via toast notification
       setIsConnecting(false);
       toast.error('Failed to initiate GitHub OAuth authorization.');
     }
@@ -153,7 +166,9 @@ export function ImportGithubModal({
     if (!selectedRepo) return;
 
     setIsImporting(true);
-    const toastId = toast.loading(`Cloning and importing ${selectedRepo} on branch ${selectedBranch}...`);
+    const toastId = toast.loading(
+      `Cloning and importing ${selectedRepo} on branch ${selectedBranch}...`,
+    );
 
     try {
       const res = await PageService.importGithubRepo({
@@ -180,197 +195,243 @@ export function ImportGithubModal({
         );
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'GitHub import failed', { id: toastId });
+      toast.error(err instanceof Error ? err.message : 'GitHub import failed', {
+        id: toastId,
+      });
     } finally {
       setIsImporting(false);
     }
   };
 
+  const showPicker = !isStatusLoading && isConnected;
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[540px] p-6 bg-background border border-border/80 shadow-raised-200 rounded-md gap-4">
-        <DialogHeader>
-          <DialogTitle className="text-16 font-semibold text-foreground tracking-tight">
-            Import GitHub repository
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Select and import a GitHub repository into this project.
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!isImporting) setIsOpen(next);
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => {
+          if (isImporting) e.preventDefault();
+        }}
+        className="sm:max-w-[520px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
+      >
+        <DialogTitle className="sr-only">Import GitHub repository</DialogTitle>
+        <DialogDescription className="sr-only">
+          Select and import a GitHub repository into this workspace.
+        </DialogDescription>
 
-        {/* Body content based on connection status */}
-        {isStatusLoading ? (
-          <div className="flex flex-col items-center justify-center h-48 gap-2 text-muted-foreground">
-            <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
-            <span className="text-12">Checking GitHub connection...</span>
-          </div>
-        ) : !isConnected ? (
-          <div className="border border-border/80 rounded-lg p-6 flex flex-col items-center justify-center text-center gap-3 bg-muted/10 my-2">
-            <div className="size-11 rounded-full bg-muted/60 flex items-center justify-center text-foreground">
-              <FolderGit2 className="size-5" />
-            </div>
-            <div className="space-y-1 max-w-sm">
-              <h4 className="text-12 font-semibold text-foreground">Connect GitHub</h4>
-              <p className="text-11 text-muted-foreground leading-relaxed">
-                Connect GitHub to import a repository as a page.
-              </p>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              disabled={isConnecting}
-              onClick={handleConnect}
-              className="h-8 text-12 font-medium px-4 cursor-pointer gap-2 mt-1 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              {isConnecting ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <ExternalLink className="size-3.5" />}
-              <span>{isConnecting ? 'Waiting for authorization...' : 'Connect GitHub'}</span>
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-4 my-2">
-            {/* Account Status bar */}
-            <div className="flex items-center justify-between p-2.5 rounded-md bg-muted/30 border border-border/60 text-12">
-              <div className="flex items-center gap-2 text-foreground font-medium">
-                <CheckCircle2 className="size-3.5 text-success" />
-                <span>Connected as <strong className="font-semibold">@{accountName}</strong></span>
-              </div>
-              <Button
+        {showPicker ? (
+          <>
+            <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
+              <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Import GitHub repository..."
+                aria-label="Filter GitHub repositories"
+                className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+              />
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => refetchRepos()}
-                className="h-6 px-2 text-11 text-muted-foreground hover:text-foreground cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+                disabled={isImporting}
+                onClick={() => setIsOpen(false)}
+                aria-label="Close"
+                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
-                <RefreshCw className="size-3 mr-1" />
-                Refresh
-              </Button>
+                <X className="size-4 shrink-0" strokeWidth={1.5} />
+              </button>
             </div>
 
-            {/* Repository search and list */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-12 font-medium text-foreground">
-                <span>Select repository</span>
-                <span className="text-11 text-muted-foreground">{filteredRepos.length} repositories</span>
-              </div>
-
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Filter repositories..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 pl-8 text-13 bg-muted/20 focus-visible:ring-1 focus-visible:ring-ring"
-                />
-              </div>
-
-              <div className="h-44 border border-border rounded-md overflow-y-auto divide-y divide-border/60 bg-muted/5">
-                {isReposLoading ? (
-                  <div className="p-2 space-y-1.5">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="flex items-center gap-2 px-2 py-1.5">
-                        <Skeleton className="size-3.5 rounded-sm shrink-0" />
-                        <Skeleton className="h-3.5 w-44 rounded-sm" />
-                      </div>
-                    ))}
-                  </div>
-                ) : filteredRepos.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-12 text-muted-foreground">
-                    No repositories found
-                  </div>
-                ) : (
-                  filteredRepos.map((repo) => {
-                    const isSelected = selectedRepo === repo.name;
-                    return (
-                      <button
-                        key={repo.id}
-                        type="button"
-                        onClick={() => setSelectedRepo(repo.name)}
-                        className={cn(
-                          'w-full text-left px-3 py-2 text-12 flex items-center justify-between transition-colors cursor-pointer relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
-                          isSelected
-                            ? 'bg-muted text-foreground font-medium'
-                            : 'hover:bg-muted/50 text-foreground'
-                        )}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <FolderGit2 className="size-3.5 shrink-0" />
-                          <span className="truncate">{repo.name}</span>
-                        </div>
-                        {isSelected && <CheckCircle2 className="size-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+            <div
+              role="listbox"
+              aria-label="GitHub repositories"
+              className="flex-1 min-h-0 max-h-72 overflow-y-auto p-1.5 space-y-0.5"
+            >
+              {isReposLoading ? (
+                <div className="p-1.5 space-y-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="h-8 flex items-center px-2">
+                      <Skeleton className="h-3.5 w-48 rounded-sm" />
+                    </div>
+                  ))}
+                </div>
+              ) : filteredRepos.length === 0 ? (
+                <div className="py-10 text-center text-12 text-muted-foreground">
+                  No repositories found
+                </div>
+              ) : (
+                filteredRepos.map((repo) => {
+                  const isSelected = selectedRepo === repo.name;
+                  const { owner, name } = splitRepoName(repo.name);
+                  return (
+                    <div
+                      key={repo.id}
+                      role="option"
+                      tabIndex={0}
+                      aria-selected={isSelected}
+                      onClick={() => setSelectedRepo(isSelected ? null : repo.name)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedRepo(isSelected ? null : repo.name);
+                        }
+                      }}
+                      className={cn(
+                        'w-full h-8 px-2.5 rounded-md text-13 flex items-center justify-start gap-2.5 text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none',
+                        isSelected
+                          ? 'bg-primary/10 text-foreground'
+                          : 'hover:bg-muted text-foreground',
+                      )}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none shrink-0"
+                      />
+                      <span className="truncate font-mono text-12">
+                        {owner && <span className="text-muted-foreground">{owner}</span>}
+                        <span className={cn(isSelected ? 'font-semibold' : 'font-medium')}>
+                          {name}
+                        </span>
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            {/* Branch Selector */}
-            {selectedRepo && (
-              <div className="space-y-1.5 pt-1 border-t border-border/50">
-                <label className="text-12 font-medium text-foreground flex items-center gap-1.5">
-                  <GitBranch className="size-3.5" />
-                  <span>Target Branch</span>
-                </label>
-                {isBranchesLoading ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {[1, 2, 3].map((i) => (
-                      <Skeleton key={i} className="h-7 w-16 rounded-sm" />
-                    ))}
-                  </div>
-                ) : branches.length === 0 ? (
-                  <p className="text-11 text-muted-foreground">
-                    This repository has no branches available to import.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {branches.map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={() => setSelectedBranch(b)}
-                        className={cn(
-                          'px-2.5 py-1 rounded-sm text-12 font-mono transition-colors cursor-pointer border relative before:absolute before:-inset-1.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
-                          selectedBranch === b
-                            ? 'bg-foreground text-background border-foreground font-medium'
-                            : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
-                        )}
+            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 bg-background">
+              <div className="min-w-0 flex items-center">
+                {selectedRepo ? (
+                  isBranchesLoading ? (
+                    <Skeleton className="h-8 w-36 rounded-md" />
+                  ) : branches.length === 0 ? (
+                    <span className="text-12 text-muted-foreground truncate">
+                      No branches available
+                    </span>
+                  ) : (
+                    <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                      <SelectTrigger
+                        aria-label="Target branch"
+                        size="sm"
+                        className="h-8 w-auto min-w-[140px] max-w-[220px] font-mono text-12 bg-background border-border rounded-md cursor-pointer gap-1.5"
                       >
-                        {b}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                        <GitBranch
+                          className="size-3.5 text-muted-foreground shrink-0"
+                          strokeWidth={1.5}
+                        />
+                        <SelectValue placeholder="Branch" />
+                      </SelectTrigger>
+                      <SelectContent
+                        position="popper"
+                        className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      >
+                        {branches.map((branch) => (
+                          <SelectItem
+                            key={branch}
+                            value={branch}
+                            className="font-mono text-12 rounded-md py-1.5 px-2"
+                          >
+                            {branch}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )
+                ) : null}
               </div>
-            )}
-          </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isImporting}
+                  onClick={() => setIsOpen(false)}
+                  className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={
+                    !selectedRepo ||
+                    isBranchesLoading ||
+                    branches.length === 0 ||
+                    isImporting
+                  }
+                  onClick={handleImport}
+                  className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
+                >
+                  {isImporting && (
+                    <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                  )}
+                  <span>{isImporting ? 'Importing...' : 'Import'}</span>
+                </Button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="h-11 px-4 flex items-center justify-between gap-2 shrink-0">
+              <span className="text-14 font-semibold text-foreground tracking-tight">
+                Import GitHub repository
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close"
+                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                <X className="size-4 shrink-0" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {isStatusLoading ? (
+                <div className="flex flex-col items-center justify-center h-40 gap-2 text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                  <span className="text-12">Checking GitHub connection...</span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center gap-3 py-4">
+                  <div className="size-10 rounded-full bg-muted flex items-center justify-center text-foreground">
+                    <FolderGit2 className="size-4" strokeWidth={1.5} />
+                  </div>
+                  <div className="space-y-1 max-w-xs">
+                    <h4 className="text-13 font-medium text-foreground">Connect GitHub</h4>
+                    <p className="text-12 text-muted-foreground leading-relaxed">
+                      Authorize your GitHub account to browse and import LaTeX repositories.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isConnecting}
+                    onClick={handleConnect}
+                    className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
+                  >
+                    {isConnecting ? (
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                    ) : (
+                      <ExternalLink className="size-3.5" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {isConnecting ? 'Waiting for authorization...' : 'Connect GitHub'}
+                    </span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
         )}
-
-        {/* Footer */}
-        <DialogFooter className="flex justify-end gap-2 pt-3">
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={isImporting}
-            onClick={() => setIsOpen(false)}
-            className="h-8 px-3 text-12 font-medium cursor-pointer text-foreground rounded-md hover:bg-muted relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            disabled={
-              !isConnected ||
-              !selectedRepo ||
-              isBranchesLoading ||
-              branches.length === 0 ||
-              isImporting
-            }
-            onClick={handleImport}
-            className="h-8 px-3 text-12 font-medium cursor-pointer rounded-md shadow-none relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            {isImporting ? 'Importing...' : 'Import Repository'}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

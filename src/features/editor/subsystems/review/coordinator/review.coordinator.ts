@@ -260,7 +260,15 @@ export class ReviewCoordinator {
           cleanupDocumentReviewState(this.state, evictedDocId);
         }
       }
-      this.state.currentComments.clear();
+      for (const [id, c] of this.state.currentComments.entries()) {
+        const commentDocId = c.page || c.projectPageId;
+        if (
+          (commentDocId && commentDocId !== docId && !this.state.viewsByFileId.has(commentDocId)) ||
+          !commentDocId
+        ) {
+          this.state.currentComments.delete(id);
+        }
+      }
     }
 
     this.syncEditorDecorations(

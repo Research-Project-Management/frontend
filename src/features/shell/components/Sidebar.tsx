@@ -6,23 +6,23 @@ import { usePathname } from 'next/navigation';
 import {
   Settings,
   FlaskConical,
-  Sparkles,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ProjectsIcon, LibraryIcon, PagesIcon } from '@/shared/components/icons';
+import { AIIcon, ProjectsIcon, LibraryIcon, PagesIcon } from '@/shared/components/icons';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useSpaceStore } from '../store/space.store';
+import { resolveNullableSpaceId } from '../lib/space-id';
 import { prefetchAppSection } from '@/features/shell/lib/navigation-prefetch';
 
-type NavItemId = 'projects' | 'ai' | 'library' | 'labs' | 'pages' | 'settings';
+type NavItemId = 'projects' | 'ai' | 'library' | 'experiments' | 'pages' | 'settings';
 
 interface ShellNavItem {
   id: NavItemId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  getHref: (projectId: string | null) => string;
+  getHref: (spaceId: string | null) => string;
 }
 
 const CORE_PILLARS: ShellNavItem[] = [
@@ -30,12 +30,12 @@ const CORE_PILLARS: ShellNavItem[] = [
     id: 'projects',
     label: 'Projects',
     icon: ProjectsIcon,
-    getHref: (projectId) => (projectId ? `/projects/${projectId}/overview` : '/home'),
+    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/overview` : '/home'),
   },
   {
     id: 'ai',
     label: 'AI',
-    icon: Sparkles,
+    icon: AIIcon,
     getHref: () => '/ai',
   },
   {
@@ -45,16 +45,16 @@ const CORE_PILLARS: ShellNavItem[] = [
     getHref: () => '/library',
   },
   {
-    id: 'labs',
-    label: 'Labs',
+    id: 'experiments',
+    label: 'Experiments',
     icon: FlaskConical,
-    getHref: (projectId) => buildExperimentsHref({ projectId }),
+    getHref: (spaceId) => buildExperimentsHref({ spaceId }),
   },
   {
     id: 'pages',
     label: 'Pages',
     icon: PagesIcon,
-    getHref: (projectId) => (projectId ? `/projects/${projectId}/pages` : '/pages'),
+    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/pages` : '/pages'),
   },
 ];
 
@@ -62,11 +62,11 @@ const SETTINGS_NAV_ITEM: ShellNavItem = {
   id: 'settings',
   label: 'Settings',
   icon: Settings,
-  getHref: (projectId) => (projectId ? `/projects/${projectId}/settings` : '/settings'),
+  getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/settings` : '/settings'),
 };
 
 const MOBILE_LEFT_ITEMS = [CORE_PILLARS[0], CORE_PILLARS[2]]; // Projects, Library
-const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Labs, Pages, Settings
+const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Experiments, Pages, Settings
 
 export default function Sidebar() {
   const queryClient = useQueryClient();
@@ -75,8 +75,7 @@ export default function Sidebar() {
   const toggleOpen = useAiCompanionStore((s) => s.toggleOpen);
   const activeSpace = useSpaceStore((s) => s.activeSpace);
 
-  const activeProjectId =
-    activeSpace.type === 'project' ? activeSpace.spaceId : null;
+  const activeProjectSpaceId = resolveNullableSpaceId(activeSpace);
 
   const isNavItemActive = (id: NavItemId): boolean => {
     if (!pathname) return false;
@@ -114,7 +113,7 @@ export default function Sidebar() {
       return pathname === '/library' || pathname.startsWith('/library/');
     }
 
-    if (id === 'labs') {
+    if (id === 'experiments') {
       return (
         pathname === '/experiments' ||
         pathname.startsWith('/experiments/') ||
@@ -139,7 +138,7 @@ export default function Sidebar() {
 
   const renderNavLink = (item: ShellNavItem) => {
     const Icon = item.icon;
-    const fullPath = item.getHref(activeProjectId);
+    const fullPath = item.getHref(activeProjectSpaceId);
     const isActive = isNavItemActive(item.id);
 
     const handlePrefetch = () => prefetchAppSection(queryClient, item.label);

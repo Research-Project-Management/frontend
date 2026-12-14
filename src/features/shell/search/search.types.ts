@@ -7,8 +7,8 @@ export type SearchCategory =
 export type SearchTabId = 'all' | SearchCategory;
 
 export type SearchSpace =
-  | { kind: 'project'; projectId: string; label: string }
-  | { kind: 'personal'; projectId: null; label: string };
+  | { kind: 'project'; spaceId: string; label: string }
+  | { kind: 'personal'; spaceId: null; label: string };
 
 export interface SearchResultItem {
   readonly id: string;
@@ -18,7 +18,7 @@ export interface SearchResultItem {
   readonly badge?: string;
   readonly href: string;
   readonly score: number;
-  readonly projectSwitch?: {
+  readonly spaceSwitch?: {
     readonly id: string;
     readonly name: string;
     readonly avatar?: string | null;

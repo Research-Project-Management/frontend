@@ -1,10 +1,12 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { ArrowLeft, User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks } from 'lucide-react';
 import React from 'react';
 import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
+import { getSafeRedirectUrl } from '@/shared/utils/auth-token.util';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 
 interface NavItem {
   label: string;
@@ -14,6 +16,22 @@ interface NavItem {
 
 export function SideBar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
+
+  const rawReturnUrl = searchParams?.get('returnUrl');
+  const candidateReturnUrl = getSafeRedirectUrl(rawReturnUrl, '');
+  const safeReturnUrl =
+    candidateReturnUrl &&
+    candidateReturnUrl !== '/settings' &&
+    !candidateReturnUrl.startsWith('/settings/') &&
+    !candidateReturnUrl.startsWith('/settings?')
+      ? candidateReturnUrl
+      : '';
+
+  const backLabel = safeReturnUrl.startsWith('/projects/')
+    ? `Back to ${activeSpace.type === 'project' && activeSpace.spaceName ? activeSpace.spaceName : 'project'}`
+    : 'Back to Personal';
 
   const navItems: NavItem[] = [
     { label: 'Profile', icon: User, to: '/settings' },
@@ -30,9 +48,13 @@ export function SideBar() {
         ? pathname === '/settings' || pathname === '/settings/profile'
         : pathname === item.to || pathname.startsWith(item.to + '/');
 
+    const href = safeReturnUrl
+      ? `${item.to}?returnUrl=${encodeURIComponent(safeReturnUrl)}`
+      : item.to;
+
     return (
       <Link
-        href={item.to}
+        href={href}
         key={item.label}
         title={item.label}
         aria-current={isActive ? 'page' : undefined}
@@ -71,6 +93,15 @@ export function SideBar() {
           aria-label="Settings Navigation"
           className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 pr-1 max-lg:flex-row max-lg:gap-2 max-lg:overflow-x-auto max-lg:py-1.5 max-lg:px-1 scrollbar-none"
         >
+          {safeReturnUrl && (
+            <Link
+              href={safeReturnUrl}
+              className="group/back relative flex h-8 items-center gap-2 rounded-md px-2.5 text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted select-none max-lg:shrink-0 lg:mb-1.5 lg:pb-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <ArrowLeft className="size-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="min-w-0 truncate tracking-tight">{backLabel}</span>
+            </Link>
+          )}
           {navItems.map(renderItem)}
         </nav>
       </div>

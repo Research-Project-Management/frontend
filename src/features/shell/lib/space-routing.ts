@@ -9,12 +9,26 @@ const PERSONAL_ROUTE_PREFIXES = [
   '/your-work',
   '/drafts',
   '/stickies',
+  '/pages',
   '/experiments',
   '/settings',
   '/milestones',
   '/work-items',
   '/chat',
 ] as const;
+
+const LIBRARY_SPACE_QUERY_KEYS = [
+  'collectionId',
+  'selectedItemId',
+  'savedSearchId',
+  'feedId',
+] as const;
+
+function hasLibrarySpaceQuery(search?: string | null): boolean {
+  if (!search) return false;
+  const params = new URLSearchParams(search);
+  return LIBRARY_SPACE_QUERY_KEYS.some((key) => params.has(key));
+}
 
 export function isPersonalSpaceRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
@@ -23,11 +37,17 @@ export function isPersonalSpaceRoute(pathname: string | null | undefined): boole
   );
 }
 
-export function resolvePersonalSwitchPath(pathname: string | null | undefined): string | null {
+export function resolvePersonalSwitchPath(
+  pathname: string | null | undefined,
+  search?: string | null,
+): string | null {
   if (!pathname) return null;
   if (pathname.startsWith('/library/')) return '/library';
+  if (pathname === '/library' && hasLibrarySpaceQuery(search)) return '/library';
   if (!pathname.startsWith('/projects/')) return null;
 
+  if (/^\/projects\/[^/]+\/work-items(\/|$)/.test(pathname)) return '/work-items';
+  if (/^\/projects\/[^/]+\/milestones(\/|$)/.test(pathname)) return '/milestones';
   if (pathname.includes('/settings')) return '/settings';
   if (pathname.includes('/pages')) return '/pages';
   if (pathname.includes('/experiments')) return buildExperimentsHref();
@@ -41,11 +61,30 @@ export function resolveProjectSwitchPath(
   pathname: string | null | undefined,
   targetProjectId: string,
   currentProjectId?: string,
+  search?: string | null,
 ): string | null {
   if (!pathname) return `/projects/${targetProjectId}/overview`;
   if (pathname.startsWith('/library/')) return '/library';
-  if (pathname === '/library' || pathname.startsWith('/ai')) return null;
+  if (pathname === '/library') {
+    return hasLibrarySpaceQuery(search) ? '/library' : null;
+  }
+  if (pathname.startsWith('/ai')) return null;
 
+  if (pathname === '/work-items' || pathname.startsWith('/work-items/')) {
+    return `/projects/${targetProjectId}/work-items`;
+  }
+  if (pathname === '/milestones' || pathname.startsWith('/milestones/')) {
+    return `/projects/${targetProjectId}/milestones`;
+  }
+  if (pathname === '/chat' || pathname.startsWith('/chat/')) {
+    return `/projects/${targetProjectId}/chat`;
+  }
+  if (pathname === '/your-work/activity' || pathname.startsWith('/your-work/activity/')) {
+    return `/projects/${targetProjectId}/activity`;
+  }
+  if (pathname === '/your-work' || pathname.startsWith('/your-work/')) {
+    return `/projects/${targetProjectId}/analytics`;
+  }
   if (pathname.startsWith('/settings') || pathname.includes('/settings')) {
     return `/projects/${targetProjectId}/settings`;
   }
@@ -53,7 +92,7 @@ export function resolveProjectSwitchPath(
     return `/projects/${targetProjectId}/pages`;
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
-    return buildExperimentsHref({ projectId: targetProjectId });
+    return buildExperimentsHref({ spaceId: targetProjectId });
   }
   if (pathname.startsWith('/projects/') && currentProjectId) {
     return pathname.replace(`/projects/${currentProjectId}`, `/projects/${targetProjectId}`);

@@ -9,6 +9,8 @@ import {
 import { multiTabBus } from "@/shared/lib/multi-tab";
 import { isApiError } from "@/shared/types/api.types";
 import { fixMojibake } from "@/shared/lib/utils";
+import { STORAGE_KEYS } from "@/config/storage-keys";
+import { memoryGovernor } from "@/shared/lib/memory-governor";
 import type {
   AuthUser,
   LoginPayload,
@@ -43,12 +45,10 @@ export const loginUser = async (payload: LoginPayload): Promise<AuthUser> => {
   return user;
 };
 
-const USER_CACHE_KEY = 'flux_cached_user';
-
 export function getCachedUser(): AuthUser | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(USER_CACHE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEYS.CACHED_USER);
     return raw ? (JSON.parse(raw) as AuthUser) : null;
   } catch {
     return null;
@@ -59,11 +59,11 @@ export function setCachedUser(user: AuthUser | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (user) {
-      window.localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+      window.localStorage.setItem(STORAGE_KEYS.CACHED_USER, JSON.stringify(user));
     } else {
-      window.localStorage.removeItem(USER_CACHE_KEY);
+      window.localStorage.removeItem(STORAGE_KEYS.CACHED_USER);
     }
-  } catch {
+  } catch (_err) {
     // Ignore quota or security errors
   }
 }
@@ -128,6 +128,12 @@ export const registerUser = async (
       accessToken: res.accessToken,
     });
   }
+  if (res.user) {
+    if (res.user.name) {
+      res.user.name = fixMojibake(res.user.name);
+    }
+    setCachedUser(res.user);
+  }
   return res;
 };
 
@@ -145,6 +151,7 @@ export const logoutUser = async (): Promise<void> => {
     socketPool.disconnectAll();
     removeAuthToken();
     setCachedUser(null);
+    void memoryGovernor.reclaim('logout');
     multiTabBus.publish({ type: 'AUTH_LOGOUT', reason: 'user_logout' });
   }
 };

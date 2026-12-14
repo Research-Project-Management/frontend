@@ -9,12 +9,13 @@ import {
   type SearchResultItem,
 } from '@/features/shell/search/search.types';
 import { defaultSearchRegistry } from '@/features/shell/search/search.strategies';
+import { ItemsService } from '@/features/library/sdk/clients/items.client';
 
 describe('Space Search GoF Strategy & Big-O Primitives', () => {
   it('exposes strict space-scoped tabs without Projects in Project Space', () => {
     const projectTabs = defaultSearchRegistry.getTabsForSpace({
       kind: 'project',
-      projectId: 'proj-1',
+      spaceId: 'proj-1',
       label: 'Tepo',
     });
     expect(projectTabs.map((t) => t.id)).toEqual([
@@ -27,7 +28,7 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
 
     const personalTabs = defaultSearchRegistry.getTabsForSpace({
       kind: 'personal',
-      projectId: null,
+      spaceId: null,
       label: 'Personal',
     });
     expect(personalTabs.map((t) => t.id)).toEqual([
@@ -107,5 +108,49 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
       ),
     ).rejects.toThrow(/timed out|aborted/i);
     expect(aborted).toBe(true);
+  });
+
+  it('builds /library?item= links in both Personal and Project Space without /projects/:id/library 404s (P1)', async () => {
+    const getAllSpy = vi.spyOn(ItemsService, 'getAll').mockResolvedValue({
+      items: [
+        {
+          id: 'paper-42',
+          title: 'Attention Is All You Need',
+          year: 2017,
+          doi: '10.5555/3295222.3295349',
+        } as never,
+      ],
+      total: 1,
+    } as never);
+
+    const strategy = defaultSearchRegistry.getByCategory('library');
+    expect(strategy).toBeDefined();
+
+    const projectResults = await strategy!.search({
+      query: 'attention',
+      queryLower: 'attention',
+      space: { kind: 'project', spaceId: 'proj-alpha', label: 'Alpha' },
+      limit: 5,
+    });
+    expect(getAllSpy).toHaveBeenCalledWith(
+      'proj-alpha',
+      { search: 'attention', limit: 5 },
+      { signal: undefined },
+    );
+    expect(projectResults[0]?.href).toBe('/library?item=paper-42');
+
+    const personalResults = await strategy!.search({
+      query: 'attention',
+      queryLower: 'attention',
+      space: { kind: 'personal', spaceId: null, label: 'Personal' },
+      limit: 5,
+    });
+    expect(getAllSpy).toHaveBeenCalledWith(
+      'user',
+      { search: 'attention', limit: 5 },
+      { signal: undefined },
+    );
+    expect(personalResults[0]?.href).toBe('/library?item=paper-42');
+    getAllSpy.mockRestore();
   });
 });

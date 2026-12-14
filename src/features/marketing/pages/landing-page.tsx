@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import {
   FileText,
-  Braces,
+  FlaskConical,
   CheckSquare,
   Bot,
   BookOpen,
@@ -32,7 +32,7 @@ export default function LandingPage() {
         <section className="pt-24 pb-14 sm:pt-28 lg:pt-32 lg:pb-20">
           <div className="flux-container">
             <div className="max-w-3xl mx-auto text-center space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-11 font-medium tracking-wide text-muted-foreground shadow-hairline">
+              <div className="inline-flex h-5 items-center gap-1.5 rounded-sm border border-border bg-card px-1.5 text-11 font-medium text-muted-foreground shadow-none">
                 <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                 Beta
               </div>
@@ -44,8 +44,8 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto">
-                Write, collaborate, and manage your research - all in one place.
-                Built for teams who move fast without losing context.
+                Coordinate projects, manage literature, track experiments, and
+                co-author LaTeX manuscripts in one unified workbench.
               </p>
 
               <HeroCta />
@@ -53,14 +53,13 @@ export default function LandingPage() {
 
             {/* Screenshot Preview */}
             <div className="mt-12 lg:mt-16 mx-auto max-w-5xl">
-              <div className="overflow-hidden rounded-lg border border-border bg-card shadow-overlay">
+              <div className="overflow-hidden rounded-md border border-border bg-card shadow-none">
                 <Image
                   src="/screenshot.png"
                   alt="Flux workspace showing project dashboard with kanban board and document editor"
                   width={2490}
                   height={1447}
                   priority
-                  quality={90}
                   sizes="(max-width: 1024px) 100vw, 1024px"
                   className="w-full h-auto object-cover"
                 />
@@ -84,41 +83,41 @@ export default function LandingPage() {
                 Everything your team needs
               </h2>
               <p className="text-muted-foreground mt-2.5 text-base sm:text-lg leading-relaxed">
-                A focused set of tools designed for research workflows - from
-                writing papers to managing project timelines.
+                Five integrated modules linking work items, literature,
+                reproducible experiments, LaTeX manuscripts, and verified AI assistance.
               </p>
             </MotionReveal>
 
-            <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-2 lg:grid-cols-3 shadow-hairline">
-              <FeatureCard
-                icon={<FileText className="size-5 shrink-0" aria-hidden="true" />}
-                title="Rich editor"
-                description="Write documents with a powerful block editor. Supports markdown, code, math, and collaborative editing in real-time."
-              />
-              <FeatureCard
-                icon={<Braces className="size-5 shrink-0" aria-hidden="true" />}
-                title="LaTeX compiler"
-                description="Write and compile LaTeX directly in the browser. Multi-file projects, BibTeX, and instant PDF preview."
-              />
+            <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 lg:grid-cols-3 shadow-none">
               <FeatureCard
                 icon={<CheckSquare className="size-5 shrink-0" aria-hidden="true" />}
-                title="Work item management"
-                description="Track progress with work items, deadlines, and priorities. Kanban boards and list views to match your workflow."
-              />
-              <FeatureCard
-                icon={<Bot className="size-5 shrink-0" aria-hidden="true" />}
-                title="AI research assistant"
-                description="Ask questions about your documents. The AI reads your uploaded files and gives contextual answers with verified citations."
+                title="Project management"
+                description="Track work items across Kanban, list, table, calendar, and Gantt views with dependency links, drafts, and progress analytics."
               />
               <FeatureCard
                 icon={<BookOpen className="size-5 shrink-0" aria-hidden="true" />}
                 title="Academic library"
-                description="Multi-tier in-process PDF extraction, direct DOI resolution, and 2-way sync with Zotero and Mendeley. Manage references effortlessly."
+                description="Extract structured PDF metadata, resolve DOIs, sync with Zotero and Mendeley, and read papers with synchronized annotations."
+              />
+              <FeatureCard
+                icon={<FlaskConical className="size-5 shrink-0" aria-hidden="true" />}
+                title="Reproducible experiments"
+                description="Log runs via REST SDK, compare multi-seed metrics and ablations, manage hyperparameter sweeps, CAS artifacts, and reproducibility capsules."
+              />
+              <FeatureCard
+                icon={<FileText className="size-5 shrink-0" aria-hidden="true" />}
+                title="Pages & LaTeX editor"
+                description="Write hierarchical notes and multi-file LaTeX manuscripts with CodeMirror 6, lossless Visual Mode, CLSI PDF builds, and SyncTeX."
+              />
+              <FeatureCard
+                icon={<Bot className="size-5 shrink-0" aria-hidden="true" />}
+                title="AI research assistant"
+                description="Query uploaded literature and project context with source-grounded citations and inline diff proposals you review in place."
               />
               <FeatureCard
                 icon={<Users className="size-5 shrink-0" aria-hidden="true" />}
-                title="Team collaboration"
-                description="Invite members with role-based access. Real-time presence, comments, and activity feeds keep everyone aligned."
+                title="Dual-space collaboration"
+                description="Switch cleanly between Personal Space and Project Spaces with CRDT real-time co-authoring, role permissions, and team chat."
               />
             </div>
           </div>
@@ -136,25 +135,25 @@ export default function LandingPage() {
                 id="how-heading"
                 className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl text-foreground"
               >
-                From idea to publication
+                From literature to publication
               </h2>
             </MotionReveal>
 
             <div className="grid lg:grid-cols-3 gap-8 md:gap-12">
               <StepCard
                 step="01"
-                title="Create a project"
-                description="Organize your research by topic, deadline, or paper. Invite team members, advisors, and reviewers directly to your project."
+                title="Organize sources & tasks"
+                description="Collect papers by DOI or feeds in your Personal Space, structure milestones in Project Space, and align advisors and collaborators."
               />
               <StepCard
                 step="02"
-                title="Write and collaborate"
-                description="Use the rich editor or LaTeX compiler to write papers together. Everything syncs in real-time across your team."
+                title="Track experiments & write"
+                description="Record runs and artifact lineage alongside multi-file LaTeX drafts, linking verified citations and tables directly to team work items."
               />
               <StepCard
                 step="03"
-                title="Ship your research"
-                description="Export to PDF, compile LaTeX, and manage versions. Your work is always backed up and ready to submit."
+                title="Compile & archive"
+                description="Build submission-ready PDFs via isolated CLSI workers, package reproducibility capsules, and preserve complete revision history."
               />
             </div>
           </div>
@@ -186,10 +185,10 @@ export default function LandingPage() {
                 <p className="text-13 font-medium text-muted-foreground">Real-time sync</p>
               </div>
               <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground font-mono">
-                  Free
+                <div className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-foreground font-mono">
+                  2 Spaces
                 </div>
-                <p className="text-13 font-medium text-muted-foreground">No credit card</p>
+                <p className="text-13 font-medium text-muted-foreground">Personal &amp; project</p>
               </div>
             </div>
           </div>
@@ -201,7 +200,7 @@ export default function LandingPage() {
           aria-labelledby="cta-heading"
         >
           <div className="flux-container">
-            <MotionReveal className="max-w-2xl mx-auto text-center space-y-5 rounded-lg border border-border bg-card p-6 sm:p-12 shadow-hairline">
+            <MotionReveal className="max-w-2xl mx-auto text-center space-y-5 rounded-md border border-border bg-card p-6 sm:p-10 shadow-none">
               <h2
                 id="cta-heading"
                 className="text-2xl font-semibold tracking-tight sm:text-3xl text-foreground"
@@ -209,7 +208,7 @@ export default function LandingPage() {
                 Ready to start?
               </h2>
               <p className="text-base text-muted-foreground max-w-lg mx-auto leading-relaxed">
-                Start your research project in under a minute. Free forever for small teams.
+                Organize literature, track reproducible experiments, and co-author LaTeX manuscripts in one dual-space workbench.
               </p>
               <SectionCta />
             </MotionReveal>

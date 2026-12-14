@@ -58,11 +58,11 @@ export function GlobalCommandPalette() {
     if (activeSpace.type === 'project' && activeSpace.spaceId) {
       return {
         kind: 'project',
-        projectId: activeSpace.spaceId,
+        spaceId: activeSpace.spaceId,
         label: activeSpace.spaceName || 'Project',
       };
     }
-    return { kind: 'personal', projectId: null, label: 'Personal' };
+    return { kind: 'personal', spaceId: null, label: 'Personal' };
   }, [activeSpace]);
 
   const {
@@ -109,8 +109,8 @@ export function GlobalCommandPalette() {
 
   const handleSelectResult = (item: SearchResultItem) => {
     handleOpenChange(false);
-    if (item.projectSwitch) {
-      setProjectSpace(item.projectSwitch);
+    if (item.spaceSwitch) {
+      setProjectSpace(item.spaceSwitch);
     }
     router.push(item.href);
   };

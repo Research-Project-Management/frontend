@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { resetPassword } from '../services/auth.service';
 import { resetPasswordSchema, type ResetPasswordSchema } from '../schemas/auth.schema';
+import { buildAuthRouteHref } from '../components/auth-primitives';
 import { getErrorMessage } from '@/shared/lib/utils';
 
 /**
@@ -16,7 +17,10 @@ import { getErrorMessage } from '@/shared/lib/utils';
 export const useResetPassword = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const windowParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const token = searchParams?.get('token') ?? windowParams?.get('token') ?? null;
+  const redirectParam = searchParams?.get('redirect') ?? windowParams?.get('redirect') ?? null;
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -39,11 +43,10 @@ export const useResetPassword = () => {
     try {
       await resetPassword(token, data.password);
       toast.success('Password updated — sign in with your new password');
-      router.push('/login');
+      router.push(buildAuthRouteHref('/login', redirectParam));
     } catch (err: unknown) {
       const message = getErrorMessage(err) || 'Failed to reset password. The link may have expired.';
       setError(message);
-      toast.error(message, { id: 'auth-error' });
     } finally {
       setIsPending(false);
     }
@@ -52,6 +55,7 @@ export const useResetPassword = () => {
   return {
     form,
     token,
+    redirectParam,
     isPending,
     error,
     showPassword,

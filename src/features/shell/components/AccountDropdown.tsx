@@ -194,7 +194,12 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
           <div className="p-1.5 space-y-0.5 border-t border-border">
             <DropdownMenuItem
               onSelect={() => {
-                const returnUrl = pathname && !pathname.startsWith('/settings') ? pathname : undefined;
+                const existingReturnUrl =
+                  typeof window !== 'undefined'
+                    ? new URLSearchParams(window.location.search).get('returnUrl')
+                    : null;
+                const returnUrl =
+                  pathname && !pathname.startsWith('/settings') ? pathname : existingReturnUrl;
                 const target = returnUrl ? `/settings?returnUrl=${encodeURIComponent(returnUrl)}` : '/settings';
                 router.push(target);
               }}
@@ -206,7 +211,12 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
 
             <DropdownMenuItem
               onSelect={() => {
-                const returnUrl = pathname && !pathname.startsWith('/settings') ? pathname : undefined;
+                const existingReturnUrl =
+                  typeof window !== 'undefined'
+                    ? new URLSearchParams(window.location.search).get('returnUrl')
+                    : null;
+                const returnUrl =
+                  pathname && !pathname.startsWith('/settings') ? pathname : existingReturnUrl;
                 const target = returnUrl
                   ? `/settings/preferences?returnUrl=${encodeURIComponent(returnUrl)}`
                   : '/settings/preferences';

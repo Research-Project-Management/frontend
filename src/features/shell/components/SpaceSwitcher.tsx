@@ -27,6 +27,7 @@ import {
   resolveProjectSwitchPath,
 } from '../lib/space-routing';
 import { cn } from '@/shared/lib/utils';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 import type { Project } from '@/features/projects/shell/types/project.types';
 
 const CreateProjectModal = dynamic(
@@ -129,6 +130,14 @@ export default function SpaceSwitcher() {
     [projects]
   );
 
+  // Listen for global Create Project triggers (e.g. from /home or Personal Sidebar)
+  React.useEffect(() => {
+    return onAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT, () => {
+      setOpen(false);
+      setIsCreateProjectOpen(true);
+    });
+  }, []);
+
   // Auto-heal workspace space and library scope if active project is deleted/inaccessible
   React.useEffect(() => {
     if (
@@ -147,7 +156,7 @@ export default function SpaceSwitcher() {
     validateOrHealSpace,
   ]);
 
-  // Sync URL [projectId] param and personal /settings routes with WorkspaceContextStore
+  // Sync URL [projectId] param and personal /settings routes with useSpaceStore
   React.useEffect(() => {
     const urlSpaceId = params?.projectId;
     if (urlSpaceId && urlSpaceId !== 'personal' && urlSpaceId !== 'pages') {
@@ -169,7 +178,12 @@ export default function SpaceSwitcher() {
       return;
     }
 
-    if (isPersonalSpaceRoute(pathname) && activeSpace.type !== 'personal') {
+    const isAccountReturnSettings =
+      Boolean(pathname?.startsWith('/settings')) &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('returnUrl');
+
+    if (isPersonalSpaceRoute(pathname) && !isAccountReturnSettings && activeSpace.type !== 'personal') {
       setPersonalSpace();
     }
   }, [
@@ -198,7 +212,8 @@ export default function SpaceSwitcher() {
   const handleSelectPersonal = () => {
     setOpen(false);
     setPersonalSpace();
-    const nextPath = resolvePersonalSwitchPath(pathname);
+    const search = typeof window !== 'undefined' ? window.location.search : undefined;
+    const nextPath = resolvePersonalSwitchPath(pathname, search);
     if (nextPath) router.push(nextPath);
   };
 
@@ -209,7 +224,8 @@ export default function SpaceSwitcher() {
   }) => {
     setOpen(false);
     setProjectSpace(proj);
-    const nextPath = resolveProjectSwitchPath(pathname, proj.id, params?.projectId);
+    const search = typeof window !== 'undefined' ? window.location.search : undefined;
+    const nextPath = resolveProjectSwitchPath(pathname, proj.id, params?.projectId, search);
     if (nextPath) router.push(nextPath);
   };
 
@@ -232,7 +248,7 @@ export default function SpaceSwitcher() {
           onSuccess={(newProj) => {
             setIsCreateProjectOpen(false);
             if (newProj?.id) {
-              handleSelectProject({
+              setProjectSpace({
                 id: newProj.id,
                 name: newProj.name || 'New Project',
                 avatar: newProj.avatar ?? null,

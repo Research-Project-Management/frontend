@@ -1,20 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
 
 import { useAuth } from './use-auth';
+import { formatOAuthErrorMessage } from '../components/auth-primitives';
 import { loginUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import { loginSchema, type LoginSchema } from '../schemas/auth.schema';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { getSafeRedirectUrl, isTokenValid } from '@/shared/utils/auth-token.util';
 import { getAuthToken, getEffectiveBaseUrl, tokenStorage } from '@/shared/lib/api';
-import { getErrorMessage } from '@/shared/lib/utils';
 import {
   fetchUserOnboardingSettings,
   type UserOnboardingSettingsEnvelope,
@@ -27,11 +26,18 @@ import { USER_SETTINGS_QUERY_KEY } from '@/features/onboarding/hooks/use-onboard
  */
 export const useLogin = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, isLoading: isAuthLoading } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [oauthError, setOauthError] = useState<string | null>(null);
+
+  const windowParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const redirectParam = searchParams?.get('redirect') ?? windowParams?.get('redirect') ?? null;
+  const oauthError = formatOAuthErrorMessage(
+    searchParams?.get('error') ?? windowParams?.get('error') ?? null,
+  );
 
   const form = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
@@ -43,11 +49,7 @@ export const useLogin = () => {
     onSuccess: async (authenticatedUser) => {
       queryClient.setQueryData(authKeys.session(), authenticatedUser);
 
-      const params =
-        typeof window !== 'undefined'
-          ? new URLSearchParams(window.location.search)
-          : null;
-      const explicitRedirect = params?.get('redirect');
+      const explicitRedirect = redirectParam;
       let targetUrl = getSafeRedirectUrl(explicitRedirect, '/home');
 
       if (!explicitRedirect) {
@@ -67,38 +69,14 @@ export const useLogin = () => {
 
       router.push(targetUrl);
     },
-    onError: (err: unknown) => {
-      const message = getErrorMessage(err) || 'Login failed. Please try again.';
-      toast.error(message, { id: 'auth-error' });
-    },
   });
 
-  // Check URL search params for OAuth error messages
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const urlErr = params.get('error');
-      if (urlErr) {
-        let errorMsg = `Authentication failed: ${urlErr}`;
-        if (urlErr === 'google_token_failed') {
-          errorMsg = 'Failed to authenticate with Google. Please try again.';
-        } else if (urlErr === 'oauth_error') {
-          errorMsg = 'OAuth authentication error occurred. Please try again.';
-        }
-        setOauthError(errorMsg);
-        toast.error(errorMsg, { id: 'auth-error' });
-      }
-    }
-  }, []);
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    let isMounted = true;
+    if (loginMutation.isPending || loginMutation.isSuccess) return;
     if (!isAuthLoading) {
       const token = getAuthToken();
       const hasValidToken = isTokenValid(token);
 
-      // If token is missing or expired, clean up stale state and stay on login page
       if (!hasValidToken) {
         if (token) {
           tokenStorage.clearTokens();
@@ -115,9 +93,8 @@ export const useLogin = () => {
           return;
         }
 
-        const targetUrl = getSafeRedirectUrl(params?.get('redirect'), '/home');
+        const targetUrl = getSafeRedirectUrl(params?.get('redirect') ?? redirectParam, '/home');
 
-        // Loop breaker: if we just came from targetUrl in this session, don't loop endlessly
         if (typeof window !== 'undefined') {
           const lastRedirect = sessionStorage.getItem(STORAGE_KEYS.AUTH_REDIRECT_ATTEMPT);
           if (lastRedirect === targetUrl) {
@@ -131,15 +108,11 @@ export const useLogin = () => {
         router.replace(targetUrl);
       }
     }
-    return () => {
-      isMounted = false;
-    };
-  }, [isAuthLoading, user, router]);
+  }, [isAuthLoading, user, router, redirectParam, loginMutation.isPending, loginMutation.isSuccess]);
 
   const handleOAuthLogin = (provider: 'google' | 'github') => {
     if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const redirect = params.get('redirect');
+      const redirect = redirectParam ?? new URLSearchParams(window.location.search).get('redirect');
       if (redirect) {
         sessionStorage.setItem(STORAGE_KEYS.OAUTH_REDIRECT, redirect);
       }
@@ -158,6 +131,7 @@ export const useLogin = () => {
     showPassword,
     setShowPassword,
     oauthError,
+    redirectParam,
     isPending: loginMutation.isPending,
     error: (loginMutation.error as { message?: string })?.message ?? oauthError,
     handleOAuthLogin,

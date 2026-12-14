@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { APP_EVENTS, emitAppEvent, onAppEvent } from '@/config/events';
+import { getUserCoverStorageKey } from '@/config/storage-keys';
 
 export const DEFAULT_USER_COVER =
   'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&auto=format&fit=crop&q=80';
 
 export function useUserCover() {
   const { user } = useAuth();
-  const userId = user?.id || 'default';
-  const storageKey = `flux_user_cover_${userId}`;
+  const storageKey = getUserCoverStorageKey(user?.id);
 
   const [cover, setCoverState] = useState<string>(DEFAULT_USER_COVER);
 

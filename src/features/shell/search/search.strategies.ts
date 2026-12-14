@@ -68,7 +68,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
     if (ctx.space.kind === 'project') {
-      const response = await workItemApi.items.getProjectItems(ctx.space.projectId, {
+      const response = await workItemApi.items.getProjectItems(ctx.space.spaceId, {
         search: ctx.query,
         limit: ctx.limit,
       });
@@ -76,13 +76,13 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
       for (const item of response.items ?? []) {
         const title = item.title?.trim() || 'Untitled item';
         const identifier = item.identifier || undefined;
-        const targetProjectId = item.projectId || ctx.space.projectId;
+        const targetSpaceId = item.projectId || ctx.space.spaceId;
         matched.push({
           id: item.id,
           category: 'work-items',
           title,
           badge: identifier,
-          href: `/projects/${targetProjectId}/work-items?itemId=${encodeURIComponent(identifier || item.id)}`,
+          href: `/projects/${targetSpaceId}/work-items?itemId=${encodeURIComponent(identifier || item.id)}`,
           score: computeMatchScore(ctx.queryLower, title, identifier),
         });
       }
@@ -131,7 +131,7 @@ const PageSearchStrategy: SearchProviderStrategy = {
   label: 'Pages',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const spaceId = ctx.space.kind === 'project' ? ctx.space.projectId : 'me';
+    const spaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : 'me';
     const indexed = await pageSnapshotCache.getOrFetch(spaceId, async () => {
       const pages = await PageService.list(spaceId);
       return pages.map((page) => {
@@ -140,7 +140,7 @@ const PageSearchStrategy: SearchProviderStrategy = {
           id: page.id,
           title,
           titleLower: title.toLowerCase(),
-          href: buildPageEditorHref(page, ctx.space.projectId),
+          href: buildPageEditorHref(page, ctx.space.spaceId),
         };
       });
     });
@@ -165,7 +165,7 @@ const LibrarySearchStrategy: SearchProviderStrategy = {
   label: 'Library',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const scope = ctx.space.kind === 'project' ? ctx.space.projectId : 'user';
+    const scope = ctx.space.kind === 'project' ? ctx.space.spaceId : 'user';
     const res = await ItemsService.getAll(
       scope,
       { search: ctx.query, limit: ctx.limit },
@@ -176,10 +176,7 @@ const LibrarySearchStrategy: SearchProviderStrategy = {
     for (const paper of papers) {
       const title = paper.title?.trim() || 'Untitled reference';
       const year = paper.year ? String(paper.year) : undefined;
-      const href =
-        ctx.space.kind === 'project'
-          ? `/projects/${ctx.space.projectId}/library?itemId=${encodeURIComponent(paper.id)}`
-          : `/library?itemId=${encodeURIComponent(paper.id)}`;
+      const href = `/library?item=${encodeURIComponent(paper.id)}`;
       matched.push({
         id: paper.id,
         category: 'library',
@@ -230,7 +227,7 @@ const ProjectSearchStrategy: SearchProviderStrategy = {
         badge: proj.identifier,
         href: `/projects/${proj.id}/overview`,
         score: computeMatchScore(ctx.queryLower, proj.name, proj.identifier),
-        projectSwitch: {
+        spaceSwitch: {
           id: proj.id,
           name: proj.name,
           avatar: proj.avatar,
@@ -274,8 +271,8 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
   label: 'Experiments',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const projectId = ctx.space.kind === 'project' ? ctx.space.projectId : null;
-    const spaceId = projectId ?? 'personal';
+    const projectSpaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : null;
+    const spaceId = projectSpaceId ?? 'personal';
 
     const [groups, runsRes] = await Promise.all([
       groupClient.list(spaceId).catch(() => []),
@@ -297,7 +294,7 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
         category: 'experiments',
         title: grp.name,
         badge: grp.code,
-        href: buildExperimentsHref({ projectId, groupId: grp.id }),
+        href: buildExperimentsHref({ spaceId: projectSpaceId, groupId: grp.id }),
         score: computeMatchScore(ctx.queryLower, grp.name, grp.code),
       });
     }
@@ -308,7 +305,7 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
         category: 'experiments',
         title: run.name,
         badge: run.experiment?.code ?? run.status,
-        href: buildExperimentsHref({ projectId, runId: run.id }),
+        href: buildExperimentsHref({ spaceId: projectSpaceId, runId: run.id }),
         score: computeMatchScore(ctx.queryLower, run.name, run.experiment?.code),
       });
     }

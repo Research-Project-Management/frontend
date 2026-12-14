@@ -22,7 +22,7 @@ export function useUserLabels() {
     queryKey: userLabelKeys.list(),
     queryFn: async () => {
       const res = await apiGet<{ labels?: Label[] }>(
-        '/api/labels',
+        '/api/v1/labels',
       );
       return res.labels ?? [];
     },
@@ -37,7 +37,7 @@ export function useCreateUserLabel() {
 
   return useMutation({
     mutationFn: async (input: CreateLabelInput) => {
-      const res = await apiPost<{ label?: Label }>('/api/labels', input);
+      const res = await apiPost<{ label?: Label }>('/api/v1/labels', input);
       return res.label!;
     },
     onSuccess: () => {
@@ -61,7 +61,7 @@ export function useUpdateUserLabel() {
       ...input
     }: UpdateLabelInput & { labelId: string }) => {
       const res = await apiPatch<{ label?: Label }>(
-        `/api/labels/${labelId}`,
+        `/api/v1/labels/${labelId}`,
         input,
       );
       return res.label!;
@@ -83,7 +83,7 @@ export function useDeleteUserLabel() {
 
   return useMutation({
     mutationFn: async (labelId: string) => {
-      await apiDelete<{ message?: string }>(`/api/labels/${labelId}`);
+      await apiDelete<{ message?: string }>(`/api/v1/labels/${labelId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userLabelKeys.all });

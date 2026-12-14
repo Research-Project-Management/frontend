@@ -146,6 +146,7 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
     it('renders legacy summary/entity_type items cleanly without generic Tool Execution noise', () => {
       const legacyWidget: RevertibleTurnWidget = {
         type: 'revertible_turn',
+        title: 'Recent changes',
         data: {
           traceId: 'tr-legacy',
           spaceId: 'sp-1',

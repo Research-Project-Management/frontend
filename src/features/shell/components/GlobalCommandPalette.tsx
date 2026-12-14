@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
@@ -77,17 +77,27 @@ export function GlobalCommandPalette() {
     reset,
   } = useSpaceSearch({ open, space });
 
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setOpen(nextOpen);
+      if (!nextOpen) {
+        reset();
+      }
+    },
+    [reset],
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        handleOpenChange(!open);
       }
     };
 
     const unsubscribeQuickSearch = onAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH, () => {
-      setOpen(true);
+      handleOpenChange(true);
     });
 
     window.addEventListener('keydown', handleKeyDown);
@@ -95,14 +105,7 @@ export function GlobalCommandPalette() {
       unsubscribeQuickSearch();
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      reset();
-    }
-  };
+  }, [handleOpenChange, open]);
 
   const handleSelectResult = (item: SearchResultItem) => {
     handleOpenChange(false);

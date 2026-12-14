@@ -55,20 +55,20 @@ export interface UpdateAiByokPayload {
 export const updateProfile = async (
   data: UpdateProfilePayload,
 ): Promise<{ user: AuthUser }> => {
-  return apiPut<{ user: AuthUser }>('/auth/profile', {
+  return apiPut<{ user: AuthUser }>('/api/v1/users/profile', {
     name: data.name,
     avatar: data.avatar ?? null,
   });
 };
 
 export const getUserSettings = async (): Promise<UserSettingsResponse> => {
-  return apiGet<UserSettingsResponse>('/api/users/settings');
+  return apiGet<UserSettingsResponse>('/api/v1/users/settings');
 };
 
 export const updateAiByokSettings = async (
   payload: UpdateAiByokPayload,
 ): Promise<UserSettingsResponse> => {
-  return apiPut<UserSettingsResponse>('/api/users/settings', {
+  return apiPut<UserSettingsResponse>('/api/v1/users/settings', {
     settings: {
       editorConfig: {
         aiByok: payload,

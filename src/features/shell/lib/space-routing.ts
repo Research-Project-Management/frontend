@@ -1,3 +1,5 @@
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
+
 /**
  * Pure routing helpers for switching between Personal and Project spaces.
  */
@@ -28,8 +30,10 @@ export function resolvePersonalSwitchPath(pathname: string | null | undefined): 
 
   if (pathname.includes('/settings')) return '/settings';
   if (pathname.includes('/pages')) return '/pages';
-  if (pathname.includes('/experiments')) return '/experiments';
+  if (pathname.includes('/experiments')) return buildExperimentsHref();
   if (pathname.includes('/analytics')) return '/your-work';
+  if (pathname.includes('/activity')) return '/your-work/activity';
+  if (pathname.includes('/chat')) return '/chat';
   return '/home';
 }
 
@@ -49,7 +53,7 @@ export function resolveProjectSwitchPath(
     return `/projects/${targetProjectId}/pages`;
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
-    return `/projects/${targetProjectId}/experiments`;
+    return buildExperimentsHref({ projectId: targetProjectId });
   }
   if (pathname.startsWith('/projects/') && currentProjectId) {
     return pathname.replace(`/projects/${currentProjectId}`, `/projects/${targetProjectId}`);

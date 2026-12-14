@@ -5,6 +5,7 @@ import { groupClient } from '@/features/experiments/sdk/clients/group.client';
 import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { fetchUserProjects } from '@/features/projects/shell/services/project.service';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { BoundedSnapshotCache } from './search.cache';
 import {
   computeMatchScore,
@@ -273,11 +274,8 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
   label: 'Experiments',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const spaceId = ctx.space.kind === 'project' ? ctx.space.projectId : 'personal';
-    const baseHref =
-      ctx.space.kind === 'project'
-        ? `/projects/${ctx.space.projectId}/experiments`
-        : '/experiments';
+    const projectId = ctx.space.kind === 'project' ? ctx.space.projectId : null;
+    const spaceId = projectId ?? 'personal';
 
     const [groups, runsRes] = await Promise.all([
       groupClient.list(spaceId).catch(() => []),
@@ -299,7 +297,7 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
         category: 'experiments',
         title: grp.name,
         badge: grp.code,
-        href: `${baseHref}?groupId=${encodeURIComponent(grp.id)}`,
+        href: buildExperimentsHref({ projectId, groupId: grp.id }),
         score: computeMatchScore(ctx.queryLower, grp.name, grp.code),
       });
     }
@@ -310,7 +308,7 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
         category: 'experiments',
         title: run.name,
         badge: run.experiment?.code ?? run.status,
-        href: `${baseHref}?runId=${encodeURIComponent(run.id)}`,
+        href: buildExperimentsHref({ projectId, runId: run.id }),
         score: computeMatchScore(ctx.queryLower, run.name, run.experiment?.code),
       });
     }

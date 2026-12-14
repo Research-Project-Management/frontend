@@ -6,11 +6,11 @@ import { usePathname } from 'next/navigation';
 import {
   Settings,
   FlaskConical,
-  BookText,
   Sparkles,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ProjectsIcon, LibraryIcon } from '@/shared/components/icons';
+import { ProjectsIcon, LibraryIcon, PagesIcon } from '@/shared/components/icons';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useSpaceStore } from '../store/space.store';
@@ -48,12 +48,12 @@ const CORE_PILLARS: ShellNavItem[] = [
     id: 'labs',
     label: 'Labs',
     icon: FlaskConical,
-    getHref: (projectId) => (projectId ? `/projects/${projectId}/experiments` : '/experiments'),
+    getHref: (projectId) => buildExperimentsHref({ projectId }),
   },
   {
     id: 'pages',
     label: 'Pages',
-    icon: BookText,
+    icon: PagesIcon,
     getHref: (projectId) => (projectId ? `/projects/${projectId}/pages` : '/pages'),
   },
 ];

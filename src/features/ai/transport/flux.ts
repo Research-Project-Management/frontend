@@ -239,9 +239,7 @@ export class FluxHttpTransport implements AiTransportPort {
     }));
 
     let endpoint = '/api/v1/ai/chat';
-    if (context.mode === 'editor') {
-      endpoint = '/api/v1/ai/editor-chat';
-    } else if (context.mode === 'paper' && context.paper?.paperId) {
+    if (context.mode === 'paper' && context.paper?.paperId) {
       endpoint = `/api/v1/ai/papers/${encodeURIComponent(context.paper.paperId)}/chat`;
     }
 
@@ -572,7 +570,7 @@ export class FluxHttpTransport implements AiTransportPort {
   }
 
   async getUserSettings(): Promise<UserAiSettingsEnvelope> {
-    return apiGet<UserAiSettingsEnvelope>('/api/users/settings');
+    return apiGet<UserAiSettingsEnvelope>('/api/v1/users/settings');
   }
 }
 

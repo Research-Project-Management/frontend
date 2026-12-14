@@ -74,7 +74,7 @@ export function setCachedUser(user: AuthUser | null): void {
  */
 export const getUser = async (): Promise<AuthUser | null> => {
   try {
-    const data = await apiGet<{ user?: AuthUser } & Partial<AuthUser>>('/auth/user', { silent: true });
+    const data = await apiGet<{ user?: AuthUser } & Partial<AuthUser>>('/api/v1/users/me', { silent: true });
     const user = data?.user || (data?.id ? (data as AuthUser) : null);
     if (user) {
       if (user.name) {
@@ -162,7 +162,7 @@ export const forgotPassword = async (email: string): Promise<void> => {
 export const changePassword = async (
   payload: ChangePasswordPayload,
 ): Promise<ChangePasswordResponse> => {
-  return apiPut<ChangePasswordResponse>('/auth/change-password', payload);
+  return apiPut<ChangePasswordResponse>('/api/v1/users/change-password', payload);
 };
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { fromAny } from '@total-typescript/shoehorn';
 import type { ChatMessage } from '@/features/chat/types/chat.types';
 import { CallMessageCard } from '@/features/call/components/CallMessageCard';
 
@@ -20,14 +21,14 @@ function makeCallMessage(
     type: 'call',
     content: status === 'declined' ? 'Voice call declined' : 'Voice call',
     attachments: [
-      {
+      fromAny({
         type: 'call',
         callId: 'call-1',
         callType: 'audio',
         mode: 'direct',
         status,
         durationSeconds,
-      },
+      }),
     ],
     createdAt: '2026-12-03T08:49:00.000Z',
     updatedAt: '2026-12-03T08:49:00.000Z',

@@ -36,6 +36,10 @@ export interface MessageAttachment {
 export interface SourceItem {
   index?: number;
   id?: string;
+  evidence_id?: string;
+  source_version?: string;
+  locator?: string;
+  evidence_type?: string;
   source?: string;
   title?: string;
   url?: string;

@@ -96,7 +96,7 @@ function buildWorkItemWidget(
     type: 'work_item_overview',
     title: isMyItems
       ? 'My Work Items Overview'
-      : 'Workspace Work Items Overview',
+      : 'Space Work Items Overview',
     subtitle: `${allItems.length} work item${allItems.length === 1 ? '' : 's'} tracked across this view`,
     total: allItems.length,
     done,

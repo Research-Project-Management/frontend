@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FlaskConical, Search } from 'lucide-react';
 import { apiGet } from '@/shared/lib/api';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import {
@@ -89,9 +90,7 @@ export function ChatExperimentPickerPopover({
 
   const handlePick = (run: PickerRunItem) => {
     const metrics = extractTopNumericMetrics(run.summaryMetrics);
-    const url = projectId
-      ? `/projects/${encodeURIComponent(projectId)}/experiments?runId=${encodeURIComponent(run.id)}`
-      : `/experiments?runId=${encodeURIComponent(run.id)}`;
+    const url = buildExperimentsHref({ projectId, runId: run.id });
 
     onSelectRun({
       id: `exp-run-${run.id}`,

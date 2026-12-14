@@ -25,7 +25,7 @@ export interface SaveOnboardingResponse {
 }
 
 export async function fetchUserOnboardingSettings(): Promise<UserOnboardingSettingsEnvelope> {
-  return apiGet<UserOnboardingSettingsEnvelope>('/api/users/settings');
+  return apiGet<UserOnboardingSettingsEnvelope>('/api/v1/users/settings');
 }
 
 export async function saveOnboardingSetup(
@@ -46,7 +46,7 @@ export async function saveOnboardingSetup(
   };
 
   const trimmedInstitution = payload.institution?.trim();
-  const settingsRequest = apiPut<SaveOnboardingResponse>('/api/users/settings', {
+  const settingsRequest = apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
     settings: {
       preferences: {
         onboarding,
@@ -57,7 +57,7 @@ export async function saveOnboardingSetup(
   if (trimmedInstitution) {
     const [settingsResult] = await Promise.all([
       settingsRequest,
-      apiPut('/api/users/profile', {
+      apiPut('/api/v1/users/profile', {
         institution: trimmedInstitution,
       }),
     ]);
@@ -75,7 +75,7 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
     tourPending: true,
   };
 
-  return apiPut<SaveOnboardingResponse>('/api/users/settings', {
+  return apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
     settings: {
       preferences: {
         onboarding,
@@ -85,7 +85,7 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
 }
 
 export async function completeProductTourSetup(): Promise<SaveOnboardingResponse> {
-  return apiPut<SaveOnboardingResponse>('/api/users/settings', {
+  return apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
     settings: {
       preferences: {
         onboarding: {

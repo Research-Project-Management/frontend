@@ -1,5 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { resolveEpubOrSnapshot } from '@/features/library/subsystems/reader/domain/reader';
 import { EpubAndSnapshotViewer } from '@/features/library/subsystems/reader/ui/viewer/EpubAndSnapshotViewer';
@@ -27,17 +28,19 @@ describe('Epub and Web Snapshot Reader Engine', () => {
   });
 
   describe('1. resolveEpubOrSnapshot resolution domain helper', () => {
+    type ReaderTargetItem = Parameters<typeof resolveEpubOrSnapshot>[0];
+
     it('returns null for standard, imported_url, or mislabeled-snapshot PDF attachments so PDF.js viewer is used', () => {
-      const paperWithPdf = {
+      const paperWithPdf: ReaderTargetItem = fromPartial({
         id: 'p1',
         title: 'Deep Residual Learning',
         attachments: [
           { id: 'att-1', filename: 'paper.pdf', contentType: 'application/pdf', fileUrl: '/files/paper.pdf' },
         ],
-      } as any;
+      });
       expect(resolveEpubOrSnapshot(paperWithPdf, '/files/paper.pdf', 'att-1')).toBeNull();
 
-      const importedUrlPdf = {
+      const importedUrlPdf: ReaderTargetItem = fromPartial({
         id: 'paper-vit',
         title: 'ViT',
         attachments: [
@@ -51,10 +54,10 @@ describe('Epub and Web Snapshot Reader Engine', () => {
             url: 'https://arxiv.org/pdf/2010.11929.pdf',
           },
         ],
-      } as any;
+      });
       expect(resolveEpubOrSnapshot(importedUrlPdf, 'https://arxiv.org/pdf/2010.11929.pdf')).toBeNull();
 
-      const mislabeledPdf = {
+      const mislabeledPdf: ReaderTargetItem = fromPartial({
         id: 'paper-vit-2',
         title: 'Mislabeled PDF',
         attachments: [
@@ -67,18 +70,18 @@ describe('Epub and Web Snapshot Reader Engine', () => {
             url: '/api/v1/files/paper.pdf',
           },
         ],
-      } as any;
+      });
       expect(resolveEpubOrSnapshot(mislabeledPdf, null, 'att-mislabeled')).toBeNull();
     });
 
     it('correctly resolves .epub attachments as mode: epub', () => {
-      const paperWithEpub = {
+      const paperWithEpub: ReaderTargetItem = fromPartial({
         id: 'p2',
         title: 'Structure and Interpretation of Computer Programs',
         attachments: [
           { id: 'att-epub', filename: 'sicp.epub', contentType: 'application/epub+zip', fileUrl: '/files/sicp.epub' },
         ],
-      } as any;
+      });
 
       const res = resolveEpubOrSnapshot(paperWithEpub, '/files/sicp.epub', 'att-epub');
       expect(res).not.toBeNull();
@@ -87,13 +90,13 @@ describe('Epub and Web Snapshot Reader Engine', () => {
     });
 
     it('correctly resolves .html snapshot attachments as mode: snapshot', () => {
-      const paperWithSnapshot = {
+      const paperWithSnapshot: ReaderTargetItem = fromPartial({
         id: 'p3',
         title: 'OpenAI Blog - GPT-4 Architecture',
         attachments: [
           { id: 'att-snap', filename: 'snapshot.html', contentType: 'text/html', fileUrl: '/files/snapshot.html' },
         ],
-      } as any;
+      });
 
       const res = resolveEpubOrSnapshot(paperWithSnapshot, '/files/snapshot.html', 'att-snap');
       expect(res).not.toBeNull();
@@ -195,9 +198,11 @@ describe('Epub and Web Snapshot Reader Engine', () => {
       });
 
       // Mock text selection in window
-      vi.spyOn(window, 'getSelection').mockReturnValue({
-        toString: () => 'Important research excerpt here.',
-      } as any);
+      vi.spyOn(window, 'getSelection').mockReturnValue(
+        fromPartial({
+          toString: () => 'Important research excerpt here.',
+        }),
+      );
 
       // Simulate mouseup in scroll viewport to capture selection
       const viewport = document.querySelector('.overflow-y-auto')!;

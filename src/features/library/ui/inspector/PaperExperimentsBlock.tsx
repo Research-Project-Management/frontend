@@ -10,13 +10,14 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { apiGet } from '@/shared/lib/api';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 
 interface LinkedExperimentGroup {
   id: string;
   code: string;
   name: string;
   hypothesis: string | null;
-  conclusionStatus: 'open' | 'supported' | 'refuted' | 'inconclusive';
+  conclusionStatus: 'open' | 'validated' | 'refuted' | 'inconclusive';
 }
 
 interface PaperExperimentsBlockProps {
@@ -53,9 +54,10 @@ export function PaperExperimentsBlock({
   return (
     <div className="flex flex-col gap-0.5 pt-0.5">
       {groups.map((exp) => {
-        const href = isProjectScope
-          ? `/projects/${encodeURIComponent(resolvedSpace)}/experiments?groupId=${encodeURIComponent(exp.id)}`
-          : `/experiments?groupId=${encodeURIComponent(exp.id)}`;
+        const href = buildExperimentsHref({
+          projectId: isProjectScope ? resolvedSpace : null,
+          groupId: exp.id,
+        });
 
         return (
           <Link

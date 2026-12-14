@@ -75,7 +75,7 @@ async function verifyAccessToken(token: string | null | undefined): Promise<bool
   }
 
   try {
-    const authCheckUrl = `${API_BASE_URL.replace(/\/$/, '')}/api/users/me`;
+    const authCheckUrl = `${API_BASE_URL.replace(/\/$/, '')}/api/v1/users/me`;
     const res = await fetch(authCheckUrl, {
       method: 'GET',
       headers: {

@@ -9,7 +9,6 @@ import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler
 import { executeFlushBarrier } from './flush-barrier';
 import { resolveForwardDetail, resolveForward, resolveReverse, type SyncTeXMap } from '../synctex/synctex';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
 import {
   diagnosticsCoordinator, type IndexedDiagnosticItem, type FileDiagnosticsSummary,
 } from '@/features/editor/core/diagnostics';
@@ -34,7 +33,8 @@ import {
 } from '../model/compile-diagnostics.mapper';
 import {
   createCompilationSnapshot, buildPageStoreFilePaths, normalizeEditorDiagnostics,
-  updateDagNodesAndAliases, buildCompileDirtyFilesPayload, type CreateSnapshotOptions,
+  updateDagNodesAndAliases, buildCompileDirtyFilesPayload, handleRemoteCompilationCompleted,
+  type CreateSnapshotOptions,
 } from './snapshot';
 
 export { createCompilationSnapshot, buildPageStoreFilePaths, type CreateSnapshotOptions };
@@ -60,6 +60,7 @@ export interface CompilerCoordinatorOptions {
 interface ScopedCompilationCompletedEvent {
   type: 'EDITOR_COMPILATION_COMPLETED';
   projectId: string;
+  pageId?: string;
   pdfUrl: string | null;
   status: 'success' | 'error';
   timestamp: number;
@@ -211,24 +212,8 @@ export class CompilerCoordinator {
 
     this.disposers.push(
       multiTabBus.subscribe((msg) => {
-        if (msg.type !== 'EDITOR_COMPILATION_COMPLETED' || this.getIsCompiling() || msg.status !== 'success' || !msg.pdfUrl) return;
-        const pageState = usePageStore.getState();
-        const activeScopeId = resolveEditorScopeFromState(pageState).effectiveScopeId;
-        if (!activeScopeId || activeScopeId !== msg.projectId) return;
-        const compileStore = useCompileStore.getState();
-        const incomingTarget =
-          'targetMainFile' in msg && typeof msg.targetMainFile === 'string' && msg.targetMainFile.trim()
-            ? normalizeLatexPath(msg.targetMainFile)
-            : null;
-        if (incomingTarget) {
-          compileStore.setTargetArtifact(incomingTarget, { mainFile: incomingTarget, pdfUrl: msg.pdfUrl, lastCompiledAt: new Date(msg.timestamp) });
-        }
-        const currentTarget = compileStore.compiledMainFile || compileStore.pinnedMainFile || (pageState.mainFilePath ? normalizeLatexPath(pageState.mainFilePath) : null);
-        if (!incomingTarget || !currentTarget || incomingTarget === normalizeLatexPath(currentTarget)) {
-          compileStore.setPdfUrl(msg.pdfUrl, incomingTarget);
-          compileStore.dispatchCompileEvent({ type: 'REMOTE_COMPLETED' });
-          compileStore.setLastCompiledAt(new Date(msg.timestamp));
-        }
+        if (msg.type !== 'EDITOR_COMPILATION_COMPLETED') return;
+        handleRemoteCompilationCompleted(msg, () => this.getIsCompiling());
       }),
     );
   }
@@ -254,6 +239,7 @@ export class CompilerCoordinator {
     if (!rootPageId) return false;
 
     const fallbackMainFile = activeDoc?.path || activeDoc?.title || pageStore.mainFilePath || 'main.tex';
+    let resolvedMainFile = fallbackMainFile;
 
     if (!getIsOnline()) {
       compileStore.dispatchCompileEvent({
@@ -313,35 +299,36 @@ export class CompilerCoordinator {
       (effectiveActiveFileId ? lruDocumentCache.getContent(effectiveActiveFileId) : undefined) ??
       extractDocumentContentString(activeDoc?.content);
 
-    await executeFlushBarrier(effectiveActiveFileId, currentVal);
-    if (currentController.signal.aborted || this.activeRunId !== runId) {
-      return this.abortRun(runId, currentController, fallbackMainFile);
-    }
-
-    compileStore.dispatchCompileEvent({ type: 'FLUSH_COMPLETE', runId });
-    editorCommandBus.dispatch({ type: 'compiler:started' });
-
-    const explicitOverrideMain = this.options.getMainFile ? this.options.getMainFile() : undefined;
-    const preferredMainFile = explicitOverrideMain || pageStore.mainFilePath || undefined;
-    const pinnedMainFile = compileStore.pinnedMainFile || explicitOverrideMain || null;
-
-    const { allFilePathsById, resolvedMainFile, rootFileId, scopedFiles, hasCycleWarning, liveEngineBuffers } = updateDagNodesAndAliases({
-      pageStore, effectiveActiveFileId, activeDoc, activeTitle, currentVal, preferredMainFile, pinnedMainFile,
-    });
-    if (hasCycleWarning) logger.warn('[CompilerCoordinator] Circular include dependency detected in LaTeX project DAG');
-
-    const effectiveProjectId =
-      this.options.getProjectId?.() || extractProjectId(activeDoc) || scope.projectId || scope.spaceId || rootPageId || '';
-    const isBibFile = activeTitle.toLowerCase().endsWith('.bib');
-    const safeRootFileId = rootFileId || scope.rootPageId || (!isBibFile ? activeDoc?.id : undefined) || scope.projectId;
-    const snapshot = createCompilationSnapshot({
-      rootFileId: safeRootFileId,
-      resolvedMainFile,
-      activeContentOverride: currentVal,
-      liveEngineBuffersOverride: liveEngineBuffers,
-    });
-
     try {
+      await executeFlushBarrier(effectiveActiveFileId, currentVal);
+      if (currentController.signal.aborted || this.activeRunId !== runId) {
+        return this.abortRun(runId, currentController, resolvedMainFile);
+      }
+
+      compileStore.dispatchCompileEvent({ type: 'FLUSH_COMPLETE', runId });
+      editorCommandBus.dispatch({ type: 'compiler:started' });
+
+      const explicitOverrideMain = this.options.getMainFile ? this.options.getMainFile() : undefined;
+      const preferredMainFile = explicitOverrideMain || pageStore.mainFilePath || undefined;
+      const pinnedMainFile = compileStore.pinnedMainFile || explicitOverrideMain || null;
+
+      const dagResult = updateDagNodesAndAliases({
+        pageStore, effectiveActiveFileId, activeDoc, activeTitle, currentVal, preferredMainFile, pinnedMainFile,
+      });
+      const { allFilePathsById, rootFileId, scopedFiles, hasCycleWarning, liveEngineBuffers } = dagResult;
+      resolvedMainFile = dagResult.resolvedMainFile;
+      if (hasCycleWarning) logger.warn('[CompilerCoordinator] Circular include dependency detected in LaTeX project DAG');
+
+      const effectiveProjectId =
+        this.options.getProjectId?.() || extractProjectId(activeDoc) || scope.projectId || scope.spaceId || rootPageId || '';
+      const isBibFile = activeTitle.toLowerCase().endsWith('.bib');
+      const safeRootFileId = rootFileId || scope.rootPageId || (!isBibFile ? activeDoc?.id : undefined) || scope.projectId;
+      const snapshot = createCompilationSnapshot({
+        rootFileId: safeRootFileId,
+        resolvedMainFile,
+        activeContentOverride: currentVal,
+        liveEngineBuffersOverride: liveEngineBuffers,
+      });
       const res = await this.compilerEngine.compile({
         projectId: effectiveProjectId,
         pageId: rootPageId,
@@ -409,7 +396,8 @@ export class CompilerCoordinator {
           const completedMsg: ScopedCompilationCompletedEvent = {
             type: 'EDITOR_COMPILATION_COMPLETED',
             projectId: activeScopeId,
-            pdfUrl: res.pdfUrl ?? null,
+            pageId: rootPageId,
+            pdfUrl: res.pdfUrl && !res.pdfUrl.startsWith('blob:') ? res.pdfUrl : null,
             status: 'success',
             timestamp: Date.now(),
             targetMainFile: resolvedMainFile,
@@ -422,8 +410,7 @@ export class CompilerCoordinator {
 
       const isAborted =
         res.aborted || res.status === 'aborted' || res.outcome === 'terminated' || currentController.signal.aborted ||
-        res.error === 'Compilation superseded' || res.error === 'Compilation stopped' ||
-        res.error?.toLowerCase().includes('aborted');
+        res.error === 'Compilation superseded' || res.error === 'Compilation stopped';
       if (isAborted) {
         return this.abortRun(runId, currentController, resolvedMainFile, {
           pdfUrl: res.pdfUrl, logText: rawLog || null, serverTerminated: res.outcome === 'terminated',

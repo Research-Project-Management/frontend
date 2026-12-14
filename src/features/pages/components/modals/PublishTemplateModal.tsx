@@ -4,9 +4,11 @@ import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiPost } from '@/shared/lib/api';
+import {
+  pagesService,
+  type TemplateCategory,
+} from '@/features/editor/sdk/pages.service';
 import type { Page } from '@/features/pages/types/page.types';
-import type { TemplateCategory } from '@/features/editor/sdk/pages/templates.client';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +42,10 @@ const CATEGORIES: TemplateCategory[] = [
   'other',
 ];
 
+function isTemplateCategory(val: string): val is TemplateCategory {
+  return (CATEGORIES as readonly string[]).includes(val);
+}
+
 interface PublishTemplateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -63,14 +69,15 @@ export function PublishTemplateModal({
 
   const publishMutation = useMutation({
     mutationFn: () =>
-      apiPost('/api/v1/pages/templates', {
+      pagesService.templates.publish({
         pageId: sourcePageId,
         name: name.trim(),
         description: description.trim() || undefined,
         category,
+        scope: isProjectMode ? 'project' : 'personal',
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
       toast.success('Template created', { id: 'template-action' });
       setSourcePageId('');
       setName('');
@@ -139,11 +146,17 @@ export function PublishTemplateModal({
                   <SelectValue placeholder="Choose a page" />
                 </SelectTrigger>
                 <SelectContent>
-                  {activePages.map((p) => (
-                    <SelectItem key={p.id} value={p.id} className="text-13">
-                      {p.title || 'Untitled'}
-                    </SelectItem>
-                  ))}
+                  {activePages.length === 0 ? (
+                    <div className="px-2 py-2 text-12 text-muted-foreground">
+                      No active pages available
+                    </div>
+                  ) : (
+                    activePages.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className="text-13">
+                        {p.title || 'Untitled'}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -154,7 +167,9 @@ export function PublishTemplateModal({
               </Label>
               <Select
                 value={category}
-                onValueChange={(val) => setCategory(val as TemplateCategory)}
+                onValueChange={(val) => {
+                  if (isTemplateCategory(val)) setCategory(val);
+                }}
               >
                 <SelectTrigger
                   id="tpl-category"

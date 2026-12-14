@@ -12,7 +12,7 @@
 
 // 1. Syntax Linter & Parser Engines
 export {
-  runLatexLinter,
+  scanRetractedCitations,
   type LinterDiagnostic,
   type LinterOptions,
   type RetractedItemInfo,

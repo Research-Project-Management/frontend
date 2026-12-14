@@ -269,7 +269,7 @@ describe('Hot RAM LRU Tab Cache (RAM -> Server) & O(1) Dirty Subscription', () =
       spies.forEach((s) => s.unsub());
     }
 
-    // Dirty set survives LRU eviction out of RAM
+    // Dirty models are protected from LRU capacity eviction; clean models are evicted instead
     lruDocumentCache.clear();
     lruDocumentCache.setCapacity(2);
     lruDocumentCache.registerModel('d1', { content: 'dirty one' });
@@ -277,12 +277,16 @@ describe('Hot RAM LRU Tab Cache (RAM -> Server) & O(1) Dirty Subscription', () =
     lruDocumentCache.registerModel('d2', { content: 'clean two' });
     lruDocumentCache.registerModel('d3', { content: 'clean three' });
 
-    expect(lruDocumentCache.hasModel('d1')).toBe(false);
+    expect(lruDocumentCache.hasModel('d1')).toBe(true);
+    expect(lruDocumentCache.hasModel('d2')).toBe(false);
     expect(lruDocumentCache.isDirty('d1')).toBe(true);
     expect(lruDocumentCache.getDirtyFileIds()).toContain('d1');
 
+    // Once marked clean, d1 becomes eligible for capacity eviction when a new file arrives
     lruDocumentCache.markClean('d1');
     expect(lruDocumentCache.isDirty('d1')).toBe(false);
     expect(lruDocumentCache.getDirtyFileIds()).not.toContain('d1');
+    lruDocumentCache.registerModel('d4', { content: 'clean four' });
+    expect(lruDocumentCache.hasModel('d1')).toBe(false);
   });
 });

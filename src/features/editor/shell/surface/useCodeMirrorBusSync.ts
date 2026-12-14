@@ -22,6 +22,7 @@ import {
 } from '@/features/editor/core/bus/command-bus';
 import { visibilityCoordinator } from '@/features/editor/core/coordinator/visibility.coordinator';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
+import { getActiveYjsProvider } from '@/features/editor/core/collaboration/realtime.facade';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics';
 import { reviewCoordinator } from '@/features/editor/subsystems/review';
@@ -118,6 +119,7 @@ export function attachCodeMirrorBusListeners(
   };
   view.scrollDOM.addEventListener('scroll', handleScroll, { passive: true });
 
+  let pendingRemoteRebuildTimer: ReturnType<typeof setTimeout> | null = null;
   const unsubContentUpdated = editorCommandBus.subscribe('document:content-updated', (cmd) => {
     const activeFileId = currentFileIdRef.current;
     const matchesDoc =
@@ -134,6 +136,22 @@ export function attachCodeMirrorBusListeners(
       }
       if (yTextRef.current) {
         lruDocumentCache.updateContent(activeFileId, cmd.content, false);
+        if (yTextRef.current.toJSON() === cmd.content) return;
+        const provider = getActiveYjsProvider(activeFileId);
+        if (provider && !provider.isDestroyed && provider.status === 'connected' && provider.isSynced) {
+          if (pendingRemoteRebuildTimer) clearTimeout(pendingRemoteRebuildTimer);
+          const expectedContent = cmd.content;
+          pendingRemoteRebuildTimer = setTimeout(() => {
+            pendingRemoteRebuildTimer = null;
+            if (disposed || currentFileIdRef.current !== activeFileId) return;
+            if (lruDocumentCache.getModel(activeFileId)?.isDirty) return;
+            const liveProvider = getActiveYjsProvider(activeFileId);
+            if (liveProvider && !liveProvider.isDestroyed && liveProvider.yText.toJSON() !== expectedContent) {
+              liveProvider.rebuildFromAuthoritativeServer();
+            }
+          }, 250);
+          return;
+        }
         applyDiffToYText(yTextRef.current, cmd.content, 'remote-content-updated');
         return;
       }
@@ -169,6 +187,7 @@ export function attachCodeMirrorBusListeners(
 
   return () => {
     disposed = true;
+    if (pendingRemoteRebuildTimer) clearTimeout(pendingRemoteRebuildTimer);
     if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
     view.scrollDOM.removeEventListener('scroll', handleScroll);
     view.dom.removeEventListener('focus', handleFocus, true);

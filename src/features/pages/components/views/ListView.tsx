@@ -33,7 +33,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
 import { usePageActions } from '@/features/pages/hooks/use-page';
-import type { Page } from '@/features/pages/types/page.types';
+import type { Page, PageStatus } from '@/features/pages/types/page.types';
 import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
@@ -43,6 +43,7 @@ interface ListViewProps {
   onEdit?: (page: Page) => void;
   starredPageIds?: Set<string>;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
+  onToggleArchive?: (pageId: string, currentStatus?: PageStatus) => void;
 }
 
 export const ListView = React.memo(function ListView({
@@ -50,13 +51,20 @@ export const ListView = React.memo(function ListView({
   onEdit,
   starredPageIds,
   onToggleStar,
+  onToggleArchive,
 }: ListViewProps) {
   const router = useRouter();
   const params = useParams<{ projectId?: string }>();
   const [sortColumn, setSortColumn] = useState<'title' | 'author' | 'updatedAt' | 'status'>('updatedAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [pendingDeletePage, setPendingDeletePage] = useState<{ id: string; title: string } | null>(null);
-  const { deletePage, duplicatePage, updateStatus } = usePageActions();
+  const {
+    deletePage,
+    duplicatePage,
+    updateStatus,
+    rememberPreArchiveStatus,
+    consumeRestoreStatus,
+  } = usePageActions();
 
   const handleSort = (column: 'title' | 'author' | 'updatedAt' | 'status') => {
     if (sortColumn === column) {
@@ -100,10 +108,18 @@ export const ListView = React.memo(function ListView({
     return keyed.map((entry) => entry.page);
   }, [pages, sortColumn, sortDirection]);
 
-  const handleToggleArchive = (pageId: string, isArchived: boolean) => {
+  const handleToggleArchive = (pageId: string, currentStatus?: PageStatus) => {
+    if (onToggleArchive) {
+      onToggleArchive(pageId, currentStatus);
+      return;
+    }
+    const isArchived = currentStatus === 'archived';
+    if (!isArchived) {
+      rememberPreArchiveStatus(pageId, currentStatus);
+    }
     updateStatus.mutate({
       pageId,
-      status: isArchived ? 'draft' : 'archived',
+      status: isArchived ? consumeRestoreStatus(pageId) : 'archived',
     });
   };
 
@@ -129,8 +145,16 @@ export const ListView = React.memo(function ListView({
           <tr className="h-8 text-12 font-medium text-muted-foreground border-b border-border">
             {/* Title */}
             <th
+              tabIndex={0}
+              aria-sort={sortColumn === 'title' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               onClick={() => handleSort('title')}
-              className="px-4 min-w-[260px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSort('title');
+                }
+              }}
+              className="px-4 min-w-[260px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <div className="flex items-center gap-1.5">
                 <span>Page</span>
@@ -140,8 +164,16 @@ export const ListView = React.memo(function ListView({
 
             {/* Status */}
             <th
+              tabIndex={0}
+              aria-sort={sortColumn === 'status' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               onClick={() => handleSort('status')}
-              className="px-3 min-w-[100px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSort('status');
+                }
+              }}
+              className="px-3 min-w-[100px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <div className="flex items-center gap-1.5">
                 <span>Status</span>
@@ -151,8 +183,16 @@ export const ListView = React.memo(function ListView({
 
             {/* Author */}
             <th
+              tabIndex={0}
+              aria-sort={sortColumn === 'author' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               onClick={() => handleSort('author')}
-              className="px-3 min-w-[140px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSort('author');
+                }
+              }}
+              className="px-3 min-w-[140px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <div className="flex items-center gap-1.5">
                 <span>Author</span>
@@ -167,8 +207,16 @@ export const ListView = React.memo(function ListView({
 
             {/* Updated Date */}
             <th
+              tabIndex={0}
+              aria-sort={sortColumn === 'updatedAt' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               onClick={() => handleSort('updatedAt')}
-              className="px-3 min-w-[110px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-right border-b border-border"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSort('updatedAt');
+                }
+              }}
+              className="px-3 min-w-[110px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-right border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <div className="flex items-center justify-end gap-1.5">
                 <span>Updated</span>
@@ -183,7 +231,7 @@ export const ListView = React.memo(function ListView({
 
         <tbody className="divide-y divide-border/60">
           {sortedPages.map((page) => {
-            const linkHref = buildPageEditorHref(page, params?.projectId);
+            const linkHref = buildPageEditorHref(page, params?.projectId ?? null);
             const labels = page.labels ?? [];
             const authorName = page.author?.name;
             const isArchived = page.status === 'archived';
@@ -197,10 +245,19 @@ export const ListView = React.memo(function ListView({
             return (
               <tr
                 key={page.id}
+                role="link"
+                tabIndex={0}
                 onMouseEnter={() => router.prefetch(linkHref)}
                 onFocus={() => router.prefetch(linkHref)}
                 onClick={() => router.push(linkHref)}
-                className="cursor-pointer transition-colors duration-150 group select-none h-10 hover:bg-muted/40"
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    router.push(linkHref);
+                  }
+                }}
+                className="cursor-pointer transition-colors duration-150 group select-none h-10 hover:bg-muted/40 outline-none focus-visible:bg-muted/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 {/* 1. Title Column */}
                 <td className="px-4 h-10 py-0 align-middle min-w-0">
@@ -230,7 +287,7 @@ export const ListView = React.memo(function ListView({
                     </span>
                     <ExperimentSyncBadge
                       pageId={page.id}
-                      spaceId={params?.projectId || page.spaceId || 'personal'}
+                      spaceId={params?.projectId || 'personal'}
                     />
                   </div>
                 </td>
@@ -342,51 +399,51 @@ export const ListView = React.memo(function ListView({
                           <MoreHorizontal className="size-3.5 shrink-0" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 text-12 shadow-overlay">
+                      <DropdownMenuContent
+                        align="end"
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-48 text-12 shadow-overlay"
+                      >
                         <DropdownMenuItem
-                          onClick={() => router.push(linkHref)}
+                          onSelect={() => router.push(linkHref)}
                           className="cursor-pointer gap-2 text-12"
                         >
                           <ExternalLink className="size-3.5 text-muted-foreground" />
                           <span>Open page</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onEdit?.(page);
-                          }}
+                          onSelect={() => onEdit?.(page)}
                           className="cursor-pointer gap-2 text-12"
                         >
                           <Pencil className="size-3.5 text-muted-foreground" />
                           <span>Edit page</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => copyPageLink(linkHref)}
+                          onSelect={() => {
+                            void copyPageLink(linkHref);
+                          }}
                           className="cursor-pointer gap-2 text-12"
                         >
                           <Link2 className="size-3.5 text-muted-foreground" />
                           <span>Copy link</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => duplicatePage.mutate(page.id)}
+                          onSelect={() => duplicatePage.mutate(page.id)}
                           className="cursor-pointer gap-2 text-12"
                         >
                           <Copy className="size-3.5 text-muted-foreground" />
                           <span>Duplicate</span>
                         </DropdownMenuItem>
-                        {Boolean(params?.projectId) && (
-                          <DropdownMenuItem
-                            onClick={() => handleToggleArchive(page.id, isArchived)}
-                            className="cursor-pointer gap-2 text-12"
-                          >
-                            <Archive className="size-3.5 text-muted-foreground" />
-                            <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
-                          </DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem
+                          onSelect={() => handleToggleArchive(page.id, page.status)}
+                          className="cursor-pointer gap-2 text-12"
+                        >
+                          <Archive className="size-3.5 text-muted-foreground" />
+                          <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          onClick={() => handleDelete(page.id, page.title)}
+                          onSelect={() => handleDelete(page.id, page.title)}
                           className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
                         >
                           <Trash2 className="size-3.5" />

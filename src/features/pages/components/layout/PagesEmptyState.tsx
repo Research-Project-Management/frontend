@@ -113,7 +113,7 @@ export function PagesEmptyState({
           illustration: PagesArchivedStackIllustration,
           title: 'No archived pages',
           description:
-            'Archived pages stay here for reference without cluttering your active workspace.',
+            'Archived pages stay here for reference without cluttering your active space.',
         };
       case 'trash':
         return {
@@ -122,19 +122,12 @@ export function PagesEmptyState({
           description: 'Deleted pages will appear here so you can restore or permanently remove them.',
         };
       case 'default':
+      default:
         return {
           illustration: PagesStackIllustration,
           title: 'No pages yet',
           description: 'Create your first page to start writing and collaborating.',
         };
-      default: {
-        const _exhaustive: never = variant;
-        return {
-          illustration: PagesStackIllustration,
-          title: 'No pages yet',
-          description: 'Create your first page to start writing and collaborating.',
-        };
-      }
     }
   };
 

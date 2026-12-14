@@ -36,10 +36,16 @@ export interface OutboxBatcherPort {
   ) => void;
   readonly onTransientFailure?: (error?: string) => void;
   readonly coalesceMs?: number;
+  readonly ackTimeoutMs?: number;
 }
 
 export class OutboxBatcher {
   private pendingUpdates: Uint8Array[] = [];
+  private readonly inFlightBatches = new Map<
+    number,
+    { update: Uint8Array; timer: ReturnType<typeof setTimeout> }
+  >();
+  private nextBatchId = 1;
   private batchTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
@@ -47,14 +53,20 @@ export class OutboxBatcher {
   private disposed = false;
   private readonly port: OutboxBatcherPort;
   private readonly coalesceMs: number;
+  private readonly ackTimeoutMs: number;
 
   constructor(port: OutboxBatcherPort) {
     this.port = port;
     this.coalesceMs = port.coalesceMs ?? 20;
+    this.ackTimeoutMs = port.ackTimeoutMs ?? 10_000;
   }
 
   public get pendingCount(): number {
-    return this.pendingUpdates.length;
+    return this.pendingUpdates.length + this.inFlightBatches.size;
+  }
+
+  public get inFlightCount(): number {
+    return this.inFlightBatches.size;
   }
 
   public get isHalted(): boolean {
@@ -107,15 +119,37 @@ export class OutboxBatcher {
     const mergedUpdate =
       updatesToEmit.length === 1 ? updatesToEmit[0] : Y.mergeUpdates(updatesToEmit);
     const encodedPayload = encodeMergedYjsUpdates([mergedUpdate]);
+    const batchId = this.nextBatchId++;
+    let settled = false;
+
+    const requeueTransient = (error?: string) => {
+      this.port.onTransientFailure?.(error);
+      if (this.halted || this.isInactive()) return;
+      this.pendingUpdates = [mergedUpdate, ...this.pendingUpdates];
+      this.scheduleRetry();
+    };
+
+    const timeoutTimer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      this.inFlightBatches.delete(batchId);
+      if (!this.isInactive()) requeueTransient('ack_timeout');
+    }, this.ackTimeoutMs);
+
+    this.inFlightBatches.set(batchId, { update: mergedUpdate, timer: timeoutTimer });
 
     this.port.emitBatch(encodedPayload, (res) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutTimer);
+      this.inFlightBatches.delete(batchId);
       if (this.isInactive()) return;
       const ackResult = classifySyncAck(res);
       switch (ackResult.kind) {
         case 'ok':
           this.retryAttempt = 0;
           this.port.onBatchSucceeded?.();
-          if (this.pendingUpdates.length === 0) {
+          if (this.pendingUpdates.length === 0 && this.inFlightBatches.size === 0) {
             this.port.onOutboxDrained?.();
           }
           return;
@@ -131,10 +165,7 @@ export class OutboxBatcher {
           return;
 
         case 'transient_error': {
-          this.port.onTransientFailure?.(ackResult.error);
-          if (this.halted) return;
-          this.pendingUpdates = [mergedUpdate, ...this.pendingUpdates];
-          this.scheduleRetry();
+          requeueTransient(ackResult.error);
           return;
         }
 
@@ -144,6 +175,19 @@ export class OutboxBatcher {
     });
 
     return true;
+  }
+
+  public requeueInFlightOnDisconnect(): void {
+    if (this.inFlightBatches.size === 0) return;
+    const restored: Uint8Array[] = [];
+    for (const entry of this.inFlightBatches.values()) {
+      clearTimeout(entry.timer);
+      restored.push(entry.update);
+    }
+    this.inFlightBatches.clear();
+    if (!this.halted && !this.isInactive() && restored.length > 0) {
+      this.pendingUpdates = [...restored, ...this.pendingUpdates];
+    }
   }
 
   private scheduleRetry(): void {
@@ -160,11 +204,17 @@ export class OutboxBatcher {
     }, delayMs);
   }
 
+  private clearInFlight(): void {
+    for (const entry of this.inFlightBatches.values()) clearTimeout(entry.timer);
+    this.inFlightBatches.clear();
+  }
+
   public halt(): void {
     this.halted = true;
     this.pendingUpdates = [];
     this.retryAttempt = 0;
     this.clearTimers();
+    this.clearInFlight();
   }
 
   public resume(): void {
@@ -176,6 +226,7 @@ export class OutboxBatcher {
     this.pendingUpdates = [];
     this.retryAttempt = 0;
     this.clearTimers();
+    this.clearInFlight();
   }
 
   public dispose(): void {

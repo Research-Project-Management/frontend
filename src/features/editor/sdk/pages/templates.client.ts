@@ -29,6 +29,7 @@ export interface TemplateSummary {
   slug: string;
   name: string;
   category: TemplateCategory;
+  scope?: TemplateScope | null;
   isCustom: boolean;
   description: string | null;
   compiler: TemplateCompiler;

@@ -31,7 +31,10 @@ import {
   type Page,
   type PageFile,
 } from '@/features/editor/domain/types/core.types';
+import { pagesService } from '@/features/editor/core/sdk';
+import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
+import type { MultiTabMessage } from '@/shared/lib/multi-tab';
 
 const EM_EN_DASH_REGEX = /[\u2014\u2013]/g;
 const BOX_WARNING_MSG_REGEX = /^(Overfull|Underfull)\s*\\[hv]box/i;
@@ -391,4 +394,88 @@ export function buildCompileDirtyFilesPayload(
         '',
     };
   });
+}
+
+function revokeRemoteBlobSafely(url: string | null): void {
+  if (url?.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function applyResolvedRemoteArtifact(params: {
+  projectId: string;
+  incomingTarget: string | null;
+  pdfUrl: string;
+  timestamp: number;
+}): void {
+  const pageState = usePageStore.getState();
+  const activeScopeId = resolveEditorScopeFromState(pageState).effectiveScopeId;
+  if (!activeScopeId || activeScopeId !== params.projectId) {
+    revokeRemoteBlobSafely(params.pdfUrl);
+    return;
+  }
+  const compileStore = useCompileStore.getState();
+  if (params.incomingTarget) {
+    compileStore.setTargetArtifact(params.incomingTarget, {
+      mainFile: params.incomingTarget,
+      pdfUrl: params.pdfUrl,
+      lastCompiledAt: new Date(params.timestamp),
+    });
+  }
+  const currentTarget =
+    compileStore.compiledMainFile ||
+    compileStore.pinnedMainFile ||
+    (pageState.mainFilePath ? normalizeLatexPath(pageState.mainFilePath) : null);
+  if (!params.incomingTarget || !currentTarget || params.incomingTarget === normalizeLatexPath(currentTarget)) {
+    compileStore.setPdfUrl(params.pdfUrl, params.incomingTarget);
+    compileStore.dispatchCompileEvent({ type: 'REMOTE_COMPLETED' });
+    compileStore.setLastCompiledAt(new Date(params.timestamp));
+  }
+}
+
+export function handleRemoteCompilationCompleted(
+  msg: Extract<MultiTabMessage, { type: 'EDITOR_COMPILATION_COMPLETED' }>,
+  getIsCompiling: () => boolean,
+): void {
+  if (getIsCompiling() || msg.status !== 'success') return;
+  const pageState = usePageStore.getState();
+  const scope = resolveEditorScopeFromState(pageState);
+  if (!scope.effectiveScopeId || scope.effectiveScopeId !== msg.projectId) return;
+
+  const incomingTarget =
+    typeof msg.targetMainFile === 'string' && msg.targetMainFile.trim()
+      ? normalizeLatexPath(msg.targetMainFile)
+      : null;
+
+  if (msg.pdfUrl && !msg.pdfUrl.startsWith('blob:')) {
+    applyResolvedRemoteArtifact({
+      projectId: msg.projectId,
+      incomingTarget,
+      pdfUrl: msg.pdfUrl,
+      timestamp: msg.timestamp,
+    });
+    return;
+  }
+
+  const artifactPageId = msg.pageId || scope.rootPageId;
+  if (!artifactPageId || typeof pagesService.compiler?.fetchArtifactBlobUrl !== 'function') return;
+
+  void pagesService.compiler
+    .fetchArtifactBlobUrl(artifactPageId, 'output.pdf', { isPageScoped: true })
+    .then((localBlobUrl) => {
+      if (!localBlobUrl) return;
+      if (getIsCompiling()) {
+        revokeRemoteBlobSafely(localBlobUrl);
+        return;
+      }
+      applyResolvedRemoteArtifact({
+        projectId: msg.projectId,
+        incomingTarget,
+        pdfUrl: localBlobUrl,
+        timestamp: msg.timestamp,
+      });
+    })
+    .catch((_err) => {
+      // Remote artifact fetch is best-effort for background tab sync
+    });
 }

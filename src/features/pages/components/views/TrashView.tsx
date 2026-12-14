@@ -88,7 +88,7 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
                       <DropdownMenuContent align="end" className="w-44 bg-popover border-border shadow-overlay">
                         <DropdownMenuItem
                           disabled={restorePage.isPending}
-                          onClick={() => restorePage.mutate(page.id)}
+                          onSelect={() => restorePage.mutate(page.id)}
                           className="cursor-pointer gap-2 text-12"
                         >
                           <RotateCcw className="size-3.5 text-muted-foreground" />
@@ -96,7 +96,7 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           disabled={purgePage.isPending}
-                          onClick={() => setPendingPurge({ id: page.id, title: page.title })}
+                          onSelect={() => setPendingPurge({ id: page.id, title: page.title })}
                           className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
@@ -129,7 +129,9 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
+              size="sm"
+              className="h-8 text-xs cursor-pointer"
               onClick={() => {
                 if (pendingPurge) {
                   purgePage.mutate(pendingPurge.id);

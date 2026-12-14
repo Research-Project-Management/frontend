@@ -15,6 +15,16 @@ import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptySt
 import { EditTemplateModal } from '@/features/pages/components/modals/EditTemplateModal';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/components/ui/alert-dialog';
 import { cn } from '@/shared/lib/utils';
 
 type TemplateScopeTab = 'custom' | 'system';
@@ -148,21 +158,21 @@ export function TemplatesView({
   const [activeTab, setActiveTab] = useState<TemplateScopeTab>('custom');
   const [instantiatingId, setInstantiatingId] = useState<string | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<TemplateSummary | null>(null);
+  const [pendingDeleteTemplate, setPendingDeleteTemplate] = useState<TemplateSummary | null>(null);
 
   const effectiveSearch = searchQuery.trim();
+  const querySpaceId = isProjectMode ? spaceId : undefined;
 
   const {
     data,
     isLoading,
     isError,
     error,
-    refetch,
   } = useQuery({
-    queryKey: ['pages', 'templates', spaceId, searchQuery],
+    queryKey: ['pages', 'templates', querySpaceId ?? 'personal'],
     queryFn: () =>
       pagesService.templates.list({
-        spaceId: isProjectMode ? spaceId : undefined,
-        search: searchQuery.trim() || undefined,
+        spaceId: querySpaceId,
         limit: 100,
       }),
     staleTime: 60_000,
@@ -171,7 +181,7 @@ export function TemplatesView({
   const deleteMutation = useMutation({
     mutationFn: (templateId: string) => pagesService.templates.remove(templateId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
       toast.success('Template deleted', { id: 'template-action' });
     },
     onError: (err: Error) => {
@@ -188,15 +198,16 @@ export function TemplatesView({
       const result = await pagesService.templates.instantiate(spaceId, tpl.id, {
         title: tpl.name,
       });
-      queryClient.invalidateQueries({ queryKey: ['pages', 'space'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'space'] });
       const targetUrl = buildPageEditorHref(
         {
           id: result.pageId,
           projectId: result.spaceId,
+          isPersonal: result.isPersonal,
           mainFile: result.mainFile,
           mainFileId: result.rootDocId,
         },
-        projectId,
+        result.isPersonal ? null : projectId,
       );
       router.push(targetUrl);
     } catch (err: unknown) {
@@ -208,27 +219,24 @@ export function TemplatesView({
     }
   };
 
-  const { customTemplates, systemTemplates, systemCategories } = useMemo(() => {
+  const { customTemplates, systemTemplates } = useMemo(() => {
     const items = data ?? [];
     const custom: TemplateSummary[] = [];
     const system: TemplateSummary[] = [];
-    const catSet = new Set<TemplateCategory>();
     for (const item of items) {
       if (item.isCustom) {
         if (isProjectMode) {
-          if (item.spaceId === spaceId) custom.push(item);
-        } else {
-          if (!item.spaceId || item.spaceId === spaceId) custom.push(item);
+          if (item.spaceId === spaceId || item.scope === 'project') custom.push(item);
+        } else if (item.scope === 'personal' || !item.spaceId || item.spaceId === spaceId) {
+          custom.push(item);
         }
       } else {
         system.push(item);
-        catSet.add(item.category);
       }
     }
     return {
       customTemplates: custom,
       systemTemplates: system,
-      systemCategories: Array.from(catSet).sort(),
     };
   }, [data, isProjectMode, spaceId]);
 
@@ -249,11 +257,6 @@ export function TemplatesView({
     });
   }, [activeTab, customTemplates, systemTemplates, selectedCategories, effectiveSearch]);
 
-  const availableCategories = useMemo(() => {
-    const base = activeTab === 'custom' ? customTemplates : systemTemplates;
-    return Array.from(new Set(base.map((t) => t.category))).sort();
-  }, [activeTab, customTemplates, systemTemplates]);
-
   if (isLoading) {
     return <WorkspaceCardGridSkeleton variant="pages" count={8} />;
   }
@@ -264,7 +267,6 @@ export function TemplatesView({
         title="Unable to load templates"
         description="An issue occurred while loading templates. Please try again."
         error={error}
-        reset={() => void refetch()}
       />
     );
   }
@@ -316,7 +318,11 @@ export function TemplatesView({
       <div className="p-4 sm:p-6 pb-12 sm:pb-16 w-full">
 
       {displayedTemplates.length === 0 ? (
-        <PagesEmptyState variant="templates" isProjectMode={isProjectMode} />
+        <PagesEmptyState
+          variant={effectiveSearch ? 'search' : 'templates'}
+          searchQuery={effectiveSearch || (selectedCategories.length > 0 ? selectedCategories.join(', ') : '')}
+          isProjectMode={isProjectMode}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
           {displayedTemplates.map((tpl) => {
@@ -328,6 +334,7 @@ export function TemplatesView({
                 tabIndex={0}
                 onClick={() => void handleCreateFromTemplate(tpl)}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     void handleCreateFromTemplate(tpl);
@@ -362,6 +369,7 @@ export function TemplatesView({
                           e.stopPropagation();
                           setEditingTemplate(tpl);
                         }}
+                        onKeyDown={(e) => e.stopPropagation()}
                         aria-label={`Edit ${tpl.name}`}
                         className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
@@ -371,9 +379,10 @@ export function TemplatesView({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteMutation.mutate(tpl.id);
+                          setPendingDeleteTemplate(tpl);
                         }}
-                        disabled={deleteMutation.isPending}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        disabled={deleteMutation.isPending && pendingDeleteTemplate?.id === tpl.id}
                         aria-label={`Delete ${tpl.name}`}
                         className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
@@ -415,6 +424,41 @@ export function TemplatesView({
           if (!open) setEditingTemplate(null);
         }}
       />
+
+      {pendingDeleteTemplate && (
+        <AlertDialog
+          open={Boolean(pendingDeleteTemplate)}
+          onOpenChange={(open) => {
+            if (!open) setPendingDeleteTemplate(null);
+          }}
+        >
+          <AlertDialogContent onClick={(e) => e.stopPropagation()} className="w-[95vw] sm:max-w-md">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete template?</AlertDialogTitle>
+              <AlertDialogDescription className="text-xs">
+                <span className="font-medium text-foreground">&ldquo;{pendingDeleteTemplate.name}&rdquo;</span> will be permanently removed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel size="sm" className="h-8 text-xs cursor-pointer">
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                size="sm"
+                className="h-8 text-xs cursor-pointer"
+                onClick={() => {
+                  const target = pendingDeleteTemplate;
+                  setPendingDeleteTemplate(null);
+                  deleteMutation.mutate(target.id);
+                }}
+              >
+                Delete template
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

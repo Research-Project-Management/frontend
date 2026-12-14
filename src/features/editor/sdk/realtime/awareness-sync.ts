@@ -72,7 +72,7 @@ export interface RemotePresencePayload {
 
 export type RemoteCursorPayload = RemotePresencePayload;
 export type RemoteUserJoinedPayload = RemotePresencePayload;
-export type DocEvictionReason = 'evicted' | 'idle' | 'access-revoked';
+export type DocEvictionReason = 'evicted' | 'idle' | 'deleted' | 'access-revoked';
 
 type DocEvictedListener = (docId: string, reason: DocEvictionReason) => void;
 const realtimeDocEvictedListeners = new Set<DocEvictedListener>();

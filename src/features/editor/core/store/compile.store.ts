@@ -29,6 +29,24 @@ import {
 
 export type { TargetCompileArtifact };
 
+function diagnosticsToLegacyCompileErrors(
+  diagnostics: readonly CompilerDiagnostic[],
+): CompileError[] {
+  return diagnostics
+    .filter((d) => d.severity !== 'info' && d.severity !== 'badbox')
+    .map((d) => ({
+      line: d.line,
+      message: d.message,
+      context: d.context,
+      file: d.file,
+      severity: d.severity,
+      source: d.source,
+      highlightCommand: d.highlightCommand,
+      code: d.code,
+      suggestion: d.suggestion,
+    }));
+}
+
 function buildStorePatchFromFsm(
   prevFsm: CompilerFsmContext,
   nextFsm: CompilerFsmContext,
@@ -56,19 +74,7 @@ function buildStorePatchFromFsm(
         cacheBackendParsedLog(trimmedLog, structuredParsedLog);
       }
 
-      const legacyErrors: CompileError[] = nextFsm.report.diagnostics
-        .filter((d) => d.severity !== 'info' && d.severity !== 'badbox')
-        .map((d) => ({
-          line: d.line,
-          message: d.message,
-          context: d.context,
-          file: d.file,
-          severity: d.severity,
-          source: d.source,
-          highlightCommand: d.highlightCommand,
-          code: d.code,
-          suggestion: d.suggestion,
-        }));
+      const legacyErrors = diagnosticsToLegacyCompileErrors(nextFsm.report.diagnostics);
 
       const normalizedReport: CompileReport = {
         ...nextFsm.report,
@@ -318,45 +324,46 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
   setTargetArtifact(targetMainFile, patch) {
     const norm = normalizeLatexPath(targetMainFile);
     if (!norm) return;
-    set((s) => {
-      const prev = s.artifactsByTarget[norm];
-      if (
-        patch.pdfUrl !== undefined &&
-        prev?.pdfUrl &&
-        prev.pdfUrl !== patch.pdfUrl &&
-        prev.pdfUrl !== s.pdfUrl &&
-        !Object.entries(s.artifactsByTarget).some(([k, v]) => k !== norm && v.pdfUrl === prev.pdfUrl)
-      ) {
-        revokeBlobUrlSafely(prev.pdfUrl);
-      }
-      return {
-        artifactsByTarget: {
-          ...s.artifactsByTarget,
-          [norm]: {
-            mainFile: norm,
-            pdfUrl: patch.pdfUrl !== undefined ? patch.pdfUrl : (prev?.pdfUrl ?? null),
-            synctexUrl: patch.synctexUrl !== undefined ? patch.synctexUrl : (prev?.synctexUrl ?? null),
-            report: patch.report !== undefined ? patch.report : (prev?.report ?? null),
-            logs: patch.logs !== undefined ? patch.logs : (prev?.logs ?? null),
-            lastCompiledAt:
-              patch.lastCompiledAt !== undefined ? patch.lastCompiledAt : (prev?.lastCompiledAt ?? null),
-          },
+    const s = get();
+    const prev = s.artifactsByTarget[norm];
+    const urlToRevoke =
+      patch.pdfUrl !== undefined &&
+      prev?.pdfUrl &&
+      prev.pdfUrl !== patch.pdfUrl &&
+      prev.pdfUrl !== s.pdfUrl &&
+      !Object.entries(s.artifactsByTarget).some(([k, v]) => k !== norm && v.pdfUrl === prev.pdfUrl)
+        ? prev.pdfUrl
+        : null;
+    set({
+      artifactsByTarget: {
+        ...s.artifactsByTarget,
+        [norm]: {
+          mainFile: norm,
+          pdfUrl: patch.pdfUrl !== undefined ? patch.pdfUrl : (prev?.pdfUrl ?? null),
+          synctexUrl: patch.synctexUrl !== undefined ? patch.synctexUrl : (prev?.synctexUrl ?? null),
+          report: patch.report !== undefined ? patch.report : (prev?.report ?? null),
+          logs: patch.logs !== undefined ? patch.logs : (prev?.logs ?? null),
+          lastCompiledAt:
+            patch.lastCompiledAt !== undefined ? patch.lastCompiledAt : (prev?.lastCompiledAt ?? null),
         },
-      };
+      },
     });
+    if (urlToRevoke) revokeBlobUrlSafely(urlToRevoke);
   },
 
   activateTargetArtifact(targetMainFile) {
     const norm = normalizeLatexPath(targetMainFile);
     const cached = get().artifactsByTarget[norm];
     if (!cached) return false;
+    const diags = cached.report?.diagnostics ?? [];
     set({
       compiledMainFile: norm,
       pdfUrl: cached.pdfUrl,
       compileReport: cached.report,
       compileLog: cached.logs,
-      compileDiagnostics: cached.report?.diagnostics ?? [],
-      parsedLog: cached.report ? diagnosticsToParsedLog(cached.report.diagnostics) : null,
+      compileDiagnostics: diags,
+      compileErrors: cached.report ? diagnosticsToLegacyCompileErrors(diags) : [],
+      parsedLog: cached.report ? diagnosticsToParsedLog(diags) : null,
       lastCompiledAt: cached.lastCompiledAt,
     });
     return true;

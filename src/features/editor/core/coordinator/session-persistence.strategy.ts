@@ -26,10 +26,12 @@ import {
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import {
   editorCommandBus,
+} from '../bus/command-bus';
+import {
   getAllRegisteredEngines,
   getEditorEngineForFile,
   getActiveEditorEngine,
-} from '../bus/command-bus';
+} from '../bus/engine-registry';
 import type { DocumentConflictCoordinator } from './document-conflict.coordinator';
 
 export { DeletedDocTombstoneRegistry, DELETED_DOC_TOMBSTONE_TTL_MS, MAX_DELETED_DOC_TOMBSTONES };
@@ -109,6 +111,7 @@ export async function persistWithRetry(
   fileId: string,
   sentContent: string,
   expectedRev?: number,
+  options?: { skipCacheUpdate?: boolean },
 ): Promise<unknown> {
   const maxAttempts = 3;
   let lastError: unknown;
@@ -119,18 +122,19 @@ export async function persistWithRetry(
         expectedRev !== undefined
           ? await adapter.updateContent(fileId, sentContent, { expectedRev })
           : await adapter.updateContent(fileId, sentContent);
+      let resolvedRev: number | undefined;
       if (res && typeof res === 'object') {
-        const r = res as SaveVersionMeta & {
-          page?: SaveVersionMeta;
-          data?: SaveVersionMeta & { page?: SaveVersionMeta };
-        };
-        const rev = r.rev ?? r.page?.rev ?? r.data?.rev ?? r.data?.page?.rev;
-        const hash = r.hash ?? r.page?.hash ?? r.data?.hash ?? r.data?.page?.hash;
-        const updatedAt =
-          r.updatedAt ?? r.page?.updatedAt ?? r.data?.updatedAt ?? r.data?.page?.updatedAt;
-        if (rev !== undefined || hash !== undefined || updatedAt !== undefined) {
-          lruDocumentCache.updateServerVersion(fileId, { rev, hash, updatedAt });
+        type MetaCarrier = SaveVersionMeta & { page?: SaveVersionMeta; doc?: SaveVersionMeta };
+        const r = res as MetaCarrier & { data?: MetaCarrier };
+        resolvedRev = r.rev ?? r.page?.rev ?? r.doc?.rev ?? r.data?.rev ?? r.data?.page?.rev ?? r.data?.doc?.rev;
+        const hash = r.hash ?? r.page?.hash ?? r.doc?.hash ?? r.data?.hash ?? r.data?.page?.hash ?? r.data?.doc?.hash;
+        const updatedAt = r.updatedAt ?? r.page?.updatedAt ?? r.doc?.updatedAt ?? r.data?.updatedAt ?? r.data?.page?.updatedAt ?? r.data?.doc?.updatedAt;
+        if (!options?.skipCacheUpdate && lruDocumentCache.hasModel(fileId) && (resolvedRev !== undefined || hash !== undefined || updatedAt !== undefined)) {
+          lruDocumentCache.updateServerVersion(fileId, { rev: resolvedRev, hash, updatedAt });
         }
+      }
+      if (resolvedRev === undefined && expectedRev !== undefined && !options?.skipCacheUpdate && lruDocumentCache.hasModel(fileId)) {
+        lruDocumentCache.clearServerRev(fileId);
       }
       return res;
     } catch (err: unknown) {
@@ -484,7 +488,12 @@ export function finalizeTabCloseEviction(
   };
 
   if (model?.isDirty || params.hasInFlightFlush) {
-    void params.flushFile(fileId).finally(finalizeEviction);
+    void params
+      .flushFile(fileId)
+      .catch((err: unknown) => {
+        logger.warn('[SessionCoordinator] Tab close flush rejected', { fileId, error: err });
+      })
+      .finally(finalizeEviction);
   } else {
     params.realtimeConnected.delete(fileId);
     lruDocumentCache.evictModel(fileId);

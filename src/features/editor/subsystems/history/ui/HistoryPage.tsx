@@ -71,23 +71,25 @@ export function HistoryPage({
 
   const isPersonalSpace = editorScope.spaceKind === 'personal';
   const pageId = editorScope.rootPageId || currentPageId || '';
-  const bootstrapTargetId = pageId || editorScope.projectId || '';
+  const scopeProjectId = editorScope.projectId ?? '';
+  const bootstrapTargetId = pageId || scopeProjectId;
+  const isProjectRoute = !pageId && Boolean(scopeProjectId);
 
   const { data: hydratedPermissions } = useQuery({
-    queryKey: ['history-page-permissions', bootstrapTargetId],
+    queryKey: ['history-page-permissions', bootstrapTargetId, pageId, scopeProjectId, isProjectRoute],
     queryFn: async () => {
       if (typeof pagesService.bootstrap?.getEditorBootstrap !== 'function') return null;
       const data = await pagesService.bootstrap.getEditorBootstrap(bootstrapTargetId, {
-        isProjectRoute: !pageId && Boolean(editorScope.projectId),
+        isProjectRoute,
       });
       if (data?.workspace) {
         usePageStore.getState().setWorkspaceContext({
           spaceId: data.workspace.spaceId,
-          spaceType: data.workspace.spaceType ?? (editorScope.projectId ? 'project' : 'personal'),
+          spaceType: data.workspace.spaceType ?? (scopeProjectId ? 'project' : 'personal'),
           projectId:
             data.workspace.spaceType === 'project'
               ? data.workspace.spaceId
-              : editorScope.projectId ?? '',
+              : scopeProjectId,
           projectName: data.workspace.projectName ?? null,
           workspaceTitle: data.workspace.title,
           permissions: data.workspace.permissions,

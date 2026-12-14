@@ -6,7 +6,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function PagesRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -20,7 +19,6 @@ export default function PagesRouteError({
       title="Pages is currently unavailable"
       description="An issue occurred while loading space documents. Other project data and modules remain safe."
       error={error}
-      reset={reset}
     />
   );
 }

@@ -38,7 +38,7 @@ import {
   clearWorkspaceTabDirty, clearPendingRealtimeFlushVersion, flushViaRealtimeYjsStrategy,
   flushViaRestCasStrategy, handleDocumentPersisted, executeResolveConflictHelper,
   executeFlushAllDirtyModelsHelper, clearDeletedFileSessionResources, finalizeTabCloseEviction,
-  executeSwitchTabDeactivate, executeRemoteContentUpdatedHelper,
+  executeSwitchTabDeactivate, executeRemoteContentUpdatedHelper, persistWithRetry,
   type DocumentPersistencePort, type SessionPersistenceHost,
 } from './session-persistence.strategy';
 
@@ -178,15 +178,36 @@ export class SessionCoordinator {
     const model = lruDocumentCache.getModel(fileId);
     const projectId = this.resolveEffectiveProjectId(model?.projectId);
     const provider = getActiveYjsProvider(fileId, projectId || undefined);
-    const providerConnected = Boolean(
-      this.realtimeConnected.get(fileId) || (provider && !provider.isDestroyed && provider.isSynced),
+    const explicitConnected = this.realtimeConnected.get(fileId);
+    const activeProvider = provider && !provider.isDestroyed ? provider : null;
+    const providerConnected =
+      explicitConnected !== undefined
+        ? explicitConnected
+        : Boolean(activeProvider && activeProvider.isSynced);
+    const hasYText = Boolean(
+      model?.yText ||
+        explicitConnected === true ||
+        (activeProvider && Boolean(activeProvider.yText)),
     );
     return shouldUseRealtimePersistence({
-      hasYText: Boolean(model?.yText),
+      hasYText,
       isOnline: getIsOnline(),
       isProviderConnected: providerConnected,
-      isProviderSynced: provider ? provider.isSynced : true,
+      isProviderSynced: activeProvider ? activeProvider.isSynced : true,
     });
+  }
+
+  public flushDirtySnapshotsOnTeardown(): void {
+    const dirtyModels = lruDocumentCache.getDirtyModels();
+    for (const model of dirtyModels) {
+      if (this.isDocDeleted(model.fileId) || this.isRealtimeConnected(model.fileId)) continue;
+      const { fileId, content, serverRev } = model;
+      void persistWithRetry(this.persistenceAdapter, fileId, content, serverRev, { skipCacheUpdate: true }).catch(
+        (_err) => {
+          // Best-effort teardown flush after SPA unmount; suppress unhandled rejection
+        },
+      );
+    }
   }
 
   public onConflict(listener: ConflictListener): () => void {
@@ -554,5 +575,6 @@ export class SessionCoordinator {
 export const sessionCoordinator = new SessionCoordinator();
 
 onRealtimeDocEvicted((docId, reason) => {
-  if (reason === 'evicted') sessionCoordinator.markDocDeleted(docId);
+  if (reason === 'deleted') sessionCoordinator.markDocDeleted(docId);
+  else sessionCoordinator.setRealtimeConnected(docId, false);
 });

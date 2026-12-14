@@ -167,9 +167,28 @@ class CitationBadgeWidget extends WidgetType {
           closeActiveCitationPopover();
           return;
         }
-        const currentPos = view.posAtDOM(chip);
+        const doc = view.state.doc;
+        let replaceFrom = view.posAtDOM(chip);
+        let replaceTo = replaceFrom + this.rawText.length;
+        const matchesAtPos =
+          replaceFrom >= 0 &&
+          replaceTo <= doc.length &&
+          doc.sliceString(replaceFrom, replaceTo) === this.rawText;
+        if (!matchesAtPos && replaceFrom >= 0) {
+          const searchStart = Math.max(0, replaceFrom - 200);
+          const searchEnd = Math.min(doc.length, replaceFrom + this.rawText.length + 200);
+          const windowSlice = doc.sliceString(searchStart, searchEnd);
+          const idx = windowSlice.indexOf(this.rawText);
+          if (idx === -1 || windowSlice.indexOf(this.rawText, idx + 1) !== -1) {
+            closeActiveCitationPopover();
+            view.focus();
+            return;
+          }
+          replaceFrom = searchStart + idx;
+          replaceTo = replaceFrom + this.rawText.length;
+        }
         const nextKeys = keysInput.value.split(',').map((k) => k.trim()).filter(Boolean);
-        if (nextKeys.length > 0 && currentPos >= 0) {
+        if (nextKeys.length > 0 && replaceFrom >= 0 && replaceTo <= doc.length) {
           const replacement = buildCiteCommand({
             ...parsed,
             keys: nextKeys,
@@ -177,7 +196,7 @@ class CitationBadgeWidget extends WidgetType {
             postnote: postInput.value,
           });
           view.dispatch({
-            changes: { from: currentPos, to: currentPos + this.rawText.length, insert: replacement },
+            changes: { from: replaceFrom, to: replaceTo, insert: replacement },
           });
         }
         closeActiveCitationPopover();

@@ -120,12 +120,14 @@ export class LRULinkedList {
   public getEvictionCandidate(
     protectedFileId: string | null,
     secondaryProtectedFileId?: string | null,
+    protectedFileIds?: ReadonlySet<string>,
   ): LRUNode | null {
     let candidate = this.tail;
     while (
       candidate &&
       (candidate.fileId === protectedFileId ||
-        (Boolean(secondaryProtectedFileId) && candidate.fileId === secondaryProtectedFileId))
+        (Boolean(secondaryProtectedFileId) && candidate.fileId === secondaryProtectedFileId) ||
+        Boolean(protectedFileIds?.has(candidate.fileId)))
     ) {
       candidate = candidate.prev;
     }

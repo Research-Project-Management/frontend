@@ -64,9 +64,16 @@ export function ImportGithubModal({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
-  const [selectedBranch, setSelectedBranch] = useState<string>('main');
+  const [userSelectedBranch, setUserSelectedBranch] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+
+  const clearOauthTimer = () => {
+    if (oauthTimerRef.current) {
+      clearInterval(oauthTimerRef.current);
+      oauthTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -117,13 +124,14 @@ export function ImportGithubModal({
     staleTime: 60_000,
   });
 
-  useEffect(() => {
-    if (branches.length > 0) {
-      if (branches.includes('main')) setSelectedBranch('main');
-      else if (branches.includes('master')) setSelectedBranch('master');
-      else setSelectedBranch(branches[0]);
+  const effectiveBranch = useMemo(() => {
+    if (userSelectedBranch && branches.includes(userSelectedBranch)) {
+      return userSelectedBranch;
     }
-  }, [branches]);
+    if (branches.includes('main')) return 'main';
+    if (branches.includes('master')) return 'master';
+    return branches[0] ?? 'main';
+  }, [branches, userSelectedBranch]);
 
   const filteredRepos = useMemo(() => {
     if (!searchQuery.trim()) return repos;
@@ -140,16 +148,16 @@ export function ImportGithubModal({
         'github-oauth',
         'width=600,height=750,menubar=no,toolbar=no',
       );
-
-      if (oauthTimerRef.current) {
-        clearInterval(oauthTimerRef.current);
+      if (!popup) {
+        setIsConnecting(false);
+        toast.error('Popup was blocked. Please allow popups for this site and try again.');
+        return;
       }
+
+      clearOauthTimer();
       oauthTimerRef.current = setInterval(() => {
-        if (!popup || popup.closed) {
-          if (oauthTimerRef.current) {
-            clearInterval(oauthTimerRef.current);
-            oauthTimerRef.current = null;
-          }
+        if (popup.closed) {
+          clearOauthTimer();
           setIsConnecting(false);
           void refetchStatus();
           void refetchRepos();
@@ -167,30 +175,34 @@ export function ImportGithubModal({
 
     setIsImporting(true);
     const toastId = toast.loading(
-      `Cloning and importing ${selectedRepo} on branch ${selectedBranch}...`,
+      `Cloning and importing ${selectedRepo} on branch ${effectiveBranch}...`,
     );
 
     try {
       const res = await PageService.importGithubRepo({
         spaceId: spaceId || 'personal',
         repoFullName: selectedRepo,
-        branch: selectedBranch,
+        branch: effectiveBranch,
       });
 
       await queryClient.invalidateQueries({ queryKey: pageKeys.all });
       toast.success(`Imported ${selectedRepo}`, { id: toastId });
       setIsOpen(false);
       setSelectedRepo(null);
+      setUserSelectedBranch(null);
 
       const targetPageId = res?.pageId || res?.rootDocId;
       if (targetPageId) {
         const resolvedSpaceId = res.spaceId || spaceId;
         const isPersonal =
           res.isPersonal ?? (!resolvedSpaceId || resolvedSpaceId === 'personal');
+        const fileId =
+          res?.rootDocId && res.rootDocId !== targetPageId ? res.rootDocId : undefined;
         router.push(
           buildPageEditorHref(targetPageId, {
             spaceKind: isPersonal ? 'personal' : 'project',
             projectId: isPersonal ? null : resolvedSpaceId,
+            ...(fileId ? { fileId } : {}),
           }),
         );
       }
@@ -203,14 +215,24 @@ export function ImportGithubModal({
     }
   };
 
+  const handleOpenChange = (next: boolean) => {
+    if (isImporting) return;
+    if (!next) {
+      clearOauthTimer();
+      setIsConnecting(false);
+      setSearchQuery('');
+      setSelectedRepo(null);
+      setUserSelectedBranch(null);
+    }
+    setIsOpen(next);
+  };
+
   const showPicker = !isStatusLoading && isConnected;
 
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(next) => {
-        if (!isImporting) setIsOpen(next);
-      }}
+      onOpenChange={handleOpenChange}
     >
       <DialogContent
         showCloseButton={false}
@@ -276,11 +298,15 @@ export function ImportGithubModal({
                       role="option"
                       tabIndex={0}
                       aria-selected={isSelected}
-                      onClick={() => setSelectedRepo(isSelected ? null : repo.name)}
+                      onClick={() => {
+                        setSelectedRepo(isSelected ? null : repo.name);
+                        setUserSelectedBranch(null);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setSelectedRepo(isSelected ? null : repo.name);
+                          setUserSelectedBranch(null);
                         }
                       }}
                       className={cn(
@@ -318,7 +344,7 @@ export function ImportGithubModal({
                       No branches available
                     </span>
                   ) : (
-                    <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                    <Select value={effectiveBranch} onValueChange={setUserSelectedBranch}>
                       <SelectTrigger
                         aria-label="Target branch"
                         size="sm"

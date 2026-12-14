@@ -24,6 +24,23 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
       expect(href).not.toContain('/projects/');
     });
 
+    it('routes personal space pages to /pages/:pageId even when backend returns userId in page.projectId', () => {
+      const href = buildPageEditorHref(
+        {
+          id: 'page-personal-user-uuid',
+          projectId: '0195a8c0-user-uuid',
+          mainFileId: 'doc-root-personal',
+          mainFile: undefined,
+        },
+        null,
+      );
+
+      expect(href).toContain('/pages/page-personal-user-uuid');
+      expect(href).toContain('doc-root-personal');
+      expect(href).not.toContain('0195a8c0-user-uuid');
+      expect(href).not.toContain('/projects/');
+    });
+
     it('routes project-scoped pages to /projects/:projectId/pages/:pageId and extracts mainFile object id', () => {
       const href = buildPageEditorHref(
         {

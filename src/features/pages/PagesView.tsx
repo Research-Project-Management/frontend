@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ import {
   pageReviewOverviewQueryOptions,
   usePageActions,
 } from './hooks/use-page';
-import { usePagesWorkspace } from './hooks/use-pages-workspace';
+import { usePagesSpace } from './hooks/use-pages-space';
 import { Topbar } from './components/layout/Topbar';
 import { TemplatesTopbar } from './components/layout/TemplatesTopbar';
 import { PagesSidebar, type PagesFilterTab } from './components/layout/PagesSidebar';
@@ -60,6 +60,10 @@ const ImportGithubModal = dynamic(
   { ssr: false }
 );
 
+interface HeaderOffsetStyle extends React.CSSProperties {
+  '--header-offset': string;
+}
+
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
   all: 'Project pages',
   recent: 'Recent',
@@ -82,7 +86,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     handleToggleSidebar,
     activeFilter,
     setActiveFilter,
-  } = usePagesWorkspace(propSpaceId);
+  } = usePagesSpace(propSpaceId);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<Page | null>(null);
@@ -102,7 +106,6 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isPagesLoading,
     isError: isPagesError,
     error: pagesError,
-    refetch: refetchPages,
   } = useQuery(pagesQueryOptions(effectiveSpaceId));
 
   const {
@@ -110,8 +113,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isTrashLoading,
     isError: isTrashError,
     error: trashError,
-    refetch: refetchTrash,
-  } = useQuery(trashPagesQueryOptions(effectiveSpaceId, true));
+  } = useQuery(trashPagesQueryOptions(effectiveSpaceId, isTrashTab));
 
   const { data: favoritePageIds = [] } = useQuery(
     pageFavoritesQueryOptions(effectiveSpaceId),
@@ -254,15 +256,22 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     searchQuery,
   ]);
 
-  const { createPage, toggleStar } = usePageActions();
+  const {
+    createPage,
+    toggleStar,
+    toggleArchive: handleToggleArchive,
+  } = usePageActions();
 
-  const handleToggleStar = (pageId: string, isStarred: boolean) => {
-    toggleStar.mutate({ spaceId: effectiveSpaceId, pageId, isStarred });
-  };
+  const handleToggleStar = useCallback(
+    (pageId: string, isStarred: boolean) => {
+      toggleStar.mutate({ spaceId: effectiveSpaceId, pageId, isStarred });
+    },
+    [toggleStar, effectiveSpaceId],
+  );
 
   const handleCreate = async () => {
     const trimmedTitle = title.trim();
-    if (!trimmedTitle) return;
+    if (!trimmedTitle || createPage.isPending) return;
 
     try {
       const data = await createPage.mutateAsync({
@@ -276,7 +285,8 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       const targetUrl = buildPageEditorHref(
         {
           id: data.page.id,
-          projectId: effectiveSpaceId,
+          projectId: spaceId || undefined,
+          isPersonal: !isProjectMode,
           mainFile: data.mainFile ?? undefined,
           mainFileId: data.mainFileId,
         },
@@ -301,6 +311,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       trashCount={trashPages.length}
     />
   );
+
+  const mainContentStyle: HeaderOffsetStyle = {
+    '--header-offset': !isSidebarVisible || isTablet ? '42px' : '0px',
+  };
 
   return (
     <div className="relative flex h-full min-h-0 min-w-0 w-full bg-canvas">
@@ -345,11 +359,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       {/* Main Content Area */}
       <div
         className="flex-1 min-w-0 flex flex-col h-full bg-canvas relative min-h-0"
-        style={
-          {
-            '--header-offset': !isSidebarVisible || isTablet ? '42px' : '0px',
-          } as React.CSSProperties
-        }
+        style={mainContentStyle}
       >
         {(!isSidebarVisible || isTablet) && (
           <div className="absolute top-2 left-2 z-20">
@@ -385,6 +395,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                   : FILTER_VIEW_LABELS[activeFilter]
               }
               onCreateClick={() => setIsCreateModalOpen(true)}
+              onOpenTemplates={() => setActiveFilter('templates')}
               onOpenImportFile={() => setIsImportDocModalOpen(true)}
               onOpenImportGithub={() => setIsImportGithubOpen(true)}
               searchQuery={searchQuery}
@@ -453,9 +464,6 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 title="Unable to load pages"
                 description="An issue occurred while loading pages. Please try again."
                 error={error}
-                reset={() => {
-                  void (isTrashTab ? refetchTrash() : refetchPages());
-                }}
               />
             ) : filteredPages.length === 0 ? (
               <PagesEmptyState
@@ -495,6 +503,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                   onEdit={setEditingPage}
                   starredPageIds={favoritePageIdSet}
                   onToggleStar={handleToggleStar}
+                  onToggleArchive={handleToggleArchive}
                 />
               </WorkspaceViewTransition>
             ) : (
@@ -504,6 +513,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                   onEdit={setEditingPage}
                   starredPageIds={favoritePageIdSet}
                   onToggleStar={handleToggleStar}
+                  onToggleArchive={handleToggleArchive}
                 />
               </WorkspaceViewTransition>
             )}
@@ -512,7 +522,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           {isCreateModalOpen && (
             <CreateModal
               isOpen={isCreateModalOpen}
-              setIsOpen={setIsCreateModalOpen}
+              setIsOpen={(open) => {
+                setIsCreateModalOpen(open);
+                if (!open) setTitle('');
+              }}
               title={title}
               setTitle={setTitle}
               handleCreate={handleCreate}

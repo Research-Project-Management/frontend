@@ -339,6 +339,7 @@ describe('Clusters 1 & 2 — Capability Policy, Command Bus Seam Guard & Realtim
       // Backend emits cold idle doc:evicted -> reconnect MUST emit doc:join again
       for (const fn of listeners.get('doc:evicted') ?? []) fn({ docId: 'doc-evict' });
       expect(provider.syncState).toMatchObject({ phase: 'evicted', reason: 'idle' });
+      expect(provider.isSynced).toBe(false);
 
       for (const fn of listeners.get('connect') ?? []) fn();
       expect(joinEvents).toContain('doc:join');
@@ -353,6 +354,86 @@ describe('Clusters 1 & 2 — Capability Policy, Command Bus Seam Guard & Realtim
       for (const fn of listeners.get('connect') ?? []) fn();
       expect(joinEvents).not.toContain('doc:join');
 
+      provider.destroy({ skipFlush: true });
+    });
+
+    it('handles failed step1 without marking synced, tracks in-flight outbox, and resets isSynced on disconnect', () => {
+      vi.useFakeTimers();
+      const syncedEvents: boolean[] = [];
+      const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
+      const emittedEvents: string[] = [];
+      let step1Attempt = 0;
+      const socket = fromPartial<Socket>({
+        id: 'sock-step1-retry',
+        connected: true,
+        on(ev: string, fn: (...args: unknown[]) => void) {
+          if (!listeners.has(ev)) listeners.set(ev, new Set());
+          listeners.get(ev)!.add(fn);
+          return socket;
+        },
+        off() { return socket; },
+        removeAllListeners() { listeners.clear(); return socket; },
+        emit(ev: string, _payload?: unknown, ack?: unknown) {
+          emittedEvents.push(ev);
+          if (typeof ack === 'function') {
+            if (ev === 'doc:sync:step1' && step1Attempt++ === 0) {
+              (ack as (r: unknown) => void)({ success: false, error: 'TEMP_UNAVAILABLE', retryable: true });
+            } else {
+              (ack as (r: unknown) => void)({ success: true });
+            }
+          }
+          return socket;
+        },
+        disconnect() { return socket; },
+      });
+
+      const provider = new YjsSocketIOProvider('sp-retry', 'doc-retry', undefined, {
+        socketFactory: () => socket,
+        enableCrossTabSync: false,
+        initialContent: 'Seeded Content',
+      });
+      provider.subscribeSynced((synced) => syncedEvents.push(synced));
+
+      for (const fn of listeners.get('connect') ?? []) fn();
+      expect(provider.isSynced).toBe(false);
+      expect(provider.yText.toJSON()).toBe('');
+
+      vi.advanceTimersByTime(500);
+      expect(provider.isSynced).toBe(true);
+      expect(provider.yText.toJSON()).toBe('Seeded Content');
+
+      for (const fn of listeners.get('disconnect') ?? []) fn();
+      expect(provider.isSynced).toBe(false);
+      expect(syncedEvents).toEqual([true, false]);
+      expect(emittedEvents).toContain('doc:sync:step1');
+
+      // E9: in-flight outbox tracks pendingCount and requeues on disconnect
+      const inFlightAcks: Array<(res?: { success?: boolean }) => void> = [];
+      const drained = vi.fn();
+      const batcher = new OutboxBatcher({
+        canFlush: () => true,
+        emitBatch: (_payload, onAck) => {
+          inFlightAcks.push(onAck);
+        },
+        onOutboxDrained: drained,
+      });
+      const u1 = Y.encodeStateAsUpdate(new Y.Doc());
+      batcher.enqueue(u1);
+      vi.advanceTimersByTime(20);
+      expect(batcher.inFlightCount).toBe(1);
+      expect(batcher.pendingCount).toBe(1);
+      expect(drained).not.toHaveBeenCalled();
+
+      batcher.requeueInFlightOnDisconnect();
+      expect(batcher.inFlightCount).toBe(0);
+      expect(batcher.pendingCount).toBe(1);
+
+      batcher.flush();
+      expect(inFlightAcks).toHaveLength(2);
+      inFlightAcks[1]({ success: true });
+      expect(drained).toHaveBeenCalledTimes(1);
+
+      batcher.dispose();
       provider.destroy({ skipFlush: true });
     });
 

@@ -4,6 +4,8 @@ import React, { Suspense, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
+import { STORAGE_KEYS } from '@/config/storage-keys';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import EditorSkeleton from '@/features/editor/shell/EditorSkeleton';
 
@@ -24,6 +26,12 @@ export default function EditorLayout({
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
   const mounted = React.useSyncExternalStore(subscribeNoop, getClientMounted, getServerMounted);
+  const {
+    data: settingsEnvelope,
+    isLoading: isSettingsLoading,
+    isSuccess: isSettingsSuccess,
+    isOnboardingCompleted,
+  } = useOnboardingPreferences(Boolean(mounted && user));
 
   useEffect(() => {
     if (mounted && !isLoading && !user) {
@@ -34,8 +42,43 @@ export default function EditorLayout({
           ? `/login?redirect=${encodeURIComponent(fullPath)}`
           : '/login';
       router.replace(redirectUrl);
+      return;
     }
-  }, [mounted, isLoading, user, router, pathname]);
+    if (mounted && !isLoading && user) {
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.AUTH_REDIRECT_ATTEMPT);
+      } catch (_err) {
+        // Ignore sessionStorage cleanup errors in restricted browsing modes
+      }
+    }
+    if (
+      mounted &&
+      !isLoading &&
+      user &&
+      !isSettingsLoading &&
+      isSettingsSuccess &&
+      settingsEnvelope &&
+      !isOnboardingCompleted
+    ) {
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const fullPath = pathname ? `${pathname}${search}` : '';
+      const onboardingUrl =
+        fullPath && pathname !== '/home' && !pathname.startsWith('/onboarding')
+          ? `/onboarding?redirect=${encodeURIComponent(fullPath)}`
+          : '/onboarding';
+      router.replace(onboardingUrl);
+    }
+  }, [
+    mounted,
+    isLoading,
+    user,
+    isSettingsLoading,
+    isSettingsSuccess,
+    settingsEnvelope,
+    isOnboardingCompleted,
+    router,
+    pathname,
+  ]);
 
   // Before mount or while verifying session, render consistent skeleton matching SSR
   if (!mounted || isLoading || !user) {

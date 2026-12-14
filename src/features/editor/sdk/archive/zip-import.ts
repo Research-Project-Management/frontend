@@ -113,6 +113,7 @@ export async function importZip({
   const archiveName = name?.trim() || inferArchiveName(file, 'Imported LaTeX Archive');
 
   let targetSpaceId = existingSpaceId?.trim() || '';
+  let createdNewSpaceId: string | null = null;
   if (!targetSpaceId && !pageId) {
     report('creating', `Creating space "${archiveName}"...`, 0);
     const created = await ProjectService.create({
@@ -123,6 +124,7 @@ export async function importZip({
     if (!targetSpaceId) {
       throw new Error('Could not initialize target space.');
     }
+    createdNewSpaceId = targetSpaceId;
   }
 
   const resolvedSpaceId = targetSpaceId || pageId || '';
@@ -131,10 +133,23 @@ export async function importZip({
   }
 
   report('uploading', `Importing "${archiveName}" on server...`, 1);
-  const summary = await exportDocs.importZip(resolvedSpaceId, file, {
-    ...(preferredRootDoc ? { preferredRootDoc } : {}),
-    ...(pageId ? { pageId } : {}),
-  });
+  let summary;
+  try {
+    summary = await exportDocs.importZip(resolvedSpaceId, file, {
+      ...(preferredRootDoc ? { preferredRootDoc } : {}),
+      ...(pageId ? { pageId } : {}),
+    });
+  } catch (err) {
+    if (createdNewSpaceId) {
+      const cleanupId = createdNewSpaceId;
+      await ProjectService.permanentDelete(cleanupId)
+        .catch(() => ProjectService.delete(cleanupId))
+        .catch((_cleanupErr) => {
+          // Best-effort orphan space cleanup on failed import
+        });
+    }
+    throw err;
+  }
 
   const rootPageId = summary.pageId || summary.rootDocId || pageId || '';
   report('done', 'Imported archive successfully.', 2);

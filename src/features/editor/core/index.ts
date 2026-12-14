@@ -13,16 +13,18 @@
 // 1. Event Bus Spine
 export {
   editorCommandBus,
+  registerDefaultBridges,
+} from './bus/command-bus';
+export {
   getActiveEditorEngine,
   setActiveEditorEngine,
   getActiveEditorContent,
   setActivePdfViewer,
-  registerDefaultBridges,
   registerEditorEngine,
   unregisterEditorEngine,
   getEditorEngineForFile,
   getAllRegisteredEngines,
-} from './bus/command-bus';
+} from './bus/engine-registry';
 export { useEditorInstance } from './hooks/useEditorInstance';
 export { useEditorScope } from './hooks/useEditorScope';
 export {

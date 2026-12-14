@@ -177,6 +177,21 @@ describe('Khối 2 / Tầng 1 — OCC & UTF-8 LRU Cache', () => {
     coordinator.resolveConflict('doc-occ', 'take-remote');
     expect(lruDocumentCache.getModel('doc-occ')?.content).toBe('% server rev 9 content');
     expect(lruDocumentCache.getModel('doc-occ')?.isDirty).toBe(false);
+
+    // E15: If PUT omits rev after sending expectedRev, stale serverRev is cleared to avoid repeated 409s
+    const omitRevUpdate = vi.fn().mockResolvedValueOnce({
+      page: { id: 'doc-omit-rev', updatedAt: '2026-07-01T00:06:00Z' },
+    });
+    const omitRevCoordinator = new SessionCoordinator({
+      persistenceAdapter: { updateContent: omitRevUpdate },
+    });
+    lruDocumentCache.registerModel('doc-omit-rev', {
+      content: 'v3',
+      serverRev: 3,
+    });
+    omitRevCoordinator.notifyContentChange('doc-omit-rev', 'edit without rev');
+    expect(await omitRevCoordinator.flushFile('doc-omit-rev')).toBe(true);
+    expect(lruDocumentCache.getModel('doc-omit-rev')?.serverRev).toBeUndefined();
   });
 
   it('falls back to getById when 409 lacks remoteContent and refuses empty overwrite if remote cannot be loaded', async () => {

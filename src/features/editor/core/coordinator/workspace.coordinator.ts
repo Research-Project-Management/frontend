@@ -540,6 +540,9 @@ export class WorkspaceCoordinator {
     this.projectFilesByScope.clear();
     this.lastIndexedProjectKey = '';
     this.lastIndexedFingerprint = '';
+    if (options.skipFlush === false) {
+      sessionCoordinator.flushDirtySnapshotsOnTeardown();
+    }
     sessionCoordinator.resetSession();
     clearYjsProviderPool({
       skipFlush: options.skipFlush ?? true,

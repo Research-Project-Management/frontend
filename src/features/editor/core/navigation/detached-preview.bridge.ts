@@ -16,10 +16,8 @@ import {
 } from '@/features/editor/core/coordinator/editor-scope';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
-import {
-  editorCommandBus,
-  getActiveEditorEngine,
-} from '@/features/editor/core/bus/command-bus';
+import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { getActiveEditorEngine } from '@/features/editor/core/bus/engine-registry';
 import { getSyncTexChannelName } from '@/features/editor/domain/constants/editor.constants';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { synctexMapRegistry } from '@/features/editor/core/store/synctex-map.registry';

@@ -12,7 +12,7 @@ import { useCompileStore } from '@/features/editor/subsystems/compiler';
 // In-memory BroadcastChannel simulator for cross-window testing
 class MockBroadcastChannel {
   name: string;
-  onmessage: ((event: { data: any }) => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
   static channels = new Map<string, Set<MockBroadcastChannel>>();
 
   constructor(name: string) {
@@ -23,7 +23,7 @@ class MockBroadcastChannel {
     MockBroadcastChannel.channels.get(name)!.add(this);
   }
 
-  postMessage(data: any) {
+  postMessage(data: unknown) {
     const peers = MockBroadcastChannel.channels.get(this.name);
     if (!peers) return;
     for (const peer of peers) {

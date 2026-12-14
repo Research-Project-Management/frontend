@@ -335,6 +335,9 @@ export class LRUDocumentCache {
     model.isDirty = false;
     model.lastSavedAt = Date.now();
     this.notify(fileId, model);
+    if (this.models.size > this.capacity || (this.totalBytes > this.maxBytes && this.models.size > 1)) {
+      this.enforceCapacity();
+    }
   }
 
   public markSaved(fileId: string): void { this.markClean(fileId); }
@@ -492,6 +495,7 @@ export class LRUDocumentCache {
       const candidate = this.lruList.getEvictionCandidate(
         this.activeFileId,
         this.secondaryActiveFileId,
+        this.dirtyFileIds,
       );
       if (!candidate) break;
       this.evictLRUNode(candidate);

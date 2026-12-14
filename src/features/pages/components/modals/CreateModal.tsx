@@ -32,7 +32,7 @@ export function CreateModal({
             New page
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Create a new page in the current project.
+            Create a new page in this space.
           </DialogDescription>
         </DialogHeader>
 

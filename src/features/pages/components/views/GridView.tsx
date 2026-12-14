@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import type { Page } from '@/features/pages/types/page.types';
+import React, { useCallback } from 'react';
+import type { Page, PageStatus } from '@/features/pages/types/page.types';
+import { usePageActions } from '@/features/pages/hooks/use-page';
 import { Card } from '../card/Card';
 
 interface GridViewProps {
@@ -9,6 +10,7 @@ interface GridViewProps {
   onEdit?: (page: Page) => void;
   starredPageIds?: Set<string>;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
+  onToggleArchive?: (pageId: string, currentStatus?: PageStatus) => void;
 }
 
 export const GridView = React.memo(function GridView({
@@ -16,7 +18,48 @@ export const GridView = React.memo(function GridView({
   onEdit,
   starredPageIds,
   onToggleStar,
+  onToggleArchive,
 }: GridViewProps) {
+  const {
+    deletePage,
+    duplicatePage,
+    updateStatus,
+    rememberPreArchiveStatus,
+    consumeRestoreStatus,
+  } = usePageActions();
+
+  const handleDeletePage = useCallback(
+    (pageId: string) => {
+      deletePage.mutate(pageId);
+    },
+    [deletePage],
+  );
+
+  const handleDuplicatePage = useCallback(
+    (pageId: string) => {
+      duplicatePage.mutate(pageId);
+    },
+    [duplicatePage],
+  );
+
+  const handleToggleArchive = useCallback(
+    (pageId: string, currentStatus?: PageStatus) => {
+      if (onToggleArchive) {
+        onToggleArchive(pageId, currentStatus);
+        return;
+      }
+      const isArchived = currentStatus === 'archived';
+      if (!isArchived) {
+        rememberPreArchiveStatus(pageId, currentStatus);
+      }
+      updateStatus.mutate({
+        pageId,
+        status: isArchived ? consumeRestoreStatus(pageId) : 'archived',
+      });
+    },
+    [onToggleArchive, rememberPreArchiveStatus, consumeRestoreStatus, updateStatus],
+  );
+
   return (
     <div className="p-4 pb-12 sm:pb-16 w-full">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4.5">
@@ -27,6 +70,9 @@ export const GridView = React.memo(function GridView({
             onEdit={onEdit}
             isStarred={starredPageIds?.has(page.id) ?? false}
             onToggleStar={onToggleStar}
+            onDeletePage={handleDeletePage}
+            onDuplicatePage={handleDuplicatePage}
+            onToggleArchive={handleToggleArchive}
           />
         ))}
       </div>

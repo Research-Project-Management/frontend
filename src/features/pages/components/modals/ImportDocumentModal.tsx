@@ -52,15 +52,19 @@ export function ImportDocumentModal({
   const router = useRouter();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [detectedFormat, setDetectedFormat] = useState<DetectedImportFormat | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const maxSizeLabel = formatBytes(UPLOAD_LIMITS.DOCUMENT_IMPORT_BYTES);
+
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && isSubmitting) return;
     if (!nextOpen) {
+      dragDepthRef.current = 0;
       setSelectedFile(null);
       setDetectedFormat(null);
       setIsDragging(false);
@@ -78,7 +82,7 @@ export function ImportDocumentModal({
     }
 
     if (file.size > UPLOAD_LIMITS.DOCUMENT_IMPORT_BYTES) {
-      toast.error('File size exceeds the 25 MB limit.');
+      toast.error(`File size exceeds the ${maxSizeLabel} limit.`);
       return;
     }
 
@@ -86,21 +90,32 @@ export function ImportDocumentModal({
     setDetectedFormat(fmt);
   };
 
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current += 1;
+    setIsDragging(true);
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(true);
+    if (!isDragging) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(false);
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragging(false);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    dragDepthRef.current = 0;
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) handleFileChange(file);
@@ -135,10 +150,12 @@ export function ImportDocumentModal({
       const newId = result?.pageId || result?.rootDocId;
       if (newId) {
         const isPersonal = !spaceId || spaceId === 'personal';
+        const fileId = result?.rootDocId && result.rootDocId !== newId ? result.rootDocId : undefined;
         router.push(
           buildPageEditorHref(newId, {
             spaceKind: isPersonal ? 'personal' : 'project',
             projectId: isPersonal ? null : spaceId,
+            ...(fileId ? { fileId } : {}),
           }),
         );
       }
@@ -177,6 +194,7 @@ export function ImportDocumentModal({
         {/* Drag and Drop Zone */}
         {!selectedFile ? (
           <div
+            onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -196,7 +214,7 @@ export function ImportDocumentModal({
                 Click to browse or drag and drop
               </span>
               <p className="text-11 text-muted-foreground">
-                ZIP archive, Word (.docx), or Markdown (.md) up to 25 MB
+                ZIP archive, Word (.docx), or Markdown (.md) up to {maxSizeLabel}
               </p>
             </div>
           </div>

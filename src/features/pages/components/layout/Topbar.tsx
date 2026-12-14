@@ -406,6 +406,11 @@ export function Topbar({
             <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onCreateClick()}>
               Blank page
             </DropdownMenuItem>
+            {onOpenTemplates && (
+              <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenTemplates()}>
+                From template
+              </DropdownMenuItem>
+            )}
 
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-11 font-normal text-muted-foreground">Import</DropdownMenuLabel>

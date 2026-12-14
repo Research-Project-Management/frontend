@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { PageService } from '../services/page.service';
 import type { CreatePageInput, PageStatus } from '../types/page.types';
@@ -61,9 +62,22 @@ export const usePages = (
 
 export const usePageActions = () => {
   const queryClient = useQueryClient();
+  const preArchiveStatusRef = useRef<Map<string, Exclude<PageStatus, 'archived'>>>(new Map());
+
+  const rememberPreArchiveStatus = useCallback((pageId: string, status?: PageStatus) => {
+    if (status === 'published' || status === 'draft') {
+      preArchiveStatusRef.current.set(pageId, status);
+    }
+  }, []);
+
+  const consumeRestoreStatus = useCallback((pageId: string): Exclude<PageStatus, 'archived'> => {
+    const prev = preArchiveStatusRef.current.get(pageId);
+    preArchiveStatusRef.current.delete(pageId);
+    return prev ?? 'draft';
+  }, []);
   const invalidatePageLists = () => {
-    queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'space'] });
-    queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'trash'] });
+    void queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'space'] });
+    void queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'trash'] });
   };
 
   const createPage = useMutation({
@@ -115,7 +129,7 @@ export const usePageActions = () => {
       PageService.update(pageId, { status }),
     onSuccess: (_data, variables) => {
       invalidatePageLists();
-      queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
       toast.success(variables.status === 'archived' ? 'Page archived' : 'Page restored', {
         id: 'page-action',
       });
@@ -145,8 +159,9 @@ export const usePageActions = () => {
       }
       return updated;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+    onSettled: (_data, _error, variables) => {
+      invalidatePageLists();
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
     },
     onError: (error: Error) =>
       toast.error(error.message || 'Failed to update page', { id: 'page-action' }),
@@ -179,9 +194,23 @@ export const usePageActions = () => {
       toast.error(error.message || 'Failed to update star', { id: 'page-action' });
     },
     onSettled: (_data, _err, variables) => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.favorites(variables.spaceId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.favorites(variables.spaceId) });
     },
   });
+
+  const toggleArchive = useCallback(
+    (pageId: string, currentStatus?: PageStatus) => {
+      const isArchived = currentStatus === 'archived';
+      if (!isArchived) {
+        rememberPreArchiveStatus(pageId, currentStatus);
+      }
+      updateStatus.mutate({
+        pageId,
+        status: isArchived ? consumeRestoreStatus(pageId) : 'archived',
+      });
+    },
+    [rememberPreArchiveStatus, consumeRestoreStatus, updateStatus],
+  );
 
   return {
     createPage,
@@ -192,5 +221,8 @@ export const usePageActions = () => {
     updateStatus,
     savePage,
     toggleStar,
+    rememberPreArchiveStatus,
+    consumeRestoreStatus,
+    toggleArchive,
   };
 };

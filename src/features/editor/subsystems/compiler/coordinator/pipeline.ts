@@ -21,6 +21,7 @@ import {
 import { parseCompileErrors, type ParsedCompileError } from '@/features/editor/domain/latex/latex-structure';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+import { isAbortError } from '@/features/editor/domain/utils/type-guards';
 import { logger } from '@/shared/lib/utils';
 import { type SyncTeXMap } from '../synctex/synctex';
 import {
@@ -113,6 +114,17 @@ export interface CompilerPort {
 // Active compile controller for in-flight cancellation (debounce & anti-stacking)
 let activeCompileController: AbortController | null = null;
 let activeCompileTargetId: string | null = null;
+let activeCancelPromise: Promise<unknown> | null = null;
+
+function trackCancelCompile(targetId: string): void {
+  const p = pagesService.compiler.cancelCompile(targetId).catch((err: unknown) => {
+    logger.debug('[CompilePipeline] cancelCompile notice', { targetId, error: err });
+  });
+  const tracked = p.finally(() => {
+    if (activeCancelPromise === tracked) activeCancelPromise = null;
+  });
+  activeCancelPromise = tracked;
+}
 
 // ── Deep Compile Pipeline ─────────────────────────────────────────────────────
 
@@ -127,9 +139,7 @@ export const CompilePipeline = {
       activeCompileController = null;
     }
     activeCompileTargetId = null;
-    if (targetId) {
-      void pagesService.compiler.cancelCompile(targetId).catch(() => {});
-    }
+    if (targetId) trackCancelCompile(targetId);
   },
 
   async compile(opts: CompileExecutionOptions): Promise<CompileExecutionResult> {
@@ -148,17 +158,13 @@ export const CompilePipeline = {
     // 1. In-flight cancellation: Abort any previous compilation still running
     if (activeCompileController) {
       activeCompileController.abort();
-      if (activeCompileTargetId) {
-        void pagesService.compiler.cancelCompile(activeCompileTargetId).catch(() => {});
-      }
+      if (activeCompileTargetId) trackCancelCompile(activeCompileTargetId);
     }
     const controller = new AbortController();
+    const forwardAbort = () => controller.abort();
     if (opts.signal) {
-      if (opts.signal.aborted) {
-        controller.abort();
-      } else {
-        opts.signal.addEventListener('abort', () => controller.abort(), { once: true });
-      }
+      if (opts.signal.aborted) controller.abort();
+      else opts.signal.addEventListener('abort', forwardAbort, { once: true });
     }
     activeCompileController = controller;
     activeCompileTargetId = pageId || projectId || null;
@@ -239,6 +245,23 @@ export const CompilePipeline = {
         };
       }
 
+      if (activeCancelPromise) {
+        await activeCancelPromise;
+      }
+      if (currentSignal.aborted) {
+        logger.debug('[CompilePipeline] Compile request was aborted while awaiting previous cancel.');
+        return {
+          status: 'aborted',
+          success: false,
+          aborted: true,
+          error: 'Compilation superseded',
+          logs: '',
+          errors: [],
+          flushedFileIds: [],
+          flushErrors: [],
+        };
+      }
+
       if (opts.forceClean) {
         const cleanTargetId = pageId || projectId;
         if (cleanTargetId) {
@@ -248,7 +271,7 @@ export const CompilePipeline = {
 
       const data = await pagesService.compiler.compile(payload, currentSignal);
 
-      if (currentSignal.aborted || data?.error?.toLowerCase().includes('aborted')) {
+      if (currentSignal.aborted || data?.outcome === 'terminated') {
         logger.debug('[CompilePipeline] Compile request aborted or superseded.');
         return {
           status: 'aborted',
@@ -306,9 +329,13 @@ export const CompilePipeline = {
 
         if (isBuildSuccess && blob && onThumbnailGenerated) {
           const runGen = () => {
-            void generateFirstPageThumbnail(blob).then((base64) => {
-              if (base64) onThumbnailGenerated(base64);
-            });
+            void generateFirstPageThumbnail(blob)
+              .then((base64) => {
+                if (base64) onThumbnailGenerated(base64);
+              })
+              .catch((thumbErr: unknown) => {
+                logger.debug('[CompilePipeline] Thumbnail generation skipped', { error: thumbErr });
+              });
           };
           if (typeof requestIdleCallback === 'function') {
             requestIdleCallback(runGen, { timeout: 2000 });
@@ -392,17 +419,7 @@ export const CompilePipeline = {
         flushErrors,
       };
     } catch (err: unknown) {
-      const errName =
-        err instanceof Error
-          ? err.name
-          : err && typeof err === 'object' && 'name' in err && typeof err.name === 'string'
-            ? err.name
-            : '';
-      const errMsg = err instanceof Error ? err.message : '';
-      const isAborted =
-        errName === 'AbortError' ||
-        errMsg.toLowerCase().includes('aborted') ||
-        currentSignal.aborted;
+      const isAborted = isAbortError(err) || currentSignal.aborted;
 
       if (isAborted) {
         logger.debug('[CompilePipeline] Previous compile request aborted in favor of newer request.');
@@ -438,6 +455,7 @@ export const CompilePipeline = {
         flushErrors,
       };
     } finally {
+      opts.signal?.removeEventListener('abort', forwardAbort);
       if (activeCompileController === controller) {
         activeCompileController = null;
         activeCompileTargetId = null;

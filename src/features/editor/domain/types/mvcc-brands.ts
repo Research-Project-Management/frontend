@@ -54,16 +54,3 @@ export function asProjectId(id: string): ProjectId {
   assertBrand(id, 'ProjectId');
   return id;
 }
-
-/**
- * Resolves the canonical server OCC revision from records that may carry
- * either `rev` (preferred) or legacy `version`.
- */
-export function resolveCanonicalServerRev(
-  record: { rev?: number | null; version?: number | null } | null | undefined,
-): ServerRev | undefined {
-  if (!record) return undefined;
-  if (typeof record.rev === 'number') return asServerRev(record.rev);
-  if (typeof record.version === 'number') return asServerRev(record.version);
-  return undefined;
-}

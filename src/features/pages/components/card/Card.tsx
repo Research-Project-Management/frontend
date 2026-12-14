@@ -30,8 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
-import { usePageActions } from '@/features/pages/hooks/use-page';
-import type { Page } from '@/features/pages/types/page.types';
+import type { Page, PageStatus } from '@/features/pages/types/page.types';
 import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
@@ -41,6 +40,9 @@ interface CardProps {
   onEdit?: (page: Page) => void;
   isStarred?: boolean;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
+  onDeletePage?: (pageId: string) => void;
+  onDuplicatePage?: (pageId: string) => void;
+  onToggleArchive?: (pageId: string, currentStatus?: PageStatus) => void;
 }
 
 function extractSnippet(content?: unknown): string | null {
@@ -49,9 +51,12 @@ function extractSnippet(content?: unknown): string | null {
     typeof content === 'string'
       ? content
       : Array.isArray(content)
-        ? content.join(' ')
-        : typeof content === 'object' && content !== null && 'text' in content
-          ? String((content as { text: unknown }).text || '')
+        ? content.filter((item): item is string => typeof item === 'string').join(' ')
+        : typeof content === 'object' &&
+            content !== null &&
+            'text' in content &&
+            typeof content.text === 'string'
+          ? content.text
           : '';
   if (!rawText) return null;
 
@@ -75,14 +80,16 @@ export const Card = React.memo(function Card({
   onEdit,
   isStarred = false,
   onToggleStar,
+  onDeletePage,
+  onDuplicatePage,
+  onToggleArchive,
 }: CardProps) {
   const router = useRouter();
   const params = useParams<{ projectId?: string }>();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const { deletePage, duplicatePage, updateStatus } = usePageActions();
 
-  const linkHref = buildPageEditorHref(page, params?.projectId);
+  const linkHref = buildPageEditorHref(page, params?.projectId ?? null);
   const thumbnailUrl = page.thumbnail || page.pdfThumbnail;
   const authorName = page.author?.name;
   const snippet = useMemo(
@@ -91,41 +98,44 @@ export const Card = React.memo(function Card({
   );
   const isArchived = page.status === 'archived';
   const labels = page.labels ?? [];
+  const badgeSpaceId = params?.projectId || 'personal';
 
-  const handleCopyLink = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    await copyPageLink(linkHref);
+  const handleCopyLink = () => {
+    setIsMenuOpen(false);
+    void copyPageLink(linkHref);
   };
 
-  const handleDuplicate = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    duplicatePage.mutate(page.id);
+  const handleDuplicate = () => {
+    setIsMenuOpen(false);
+    onDuplicatePage?.(page.id);
   };
 
-  const handleToggleArchive = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    updateStatus.mutate({
-      pageId: page.id,
-      status: isArchived ? 'draft' : 'archived',
-    });
+  const handleToggleArchive = () => {
+    setIsMenuOpen(false);
+    onToggleArchive?.(page.id, page.status);
   };
 
-  const handleDelete = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleDelete = () => {
+    setIsMenuOpen(false);
     setConfirmDeleteOpen(true);
   };
 
   return (
     <>
     <div
+      role="link"
+      tabIndex={0}
       onMouseEnter={() => router.prefetch(linkHref)}
       onFocus={() => router.prefetch(linkHref)}
       onClick={() => router.push(linkHref)}
-      className="group/card relative flex flex-col rounded-md border border-border bg-card text-card-foreground hover:border-foreground/30 transition-colors duration-150 cursor-pointer overflow-hidden select-none"
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          router.push(linkHref);
+        }
+      }}
+      className="group/card relative flex flex-col rounded-md border border-border bg-card text-card-foreground hover:border-foreground/30 transition-colors duration-150 cursor-pointer overflow-hidden select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       {/* ── Document Cover / LaTeX Paper Sheet Preview ── */}
       <div className="relative aspect-[16/9] w-full bg-canvas border-b border-border p-3.5 flex flex-col justify-between overflow-hidden select-none">
@@ -147,7 +157,7 @@ export const Card = React.memo(function Card({
                 </div>
                 <ExperimentSyncBadge
                   pageId={page.id}
-                  spaceId={params?.projectId || page.spaceId || 'personal'}
+                  spaceId={badgeSpaceId}
                 />
               </div>
               <div className="h-1.5 w-3/4 bg-foreground/15 rounded-full" />
@@ -195,18 +205,24 @@ export const Card = React.memo(function Card({
                 <MoreHorizontal className="size-3.5" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 text-12 shadow-overlay">
+            <DropdownMenuContent
+              align="end"
+              onClick={(e) => e.stopPropagation()}
+              className="w-48 text-12 shadow-overlay"
+            >
               <DropdownMenuItem
-                onClick={() => router.push(linkHref)}
+                onSelect={() => {
+                  setIsMenuOpen(false);
+                  router.push(linkHref);
+                }}
                 className="cursor-pointer gap-2 text-12"
               >
                 <ExternalLink className="size-3.5 text-muted-foreground" />
                 <span>Open page</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
+                onSelect={() => {
+                  setIsMenuOpen(false);
                   onEdit?.(page);
                 }}
                 className="cursor-pointer gap-2 text-12"
@@ -215,22 +231,24 @@ export const Card = React.memo(function Card({
                 <span>Edit page</span>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={handleCopyLink}
+                onSelect={handleCopyLink}
                 className="cursor-pointer gap-2 text-12"
               >
                 <Link2 className="size-3.5 text-muted-foreground" />
                 <span>Copy link</span>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleDuplicate}
-                className="cursor-pointer gap-2 text-12"
-              >
-                <Copy className="size-3.5 text-muted-foreground" />
-                <span>Duplicate</span>
-              </DropdownMenuItem>
-              {Boolean(params?.projectId) && (
+              {onDuplicatePage && (
                 <DropdownMenuItem
-                  onClick={handleToggleArchive}
+                  onSelect={handleDuplicate}
+                  className="cursor-pointer gap-2 text-12"
+                >
+                  <Copy className="size-3.5 text-muted-foreground" />
+                  <span>Duplicate</span>
+                </DropdownMenuItem>
+              )}
+              {onToggleArchive && (
+                <DropdownMenuItem
+                  onSelect={handleToggleArchive}
                   className="cursor-pointer gap-2 text-12"
                 >
                   <Archive className="size-3.5 text-muted-foreground" />
@@ -238,13 +256,15 @@ export const Card = React.memo(function Card({
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleDelete}
-                className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-                <span>Delete</span>
-              </DropdownMenuItem>
+              {onDeletePage && (
+                <DropdownMenuItem
+                  onSelect={handleDelete}
+                  className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>Delete</span>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -345,9 +365,14 @@ export const Card = React.memo(function Card({
             )}
           </div>
 
-          <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
-            {page.updatedAt ? formatDate(page.updatedAt) : '—'}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            {thumbnailUrl && (
+              <ExperimentSyncBadge pageId={page.id} spaceId={badgeSpaceId} />
+            )}
+            <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
+              {page.updatedAt ? formatDate(page.updatedAt) : '—'}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -370,7 +395,7 @@ export const Card = React.memo(function Card({
               size="sm"
               className="h-8 text-xs cursor-pointer"
               onClick={() => {
-                deletePage.mutate(page.id);
+                onDeletePage?.(page.id);
                 setConfirmDeleteOpen(false);
               }}
             >

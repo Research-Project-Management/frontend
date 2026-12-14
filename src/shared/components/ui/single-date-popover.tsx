@@ -6,7 +6,11 @@ import { Button } from '@/shared/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Calendar } from '@/shared/components/ui/calendar';
 import { cn } from '@/shared/lib/utils';
-import { formatDate } from '@/shared/utils/format';
+import {
+  formatDate,
+  formatLocalDateKey,
+  parseLocalDateKey,
+} from '@/shared/utils/format';
 
 export interface SingleDatePopoverProps {
   label: string;
@@ -38,9 +42,7 @@ export function SingleDatePopover({
   children,
 }: SingleDatePopoverProps) {
   const selectedDate = useMemo(() => {
-    if (!date) return undefined;
-    const parsed = new Date(date);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+    return parseLocalDateKey(date);
   }, [date]);
 
   const formattedLabel = useMemo(() => {
@@ -89,10 +91,7 @@ export function SingleDatePopover({
             defaultMonth={selectedDate}
             onSelect={(selectedDay) => {
               if (selectedDay) {
-                const year = selectedDay.getFullYear();
-                const month = String(selectedDay.getMonth() + 1).padStart(2, '0');
-                const day = String(selectedDay.getDate()).padStart(2, '0');
-                onSelectDate(`${year}-${month}-${day}`);
+                onSelectDate(formatLocalDateKey(selectedDay));
               } else {
                 onSelectDate('');
               }

@@ -20,7 +20,7 @@ export default function AppRouteError({
   return (
     <WorkspaceErrorState
       title="This view encountered an issue"
-      description="Unable to load data for the current view. Navigation and other workspaces remain safe."
+      description="Unable to load data for the current view. Navigation and other spaces remain safe."
       error={error}
       reset={reset}
     />

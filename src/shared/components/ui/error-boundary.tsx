@@ -101,7 +101,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       return fallback({ error, reset: this.reset });
     }
 
-    if (fallback) {
+    if (fallback !== undefined) {
       return fallback;
     }
 

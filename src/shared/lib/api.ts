@@ -120,7 +120,16 @@ function handleSessionExpired(options?: { broadcast?: boolean }): void {
 
   // Graceful fallback if no UI subscriber is attached
   if (typeof window !== 'undefined') {
-    const publicPaths = ['/login', '/register', '/forgot-password', '/auth/callback', '/'];
+    const publicPaths = [
+      '/login',
+      '/register',
+      '/forgot-password',
+      '/reset-password',
+      '/auth/callback',
+      '/privacy',
+      '/terms',
+      '/',
+    ];
     const isPublicPath = publicPaths.some(
       (publicPath) =>
         window.location.pathname === publicPath ||

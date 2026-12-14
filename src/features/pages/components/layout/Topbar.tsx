@@ -5,14 +5,15 @@ import {
   Search,
   X,
   ListFilter,
-  FileText,
+  Clock,
   Star,
   FileCheck2,
   Layers,
+  Archive,
   Trash2,
   Tag,
 } from 'lucide-react';
-import { BoardIcon, ListIcon } from '@/shared/components/icons';
+import { BoardIcon, ListIcon, PagesIcon } from '@/shared/components/icons';
 import type { PagesFilterTab } from './PagesSidebar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -126,14 +127,18 @@ export function Topbar({
           <>
             {activeFilter === 'trash' ? (
               <Trash2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            ) : activeFilter === 'recent' ? (
+              <Clock className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'templates' ? (
               <Layers className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            ) : activeFilter === 'archived' ? (
+              <Archive className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'favorites' ? (
               <Star className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'needs-review' ? (
               <FileCheck2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : (
-              <FileText className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <PagesIcon className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
             <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
               {activeViewLabel || 'All pages'}

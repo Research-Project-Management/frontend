@@ -332,7 +332,7 @@ export function WorkbenchLayout() {
         <ConnectedWordCountModal
           open={wordCountOpen}
           projectId={routeProjectId || storeProjectId || undefined}
-          rootPageId={rootPageId}
+          rootPageId={rootPageId || currentPageId || null}
           engine={engine}
         />
       )}

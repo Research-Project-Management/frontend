@@ -11,6 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import {
@@ -82,16 +83,15 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
   ];
 
   const mockComments: PageComment[] = [
-    {
+    fromPartial({
       id: 'comment-1',
       page: 'doc-1',
-      projectId: 'proj-1',
       author: { id: 'user-charlie', name: 'Charlie' },
       content: 'Can we add a citation for this claim?',
       line: 3,
       status: 'open',
-      createdAt: '2026-10-12T10:10:00.000Z',
-    } as any,
+      createdAt: '2026-10-12T10:05:00.000Z',
+    }),
   ];
 
   beforeEach(() => {
@@ -139,9 +139,9 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
       let foundDelete = false;
 
       decos.between(0, editor.state.doc.length, (_from, _to, value) => {
-        const className = (value.spec as any).class;
-        if (className?.includes('cm-track-change-insert')) foundInsert = true;
-        if (className?.includes('cm-track-change-delete')) foundDelete = true;
+        const className = Reflect.get(value.spec, 'class');
+        if (typeof className === 'string' && className.includes('cm-track-change-insert')) foundInsert = true;
+        if (typeof className === 'string' && className.includes('cm-track-change-delete')) foundDelete = true;
       });
 
       expect(foundInsert).toBe(true);
@@ -156,10 +156,12 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
       let foundReplaceDeco = false;
 
       decos.between(0, editor.state.doc.length, (_from, _to, value) => {
-        const spec = value.spec as any;
-        if (spec.class?.includes('cm-track-change-delete')) foundDeleteMark = true;
+        const specClass = Reflect.get(value.spec, 'class');
+        const inclusive = Reflect.get(value.spec, 'inclusive');
+        const widget = Reflect.get(value.spec, 'widget');
+        if (typeof specClass === 'string' && specClass.includes('cm-track-change-delete')) foundDeleteMark = true;
         // In clean mode, delete becomes a replace decoration that collapses/hides text
-        if (spec.inclusive === false && !spec.widget) foundReplaceDeco = true;
+        if (inclusive === false && !widget) foundReplaceDeco = true;
       });
 
       expect(foundDeleteMark).toBe(false);
@@ -174,10 +176,12 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
       let foundReplaceDeco = false;
 
       decos.between(0, editor.state.doc.length, (_from, _to, value) => {
-        const spec = value.spec as any;
-        if (spec.class?.includes('cm-track-change-insert')) foundInsertMark = true;
+        const specClass = Reflect.get(value.spec, 'class');
+        const inclusive = Reflect.get(value.spec, 'inclusive');
+        const widget = Reflect.get(value.spec, 'widget');
+        if (typeof specClass === 'string' && specClass.includes('cm-track-change-insert')) foundInsertMark = true;
         // In original mode, insert becomes a replace decoration that collapses/hides text
-        if (spec.inclusive === false && !spec.widget) foundReplaceDeco = true;
+        if (inclusive === false && !widget) foundReplaceDeco = true;
       });
 
       expect(foundInsertMark).toBe(false);
@@ -282,11 +286,13 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
       reviewCoordinator.bindEditorView(editor, 'doc-1');
       reviewCoordinator.syncEditorDecorations(editor, mockSuggestions, mockComments);
 
-      vi.spyOn(pagesService.suggestions, 'acceptSuggestion').mockResolvedValueOnce({
-        ok: true,
-        suggestion: { ...mockSuggestions[1], status: 'accepted' },
-        page: {},
-      } as any);
+      vi.spyOn(pagesService.suggestions, 'acceptSuggestion').mockResolvedValueOnce(
+        fromPartial({
+          ok: true,
+          suggestion: { ...mockSuggestions[1], status: 'accepted' as const },
+          page: {},
+        }),
+      );
 
       const beforeDoc = editor.state.doc.toString();
       expect(beforeDoc).toContain('inefficient');
@@ -305,10 +311,12 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
       reviewCoordinator.bindEditorView(editor, 'doc-1');
       reviewCoordinator.syncEditorDecorations(editor, mockSuggestions, mockComments);
 
-      vi.spyOn(pagesService.suggestions, 'rejectSuggestion').mockResolvedValueOnce({
-        ok: true,
-        suggestion: { ...mockSuggestions[0], status: 'rejected' },
-      } as any);
+      vi.spyOn(pagesService.suggestions, 'rejectSuggestion').mockResolvedValueOnce(
+        fromPartial({
+          ok: true,
+          suggestion: { ...mockSuggestions[0], status: 'rejected' as const },
+        }),
+      );
 
       const success = await reviewCoordinator.rejectSuggestion('doc-1', 'sug-insert-1');
       expect(success).toBe(true);
@@ -318,8 +326,7 @@ describe('Track Changes & In-Editor Inline Suggestion Widget', () => {
   describe('4. Review Gutter Markers', () => {
     it('creates gutter markers for comment and suggestion lines', () => {
       const editor = createTestEditor('changes');
-      const gutterExt = reviewGutter as any;
-      expect(gutterExt).toBeDefined();
+      expect(reviewGutter).toBeDefined();
 
       const line3 = editor.state.doc.line(3);
       const line4 = editor.state.doc.line(4);

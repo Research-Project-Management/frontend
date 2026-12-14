@@ -25,6 +25,7 @@ export interface PagesEmptyStateProps {
     | 'starred'
     | 'needs-review'
     | 'templates'
+    | 'archived'
     | 'trash';
   isProjectMode?: boolean;
   className?: string;
@@ -37,6 +38,7 @@ type PagesEmptyVariant =
   | 'starred'
   | 'needs-review'
   | 'templates'
+  | 'archived'
   | 'trash';
 
 interface PagesEmptyConfig {
@@ -105,6 +107,13 @@ export function PagesEmptyState({
           description: isProjectMode
             ? 'Save a page from this project as a reusable template for your team. System templates are always available under Add page → From template.'
             : 'Save any personal page as a reusable template. System templates are always available under Add page → From template.',
+        };
+      case 'archived':
+        return {
+          illustration: PagesArchivedStackIllustration,
+          title: 'No archived pages',
+          description:
+            'Archived pages stay here for reference without cluttering your active workspace.',
         };
       case 'trash':
         return {

@@ -3,6 +3,7 @@ import type { EditorPatchItem } from '@/features/ai';
 import {
   editorCommandBus,
   getActiveEditorEngine,
+  usePageStore,
   type IEditorEngine,
 } from '@/features/editor/core';
 
@@ -24,10 +25,17 @@ export interface PendingPatchFileSummary {
   firstPatch: EditorPatchItem;
 }
 
+export interface ApplyAllEditorPatchesResult {
+  applied: number;
+  failed: number;
+  queued?: number;
+  failedFilePaths?: string[];
+}
+
 export interface UseAiPatchReviewParams {
   messages: readonly PatchMessageLike[];
   engine: IEditorEngine | null;
-  applyAllEditorPatches: (patches: EditorPatchItem[]) => void;
+  applyAllEditorPatches: (patches: EditorPatchItem[]) => ApplyAllEditorPatchesResult | void;
 }
 
 const RESOLVED_FILES_STORAGE_KEY = 'flux:ai:resolved-patch-files';
@@ -100,6 +108,7 @@ export function useAiPatchReview({
     }
   }, [resolvedFileKeys]);
 
+  const activeFilePage = usePageStore((s) => s.activeFilePage);
   const latestPatchesTurn = useMemo(() => findLatestPatchesTurn(messages), [messages]);
 
   const remainingPatches = useMemo<EditorPatchItem[]>(() => {
@@ -107,20 +116,43 @@ export function useAiPatchReview({
     const activeEngine = engine ?? getActiveEditorEngine();
     const activeContent = activeEngine?.getContent?.();
     const hasContent = typeof activeContent === 'string' && activeContent.length > 0;
+    const activeFileId = activeFilePage?.id ?? '';
+    const activePath = (activeFilePage?.path || activeFilePage?.title || '')
+      .trim()
+      .replace(/^\/+/, '')
+      .replace(/\\/g, '/');
 
     return latestPatchesTurn.patches.filter((patch) => {
       const key = makePatchFileKey(latestPatchesTurn.turnKey, patch.filePath);
       if (resolvedFileKeys.has(key)) return false;
 
       if (hasContent) {
-        const replaceNeedle = patch.replaceText?.trim();
-        if (replaceNeedle && activeContent.includes(replaceNeedle)) {
-          return false;
+        const cleanPatchPath = (patch.filePath || '')
+          .trim()
+          .replace(/^\/+/, '')
+          .replace(/\\/g, '/');
+        const matchesActiveFile =
+          (Boolean(patch.fileId) && Boolean(activeFileId) && patch.fileId === activeFileId) ||
+          (Boolean(cleanPatchPath) &&
+            Boolean(activePath) &&
+            (cleanPatchPath === activePath ||
+              activePath.endsWith(`/${cleanPatchPath}`) ||
+              cleanPatchPath.endsWith(`/${activePath}`)));
+
+        if (matchesActiveFile) {
+          const replaceNeedle = patch.replaceText?.trim();
+          const searchNeedle = patch.searchText?.trim();
+          const alreadyApplied =
+            Boolean(replaceNeedle && activeContent.includes(replaceNeedle)) &&
+            (!searchNeedle || !activeContent.includes(searchNeedle));
+          if (alreadyApplied) {
+            return false;
+          }
         }
       }
       return true;
     });
-  }, [latestPatchesTurn, resolvedFileKeys, engine]);
+  }, [latestPatchesTurn, resolvedFileKeys, engine, activeFilePage]);
 
   const uniqueFiles = useMemo<PendingPatchFileSummary[]>(() => {
     const map = new Map<string, PendingPatchFileSummary>();
@@ -160,7 +192,26 @@ export function useAiPatchReview({
 
   const handleApplyAllFromBar = useCallback(() => {
     if (!latestPatchesTurn || remainingPatches.length === 0) return;
-    applyAllEditorPatches(remainingPatches);
+    const result = applyAllEditorPatches(remainingPatches);
+    if (result && result.failed > 0) {
+      const failedSet = new Set(
+        (result.failedFilePaths ?? []).map((p) => p.trim().replace(/^\/+/, '').replace(/\\/g, '/')),
+      );
+      const succeededPatches =
+        failedSet.size > 0
+          ? remainingPatches.filter(
+              (p) => !failedSet.has(p.filePath.trim().replace(/^\/+/, '').replace(/\\/g, '/')),
+            )
+          : [];
+      if (succeededPatches.length > 0) {
+        markTurnResolved(latestPatchesTurn.turnKey, succeededPatches);
+      }
+      if (result.applied > 0 || (result.queued ?? 0) > 0) {
+        const targetEngine = engine ?? getActiveEditorEngine();
+        targetEngine?.clearDiff?.();
+      }
+      return;
+    }
     markTurnResolved(latestPatchesTurn.turnKey, remainingPatches);
     const targetEngine = engine ?? getActiveEditorEngine();
     targetEngine?.clearDiff?.();

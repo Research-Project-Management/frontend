@@ -331,13 +331,16 @@ export const bootstrap = {
     if (!id) {
       throw new Error('Workspace or page ID is required for editor bootstrap');
     }
-    const segment = options?.isProjectRoute ? 'spaces' : 'pages';
+    const spaceSegment = options?.isProjectRoute ? id : 'personal';
     const params: Record<string, string> = {};
+    if (!options?.isProjectRoute) {
+      params.pageId = id;
+    }
     if (options?.fileId) {
       params.fileId = options.fileId;
     }
     const envelope = await apiGet<BffEnvelope<EditorBootstrapResponseDto>>(
-      `/api/v1/bff/web/${segment}/${encodeURIComponent(id)}/editor-bootstrap`,
+      `/api/v1/bff/web/spaces/${encodeURIComponent(spaceSegment)}/editor-bootstrap`,
       {
         params,
         signal: options?.signal,

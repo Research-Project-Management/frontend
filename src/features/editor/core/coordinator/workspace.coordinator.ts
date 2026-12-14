@@ -133,15 +133,6 @@ export class WorkspaceCoordinator {
       this.setMainFile(cmd.fileId, cmd.projectId),
     );
 
-    editorCommandBus.subscribe('workspace:open-file', (cmd) => {
-      editorCommandBus.dispatch({
-        type: 'navigation:open-tab',
-        fileId: cmd.fileId,
-        title: cmd.filePath || cmd.fileId,
-        path: cmd.filePath,
-      });
-    });
-
     editorCommandBus.subscribe('history:open-modal', () => {
       useSettingsStore.getState().setIsHistoryOpen(true);
     });

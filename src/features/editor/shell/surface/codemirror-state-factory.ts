@@ -176,6 +176,7 @@ export function resolveInitialEditorDocumentText(
   docFileId: string,
   docValue: string,
   yText?: Y.Text | null,
+  canSeedYText = true,
 ): string {
   const cachedModel = lruDocumentCache.get(docFileId);
   const cachedContent =
@@ -183,7 +184,7 @@ export function resolveInitialEditorDocumentText(
       ? cachedModel.content
       : docValue;
   const effectiveYText = yText ?? null;
-  if (effectiveYText) {
+  if (effectiveYText && canSeedYText) {
     seedEmptyYTextOnce(effectiveYText, cachedContent);
   }
   return effectiveYText ? effectiveYText.toJSON() : cachedContent;

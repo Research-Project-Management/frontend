@@ -205,11 +205,11 @@ export class DocumentFacade {
       if (
         existing &&
         !existing.isDirty &&
-        ((serverContent && existing.content !== serverContent) ||
+        ((typeof serverContent === 'string' && existing.content !== serverContent) ||
           (rawRev !== undefined && existing.serverRev !== rawRev))
       ) {
         lruDocumentCache.registerModel(f.id, {
-          content: serverContent || existing.content,
+          content: serverContent ?? existing.content,
           filePath: path,
           projectId: projectKey,
           ...(rawSpaceId ? { spaceId: rawSpaceId } : {}),

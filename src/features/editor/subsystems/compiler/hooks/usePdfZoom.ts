@@ -183,7 +183,7 @@ export function usePdfZoom({
   const handleToggleAutoFit = useCallback(() => {
     const next = !autoFit;
     setAutoFit(next);
-    if (next) setScale(fittedScale);
+    if (next) setScale(fittedScale, false);
   }, [autoFit, setAutoFit, setScale, fittedScale]);
 
   const handleSetFitMode = useCallback(

@@ -95,6 +95,9 @@ export function EquationModal({
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setImage(null);
   }, []);
 

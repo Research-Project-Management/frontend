@@ -20,15 +20,15 @@ export const search = {
     options: SearchOptions = {},
   ): Promise<SearchResultResponse> => {
     const cleanProjectId = projectId?.trim();
-    const cleanPageId = options.pageId?.trim();
-    const endpoint =
-      (!cleanProjectId || cleanProjectId === 'personal') && cleanPageId
-        ? `${PAGES_API_BASE}/pages/${encodeURIComponent(cleanPageId)}/search`
-        : `${PAGES_API_BASE}/spaces/${encodeURIComponent(cleanProjectId || cleanPageId || '')}/search`;
-    return apiPost<SearchResultResponse>(endpoint, {
-      query,
-      ...options,
-    });
+    const spaceSegment =
+      !cleanProjectId || cleanProjectId === 'personal' ? 'personal' : cleanProjectId;
+    return apiPost<SearchResultResponse>(
+      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceSegment)}/search`,
+      {
+        query,
+        ...options,
+      },
+    );
   },
 
   batchReplace: async (
@@ -38,15 +38,15 @@ export const search = {
     options: BatchReplaceOptions = {},
   ): Promise<BatchReplaceResultResponse> => {
     const cleanProjectId = projectId?.trim();
-    const cleanPageId = options.pageId?.trim();
-    const endpoint =
-      (!cleanProjectId || cleanProjectId === 'personal') && cleanPageId
-        ? `${PAGES_API_BASE}/pages/${encodeURIComponent(cleanPageId)}/replace`
-        : `${PAGES_API_BASE}/spaces/${encodeURIComponent(cleanProjectId || cleanPageId || '')}/replace`;
-    return apiPost<BatchReplaceResultResponse>(endpoint, {
-      query,
-      replaceWith,
-      ...options,
-    });
+    const spaceSegment =
+      !cleanProjectId || cleanProjectId === 'personal' ? 'personal' : cleanProjectId;
+    return apiPost<BatchReplaceResultResponse>(
+      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceSegment)}/replace`,
+      {
+        query,
+        replaceWith,
+        ...options,
+      },
+    );
   },
 };

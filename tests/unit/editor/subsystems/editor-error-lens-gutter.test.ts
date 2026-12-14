@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import {
@@ -177,9 +178,9 @@ describe('LaTeX Error Lens & Diagnostic Gutter Parity', () => {
       const decorations = view.state.field(errorLensField);
       let foundErrorWidget = false;
       decorations.between(0, state.doc.length, (_from, _to, value) => {
-        const spec = value.spec as any;
-        if (spec.widget && spec.widget instanceof ErrorLensWidget) {
-          if (spec.widget.diagnostic.severity === 'error') {
+        const rawSpec: object = value.spec;
+        if ('widget' in rawSpec && rawSpec.widget instanceof ErrorLensWidget) {
+          if (rawSpec.widget.diagnostic.severity === 'error') {
             foundErrorWidget = true;
           }
         }
@@ -232,21 +233,21 @@ describe('LaTeX Error Lens & Diagnostic Gutter Parity', () => {
 
       setActiveEditorEngine(null);
       usePageStore.setState({
-        activeFilePage: {
+        activeFilePage: fromPartial({
           id: 'main.tex',
           title: 'main.tex',
           path: 'main.tex',
           content: 'line 1\nline 2\nline 3\nline 4\nline 5\n',
-        } as any,
-        currentPage: {
+        }),
+        currentPage: fromPartial({
           id: 'main.tex',
           title: 'main.tex',
           path: 'main.tex',
           content: 'line 1\nline 2\nline 3\nline 4\nline 5\n',
-        } as any,
+        }),
       });
 
-      const stepped: any[] = [];
+      const stepped: Array<{ line?: number; file?: string }> = [];
       const unsub = editorCommandBus.subscribe('editor:error-stepped', (cmd) => {
         stepped.push(cmd);
       });

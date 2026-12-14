@@ -130,6 +130,7 @@ export function SearchTab() {
       if (cmd.panel === "Search") {
         if (cmd.query !== undefined) {
           setQuery(cmd.query);
+          setInstantQuery(cmd.query || null);
         }
         if (cmd.showReplace !== undefined) {
           setShowReplace(cmd.showReplace);
@@ -151,7 +152,7 @@ export function SearchTab() {
         focusTimerRef.current = null;
       }
     };
-  }, [setQuery, setShowReplace]);
+  }, [setQuery, setInstantQuery, setShowReplace]);
 
   // ─── BACKEND SEARCH QUERY ──────────────────────────────────────────────────
   const {

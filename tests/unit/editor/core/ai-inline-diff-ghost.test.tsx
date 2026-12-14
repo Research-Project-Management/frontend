@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -25,13 +26,23 @@ describe('AI Inline Ghost Diff & 1-Click Error Assist', () => {
     vi.useFakeTimers();
     aiCoordinator.initCommandSubscriptions(true);
 
+    const emptyRect: DOMRect = {
+      bottom: 0,
+      height: 0,
+      left: 0,
+      right: 0,
+      top: 0,
+      width: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    };
     if (typeof Range.prototype.getClientRects !== 'function') {
       Range.prototype.getClientRects = () =>
-        [{ bottom: 0, height: 0, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0, toJSON: () => {} }] as any;
+        Object.assign([emptyRect], { item: (idx: number) => (idx === 0 ? emptyRect : null) });
     }
     if (typeof Range.prototype.getBoundingClientRect !== 'function') {
-      Range.prototype.getBoundingClientRect = () =>
-        ({ bottom: 0, height: 0, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0, toJSON: () => {} }) as any;
+      Range.prototype.getBoundingClientRect = () => emptyRect;
     }
 
     container = document.createElement('div');
@@ -52,8 +63,8 @@ describe('AI Inline Ghost Diff & 1-Click Error Assist', () => {
 
     usePageStore.setState({
       projectId: 'proj-test',
-      currentPage: { id: 'main-doc', title: 'main.tex' } as any,
-      activeFilePage: { id: 'main-doc', title: 'main.tex', content: view.state.doc.toString() } as any,
+      currentPage: fromPartial({ id: 'main-doc', title: 'main.tex' }),
+      activeFilePage: fromPartial({ id: 'main-doc', title: 'main.tex', content: view.state.doc.toString() }),
     });
   });
 

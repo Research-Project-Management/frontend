@@ -141,6 +141,7 @@ export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutat
     const newLen = content.length;
     this.view.dispatch({
       changes: diff,
+      annotations: programmaticSyncAnnotation.of(true),
       selection: {
         anchor: Math.min(sel.anchor, newLen),
         head: Math.min(sel.head, newLen),

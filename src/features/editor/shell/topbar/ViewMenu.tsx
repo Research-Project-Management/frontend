@@ -78,6 +78,9 @@ function ViewMenu() {
 
   const fileOutlineOpen = useWorkspaceStore((s) => s.fileOutlineOpen);
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
+  const isPreviewCollapsed = useWorkspaceStore((s) => s.isPreviewCollapsed);
+  const isSplitActive = layout === 'split' && !isPreviewCollapsed;
+  const isEditorOnlyActive = layout === 'editor-only' || (layout === 'split' && isPreviewCollapsed);
   const effectiveSession = useEffectiveSessionMode();
   const permissions = usePageStore((s) => s.permissions);
   const canEdit = isServerGrantEditable(deriveServerPermissionGrant(permissions));
@@ -107,13 +110,13 @@ function ViewMenu() {
           }}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
-            layout === 'split'
+            isSplitActive
               ? 'bg-muted text-foreground font-medium focus:bg-muted focus:text-foreground'
               : 'text-foreground hover:bg-muted focus:bg-muted focus:text-foreground',
           )}
         >
           <div className="size-4 flex items-center justify-center shrink-0">
-            {layout === 'split' ? (
+            {isSplitActive ? (
               <Check className="size-4 text-foreground stroke-[2.5]" />
             ) : (
               <Columns2 className="size-4 opacity-70" strokeWidth={1.8} />
@@ -127,13 +130,13 @@ function ViewMenu() {
           onClick={() => setLayout('editor-only')}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
-            layout === 'editor-only'
+            isEditorOnlyActive
               ? 'bg-muted text-foreground font-medium focus:bg-muted focus:text-foreground'
               : 'text-foreground hover:bg-muted focus:bg-muted focus:text-foreground',
           )}
         >
           <div className="size-4 flex items-center justify-center shrink-0">
-            {layout === 'editor-only' ? (
+            {isEditorOnlyActive ? (
               <Check className="size-4 text-foreground stroke-[2.5]" />
             ) : (
               <PenIcon className="size-3.5 opacity-70" />

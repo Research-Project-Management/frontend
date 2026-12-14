@@ -70,19 +70,51 @@ export function HistoryPage({
   const storePermissions = usePageStore((s) => s.permissions);
 
   const isPersonalSpace = editorScope.spaceKind === 'personal';
-  const normalizedRole = storePermissions?.role?.toLowerCase() ?? null;
+  const pageId = editorScope.rootPageId || currentPageId || '';
+  const bootstrapTargetId = pageId || editorScope.projectId || '';
+
+  const { data: hydratedPermissions } = useQuery({
+    queryKey: ['history-page-permissions', bootstrapTargetId],
+    queryFn: async () => {
+      if (typeof pagesService.bootstrap?.getEditorBootstrap !== 'function') return null;
+      const data = await pagesService.bootstrap.getEditorBootstrap(bootstrapTargetId, {
+        isProjectRoute: !pageId && Boolean(editorScope.projectId),
+      });
+      if (data?.workspace) {
+        usePageStore.getState().setWorkspaceContext({
+          spaceId: data.workspace.spaceId,
+          spaceType: data.workspace.spaceType ?? (editorScope.projectId ? 'project' : 'personal'),
+          projectId:
+            data.workspace.spaceType === 'project'
+              ? data.workspace.spaceId
+              : editorScope.projectId ?? '',
+          projectName: data.workspace.projectName ?? null,
+          workspaceTitle: data.workspace.title,
+          permissions: data.workspace.permissions,
+          githubLink: data.workspace.githubLink ?? null,
+        });
+      }
+      return data?.workspace?.permissions ?? null;
+    },
+    enabled: !isPersonalSpace && !storePermissions && !!bootstrapTargetId,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const effectivePermissions = storePermissions ?? hydratedPermissions ?? null;
+  const normalizedRole = effectivePermissions?.role?.toLowerCase() ?? null;
   const canEditHistory =
     isPersonalSpace ||
-    (storePermissions
-      ? storePermissions.canEdit &&
+    (effectivePermissions
+      ? effectivePermissions.canEdit &&
         normalizedRole !== 'reviewer' &&
         normalizedRole !== 'viewer' &&
         normalizedRole !== 'revoked'
       : false);
   const canRestoreFullVersion =
     isPersonalSpace ||
-    (storePermissions
-      ? storePermissions.canEdit &&
+    (effectivePermissions
+      ? effectivePermissions.canEdit &&
         !['reviewer', 'viewer', 'revoked', 'contributor'].includes(normalizedRole || '')
       : false);
   const restoreDisabledReason = !canRestoreFullVersion
@@ -91,7 +123,6 @@ export function HistoryPage({
       : 'View-only reviewers cannot restore versions'
     : undefined;
 
-  const pageId = editorScope.rootPageId || currentPageId || '';
   const knownSpaceId = isPersonalSpace
     ? editorScope.spaceId
     : editorScope.projectId || editorScope.spaceId;

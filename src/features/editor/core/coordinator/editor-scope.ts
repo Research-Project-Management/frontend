@@ -116,9 +116,8 @@ export function buildPageScopeHref(
     if (scope.spaceKind === 'personal') {
       return `/pages/${encodeURIComponent(cleanPageId)}/preview`;
     }
-    return cleanPageId && cleanPageId !== scope.projectId
-      ? `/projects/${encodeURIComponent(scope.projectId)}/preview?pageId=${encodeURIComponent(cleanPageId)}`
-      : `/projects/${encodeURIComponent(scope.projectId)}/preview`;
+    const targetPageId = cleanPageId || scope.projectId;
+    return `/projects/${encodeURIComponent(scope.projectId)}/pages/${encodeURIComponent(targetPageId)}/preview`;
   }
 
   const basePath =

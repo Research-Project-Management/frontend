@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, UserPlus, Loader2, CheckCircle2, LogIn } from 'lucide-react';
+import { UserPlus, Loader2, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { useJoinProjectByCode } from '../hooks/use-project-invitations';
 import { getErrorMessage } from '@/shared/lib/utils';
 
@@ -40,9 +41,12 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
     }
 
     setIsSuccess(true);
+    if (res?.projectId) {
+      useSpaceStore.getState().setProjectSpace({ id: res.projectId });
+    }
     redirectTimerRef.current = setTimeout(() => {
       if (res?.projectId) {
-        router.replace(`/projects/${res.projectId}`);
+        router.replace(`/projects/${encodeURIComponent(res.projectId)}/overview`);
       } else {
         router.replace('/home');
       }
@@ -55,7 +59,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
         className="min-h-dvh w-full flex items-center justify-center bg-background"
         suppressHydrationWarning
       >
-        <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-primary shrink-0" />
+        <Loader2 className="size-6 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
         <span className="sr-only">Checking authorization...</span>
       </main>
     );
@@ -63,24 +67,24 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
   return (
     <main className="min-h-dvh w-full flex flex-col items-center justify-center bg-background px-4 py-8">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 sm:p-8 text-center space-y-6">
-        <div className="size-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
+      <div className="w-full max-w-md rounded-md border border-border bg-card p-6 sm:p-8 text-center space-y-6 shadow-none">
+        <div className="size-10 rounded-md border border-border bg-background text-foreground flex items-center justify-center mx-auto">
           {isSuccess ? (
-            <CheckCircle2 className="size-7 shrink-0 text-success" />
+            <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden="true" />
           ) : (
-            <UserPlus className="size-7 shrink-0" />
+            <UserPlus className="size-5 shrink-0" aria-hidden="true" />
           )}
         </div>
 
         <div className="space-y-2">
           <h1 className="text-18 font-semibold tracking-tight text-foreground">
-            {isSuccess ? 'Joined project' : 'Project Invitation'}
+            {isSuccess ? 'Joined project' : 'Project invitation'}
           </h1>
           <p className="text-13 text-muted-foreground leading-relaxed">
             {isSuccess
               ? 'You have joined the project. Redirecting...'
               : user
-                ? 'You have been invited to join this project. Click below to accept.'
+                ? 'You have been invited to join this project. Confirm below to accept.'
                 : 'Sign in or create an account to accept this project invitation.'}
           </p>
         </div>
@@ -96,49 +100,48 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
         )}
 
         {user ? (
-          <div className="pt-2 flex flex-col gap-2.5">
+          <div className="pt-1 flex flex-col gap-2">
             <Button
+              size="lg"
               onClick={handleJoin}
               disabled={joinMutation.isPending || isSuccess}
-              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-full max-md:h-11 cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              {joinMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin motion-reduce:animate-none shrink-0" />
-              ) : isSuccess ? (
-                <CheckCircle2 className="size-4 shrink-0 text-primary-foreground" />
-              ) : (
-                <ArrowRight className="size-4 shrink-0" />
+              {joinMutation.isPending && (
+                <Loader2 className="mr-1.5 size-4 animate-spin motion-reduce:animate-none shrink-0" />
               )}
-              <span>{isSuccess ? 'Joined' : 'Accept Invitation'}</span>
+              <span>{isSuccess ? 'Joined' : 'Accept invitation'}</span>
             </Button>
 
             <Button
               variant="ghost"
+              size="lg"
               onClick={() => router.replace('/home')}
-              className="w-full h-8 max-md:h-11 text-12 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-full max-md:h-11 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
             >
-              Back to Workspace
+              Back to Personal Space
             </Button>
           </div>
         ) : (
-          <div className="pt-2 flex flex-col gap-2.5">
+          <div className="pt-1 flex flex-col gap-2">
             <Button
               asChild
-              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+              size="lg"
+              className="w-full max-md:h-11 cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <Link href={`/login?redirect=${encodeURIComponent(`/invite/${token}`)}`}>
-                <LogIn className="size-4 shrink-0" />
-                <span>Sign in to accept</span>
+                Sign in to accept
               </Link>
             </Button>
 
             <Button
               asChild
               variant="outline"
-              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+              size="lg"
+              className="w-full max-md:h-11 cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <Link href={`/register?redirect=${encodeURIComponent(`/invite/${token}`)}`}>
-                <span>Create an account</span>
+                Create an account
               </Link>
             </Button>
           </div>

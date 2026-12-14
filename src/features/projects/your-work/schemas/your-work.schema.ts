@@ -109,6 +109,12 @@ export const yourWorkActivityEventSchema = z.object({
       avatar: z.string().nullable().optional(),
     })
     .optional(),
+  actor: z
+    .object({
+      name: z.string().optional(),
+    })
+    .optional(),
+  verb: z.string().optional(),
 });
 
 export const projectWorkloadBreakdownSchema = z.object({

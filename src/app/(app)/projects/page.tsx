@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
 
 export default function ProjectsRedirectRoute() {
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
+  const { projects = [], isLoading: isProjectsLoading } = useProjectsQuery();
   const [hydrated, setHydrated] = useState(
     () => typeof window !== 'undefined' && Boolean(useSpaceStore.persist?.hasHydrated?.()),
   );
@@ -25,11 +28,33 @@ export default function ProjectsRedirectRoute() {
   useEffect(() => {
     if (!hydrated) return;
     if (activeSpace.type === 'project' && activeSpace.spaceId) {
-      router.replace(`/projects/${activeSpace.spaceId}/overview`);
+      router.replace(`/projects/${encodeURIComponent(activeSpace.spaceId)}/overview`);
       return;
     }
-    router.replace('/home');
-  }, [hydrated, activeSpace.type, activeSpace.spaceId, router]);
+    if (isProjectsLoading) return;
+
+    const activeProjects = projects.filter((p) => !p.isArchived);
+    if (activeProjects.length > 0) {
+      const first = activeProjects[0];
+      setProjectSpace({
+        id: first.id,
+        name: first.name,
+        avatar: first.avatar ?? null,
+      });
+      router.replace(`/projects/${encodeURIComponent(first.id)}/overview`);
+      return;
+    }
+
+    router.replace('/home?createProject=1');
+  }, [
+    hydrated,
+    activeSpace.type,
+    activeSpace.spaceId,
+    isProjectsLoading,
+    projects,
+    setProjectSpace,
+    router,
+  ]);
 
   return null;
 }

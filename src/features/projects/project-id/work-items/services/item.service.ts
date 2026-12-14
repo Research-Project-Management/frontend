@@ -407,7 +407,7 @@ export const workItemApi = {
       if (normalizedType) params.append('type', normalizedType);
 
       const queryStr = params.toString() ? `?${params.toString()}` : '';
-      const data = await apiGet<Label[] | { labels?: Label[]; data?: Label[] }>(`/api/v1/labels${queryStr}`);
+      const data = await apiGet<Label[] | { labels?: Label[]; data?: Label[] }>(`/api/v1/spaces/personal/labels${queryStr}`);
       if (Array.isArray(data)) return data;
       if (Array.isArray(data?.labels)) return data.labels;
       if (Array.isArray(data?.data)) return data.data;

@@ -47,10 +47,9 @@ export const ActivityFeedItem = React.memo<ActivityFeedItemProps>(function Activ
     }
   }
 
-  const rawAct = activity as unknown as { actor?: { name?: string }; verb?: string };
   const actorName =
-    activity.actorName || activity.user?.name || rawAct.actor?.name || 'You';
-  const actionVerb = activity.actionVerb || rawAct.verb || 'updated';
+    activity.actorName || activity.user?.name || activity.actor?.name || 'You';
+  const actionVerb = activity.actionVerb || activity.verb || 'updated';
 
   const handleClick = () => {
     if (isWorkItemRelated && activity.itemId) {

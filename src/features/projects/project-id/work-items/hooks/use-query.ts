@@ -19,6 +19,7 @@ import {
   resolveNextPageParam,
 } from '@/features/projects/project-id/work-items/utils/pagination.strategy';
 import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
+import { extractProjectFromResponse } from '@/features/projects/project-id/work-items/domain/work-item.domain';
 import {
   projectKeys,
   fetchProject,
@@ -261,10 +262,8 @@ export const useInfiniteProjectItems = (
 function findCachedProject(queryClient: ReturnType<typeof useQueryClient>, projectId: string): Project | undefined {
   if (!projectId) return undefined;
   const byIdData = queryClient.getQueryData<Record<string, unknown>>(projectKeys.byId(projectId));
-  if (byIdData) {
-    if ('project' in byIdData && byIdData.project) return byIdData.project as Project;
-    if ('id' in byIdData) return byIdData as unknown as Project;
-  }
+  const cachedProject = extractProjectFromResponse<Project>(byIdData);
+  if (cachedProject) return cachedProject;
   const allData = queryClient.getQueryData<unknown>(projectKeys.all());
   if (!allData) return undefined;
   let list: Project[] = [];

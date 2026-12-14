@@ -79,7 +79,7 @@ export function HealthKpiStrip({
     },
     {
       label: 'Experiments',
-      href: buildExperimentsHref({ projectId }),
+      href: buildExperimentsHref({ spaceId: projectId }),
       value: String(assets?.experimentRunsCount ?? 0),
       meta:
         (assets?.verifiedCapsulesCount ?? 0) > 0

@@ -22,7 +22,7 @@ vi.mock('@/features/projects/shell/components/Sidebar', () => ({
 }));
 
 vi.mock('@/features/shell/hooks/use-web-bff', () => ({
-  useWebProjectBootstrap: vi.fn(),
+  useWebSpaceBootstrap: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({

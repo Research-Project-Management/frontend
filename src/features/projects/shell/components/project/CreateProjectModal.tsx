@@ -26,6 +26,7 @@ import {
   getRandomProjectEmoji,
 } from '@/shared/components/icons';
 import { cn, getErrorMessage } from '@/shared/lib/utils';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   useCreateProject,
   useUpdateProject,
@@ -301,10 +302,17 @@ export function CreateProjectModal({
 
   const handleOpenProject = () => {
     const targetProjId = createdProject?.id;
+    if (targetProjId) {
+      useSpaceStore.getState().setProjectSpace({
+        id: targetProjId,
+        name: createdProject?.name || 'Project',
+        avatar: createdProject?.avatar ?? null,
+      });
+    }
     handleClose();
     onSuccess?.(createdProject || undefined);
     if (targetProjId) {
-      router.push(`/projects/${targetProjId}`);
+      router.push(`/projects/${encodeURIComponent(targetProjId)}/overview`);
     }
   };
 

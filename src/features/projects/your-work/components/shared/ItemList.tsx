@@ -470,9 +470,8 @@ const ItemRow = React.memo(function ItemRow({
 }: ItemRowProps) {
   const workItemId = item.id;
   const projectInfo = getWorkItemProject(item, workItemProjectMap);
-  const extra = item as unknown as { stateGroup?: string; state?: { group?: string; id?: string } };
-  const isDone = item.columnId === 'done' || item.completed || extra.stateGroup === 'completed' || extra.state?.group === 'completed';
-  const isCancelled = item.columnId === 'cancelled' || item.columnId === 'cancel' || extra.stateGroup === 'cancelled' || extra.state?.group === 'cancelled';
+  const isDone = item.columnId === 'done' || item.completed || item.stateGroup === 'completed' || item.state?.group === 'completed';
+  const isCancelled = item.columnId === 'cancelled' || item.columnId === 'cancel' || item.stateGroup === 'cancelled' || item.state?.group === 'cancelled';
   const isOverdue =
     item.dueDate && new Date(item.dueDate) < new Date() && !isDone && !isCancelled;
   const priorityKey = item.priority || 'none';
@@ -501,7 +500,7 @@ const ItemRow = React.memo(function ItemRow({
       colName = String(matched.title || matched.name);
     }
   }
-  const stateGroup = extra.stateGroup || extra.state?.group || inferStateGroup(item.columnId, colName || '');
+  const stateGroup = item.stateGroup || item.state?.group || inferStateGroup(item.columnId, colName || '');
   const stateConfig = STATE_GROUP_CONFIG[stateGroup as StateGroup];
 
   return (

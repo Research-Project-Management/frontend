@@ -6,7 +6,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function ProjectOverviewRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -22,7 +21,6 @@ export default function ProjectOverviewRouteError({
       title="Unable to load project overview"
       description="An issue occurred while loading this project's overview dashboard. Other project modules remain safe."
       error={error}
-      reset={reset}
     />
   );
 }

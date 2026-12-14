@@ -143,7 +143,7 @@ export default function Recent() {
                   : `/pages/${item.id}`;
               }
               if (item.type === 'file' || item.type === 'experiment') {
-                return buildExperimentsHref({ projectId: item.project?.id });
+                return buildExperimentsHref({ spaceId: item.project?.id });
               }
               return item.project?.id ? `/projects/${item.project.id}/overview` : '/home';
             })();

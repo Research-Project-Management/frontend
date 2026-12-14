@@ -20,6 +20,7 @@ import {
   bulkUpdateItemSchema,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
+import { extractWorkItemFromResponse } from '@/features/projects/project-id/work-items/domain/work-item.domain';
 import { invalidateItemRelatedQueries } from './use-query';
 import { broadcastWorkItemsMutation } from '@/features/projects/project-id/work-items/utils/cross-tab';
 
@@ -185,9 +186,7 @@ export const useCreateItem = () => {
       return workItemApi.items.create(input);
     },
     onSuccess: (res, variables) => {
-      const created = (res as { workItem?: Item; item?: Item } | undefined)?.workItem
-        ?? (res as { workItem?: Item; item?: Item } | undefined)?.item
-        ?? (res && typeof res === 'object' && 'id' in res ? (res as unknown as Item) : undefined);
+      const created = extractWorkItemFromResponse(res);
       if (created && variables?.projectId) {
         const createdId = resolveItemId(created);
         queryClient.setQueriesData<ProjectItemsCache>(
@@ -314,7 +313,7 @@ export const useUpdateItem = () => {
           }
           const hasMatchingSub =
             (Array.isArray(nextItem.subItems) &&
-              nextItem.subItems.some((s) => resolveItemId(s as unknown as Item) === targetId)) ||
+              nextItem.subItems.some((s) => resolveItemId(s) === targetId)) ||
             (Array.isArray(nextItem.childWorkItems) &&
               nextItem.childWorkItems.some((s) => resolveItemId(s) === targetId));
 
@@ -330,7 +329,7 @@ export const useUpdateItem = () => {
               ...(Array.isArray(nextItem.subItems)
                 ? {
                     subItems: nextItem.subItems.map((s) =>
-                      resolveItemId(s as unknown as Item) === targetId ? patchSubEntry(s) : s,
+                      resolveItemId(s) === targetId ? patchSubEntry(s) : s,
                     ),
                   }
                 : {}),
@@ -392,7 +391,7 @@ export const useDeleteItem = () =>
           .map((item) => {
             const hasSub =
               (Array.isArray(item.subItems) &&
-                item.subItems.some((s) => resolveItemId(s as unknown as Item) === targetId)) ||
+                item.subItems.some((s) => resolveItemId(s) === targetId)) ||
               (Array.isArray(item.childWorkItems) &&
                 item.childWorkItems.some((s) => resolveItemId(s) === targetId));
             if (!hasSub) return item;
@@ -401,7 +400,7 @@ export const useDeleteItem = () =>
               ...(Array.isArray(item.subItems)
                 ? {
                     subItems: item.subItems.filter(
-                      (s) => resolveItemId(s as unknown as Item) !== targetId,
+                      (s) => resolveItemId(s) !== targetId,
                     ),
                   }
                 : {}),
@@ -434,9 +433,7 @@ export const useDuplicateItem = () => {
         projectId: vars.projectId,
       }),
     onSuccess: (res, variables) => {
-      const duplicated = (res as { workItem?: Item; item?: Item } | undefined)?.workItem
-        ?? (res as { workItem?: Item; item?: Item } | undefined)?.item
-        ?? (res && typeof res === 'object' && 'id' in res ? (res as unknown as Item) : undefined);
+      const duplicated = extractWorkItemFromResponse(res);
       if (duplicated && variables?.projectId) {
         const dupId = resolveItemId(duplicated);
         queryClient.setQueriesData<ProjectItemsCache>(
@@ -585,7 +582,7 @@ export const useBulkDelete = () =>
             ...(Array.isArray(item.subItems)
               ? {
                   subItems: item.subItems.filter(
-                    (s) => !targetIds.has(resolveItemId(s as unknown as Item)),
+                    (s) => !targetIds.has(resolveItemId(s)),
                   ),
                 }
               : {}),
@@ -638,7 +635,7 @@ export const useCreateSubItem = () => {
                 const prevSubs = Array.isArray(item.subItems) ? item.subItems : [];
                 const prevChildren = Array.isArray(item.childWorkItems) ? item.childWorkItems : [];
                 const alreadyInSubs = prevSubs.some(
-                  (s) => resolveItemId(s as unknown as Item) === subId,
+                  (s) => resolveItemId(s) === subId,
                 );
                 const alreadyInChildren = prevChildren.some((s) => resolveItemId(s) === subId);
                 const subEntry = {
@@ -720,7 +717,7 @@ export const useConvertSubItemToRoot = () => {
               }
               const hasSub =
                 (Array.isArray(item.subItems) &&
-                  item.subItems.some((s) => resolveItemId(s as unknown as Item) === targetId)) ||
+                  item.subItems.some((s) => resolveItemId(s) === targetId)) ||
                 (Array.isArray(item.childWorkItems) &&
                   item.childWorkItems.some((s) => resolveItemId(s) === targetId));
               if (!hasSub) return item;
@@ -729,7 +726,7 @@ export const useConvertSubItemToRoot = () => {
                 ...(Array.isArray(item.subItems)
                   ? {
                       subItems: item.subItems.filter(
-                        (s) => resolveItemId(s as unknown as Item) !== targetId,
+                        (s) => resolveItemId(s) !== targetId,
                       ),
                     }
                   : {}),

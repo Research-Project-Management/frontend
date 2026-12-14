@@ -44,7 +44,6 @@ export default function ChatAi({ onSend }: ChatAiProps) {
     setPendingWorkspacePrompt({
       text,
       spaceId: defaultSpaceId,
-      projectId: defaultSpaceId,
       documentIds:
         turnCtx.enabledDocumentIds.length > 0
           ? turnCtx.enabledDocumentIds

@@ -14,6 +14,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ProjectAvatar } from '@/shared/components/icons';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   useMyProjectInvitations,
   useAcceptProjectInvitation,
@@ -52,7 +53,12 @@ export function ProjectInvitesModal({
     if (!res) return;
     onOpenChange(false);
     if (res.projectId) {
-      router.push(`/projects/${encodeURIComponent(res.projectId)}`);
+      useSpaceStore.getState().setProjectSpace({
+        id: res.projectId,
+        name: inv.project?.name || 'Project',
+        avatar: inv.project?.avatar ?? null,
+      });
+      router.push(`/projects/${encodeURIComponent(res.projectId)}/overview`);
     }
   };
 

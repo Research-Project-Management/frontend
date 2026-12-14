@@ -81,18 +81,18 @@ export const LabelService = {
     );
   },
 
-  // ── 2. Legacy Methods (Preserved for Backward Compatibility) ──
+  // ── 2. Personal Space Methods ─────────────────────────────────────────────
 
   list: async (type?: LabelType, projectId?: string): Promise<Label[]> => {
     if (projectId) {
-      return LabelService.getProjectLabels(projectId);
+      return LabelService.getProjectLabels(projectId, type);
     }
     const params = new URLSearchParams();
     if (type) params.append('type', type);
     const queryStr = params.toString() ? `?${params.toString()}` : '';
 
     const data = await apiGet<{ labels?: Label[] }>(
-      `/api/v1/labels${queryStr}`,
+      `/api/v1/spaces/personal/labels${queryStr}`,
     );
     return data.labels ?? [];
   },
@@ -102,7 +102,7 @@ export const LabelService = {
       return LabelService.createProjectLabel(input.projectId, input as CreateProjectLabelInput);
     }
     const data = await apiPost<{ label?: Label }>(
-      `/api/v1/labels`,
+      '/api/v1/spaces/personal/labels',
       input,
     );
     return data.label!;
@@ -110,19 +110,13 @@ export const LabelService = {
 
   update: async (labelId: string, input: UpdateLabelInput): Promise<Label> => {
     const data = await apiPatch<{ label?: Label }>(
-      `/api/v1/labels/${labelId}`,
+      `/api/v1/spaces/personal/labels/${labelId}`,
       input,
     );
     return data.label!;
   },
 
   delete: async (labelId: string): Promise<void> => {
-    await apiDelete<{ message?: string }>(`/api/v1/labels/${labelId}`);
+    await apiDelete<{ message?: string }>(`/api/v1/spaces/personal/labels/${labelId}`);
   },
 };
-
-// Aliases
-export const fetchLabels = LabelService.list;
-export const createLabel = LabelService.create;
-export const updateLabel = LabelService.update;
-export const deleteLabel = LabelService.delete;

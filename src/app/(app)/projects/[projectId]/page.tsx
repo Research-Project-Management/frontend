@@ -6,6 +6,6 @@ interface ProjectRootPageProps {
 
 export default async function ProjectRootPage({ params }: ProjectRootPageProps) {
   const { projectId } = await params;
-  redirect(`/projects/${encodeURIComponent(projectId)}/work-items`);
+  redirect(`/projects/${encodeURIComponent(projectId)}/overview`);
 }
 

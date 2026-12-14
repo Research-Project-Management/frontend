@@ -13,11 +13,34 @@ import {
   DEFAULT_STATES,
   type ItemMutationInput,
   type Item,
-  type Project,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { normalizeStates } from '@/features/projects/project-id/work-items/utils/item';
+import { extractProjectFromResponse } from '@/features/projects/project-id/work-items/domain/work-item.domain';
 import type { YourWorkItem } from '../../schemas/your-work.schema';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+
+function toModalItem(
+  fetchedItem: Item | undefined,
+  initialWorkItem: Item | YourWorkItem | null | undefined,
+): Partial<Item> | undefined {
+  if (fetchedItem) return fetchedItem;
+  if (!initialWorkItem) return undefined;
+  return {
+    id: initialWorkItem.id,
+    identifier: initialWorkItem.identifier,
+    title: initialWorkItem.title,
+    columnId: initialWorkItem.columnId,
+    priority: initialWorkItem.priority,
+    dueDate: initialWorkItem.dueDate,
+    assigneeId: initialWorkItem.assigneeId ?? undefined,
+    authorId: initialWorkItem.authorId ?? undefined,
+    description: initialWorkItem.description ?? undefined,
+    sequenceNumber: initialWorkItem.sequenceNumber,
+    completed: initialWorkItem.completed,
+    createdAt: initialWorkItem.createdAt,
+    updatedAt: initialWorkItem.updatedAt,
+  };
+}
 
 export interface ItemDetailModalProps {
   workItemId: string;
@@ -46,8 +69,9 @@ export function ItemDetailModal({
   const rawItems = Array.isArray(projectWorkItems)
     ? projectWorkItems
     : (projectWorkItems?.workItems || projectWorkItems?.items || []);
-  const fetchedWorkItem = (rawItems as Array<{ id?: string }>).find((t) => t.id === workItemId);
-  const workItem = fetchedWorkItem || initialWorkItem;
+  const fetchedWorkItem = (rawItems as Item[]).find((t) => t.id === workItemId);
+  const modalItem = toModalItem(fetchedWorkItem, initialWorkItem);
+  const resolvedProject = extractProjectFromResponse(projectDetails) ?? undefined;
   const pDetails = projectDetails as (typeof projectDetails & { workItemColumns?: Array<{ id: string; name: string; [key: string]: unknown }>; members?: Array<{ id?: string; userId?: string; [key: string]: unknown }> }) | undefined;
   const rawColumns = projectWorkItems?.columns && projectWorkItems.columns.length > 0
     ? projectWorkItems.columns
@@ -102,16 +126,16 @@ export function ItemDetailModal({
     );
   }, [duplicateWorkItemMutation, workItemId, projectId, invalidateWorkspaceData]);
 
-  if (!workItem) return null;
+  if (!modalItem) return null;
 
   return (
     <DetailModal
       open={open}
       onOpenChange={onOpenChange}
-      item={workItem as unknown as Partial<Item>}
+      item={modalItem}
       columns={columns}
       members={members}
-      project={pDetails?.project as Project | undefined || (pDetails as unknown as Project) || undefined}
+      project={resolvedProject}
       onSave={handleSave}
       onDelete={handleDelete}
       onDuplicate={handleDuplicate}

@@ -13,11 +13,14 @@ import {
   Flag,
   MessageSquare,
   PanelLeft,
+  Plus,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 import {
+  DraftsIcon,
+  ProjectAvatar,
   WorkItemsIcon,
   StickiesIcon,
 } from '@/shared/components/icons';
@@ -47,9 +50,14 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const pathname = usePathname();
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
   const validateOrHealSpace = useSpaceStore((s) => s.validateOrHealSpace);
 
   const { projects = [], isLoading: isProjectsLoading } = useProjectsQuery();
+  const activeProjects = useMemo(
+    () => projects.filter((p) => !p.isArchived),
+    [projects],
+  );
 
   const isExplicitPersonalRoute =
     Boolean(pathname) &&
@@ -95,6 +103,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       { label: 'Work items', icon: WorkItemsIcon, to: '/work-items', exact: false },
       { label: 'Milestones', icon: Flag, to: '/milestones', exact: false },
       { label: 'Your work', icon: UserStar, to: '/your-work', exact: false },
+      { label: 'Drafts', icon: DraftsIcon, to: '/drafts', exact: false },
       { label: 'Stickies', icon: StickiesIcon, to: '/stickies', exact: false },
     ],
     []
@@ -272,32 +281,90 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
           </div>
         ) : (
           /* ── PERSONAL SPACE (PRIVATE) VIEW ── */
-          <div className="shrink-0">
-            <nav className="flex flex-col gap-0.5" aria-label="Personal navigation">
-              {personalNavItems.map((item) => {
-                const active = isItemActive(item);
-                return (
-                  <Link
-                    href={item.to}
-                    key={item.label}
-                    onMouseEnter={() => prefetchWorkspaceRoute(queryClient, item.to)}
-                    onFocus={() => prefetchWorkspaceRoute(queryClient, item.to)}
-                    className={cn(
-                      'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
-                      active
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'text-foreground hover:bg-muted font-normal'
-                    )}
-                  >
-                    <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
-                    <span className="relative z-10 min-w-0 truncate tracking-tight">
-                      {item.label}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+          <>
+            <div className="shrink-0">
+              <nav className="flex flex-col gap-0.5" aria-label="Personal navigation">
+                {personalNavItems.map((item) => {
+                  const active = isItemActive(item);
+                  return (
+                    <Link
+                      href={item.to}
+                      key={item.label}
+                      onMouseEnter={() => prefetchWorkspaceRoute(queryClient, item.to)}
+                      onFocus={() => prefetchWorkspaceRoute(queryClient, item.to)}
+                      className={cn(
+                        'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
+                        active
+                          ? 'bg-muted text-foreground font-medium'
+                          : 'text-foreground hover:bg-muted font-normal'
+                      )}
+                    >
+                      <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
+                      <span className="relative z-10 min-w-0 truncate tracking-tight">
+                        {item.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="pt-2 border-t border-border/60 shrink-0">
+              <div className="flex items-center justify-between px-2.5 pb-1">
+                <span className="text-11 font-medium text-muted-foreground tracking-tight">
+                  Projects
+                </span>
+                <button
+                  type="button"
+                  onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
+                  aria-label="Create project"
+                  title="Create project"
+                  className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+                >
+                  <Plus className="size-3.5 shrink-0" strokeWidth={1.75} />
+                </button>
+              </div>
+
+              {activeProjects.length > 0 ? (
+                <nav className="flex flex-col gap-0.5" aria-label="Projects list">
+                  {activeProjects.slice(0, 6).map((proj) => (
+                    <Link
+                      key={proj.id}
+                      href={`/projects/${encodeURIComponent(proj.id)}/overview`}
+                      onClick={() =>
+                        setProjectSpace({
+                          id: proj.id,
+                          name: proj.name,
+                          avatar: proj.avatar ?? null,
+                        })
+                      }
+                      className="group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 text-foreground hover:bg-muted font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <ProjectAvatar
+                        avatar={proj.avatar}
+                        name={proj.name}
+                        id={proj.id}
+                        size="xs"
+                        className="size-4 rounded-[4px] shrink-0"
+                      />
+                      <span className="min-w-0 truncate tracking-tight">
+                        {proj.name}
+                      </span>
+                    </Link>
+                  ))}
+                </nav>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
+                  className="flex w-full h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 text-muted-foreground hover:text-foreground hover:bg-muted font-normal cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring text-left"
+                >
+                  <Plus className="size-4 shrink-0" strokeWidth={1.5} />
+                  <span className="min-w-0 truncate tracking-tight">Create project</span>
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
     </aside>

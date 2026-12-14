@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '@/config/storage-keys';
+
 export type SectionId = "quicklinks" | "recent" | "stickies";
 
 export interface SectionConfig {
@@ -5,7 +7,7 @@ export interface SectionConfig {
   visible: boolean;
 }
 
-export const STORAGE_KEY = "flux-dashboard-sections-v2";
+export const STORAGE_KEY = STORAGE_KEYS.HOME_SECTIONS;
 
 export const DEFAULT_SECTION_IDS: SectionId[] = ["quicklinks", "recent", "stickies"];
 

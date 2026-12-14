@@ -2,9 +2,31 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@/shared/lib/logger';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import { getQuicklinksStorageKey } from '@/config/storage-keys';
+import { memoryGovernor } from '@/shared/lib/memory-governor';
 import type { Quicklink } from '../types/home.types';
 
 const quicklinksMemoryCache = new Map<string, Quicklink[]>();
+
+if (typeof window !== 'undefined') {
+  memoryGovernor.register({
+    id: 'home-quicklinks-cache',
+    domain: 'workspace',
+    priority: 40,
+    reclaim: ({ level }) => {
+      if (level !== 'logout') return 0;
+      const count = quicklinksMemoryCache.size;
+      quicklinksMemoryCache.clear();
+      return count;
+    },
+    getStats: () => ({
+      id: 'home-quicklinks-cache',
+      domain: 'workspace',
+      entryCount: quicklinksMemoryCache.size,
+    }),
+  });
+}
 
 const DEFAULT_QUICKLINKS: ReadonlyArray<{ id: string; title: string; url: string }> = [
   {
@@ -32,8 +54,9 @@ function createInitialQuicklinks(): Quicklink[] {
   }));
 }
 
-export function useQuicklinks(spaceId: string = 'default') {
-  const storageKey = `flux-quicklinks-${spaceId || 'default'}`;
+export function useQuicklinks(spaceId: string = 'personal') {
+  const { user } = useAuth();
+  const storageKey = getQuicklinksStorageKey(user?.id, spaceId);
 
   const [links, setLinks] = useState<Quicklink[]>(
     () => quicklinksMemoryCache.get(storageKey) ?? []

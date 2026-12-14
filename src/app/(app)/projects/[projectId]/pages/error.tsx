@@ -6,7 +6,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function ProjectPagesRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -20,7 +19,6 @@ export default function ProjectPagesRouteError({
       title="Project pages are currently unavailable"
       description="An issue occurred while loading documents for this project. Other project data and modules remain safe."
       error={error}
-      reset={reset}
     />
   );
 }

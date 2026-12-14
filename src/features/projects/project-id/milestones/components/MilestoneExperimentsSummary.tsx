@@ -75,8 +75,8 @@ export function MilestoneExperimentsSummary({
         {matchingRuns.slice(0, 6).map((rec) => {
           const run = rec.linkedRun;
           const href = run
-            ? buildExperimentsHref({ projectId, runId: run.id })
-            : buildExperimentsHref({ projectId, groupId: rec.entityId });
+            ? buildExperimentsHref({ spaceId: projectId, runId: run.id })
+            : buildExperimentsHref({ spaceId: projectId, groupId: rec.entityId });
           const label = run?.name ?? rec.title ?? rec.entityId.slice(0, 8);
           const status = run?.status ?? 'completed';
 

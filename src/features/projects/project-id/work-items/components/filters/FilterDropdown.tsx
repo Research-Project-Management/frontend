@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avat
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
 import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { cn } from "@/shared/lib/utils";
+import { getFilterArrayValue } from '@/features/projects/project-id/work-items/domain/work-item.domain';
 import type {
   Column,
   Item,
@@ -361,8 +362,9 @@ export function FilterDropdown({
 
   // Central active state checker
   const isItemActive = <K extends keyof Filters>(key: K, item: unknown): boolean => {
+    const arr = getFilterArrayValue(filters ?? {}, key);
     if (filters && Array.isArray(filters[key])) {
-      return (filters[key] as unknown[]).includes(item);
+      return arr.includes(item);
     }
     if (key === 'state') return selectedColumnIds.includes(item as string);
     if (key === 'assignees') return selectedAssigneeIds.includes(item as string);

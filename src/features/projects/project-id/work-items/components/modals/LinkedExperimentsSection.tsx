@@ -233,7 +233,7 @@ export function LinkedExperimentsSection({
             {visibleLinks.map((link) => {
               const matchedRun = runById.get(link.entityId);
               const label = matchedRun?.name || link.title || link.entityId.slice(0, 8);
-              const href = buildExperimentsHref({ projectId, runId: link.entityId });
+              const href = buildExperimentsHref({ spaceId: projectId, runId: link.entityId });
               return (
                 <div
                   key={link.id}

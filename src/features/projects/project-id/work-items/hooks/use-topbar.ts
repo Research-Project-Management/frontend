@@ -22,6 +22,10 @@ import type {
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import {
+  removeArrayFilterField,
+  toggleArrayFilterField,
+} from '@/features/projects/project-id/work-items/domain/work-item.domain';
+import {
   ItemHelpers,
   resolveStateId,
   compareItems,
@@ -279,15 +283,12 @@ export function useTopbar({
   const toggleFilterItem = useCallback(
     <K extends keyof Filters>(key: K, item: Filters[K] extends (infer E)[] ? E : string) => {
       setFilters((prev) => {
-        const arr = ((prev[key] as unknown as typeof item[]) ?? []);
-        const exists = arr.includes(item);
-        const nextArr = exists ? arr.filter((itemElement) => itemElement !== item) : [...arr, item];
-        const next = { ...prev, [key]: nextArr };
+        const { nextFilters, nextValues } = toggleArrayFilterField(prev, key, item);
 
-        if (key === 'state' && propOnColFilterChange) propOnColFilterChange(nextArr as string[]);
-        if (key === 'assignees' && propOnUserFilterChange) propOnUserFilterChange(nextArr as string[]);
+        if (key === 'state' && propOnColFilterChange) propOnColFilterChange(nextValues as string[]);
+        if (key === 'assignees' && propOnUserFilterChange) propOnUserFilterChange(nextValues as string[]);
 
-        return next;
+        return nextFilters;
       });
     },
     [propOnColFilterChange, propOnUserFilterChange],
@@ -296,18 +297,10 @@ export function useTopbar({
   const removeFilterItem = useCallback(
     <K extends keyof Filters>(key: K, item?: Filters[K] extends (infer E)[] ? E : string) => {
       setFilters((prev) => {
-        if (item === undefined) {
-          const next = { ...prev, [key]: [] };
-          if (key === 'state' && propOnColFilterChange) propOnColFilterChange([]);
-          if (key === 'assignees' && propOnUserFilterChange) propOnUserFilterChange([]);
-          return next;
-        }
-        const arr = ((prev[key] as unknown as typeof item[]) ?? []);
-        const nextArr = arr.filter((itemElement) => itemElement !== item);
-        const next = { ...prev, [key]: nextArr };
-        if (key === 'state' && propOnColFilterChange) propOnColFilterChange(nextArr as string[]);
-        if (key === 'assignees' && propOnUserFilterChange) propOnUserFilterChange(nextArr as string[]);
-        return next;
+        const { nextFilters, nextValues } = removeArrayFilterField(prev, key, item);
+        if (key === 'state' && propOnColFilterChange) propOnColFilterChange(nextValues as string[]);
+        if (key === 'assignees' && propOnUserFilterChange) propOnUserFilterChange(nextValues as string[]);
+        return nextFilters;
       });
     },
     [propOnColFilterChange, propOnUserFilterChange],

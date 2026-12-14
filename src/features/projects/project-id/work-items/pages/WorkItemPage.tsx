@@ -39,6 +39,7 @@ import {
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { Archive } from 'lucide-react';
 import { WorkItemsIcon } from '@/shared/components/icons';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 
 export interface WorkItemPageProps {
   isReadOnly?: boolean;
@@ -269,10 +270,10 @@ export function WorkItemPage({
       }
     };
 
-    window.addEventListener('open-new-work-item-modal', handleOpenModal);
+    const offOpenModal = onAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL, handleOpenModal);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('open-new-work-item-modal', handleOpenModal);
+      offOpenModal();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [columns, isReadOnly, searchParams, pathname, router]);

@@ -3,6 +3,7 @@
  * Zero external dependencies; gracefully degrades to no-op in SSR or restricted environments.
  */
 
+import { memoryGovernor } from '@/shared/lib/memory-governor';
 import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
 
 const DB_NAME = 'flux_work_items_cache_v1';
@@ -170,6 +171,26 @@ export async function clearOfflineWorkItemCache(): Promise<void> {
       // Non-fatal IndexedDB clear error on session reset
       resolve();
     }
+  });
+}
+
+if (typeof window !== 'undefined') {
+  memoryGovernor.register({
+    id: 'work-items-offline-idb',
+    domain: 'workspace',
+    priority: 35,
+    reclaim: ({ level }) => {
+      if (level === 'logout') {
+        void clearOfflineWorkItemCache();
+        return 1;
+      }
+      return 0;
+    },
+    getStats: () => ({
+      id: 'work-items-offline-idb',
+      domain: 'workspace',
+      entryCount: dbPromise ? 1 : 0,
+    }),
   });
 }
 

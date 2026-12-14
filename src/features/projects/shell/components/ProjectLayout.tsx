@@ -6,7 +6,7 @@ import { useParams, usePathname } from "next/navigation";
 import { PanelLeft } from "lucide-react";
 
 import ProjectsSidebar from '@/features/projects/shell/components/Sidebar';
-import { useWebProjectBootstrap } from '@/features/shell/hooks/use-web-bff';
+import { useWebSpaceBootstrap } from '@/features/shell/hooks/use-web-bff';
 import {
   MEDIA_QUERY_TABLET,
   subscribeMediaQuery,
@@ -41,7 +41,7 @@ export default function ProjectsLayout({ children }: { children?: React.ReactNod
   const params = useParams();
   const activeProjectId =
     typeof params?.projectId === 'string' ? params.projectId : undefined;
-  useWebProjectBootstrap(activeProjectId);
+  useWebSpaceBootstrap(activeProjectId);
 
   useEffect(() => {
     setMounted(true);

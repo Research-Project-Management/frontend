@@ -7,7 +7,9 @@ import { format } from "date-fns";
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { fixMojibake } from "@/shared/lib/utils";
+import { APP_EVENTS, emitAppEvent } from "@/config/events";
 import ChatAi from "../components/chat-ai";
+import HomeProjectsSection from "../components/HomeProjectsSection";
 import Recent from "../components/Recent";
 import Quicklinks from "../components/quicklinks";
 import Stickies from "../components/Stickies";
@@ -79,6 +81,20 @@ export default function HomePage() {
     setConfig(loadSectionConfig());
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('createProject') === '1') {
+      emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT);
+      params.delete('createProject');
+      const nextSearch = params.toString();
+      const nextUrl = nextSearch
+        ? `${window.location.pathname}?${nextSearch}`
+        : window.location.pathname;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, []);
+
   const visibleSections = useMemo(
     () =>
       config
@@ -145,6 +161,9 @@ export default function HomePage() {
           <Section title="AI Assistant">
             <ChatAi />
           </Section>
+
+          {/* Project Spaces Discoverability */}
+          <HomeProjectsSection />
 
           {visibleSections.length > 0 ? (
             visibleSections.map(({ id, component: Comp }) => (

@@ -11,6 +11,7 @@ import {
   ArrowUpDown,
   MoreHorizontal,
   Check,
+  Users,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -136,6 +137,9 @@ export interface ReaderSidebarHeaderProps {
   annotationsCount: number;
   annotationsTypeFilter: string;
   onAnnotationsTypeFilterChange: (val: string) => void;
+  availableAuthors?: string[];
+  annotationsAuthorFilter?: string;
+  onAnnotationsAuthorFilterChange?: (val: string) => void;
   annotationsSortBy: "position" | "newest" | "oldest" | "color";
   onAnnotationsSortByChange: (val: "position" | "newest" | "oldest" | "color") => void;
   paperId?: string;
@@ -166,6 +170,9 @@ export function ReaderSidebarHeader({
   annotationsCount,
   annotationsTypeFilter,
   onAnnotationsTypeFilterChange,
+  availableAuthors = [],
+  annotationsAuthorFilter = "all",
+  onAnnotationsAuthorFilterChange,
   annotationsSortBy,
   onAnnotationsSortByChange,
   paperId,
@@ -280,6 +287,56 @@ export function ReaderSidebarHeader({
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                {availableAuthors.length > 1 && onAnnotationsAuthorFilterChange && (
+                  <DropdownMenu>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className={cn(
+                              "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                              annotationsAuthorFilter !== "all" && "bg-muted font-medium text-primary",
+                            )}
+                            aria-label="Filter by author"
+                          >
+                            <Users className="size-3.5 shrink-0" strokeWidth={1.5} />
+                          </button>
+                        </DropdownMenuTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" sideOffset={6} className="text-11">
+                        Filter by author
+                      </TooltipContent>
+                    </Tooltip>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-44 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans max-h-60 overflow-y-auto"
+                    >
+                      <DropdownMenuItem
+                        onClick={() => onAnnotationsAuthorFilterChange("all")}
+                        className="cursor-pointer text-11 flex items-center justify-between text-foreground"
+                      >
+                        <span>All Authors</span>
+                        {annotationsAuthorFilter === "all" && (
+                          <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
+                        )}
+                      </DropdownMenuItem>
+                      {availableAuthors.map((author) => (
+                        <DropdownMenuItem
+                          key={author}
+                          onClick={() => onAnnotationsAuthorFilterChange(author)}
+                          className="cursor-pointer text-11 flex items-center justify-between gap-2 text-foreground"
+                        >
+                          <span className="truncate">{author}</span>
+                          {annotationsAuthorFilter === author && (
+                            <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
 
                 <DropdownMenu>
                   <Tooltip>

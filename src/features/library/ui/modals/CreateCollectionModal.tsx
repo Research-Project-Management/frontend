@@ -3,13 +3,12 @@
 import { useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Library, Folder } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/shared/components/ui/dialog';
 import { Form } from '@/shared/components/ui/form';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/select';
+import { SearchableCollectionSelect } from '@/features/library/ui/primitives/SearchableCollectionSelect';
 import {
   collectionFormSchema,
   applyServerErrorToForm,
@@ -185,60 +184,22 @@ export default function CreateCollectionModal({
                 name="parentId"
                 control={control}
                 render={({ field }) => (
-                  <Select
+                  <SearchableCollectionSelect
+                    id="collection-parent-select"
+                    ariaLabel="Create in"
                     value={field.value || "root"}
                     onValueChange={(val) =>
                       field.onChange(val === "root" ? null : val)
                     }
-                  >
-                    <SelectTrigger
-                      id="collection-parent-select"
-                      className="w-full h-8 text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
-                    >
-                      <SelectValue placeholder="Select location" />
-                    </SelectTrigger>
-                    <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
-                      {/* Root Library */}
-                      <SelectItem
-                        value="root"
-                        className="rounded-md text-13 py-1.5 px-2"
-                      >
-                        <div className="flex items-center gap-2">
-                          {rootType === "project" ? (
-                            <Folder
-                              className="size-4 text-foreground shrink-0"
-                              strokeWidth={1.5}
-                            />
-                          ) : (
-                            <Library
-                              className="size-4 text-foreground shrink-0"
-                              strokeWidth={1.5}
-                            />
-                          )}
-                          <span className="text-foreground">{rootLabel}</span>
-                        </div>
-                      </SelectItem>
-
-                      {/* Existing Collections */}
-                      {eligibleParentCollections.map((col) => (
-                        <SelectItem
-                          key={col.id}
-                          value={col.id}
-                          className="rounded-md text-13 py-1.5 px-2"
-                        >
-                          <div className="flex items-center gap-2 pl-2">
-                            <Folder
-                              className="size-4 shrink-0 text-foreground"
-                              strokeWidth={1.5}
-                            />
-                            <span className="truncate text-foreground">
-                              {col.name}
-                            </span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    collections={eligibleParentCollections}
+                    allCollections={collections}
+                    rootOption={{
+                      value: "root",
+                      label: rootLabel,
+                      icon: rootType === "project" ? "folder" : "library",
+                    }}
+                    placeholder="Select location"
+                  />
                 )}
               />
             </div>

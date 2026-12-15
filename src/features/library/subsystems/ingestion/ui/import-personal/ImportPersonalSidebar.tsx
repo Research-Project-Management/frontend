@@ -3,6 +3,10 @@
 import React, { useMemo } from 'react';
 import { FileText, Folder, Library } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import {
+  SearchableCollectionSelect,
+  type CollectionStaticOption,
+} from '@/features/library/ui/primitives/SearchableCollectionSelect';
 import type { Collection } from '@/features/library/types/core.types';
 
 interface PersonalCollectionNode {
@@ -44,24 +48,6 @@ export function buildPersonalCollectionTree(
   return roots;
 }
 
-function flattenNodes(
-  nodes: PersonalCollectionNode[],
-  counts: Record<string, number>,
-  depth = 0,
-): Array<{ id: string; label: string }> {
-  const out: Array<{ id: string; label: string }> = [];
-  for (const node of nodes) {
-    const count = counts[node.id];
-    const prefix = depth > 0 ? `${'  '.repeat(depth)}↳ ` : '';
-    const suffix = typeof count === 'number' ? ` (${count})` : '';
-    out.push({ id: node.id, label: `${prefix}${node.name}${suffix}` });
-    if (node.children.length > 0) {
-      out.push(...flattenNodes(node.children, counts, depth + 1));
-    }
-  }
-  return out;
-}
-
 export function ImportPersonalSidebar({
   selectedScope,
   onSelectScope,
@@ -71,11 +57,6 @@ export function ImportPersonalSidebar({
   const tree = useMemo(
     () => buildPersonalCollectionTree(collections),
     [collections],
-  );
-
-  const mobileOptions = useMemo(
-    () => flattenNodes(tree, collectionCounts),
-    [tree, collectionCounts],
   );
 
   const renderNode = (node: PersonalCollectionNode, depth = 0) => {
@@ -117,27 +98,28 @@ export function ImportPersonalSidebar({
   const isUnfiledActive = selectedScope === 'unfiled';
   const allCount = collectionCounts.all ?? 0;
   const unfiledCount = collectionCounts.unfiled ?? 0;
+  const extraMobileOptions: CollectionStaticOption[] =
+    unfiledCount > 0
+      ? [{ value: 'unfiled', label: `Unfiled (${unfiledCount})`, icon: 'file' }]
+      : [];
 
   return (
     <>
       {/* Mobile collection selector (< sm) */}
       <div className="flex sm:hidden items-center gap-2 px-3 py-2 border-b border-border bg-muted/20 shrink-0 select-none">
-        <select
-          aria-label="Select library collection"
+        <SearchableCollectionSelect
+          ariaLabel="Select library collection"
           value={selectedScope}
-          onChange={(e) => onSelectScope(e.target.value)}
-          className="flex-1 min-w-0 h-8 px-2.5 rounded-md border border-border bg-background text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-        >
-          <option value="all">All Library ({allCount})</option>
-          {mobileOptions.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.label}
-            </option>
-          ))}
-          {unfiledCount > 0 && (
-            <option value="unfiled">Unfiled ({unfiledCount})</option>
-          )}
-        </select>
+          onValueChange={onSelectScope}
+          collections={collections}
+          rootOption={{
+            value: 'all',
+            label: `All Library (${allCount})`,
+            icon: 'library',
+          }}
+          extraOptions={extraMobileOptions}
+          triggerClassName="flex-1 min-w-0 h-8 text-12 bg-background"
+        />
       </div>
 
       {/* Desktop/Tablet sidebar (>= sm) — matching CitationSidebar */}

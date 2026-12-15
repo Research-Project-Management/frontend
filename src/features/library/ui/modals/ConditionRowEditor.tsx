@@ -4,12 +4,12 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Plus,
   Minus,
-  Folder,
   ChevronDown,
   Check,
   Search,
   X,
 } from "lucide-react";
+import { SearchableCollectionSelect } from "@/features/library/ui/primitives/SearchableCollectionSelect";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -406,45 +406,14 @@ export function ConditionRowEditor({
             </div>
           ) : cond.field === "collection" ? (
             <div className="flex-1 min-w-0">
-              <Select
+              <SearchableCollectionSelect
+                ariaLabel={`Collection for condition ${idx + 1}`}
                 value={cond.value || ""}
                 onValueChange={(val) => onValueChange(cond.id, val)}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label={`Collection for condition ${idx + 1}`}
-                  className="w-full h-8 text-13 font-normal text-foreground bg-background border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring rounded-md"
-                >
-                  <SelectValue placeholder="Select collection..." />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  sideOffset={4}
-                  className="max-h-56 p-1 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  {collections.length === 0 ? (
-                    <div className="p-2 text-12 text-muted-foreground text-center">
-                      No collections found
-                    </div>
-                  ) : (
-                    collections.map((col) => (
-                      <SelectItem
-                        key={col.id}
-                        value={col.id}
-                        className="text-13 py-1.5 px-2 rounded-md cursor-pointer focus:bg-muted font-normal"
-                      >
-                        <span className="flex items-center gap-1.5 truncate">
-                          <Folder
-                            className="size-3.5 text-foreground shrink-0"
-                            strokeWidth={1.5}
-                          />
-                          <span className="truncate">{col.name}</span>
-                        </span>
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+                collections={collections}
+                placeholder="Select collection..."
+                triggerClassName="w-full h-8 text-13 font-normal"
+              />
             </div>
           ) : cond.field === "tag" ? (
             <div className="flex-1 min-w-0 relative">

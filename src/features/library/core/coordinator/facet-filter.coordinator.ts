@@ -145,11 +145,12 @@ export function useLibraryFacetCounts({
   const activeCount = useMemo(() => {
     let count = 0;
     if (fileStatus !== 'all') count++;
+    if (readStatuses.length > 0) count += readStatuses.length;
     if (itemTypes.length > 0) count += itemTypes.length;
     if (fromYear !== null || toYear !== null) count++;
     if (activeTags.length > 0) count += activeTags.length;
     return count;
-  }, [fileStatus, itemTypes, fromYear, toYear, activeTags]);
+  }, [fileStatus, readStatuses, itemTypes, fromYear, toYear, activeTags]);
 
   const replaceFilterQuery = (mutator: (params: URLSearchParams) => void) => {
     updateQuery(mutator, { replace: true, resetPage: true });
@@ -480,6 +481,7 @@ export function useLibraryFacetCounts({
 
   const totalMatchesCount =
     matchingFileItems.length +
+    matchingReadingItems.length +
     matchingTypeItems.length +
     (dateSectionMatch.matches ? 1 : 0) +
     matchingTags.length;

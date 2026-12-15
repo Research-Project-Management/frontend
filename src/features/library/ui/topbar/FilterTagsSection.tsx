@@ -4,14 +4,17 @@ import { useState, useMemo } from "react";
 import {
   ChevronDown,
   ChevronUp,
+  Loader2,
   MoreHorizontal,
   Check,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { TagWithCount } from "@/features/library/types/core.types";
@@ -48,6 +51,8 @@ export function FilterTagsSection({
   onTagToggle,
   showAutomaticTags = true,
   onToggleShowAutomaticTags,
+  onDeleteAutomaticTags,
+  isDeletingAutomatic = false,
 }: FilterTagsSectionProps) {
   const [tagsOpen, setTagsOpen] = useState(true);
 
@@ -56,7 +61,7 @@ export function FilterTagsSection({
     [activeTags],
   );
 
-  if (matchingTags.length === 0) {
+  if (matchingTags.length === 0 && showAutomaticTags) {
     return null;
   }
 
@@ -72,7 +77,7 @@ export function FilterTagsSection({
         </button>
 
         <div className="flex items-center gap-0.5">
-          {onToggleShowAutomaticTags && (
+          {(onToggleShowAutomaticTags || onDeleteAutomaticTags) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -85,20 +90,39 @@ export function FilterTagsSection({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52 text-xs">
-                <DropdownMenuItem
-                  onClick={() =>
-                    onToggleShowAutomaticTags(!showAutomaticTags)
-                  }
-                  className="gap-2 text-xs cursor-pointer"
-                >
-                  <Check
-                    className={cn(
-                      "size-3.5",
-                      showAutomaticTags ? "opacity-100" : "opacity-0",
+                {onToggleShowAutomaticTags && (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      onToggleShowAutomaticTags(!showAutomaticTags)
+                    }
+                    className="gap-2 text-xs cursor-pointer"
+                  >
+                    <Check
+                      className={cn(
+                        "size-3.5",
+                        showAutomaticTags ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <span>Show Automatic Labels</span>
+                  </DropdownMenuItem>
+                )}
+                {onToggleShowAutomaticTags && onDeleteAutomaticTags && (
+                  <DropdownMenuSeparator className="my-1" />
+                )}
+                {onDeleteAutomaticTags && (
+                  <DropdownMenuItem
+                    disabled={isDeletingAutomatic}
+                    onClick={() => void onDeleteAutomaticTags()}
+                    className="gap-2 text-xs cursor-pointer text-destructive focus:text-destructive"
+                  >
+                    {isDeletingAutomatic ? (
+                      <Loader2 className="size-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Trash2 className="size-3.5 shrink-0" />
                     )}
-                  />
-                  <span>Show Automatic Labels</span>
-                </DropdownMenuItem>
+                    <span>Delete Automatic Labels</span>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -120,8 +144,13 @@ export function FilterTagsSection({
 
       {tagsOpen && (
         <div className="pt-1 select-none">
-          <div className="max-h-44 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
-            {matchingTags.map(({ tag }) => {
+          {matchingTags.length === 0 ? (
+            <p className="px-1.5 py-1 text-11 text-muted-foreground">
+              Automatic labels hidden
+            </p>
+          ) : (
+            <div className="max-h-44 overflow-y-auto space-y-0.5 pr-1 scrollbar-thin">
+              {matchingTags.map(({ tag }) => {
               const isSelected = activeTagSet.has(tag.name.toLowerCase());
 
               return (
@@ -175,8 +204,9 @@ export function FilterTagsSection({
                   </span>
                 </div>
               );
-            })}
-          </div>
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

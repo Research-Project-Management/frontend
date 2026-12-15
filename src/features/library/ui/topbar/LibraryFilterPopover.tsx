@@ -12,6 +12,7 @@ import {
 import { FilterFunnelIcon } from "@/shared/components/icons";
 import type { Item, TagWithCount } from "@/features/library/types/core.types";
 import { useLibraryFacetCounts } from "@/features/library/core/coordinator/facet-filter.coordinator";
+import { useLibraryPermissions } from "@/features/library/core/coordinator/navigation.coordinator";
 import { FilterTagsSection } from "./FilterTagsSection";
 
 function FilterCheckbox({ checked }: { checked: boolean }) {
@@ -56,12 +57,20 @@ interface FilterFacetSectionsProps {
   onTagToggle: (name: string) => void;
   showAutomaticTags?: boolean;
   onToggleShowAutomaticTags?: (show: boolean) => void;
+  onDeleteAutomaticTags?: () => Promise<unknown>;
+  isDeletingAutomatic?: boolean;
   matchingFileItems: Array<{
     id: "has-pdf" | "missing-pdf" | "has-notes";
     label: string;
   }>;
   fileStatus: string;
   onFileStatusToggle: (id: "has-pdf" | "missing-pdf" | "has-notes") => void;
+  matchingReadingItems: Array<{
+    id: "unread" | "reading" | "completed";
+    label: string;
+  }>;
+  readStatuses: string[];
+  onReadStatusToggle: (id: "unread" | "reading" | "completed") => void;
   showYearSection: boolean;
   fromYear: number | null;
   toYear: number | null;
@@ -81,9 +90,14 @@ function FilterFacetSections({
   onTagToggle,
   showAutomaticTags,
   onToggleShowAutomaticTags,
+  onDeleteAutomaticTags,
+  isDeletingAutomatic,
   matchingFileItems,
   fileStatus,
   onFileStatusToggle,
+  matchingReadingItems,
+  readStatuses,
+  onReadStatusToggle,
   showYearSection,
   fromYear,
   toYear,
@@ -91,6 +105,7 @@ function FilterFacetSections({
   onClearYear,
 }: FilterFacetSectionsProps) {
   const [filesOpen, setFilesOpen] = useState(true);
+  const [readingOpen, setReadingOpen] = useState(true);
   const [typesOpen, setTypesOpen] = useState(true);
   const [yearOpen, setYearOpen] = useState(true);
   const [fromDraft, setFromDraft] = useState(fromYear ? String(fromYear) : "");
@@ -204,7 +219,58 @@ function FilterFacetSections({
         onTagToggle={onTagToggle}
         showAutomaticTags={showAutomaticTags}
         onToggleShowAutomaticTags={onToggleShowAutomaticTags}
+        onDeleteAutomaticTags={onDeleteAutomaticTags}
+        isDeletingAutomatic={isDeletingAutomatic}
       />
+
+      {matchingReadingItems.length > 0 && (
+        <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => setReadingOpen(!readingOpen)}
+            className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
+          >
+            <span>Reading Status</span>
+            {readingOpen ? (
+              <ChevronUp className="size-3.5 text-foreground shrink-0" />
+            ) : (
+              <ChevronDown className="size-3.5 text-foreground shrink-0" />
+            )}
+          </button>
+
+          {readingOpen && (
+            <div className="space-y-0.5 pt-1 select-none">
+              {matchingReadingItems.map((item) => {
+                const isChecked = readStatuses.includes(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    role="checkbox"
+                    tabIndex={0}
+                    aria-checked={isChecked}
+                    onClick={() => onReadStatusToggle(item.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === " " || e.key === "Enter") {
+                        e.preventDefault();
+                        onReadStatusToggle(item.id);
+                      }
+                    }}
+                    className={cn(
+                      "flex items-center gap-2 py-0.5 px-1.5 rounded-md text-12 text-foreground cursor-pointer select-none hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                      isChecked && "bg-muted font-medium",
+                    )}
+                  >
+                    <FilterCheckbox checked={isChecked} />
+                    <span className="font-normal leading-none">
+                      {item.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {matchingFileItems.length > 0 && (
         <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
@@ -362,6 +428,7 @@ export function LibraryFilterPopover({
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const { canEditItem } = useLibraryPermissions();
   const facets = useLibraryFacetCounts({
     spaceId,
     items,
@@ -452,9 +519,14 @@ export function LibraryFilterPopover({
           onTagToggle={facets.handleTagToggle}
           showAutomaticTags={facets.showAutomaticTags}
           onToggleShowAutomaticTags={facets.setShowAutomaticTags}
+          onDeleteAutomaticTags={canEditItem ? facets.deleteAutomaticTags : undefined}
+          isDeletingAutomatic={facets.isDeletingAutomatic}
           matchingFileItems={facets.matchingFileItems}
           fileStatus={facets.fileStatus}
           onFileStatusToggle={facets.handleFileStatusToggle}
+          matchingReadingItems={facets.matchingReadingItems}
+          readStatuses={facets.readStatuses}
+          onReadStatusToggle={facets.handleReadStatusToggle}
           showYearSection={facets.dateSectionMatch.matches}
           fromYear={facets.fromYear}
           toYear={facets.toYear}

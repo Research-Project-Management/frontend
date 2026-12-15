@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Columns2, CornerDownRight } from 'lucide-react';
 import {
   useFloating,
   offset,
@@ -23,6 +24,9 @@ export function ViewerSmartHoverPopover({
   onCancelDismiss,
   onScheduleDismiss,
   onPopoverHoverChange,
+  onDismiss,
+  onJumpToPage,
+  onOpenInSplitView,
 }: {
   card: SmartHoverCardData;
   onCancelDismiss: () => void;
@@ -126,6 +130,40 @@ export function ViewerSmartHoverPopover({
                     <span>{text}</span>
                   )}
                 </p>
+                {typeof entry.targetPage === 'number' &&
+                  entry.targetPage >= 1 &&
+                  (onJumpToPage || onOpenInSplitView) && (
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      {onJumpToPage && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onJumpToPage(entry.targetPage!);
+                            onDismiss?.();
+                          }}
+                          aria-label={`Jump to page ${entry.targetPage}`}
+                          className="inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
+                        >
+                          <CornerDownRight className="size-3 shrink-0" strokeWidth={1.5} />
+                          <span>Go to p. {entry.targetPage}</span>
+                        </button>
+                      )}
+                      {onOpenInSplitView && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onOpenInSplitView(entry.targetPage!);
+                            onDismiss?.();
+                          }}
+                          aria-label={`Open page ${entry.targetPage} in split view`}
+                          className="inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
+                        >
+                          <Columns2 className="size-3 shrink-0" strokeWidth={1.5} />
+                          <span>Split view</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
               </div>
             );
           })}

@@ -222,14 +222,31 @@ export const ItemsService = {
       });
   },
 
-  importFromUser: (projectId: string, itemIds: string[]) => {
+  importFromUser: async (projectId: string, itemIds: string[]) => {
     if (!projectId || projectId === 'user') {
       throw new Error('Valid target projectId is required for user library import');
     }
-    return libraryClient.post<{ success: boolean; importedCount: number }>(
-      resolveLibraryUrl('catalog', '/items/import', projectId),
-      { itemIds },
-    );
+    const uniqueIds = Array.from(new Set(itemIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return { success: true, importedCount: 0 };
+    }
+    const url = resolveLibraryUrl('catalog', '/items/import', projectId);
+    const BATCH_LIMIT = 100;
+    if (uniqueIds.length <= BATCH_LIMIT) {
+      return libraryClient.post<{ success: boolean; importedCount: number }>(url, {
+        itemIds: uniqueIds,
+      });
+    }
+    let importedCount = 0;
+    for (let i = 0; i < uniqueIds.length; i += BATCH_LIMIT) {
+      const batch = uniqueIds.slice(i, i + BATCH_LIMIT);
+      const res = await libraryClient.post<{ success: boolean; importedCount: number }>(
+        url,
+        { itemIds: batch },
+      );
+      importedCount += res?.importedCount ?? batch.length;
+    }
+    return { success: true, importedCount };
   },
 
   getCounts: (spaceId?: string) =>

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useId } from 'react';
-import { ChevronDown, RefreshCw } from 'lucide-react';
+import React, { useState, useId, useMemo } from 'react';
+import { ChevronDown, RefreshCw, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { cn } from '@/shared/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -41,9 +42,10 @@ export default function ExternalSyncModal({
   collections = [],
   defaultCollectionId = null,
 }: ExternalSyncModalProps) {
-  const activeProvider = defaultProvider;
+  const [activeProvider, setActiveProvider] = useState<'zotero' | 'mendeley'>(defaultProvider);
   const providerLabel = activeProvider === 'mendeley' ? 'Mendeley' : 'Zotero';
   const ProviderIcon = activeProvider === 'mendeley' ? MendeleyIcon : ZoteroIcon;
+  const rootDestinationName = spaceId !== 'user' ? 'Project Library' : 'My Library';
   const syncExternalBibtexMutation = useSyncExternalBibtexMutation(spaceId);
   const [selectedRemoteCollections, setSelectedRemoteCollections] = useState<string[]>([]);
   const [targetCollectionIds, setTargetCollectionIds] = useState<string[]>(
@@ -52,14 +54,31 @@ export default function ExternalSyncModal({
   const [isSyncing, setIsSyncing] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [destOpen, setDestOpen] = useState(false);
+  const [sourceSearch, setSourceSearch] = useState('');
+  const [destSearch, setDestSearch] = useState('');
   const sourceCollectionSelectId = useId();
   const targetCollectionSelectId = useId();
+
+  const [prevDefaultProvider, setPrevDefaultProvider] = useState(defaultProvider);
+  if (prevDefaultProvider !== defaultProvider) {
+    setPrevDefaultProvider(defaultProvider);
+    setActiveProvider(defaultProvider);
+    setSelectedRemoteCollections([]);
+    setSourceSearch('');
+  }
 
   const [prevDefaultCollectionId, setPrevDefaultCollectionId] = useState(defaultCollectionId);
   if (prevDefaultCollectionId !== defaultCollectionId) {
     setPrevDefaultCollectionId(defaultCollectionId);
     setTargetCollectionIds(defaultCollectionId ? [defaultCollectionId] : ['__root__']);
   }
+
+  const handleSelectProvider = (nextProvider: 'zotero' | 'mendeley') => {
+    if (nextProvider === activeProvider || isSyncing) return;
+    setActiveProvider(nextProvider);
+    setSelectedRemoteCollections([]);
+    setSourceSearch('');
+  };
 
   const {
     integrations,
@@ -118,6 +137,28 @@ export default function ExternalSyncModal({
 
   const selectedRemoteSet = new Set(effectiveSelectedRemoteCollections);
   const targetCollectionSet = new Set(targetCollectionIds);
+
+  const filteredRemoteCollections = useMemo(() => {
+    const q = sourceSearch.trim().toLowerCase();
+    if (!q) return remoteCollections;
+    return remoteCollections.filter((col) =>
+      col.name.replace(/\s*\(Entire Library\)\s*$/i, '').toLowerCase().includes(q),
+    );
+  }, [remoteCollections, sourceSearch]);
+
+  const destinationOptions = useMemo(
+    () => [
+      { id: '__root__', name: rootDestinationName },
+      ...collections.map((col) => ({ id: col.id, name: col.name })),
+    ],
+    [collections, rootDestinationName],
+  );
+
+  const filteredDestinationOptions = useMemo(() => {
+    const q = destSearch.trim().toLowerCase();
+    if (!q) return destinationOptions;
+    return destinationOptions.filter((col) => col.name.toLowerCase().includes(q));
+  }, [destinationOptions, destSearch]);
 
   const handleSyncToLibrary = async () => {
     if (effectiveSelectedRemoteCollections.length === 0) {
@@ -200,6 +241,45 @@ export default function ExternalSyncModal({
         </DialogHeader>
 
         <div className="px-5 py-2 space-y-4">
+          <div
+            role="tablist"
+            aria-label="Reference manager provider"
+            className="grid grid-cols-2 gap-1 p-1 rounded-md bg-muted/60 border border-border"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeProvider === 'zotero'}
+              disabled={isSyncing || isConnecting}
+              onClick={() => handleSelectProvider('zotero')}
+              className={cn(
+                'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
+                activeProvider === 'zotero'
+                  ? 'bg-background text-foreground font-medium shadow-xs border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground font-normal',
+              )}
+            >
+              <ZoteroIcon className="size-3.5 shrink-0" />
+              <span>Zotero</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeProvider === 'mendeley'}
+              disabled={isSyncing || isConnecting}
+              onClick={() => handleSelectProvider('mendeley')}
+              className={cn(
+                'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
+                activeProvider === 'mendeley'
+                  ? 'bg-background text-foreground font-medium shadow-xs border border-border/60'
+                  : 'text-muted-foreground hover:text-foreground font-normal',
+              )}
+            >
+              <MendeleyIcon className="size-3.5 shrink-0" />
+              <span>Mendeley</span>
+            </button>
+          </div>
+
           {!isConnected ? (
             <p className="text-13 text-muted-foreground leading-relaxed">
               Connect your {providerLabel} account to import references and collections.
@@ -260,7 +340,14 @@ export default function ExternalSyncModal({
                   >
                     Source
                   </Label>
-                  <Popover modal={true} open={sourceOpen} onOpenChange={setSourceOpen}>
+                  <Popover
+                    modal={true}
+                    open={sourceOpen}
+                    onOpenChange={(nextOpen) => {
+                      setSourceOpen(nextOpen);
+                      if (!nextOpen) setSourceSearch('');
+                    }}
+                  >
                     <PopoverTrigger asChild>
                       <button
                         id={sourceCollectionSelectId}
@@ -288,30 +375,57 @@ export default function ExternalSyncModal({
                       sideOffset={4}
                       className="w-[var(--radix-popover-trigger-width)] p-1 rounded-md border border-border bg-popover shadow-overlay"
                     >
+                      <div className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60">
+                        <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                        <input
+                          type="text"
+                          value={sourceSearch}
+                          onChange={(e) => setSourceSearch(e.target.value)}
+                          placeholder="Filter source collections..."
+                          aria-label="Filter source collections"
+                          className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                        />
+                        {sourceSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setSourceSearch('')}
+                            aria-label="Clear source filter"
+                            className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                          >
+                            <X className="size-3" strokeWidth={1.5} />
+                          </button>
+                        )}
+                      </div>
                       <div
                         onWheel={(e) => e.stopPropagation()}
                         className="max-h-52 overflow-y-auto overscroll-contain space-y-0.5"
                       >
-                        {remoteCollections.map((col) => {
-                          const checked = selectedRemoteSet.has(col.id);
-                          const label = col.name.replace(/\s*\(Entire Library\)\s*$/i, '');
-                          return (
-                            <button
-                              key={col.id}
-                              type="button"
-                              onClick={() => toggleRemoteCollection(col.id)}
-                              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                            >
-                              <Checkbox
-                                checked={checked}
-                                tabIndex={-1}
-                                aria-hidden="true"
-                                className="pointer-events-none"
-                              />
-                              <span className="truncate">{label}</span>
-                            </button>
-                          );
-                        })}
+                        {filteredRemoteCollections.length === 0 ? (
+                          <div className="px-2 py-2.5 text-center text-11 text-muted-foreground">
+                            No matching collections
+                          </div>
+                        ) : (
+                          filteredRemoteCollections.map((col) => {
+                            const checked = selectedRemoteSet.has(col.id);
+                            const label = col.name.replace(/\s*\(Entire Library\)\s*$/i, '');
+                            return (
+                              <button
+                                key={col.id}
+                                type="button"
+                                onClick={() => toggleRemoteCollection(col.id)}
+                                className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  tabIndex={-1}
+                                  aria-hidden="true"
+                                  className="pointer-events-none"
+                                />
+                                <span className="truncate">{label}</span>
+                              </button>
+                            );
+                          })
+                        )}
                       </div>
                     </PopoverContent>
                   </Popover>
@@ -324,7 +438,14 @@ export default function ExternalSyncModal({
                   >
                     Destination
                   </Label>
-                  <Popover modal={true} open={destOpen} onOpenChange={setDestOpen}>
+                  <Popover
+                    modal={true}
+                    open={destOpen}
+                    onOpenChange={(nextOpen) => {
+                      setDestOpen(nextOpen);
+                      if (!nextOpen) setDestSearch('');
+                    }}
+                  >
                     <PopoverTrigger asChild>
                       <button
                         id={targetCollectionSelectId}
@@ -333,10 +454,10 @@ export default function ExternalSyncModal({
                       >
                         <span className="truncate">
                           {targetCollectionIds.includes('__root__')
-                            ? 'My Library'
+                            ? rootDestinationName
                             : targetCollectionIds.length === 1
                               ? collections.find((c) => c.id === targetCollectionIds[0])?.name ||
-                                'My Library'
+                                rootDestinationName
                               : `${targetCollectionIds.length} selected`}
                         </span>
                         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
@@ -347,32 +468,56 @@ export default function ExternalSyncModal({
                       sideOffset={4}
                       className="w-[var(--radix-popover-trigger-width)] p-1 rounded-md border border-border bg-popover shadow-overlay"
                     >
+                      <div className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60">
+                        <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                        <input
+                          type="text"
+                          value={destSearch}
+                          onChange={(e) => setDestSearch(e.target.value)}
+                          placeholder="Filter destination collections..."
+                          aria-label="Filter destination collections"
+                          className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                        />
+                        {destSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setDestSearch('')}
+                            aria-label="Clear destination filter"
+                            className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                          >
+                            <X className="size-3" strokeWidth={1.5} />
+                          </button>
+                        )}
+                      </div>
                       <div
                         onWheel={(e) => e.stopPropagation()}
                         className="max-h-52 overflow-y-auto overscroll-contain space-y-0.5"
                       >
-                        {[
-                          { id: '__root__', name: 'My Library' },
-                          ...collections.map((col) => ({ id: col.id, name: col.name })),
-                        ].map((col) => {
-                          const checked = targetCollectionSet.has(col.id);
-                          return (
-                            <button
-                              key={col.id}
-                              type="button"
-                              onClick={() => toggleTargetCollection(col.id)}
-                              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                            >
-                              <Checkbox
-                                checked={checked}
-                                tabIndex={-1}
-                                aria-hidden="true"
-                                className="pointer-events-none"
-                              />
-                              <span className="truncate">{col.name}</span>
-                            </button>
-                          );
-                        })}
+                        {filteredDestinationOptions.length === 0 ? (
+                          <div className="px-2 py-2.5 text-center text-11 text-muted-foreground">
+                            No matching collections
+                          </div>
+                        ) : (
+                          filteredDestinationOptions.map((col) => {
+                            const checked = targetCollectionSet.has(col.id);
+                            return (
+                              <button
+                                key={col.id}
+                                type="button"
+                                onClick={() => toggleTargetCollection(col.id)}
+                                className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  tabIndex={-1}
+                                  aria-hidden="true"
+                                  className="pointer-events-none"
+                                />
+                                <span className="truncate">{col.name}</span>
+                              </button>
+                            );
+                          })
+                        )}
                       </div>
                     </PopoverContent>
                   </Popover>

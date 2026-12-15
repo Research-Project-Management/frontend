@@ -51,6 +51,7 @@ export default function ImportPersonalModal({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedScope, setSelectedScope] = useState<string>('all');
   const [sortBy, setSortBy] = useState<ImportPersonalSortBy>('default');
+  const [pageLimit, setPageLimit] = useState<number>(200);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [selectedIdsSet, setSelectedIdsSet] = useState<Set<string>>(
     () => new Set(),
@@ -67,6 +68,7 @@ export default function ImportPersonalModal({
       setDebouncedSearch('');
       setSelectedScope('all');
       setSortBy('default');
+      setPageLimit(200);
       setActiveItemId(null);
       setSelectedIdsSet(new Set());
     }
@@ -82,9 +84,15 @@ export default function ImportPersonalModal({
 
   const handleSearchChange = useCallback((nextSearch: string) => {
     setSearch(nextSearch);
+    setPageLimit(200);
     if (!nextSearch.trim()) {
       setDebouncedSearch('');
     }
+  }, []);
+
+  const handleSelectScope = useCallback((scope: string) => {
+    setSelectedScope(scope);
+    setPageLimit(200);
   }, []);
 
   useEffect(() => {
@@ -106,15 +114,18 @@ export default function ImportPersonalModal({
   const isAwaitingInitialDebounce = Boolean(trimmedSearch) && !debouncedSearch.trim();
   const effectiveSearch = trimmedSearch ? debouncedSearch.trim() || undefined : undefined;
 
-  const { data, isLoading } = useViewItems('user', activeView, {
+  const { data, isLoading, isFetching } = useViewItems('user', activeView, {
     enabled: open && !isAwaitingInitialDebounce,
-    limit: 200,
+    limit: pageLimit,
     search: effectiveSearch,
     collectionId: activeCollectionId,
     checkInProjectId: spaceId !== 'user' ? spaceId : undefined,
   });
 
   const rawItems: Item[] = useMemo(() => data?.items ?? [], [data?.items]);
+  const totalAvailable = data?.total ?? rawItems.length;
+  const hasMore = Boolean(data?.hasNextPage) || totalAvailable > rawItems.length;
+  const remainingCount = Math.max(0, totalAvailable - rawItems.length);
 
   const collectionCounts = useMemo(() => {
     const counts: Record<string, number> = {
@@ -329,7 +340,7 @@ export default function ImportPersonalModal({
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden bg-background">
           <ImportPersonalSidebar
             selectedScope={selectedScope}
-            onSelectScope={setSelectedScope}
+            onSelectScope={handleSelectScope}
             collections={personalCollections}
             collectionCounts={collectionCounts}
           />
@@ -353,6 +364,10 @@ export default function ImportPersonalModal({
               onFocusItem={(item) => setActiveItemId(item.id)}
               onToggleCheck={toggleCheck}
               onQuickImportItem={handleQuickImportItem}
+              hasMore={hasMore}
+              isLoadingMore={isFetching && rawItems.length > 0}
+              remainingCount={remainingCount}
+              onLoadMore={() => setPageLimit((prev) => prev + 200)}
             />
           </div>
 

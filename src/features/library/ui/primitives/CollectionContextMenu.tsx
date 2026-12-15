@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Folder,
   FolderPlus,
@@ -12,10 +12,13 @@ import {
   Library,
   Copy,
   Download,
+  Search,
+  X,
 } from 'lucide-react';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import {
   type TreeNode,
+  getCollectionAncestorPath,
   getValidMoveTargets,
 } from '@/features/library/core/view-models/library.view-model';
 import type { Collection } from '@/features/library/types/core.types';
@@ -29,6 +32,16 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
 } from '@/shared/components/ui/dropdown-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
+} from '@/shared/components/ui/context-menu';
 import { executeExportCollectionFormat } from '@/features/library/core/coordinator/citation.coordinator';
 
 export interface CollectionContextMenuProps {
@@ -44,6 +57,308 @@ export interface CollectionContextMenuProps {
   onExportBundle?: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onDeleteWithItems: (id: string) => void;
+}
+
+interface CollectionMenuPrimitives {
+  Item: React.ComponentType<{
+    children: React.ReactNode;
+    onClick?: () => void;
+    className?: string;
+    title?: string;
+  }>;
+  Separator: React.ComponentType<{ className?: string }>;
+  Sub: React.ComponentType<{ children: React.ReactNode }>;
+  SubTrigger: React.ComponentType<{
+    children: React.ReactNode;
+    className?: string;
+  }>;
+  SubContent: React.ComponentType<{
+    children: React.ReactNode;
+    className?: string;
+  }>;
+}
+
+const DROPDOWN_MENU_PRIMITIVES: CollectionMenuPrimitives = {
+  Item: DropdownMenuItem,
+  Separator: DropdownMenuSeparator,
+  Sub: DropdownMenuSub,
+  SubTrigger: DropdownMenuSubTrigger,
+  SubContent: DropdownMenuSubContent,
+};
+
+const CONTEXT_MENU_PRIMITIVES: CollectionMenuPrimitives = {
+  Item: ContextMenuItem,
+  Separator: ContextMenuSeparator,
+  Sub: ContextMenuSub,
+  SubTrigger: ContextMenuSubTrigger,
+  SubContent: ContextMenuSubContent,
+};
+
+function CollectionTargetSublist({
+  targets,
+  allCollections,
+  MenuItem,
+  onSelect,
+}: {
+  targets: Collection[];
+  allCollections: Collection[];
+  MenuItem: CollectionMenuPrimitives['Item'];
+  onSelect: (targetId: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+
+  const labeledTargets = useMemo(() => {
+    const source = allCollections.length > 0 ? allCollections : targets;
+    const byId = new Map<string, Collection>();
+    for (const c of source) {
+      if (c.id) byId.set(c.id, c);
+    }
+    const memo = new Map<string, string>();
+    return targets.map((target) => {
+      const ancestor = getCollectionAncestorPath(target.id, byId, memo);
+      const label = ancestor ? `${ancestor} / ${target.name}` : target.name;
+      return { target, label };
+    });
+  }, [allCollections, targets]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return labeledTargets;
+    return labeledTargets.filter(
+      ({ target, label }) =>
+        target.name.toLowerCase().includes(q) || label.toLowerCase().includes(q),
+    );
+  }, [labeledTargets, query]);
+
+  return (
+    <>
+      {targets.length > 5 && (
+        <div
+          className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+              e.stopPropagation();
+            }
+          }}
+        >
+          <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter collections..."
+            aria-label="Filter collections"
+            className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear collection filter"
+              className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3" strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="px-2 py-2 text-center text-11 text-muted-foreground">
+          No matching collections
+        </div>
+      ) : (
+        filtered.map(({ target, label }) => (
+          <MenuItem
+            key={target.id}
+            title={label}
+            onClick={() => onSelect(target.id)}
+            className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+          >
+            <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <span className="truncate">{label}</span>
+          </MenuItem>
+        ))
+      )}
+    </>
+  );
+}
+
+const MENU_ITEM_CLS =
+  'h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors';
+const SUB_CONTENT_CLS =
+  'w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none max-h-60 overflow-y-auto';
+
+function CollectionMenuBody({
+  menu,
+  node,
+  allCollections,
+  validMoveTargets,
+  canManageCollections,
+  isNodeProjectScope,
+  nodeSpaceId,
+  rootLibraryName,
+  onCreateSub,
+  onStartRename,
+  onMove,
+  onCopy,
+  onExportBibtex,
+  onExportBundle,
+  onDelete,
+  onDeleteWithItems,
+}: {
+  menu: CollectionMenuPrimitives;
+  node: TreeNode;
+  allCollections: Collection[];
+  validMoveTargets: Collection[];
+  canManageCollections: boolean;
+  isNodeProjectScope: boolean;
+  nodeSpaceId: string;
+  rootLibraryName: string;
+  onCreateSub: (parentId: string, parentName: string) => void;
+  onStartRename: (id: string, name: string) => void;
+  onMove: (collectionId: string, newParentId: string | null) => void;
+  onCopy: (collectionId: string, targetParentId: string | null) => void;
+  onExportBibtex?: (id: string, name: string) => void;
+  onExportBundle?: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+  onDeleteWithItems: (id: string) => void;
+}) {
+  const {
+    Item: MenuItem,
+    Separator: MenuSeparator,
+    Sub: MenuSub,
+    SubTrigger: MenuSubTrigger,
+    SubContent: MenuSubContent,
+  } = menu;
+
+  return (
+    <>
+      {canManageCollections && (
+        <>
+          <MenuItem onClick={() => onCreateSub(node.id, node.name)} className={MENU_ITEM_CLS}>
+            <FolderPlus className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <span>New subcollection</span>
+          </MenuItem>
+
+          <MenuItem onClick={() => onStartRename(node.id, node.name)} className={MENU_ITEM_CLS}>
+            <Pencil className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <span>Rename</span>
+          </MenuItem>
+
+          <MenuSub>
+            <MenuSubTrigger className={MENU_ITEM_CLS}>
+              <FolderOutput className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <span>Move to</span>
+            </MenuSubTrigger>
+            <MenuSubContent className={SUB_CONTENT_CLS}>
+              <MenuItem onClick={() => onMove(node.id, null)} className={MENU_ITEM_CLS}>
+                {isNodeProjectScope ? (
+                  <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                )}
+                <span className="truncate">{rootLibraryName}</span>
+              </MenuItem>
+              <CollectionTargetSublist
+                targets={validMoveTargets}
+                allCollections={allCollections}
+                MenuItem={MenuItem}
+                onSelect={(targetId) => onMove(node.id, targetId)}
+              />
+            </MenuSubContent>
+          </MenuSub>
+
+          <MenuSub>
+            <MenuSubTrigger className={MENU_ITEM_CLS}>
+              <Copy className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <span>Copy to</span>
+            </MenuSubTrigger>
+            <MenuSubContent className={SUB_CONTENT_CLS}>
+              <MenuItem onClick={() => onCopy(node.id, null)} className={MENU_ITEM_CLS}>
+                {isNodeProjectScope ? (
+                  <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                )}
+                <span className="truncate">{rootLibraryName}</span>
+              </MenuItem>
+              <CollectionTargetSublist
+                targets={validMoveTargets}
+                allCollections={allCollections}
+                MenuItem={MenuItem}
+                onSelect={(targetId) => onCopy(node.id, targetId)}
+              />
+            </MenuSubContent>
+          </MenuSub>
+        </>
+      )}
+
+      <MenuSub>
+        <MenuSubTrigger className={MENU_ITEM_CLS}>
+          <Download className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+          <span>Export</span>
+        </MenuSubTrigger>
+        <MenuSubContent className="w-48 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
+          <MenuItem
+            className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+            onClick={() => onExportBibtex?.(node.id, node.name)}
+          >
+            <span>BibTeX</span>
+            <span className="font-mono text-11 text-muted-foreground">.bib</span>
+          </MenuItem>
+          {(
+            [
+              { fmt: 'ris' as const, label: 'RIS', ext: '.ris' },
+              { fmt: 'csl_json' as const, label: 'CSL-JSON', ext: '.json' },
+              { fmt: 'csv' as const, label: 'CSV', ext: '.csv' },
+              { fmt: 'markdown' as const, label: 'Markdown', ext: '.md' },
+            ]
+          ).map(({ fmt, label, ext }) => (
+            <MenuItem
+              key={fmt}
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              onClick={() => void executeExportCollectionFormat(node.id, node.name, nodeSpaceId, fmt)}
+            >
+              <span>{label}</span>
+              <span className="font-mono text-11 text-muted-foreground">{ext}</span>
+            </MenuItem>
+          ))}
+          <MenuSeparator className="my-1" />
+          <MenuItem
+            className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+            onClick={() => onExportBundle?.(node.id, node.name)}
+          >
+            <span>Bundle</span>
+            <span className="font-mono text-11 text-muted-foreground">.json</span>
+          </MenuItem>
+        </MenuSubContent>
+      </MenuSub>
+
+      {canManageCollections && (
+        <>
+          <MenuSeparator className="my-1" />
+
+          <MenuItem
+            className="group/del h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground hover:text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+            onClick={() => onDelete(node.id)}
+          >
+            <FolderMinus className="size-3.5 text-muted-foreground group-hover/del:text-destructive group-focus/del:text-destructive shrink-0 transition-colors" strokeWidth={1.5} />
+            <span>Delete collection</span>
+          </MenuItem>
+
+          <MenuItem
+            className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+            onClick={() => onDeleteWithItems(node.id)}
+          >
+            <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+            <span>Delete collection &amp; items</span>
+          </MenuItem>
+        </>
+      )}
+    </>
+  );
 }
 
 export function CollectionContextMenu({
@@ -94,149 +409,85 @@ export function CollectionContextMenu({
         onCloseAutoFocus={(e) => e.preventDefault()}
         className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay space-y-0.5 select-none"
       >
-        {canManageCollections && (
-          <>
-            <DropdownMenuItem
-              onClick={() => onCreateSub(node.id, node.name)}
-              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-            >
-              <FolderPlus className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-              <span>New subcollection</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              onClick={() => onStartRename(node.id, node.name)}
-              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-            >
-              <Pencil className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-              <span>Rename</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                <FolderOutput className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                <span>Move to</span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
-                <DropdownMenuItem
-                  onClick={() => onMove(node.id, null)}
-                  className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  {isNodeProjectScope ? (
-                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                  ) : (
-                    <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                  )}
-                  <span className="truncate">{rootLibraryName}</span>
-                </DropdownMenuItem>
-                {validMoveTargets.map((target) => (
-                  <DropdownMenuItem
-                    key={target.id}
-                    onClick={() => onMove(node.id, target.id)}
-                    className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                  >
-                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                    <span className="truncate">{target.name}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                <Copy className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                <span>Copy to</span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
-                <DropdownMenuItem
-                  onClick={() => onCopy(node.id, null)}
-                  className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  {isNodeProjectScope ? (
-                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                  ) : (
-                    <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                  )}
-                  <span className="truncate">{rootLibraryName}</span>
-                </DropdownMenuItem>
-                {validMoveTargets.map((target) => (
-                  <DropdownMenuItem
-                    key={target.id}
-                    onClick={() => onCopy(node.id, target.id)}
-                    className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                  >
-                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                    <span className="truncate">{target.name}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          </>
-        )}
-
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-            <Download className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-            <span>Export</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-48 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
-            <DropdownMenuItem
-              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
-              onClick={() => onExportBibtex?.(node.id, node.name)}
-            >
-              <span>BibTeX</span>
-              <span className="font-mono text-11 text-muted-foreground">.bib</span>
-            </DropdownMenuItem>
-            {(
-              [
-                { fmt: 'ris' as const, label: 'RIS', ext: '.ris' },
-                { fmt: 'csl_json' as const, label: 'CSL-JSON', ext: '.json' },
-                { fmt: 'csv' as const, label: 'CSV', ext: '.csv' },
-                { fmt: 'markdown' as const, label: 'Markdown', ext: '.md' },
-              ]
-            ).map(({ fmt, label, ext }) => (
-              <DropdownMenuItem
-                key={fmt}
-                className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
-                onClick={() => void executeExportCollectionFormat(node.id, node.name, nodeSpaceId, fmt)}
-              >
-                <span>{label}</span>
-                <span className="font-mono text-11 text-muted-foreground">{ext}</span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuItem
-              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
-              onClick={() => onExportBundle?.(node.id, node.name)}
-            >
-              <span>Bundle</span>
-              <span className="font-mono text-11 text-muted-foreground">.json</span>
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-
-        {canManageCollections && (
-          <>
-            <DropdownMenuSeparator className="my-1" />
-
-            <DropdownMenuItem
-              className="group/del h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground hover:text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-              onClick={() => onDelete(node.id)}
-            >
-              <FolderMinus className="size-3.5 text-muted-foreground group-hover/del:text-destructive group-focus/del:text-destructive shrink-0 transition-colors" strokeWidth={1.5} />
-              <span>Delete collection</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-              onClick={() => onDeleteWithItems(node.id)}
-            >
-              <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-              <span>Delete collection &amp; items</span>
-            </DropdownMenuItem>
-          </>
-        )}
+        <CollectionMenuBody
+          menu={DROPDOWN_MENU_PRIMITIVES}
+          node={node}
+          allCollections={allCollections}
+          validMoveTargets={validMoveTargets}
+          canManageCollections={canManageCollections}
+          isNodeProjectScope={isNodeProjectScope}
+          nodeSpaceId={nodeSpaceId}
+          rootLibraryName={rootLibraryName}
+          onCreateSub={onCreateSub}
+          onStartRename={onStartRename}
+          onMove={onMove}
+          onCopy={onCopy}
+          onExportBibtex={onExportBibtex}
+          onExportBundle={onExportBundle}
+          onDelete={onDelete}
+          onDeleteWithItems={onDeleteWithItems}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function CollectionRightClickMenu({
+  children,
+  node,
+  allCollections = [],
+  validMoveTargets: propValidMoveTargets,
+  canManageCollections = true,
+  onCreateSub,
+  onStartRename,
+  onMove,
+  onCopy,
+  onExportBibtex,
+  onExportBundle,
+  onDelete,
+  onDeleteWithItems,
+}: CollectionContextMenuProps & { children: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
+  const isNodeProjectScope =
+    Boolean(node.projectId) || (node.projectId === undefined && isProjectSpace);
+  const nodeSpaceId: string =
+    node.projectId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
+  const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
+
+  const validMoveTargets = useMemo(() => {
+    if (propValidMoveTargets) return propValidMoveTargets;
+    if (!isOpen || allCollections.length === 0) return [];
+    return getValidMoveTargets(allCollections, node.id);
+  }, [isOpen, propValidMoveTargets, allCollections, node.id]);
+
+  return (
+    <ContextMenu onOpenChange={setIsOpen}>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent
+        collisionPadding={12}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay space-y-0.5 select-none"
+      >
+        <CollectionMenuBody
+          menu={CONTEXT_MENU_PRIMITIVES}
+          node={node}
+          allCollections={allCollections}
+          validMoveTargets={validMoveTargets}
+          canManageCollections={canManageCollections}
+          isNodeProjectScope={isNodeProjectScope}
+          nodeSpaceId={nodeSpaceId}
+          rootLibraryName={rootLibraryName}
+          onCreateSub={onCreateSub}
+          onStartRename={onStartRename}
+          onMove={onMove}
+          onCopy={onCopy}
+          onExportBibtex={onExportBibtex}
+          onExportBundle={onExportBundle}
+          onDelete={onDelete}
+          onDeleteWithItems={onDeleteWithItems}
+        />
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

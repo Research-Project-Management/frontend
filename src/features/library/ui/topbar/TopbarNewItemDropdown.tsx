@@ -33,7 +33,7 @@ import {
   Palette,
   Download,
 } from "lucide-react";
-import { ZoteroLineIcon } from "@/shared/components/icons";
+import { ZoteroLineIcon, MendeleyLineIcon } from "@/shared/components/icons";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
@@ -317,6 +317,19 @@ export function TopbarNewItemDropdown({
         >
           <ZoteroLineIcon className="size-4 text-foreground shrink-0" />
           <span className="text-foreground">Zotero Sync...</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() =>
+            openModal("EXPORT_LIBRARY", {
+              provider: "mendeley",
+              collectionId: activeCollectionId,
+            })
+          }
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <MendeleyLineIcon className="size-4 text-foreground shrink-0" />
+          <span className="text-foreground">Mendeley Sync...</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem

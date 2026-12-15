@@ -17,10 +17,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Calendar } from '@/shared/components/ui/calendar';
 import { cn } from '@/shared/lib/utils';
-import {
-  PROJECT_STATUS_OPTIONS,
-  type ProjectStatusValue,
-} from '../../schemas/general.schema';
 import { PROJECT_PRIORITY_OPTIONS } from '@/features/projects/shell/components/project/create-project.constants';
 import type { ProjectPriority } from '@/features/projects/shell/types/project.types';
 
@@ -32,7 +28,6 @@ interface GeneralDetailsProps {
   institution?: string;
   researchField?: string;
   createdAt?: string;
-  status?: ProjectStatusValue;
   priority?: ProjectPriority;
   startDate?: string | null;
   targetDate?: string | null;
@@ -50,7 +45,6 @@ interface GeneralDetailsProps {
   onDescriptionChange: (val: string) => void;
   onInstitutionChange?: (val: string) => void;
   onResearchFieldChange?: (val: string) => void;
-  onStatusChange?: (val: ProjectStatusValue) => void;
   onPriorityChange?: (val: ProjectPriority) => void;
   onStartDateChange?: (val: string | null) => void;
   onTargetDateChange?: (val: string | null) => void;
@@ -65,9 +59,15 @@ function toLocalIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function parseLocalDate(dateStr: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date(dateStr);
+}
+
 function formatDateLabel(dateStr: string | null | undefined, fallback: string): string {
   if (!dateStr) return fallback;
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   if (Number.isNaN(d.getTime())) return fallback;
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -83,7 +83,6 @@ export function GeneralDetails({
   institution = '',
   researchField = '',
   createdAt,
-  status = 'active',
   priority = 'none',
   startDate,
   targetDate,
@@ -96,20 +95,16 @@ export function GeneralDetails({
   onDescriptionChange,
   onInstitutionChange,
   onResearchFieldChange,
-  onStatusChange,
   onPriorityChange,
   onStartDateChange,
   onTargetDateChange,
   onDiscard,
   onSubmit,
 }: GeneralDetailsProps) {
-  const [openStatusPopover, setOpenStatusPopover] = useState(false);
   const [openPriorityPopover, setOpenPriorityPopover] = useState(false);
   const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
   const [openTargetDatePopover, setOpenTargetDatePopover] = useState(false);
 
-  const activeStatusOption =
-    PROJECT_STATUS_OPTIONS.find((opt) => opt.value === status) ?? PROJECT_STATUS_OPTIONS[1];
   const activePriorityOption =
     PROJECT_PRIORITY_OPTIONS.find((opt) => opt.value === priority) ?? PROJECT_PRIORITY_OPTIONS[0];
   const ActivePriorityIcon = activePriorityOption.icon;
@@ -203,64 +198,8 @@ export function GeneralDetails({
           )}
         </div>
 
-        {/* Status & Priority */}
-        <div className="grid grid-cols-2 gap-3 min-w-0">
-          <div className="space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-foreground">Status</Label>
-            <Popover open={openStatusPopover} onOpenChange={setOpenStatusPopover}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Project status"
-                  className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: activeStatusOption.color }}
-                    />
-                    <span className="truncate">{activeStatusOption.label}</span>
-                  </span>
-                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-[var(--radix-popover-trigger-width)] min-w-40 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
-              >
-                {PROJECT_STATUS_OPTIONS.map((opt) => {
-                  const isSelected = opt.value === status;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        onStatusChange?.(opt.value);
-                        setOpenStatusPopover(false);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
-                        isSelected
-                          ? 'bg-muted font-medium text-foreground'
-                          : 'hover:bg-muted text-foreground',
-                      )}
-                    >
-                      <span className="flex items-center gap-2 truncate">
-                        <span
-                          className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: opt.color }}
-                        />
-                        <span className="truncate">{opt.label}</span>
-                      </span>
-                      {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                    </button>
-                  );
-                })}
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="space-y-1.5 min-w-0">
+        {/* Priority */}
+        <div className="space-y-1.5 min-w-0">
             <Label className="text-12 font-medium text-foreground">Priority</Label>
             <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
               <PopoverTrigger asChild>
@@ -308,7 +247,6 @@ export function GeneralDetails({
                 })}
               </PopoverContent>
             </Popover>
-          </div>
         </div>
 
         {/* Institution */}
@@ -365,8 +303,8 @@ export function GeneralDetails({
             >
               <Calendar
                 mode="single"
-                selected={startDate ? new Date(startDate) : undefined}
-                defaultMonth={startDate ? new Date(startDate) : undefined}
+                selected={startDate ? parseLocalDate(startDate) : undefined}
+                defaultMonth={startDate ? parseLocalDate(startDate) : undefined}
                 onSelect={(date) => {
                   onStartDateChange?.(date ? toLocalIsoDate(date) : null);
                   setOpenStartDatePopover(false);
@@ -402,8 +340,8 @@ export function GeneralDetails({
             >
               <Calendar
                 mode="single"
-                selected={targetDate ? new Date(targetDate) : undefined}
-                defaultMonth={targetDate ? new Date(targetDate) : undefined}
+                selected={targetDate ? parseLocalDate(targetDate) : undefined}
+                defaultMonth={targetDate ? parseLocalDate(targetDate) : undefined}
                 onSelect={(date) => {
                   onTargetDateChange?.(date ? toLocalIsoDate(date) : null);
                   setOpenTargetDatePopover(false);

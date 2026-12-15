@@ -9,20 +9,15 @@ import {
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Button } from '@/shared/components/ui/button';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
-import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ProjectBriefCard } from '../components/ProjectBriefCard';
 import { ProjectSidebarCard } from '../components/ProjectSidebarCard';
 import { RecentActivityCard } from '../components/RecentActivityCard';
 import { RecentAssetsCard } from '../components/RecentAssetsCard';
-import { StatusUpdateCard } from '../components/StatusUpdateCard';
 import { useProjectOverview } from '../hooks/use-project-overview';
 
 export function ProjectOverviewPage() {
   const params = useParams<{ projectId?: string }>();
   const projectId = params?.projectId ?? '';
-  const { user } = useAuth();
-  const currentUserId = user?.id;
-
   const {
     overview,
     activities,
@@ -31,18 +26,7 @@ export function ProjectOverviewPage() {
     isError,
     error,
     refetch,
-    updateDescription,
-    isSavingDescription,
-    createStatusUpdate,
-    isCreatingStatus,
-    deleteStatusUpdate,
-    isDeletingStatus,
   } = useProjectOverview(projectId);
-
-  const myRole = (overview?.members ?? [])
-    .find((m) => m.userId === currentUserId)
-    ?.role?.toLowerCase();
-  const canEdit = myRole === 'owner' || myRole === 'coordinator';
 
   return (
     <div className="flex-1 flex min-h-0 flex-col h-full bg-background overflow-hidden">
@@ -80,18 +64,6 @@ export function ProjectOverviewPage() {
             <div className="lg:col-span-2 space-y-4">
               <ProjectBriefCard
                 description={overview.project.description}
-                canEdit={canEdit}
-                isSaving={isSavingDescription}
-                onSave={updateDescription}
-              />
-
-              <StatusUpdateCard
-                latestUpdate={overview.latestUpdate ?? null}
-                canEdit={canEdit}
-                isCreating={isCreatingStatus}
-                isDeleting={isDeletingStatus}
-                onCreate={createStatusUpdate}
-                onDelete={deleteStatusUpdate}
               />
 
               <RecentAssetsCard

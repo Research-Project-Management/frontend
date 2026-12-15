@@ -46,6 +46,7 @@ import {
   type AttachCenterData,
 } from './Attachments';
 import { CreateModalPropertiesBar } from './CreateModalPropertiesBar';
+import { CreateModalProjectSelect } from './CreateModalProjectSelect';
 import type { LabRunSelection } from '@/features/projects/project-id/work-items/components/pickers/LabsPicker';
 import type { CreateModalProps } from '@/features/projects/project-id/work-items/types/item.types';
 import {
@@ -65,6 +66,7 @@ export function CreateModal({
   members = [],
   initialData,
   project,
+  availableProjects,
   availableItems = [],
   onSubmit,
   isSubmitting = false,
@@ -73,7 +75,13 @@ export function CreateModal({
     projectId?: string;
   };
 
-  const currentProjectId = initialData?.projectId || project?.id || routeProjectId || '';
+  const defaultProjectId =
+    initialData?.projectId || project?.id || availableProjects?.[0]?.id || routeProjectId || '';
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(defaultProjectId);
+
+  const currentProjectId = availableProjects?.length
+    ? selectedProjectId || availableProjects[0]?.id || ''
+    : initialData?.projectId || project?.id || routeProjectId || '';
 
   const { data: remoteStates } = useProjectStates(currentProjectId);
   const { data: remoteDetails } = useProjectDetails(currentProjectId);
@@ -174,9 +182,12 @@ export function CreateModal({
 
   // Synchronize columnId when effectiveColumns change (e.g. project switch)
   useEffect(() => {
-    if (effectiveColumns.length > 0 && columnId) {
-      const exists = effectiveColumns.some(
-        (c) => resolveStateId(c) === columnId || resolveColumnId(c) === columnId || c.id === columnId
+    if (effectiveColumns.length > 0) {
+      const exists = Boolean(
+        columnId &&
+          effectiveColumns.some(
+            (c) => resolveStateId(c) === columnId || resolveColumnId(c) === columnId || c.id === columnId
+          )
       );
       if (!exists) {
         const defaultCol = effectiveColumns.find((c) => c.isDefault) || effectiveColumns[0];
@@ -236,6 +247,7 @@ export function CreateModal({
     if (!isOpeningTransition) return;
 
     setSelectedLabs([]);
+    setSelectedProjectId(defaultProjectId);
 
     // Check if initialData was provided with any initial field
     const hasInitialData = Boolean(
@@ -289,7 +301,22 @@ export function CreateModal({
 
     // Default clean state
     resetToDefaults();
-  }, [open, initialData, defaultColumnId, restoreFromDraft, resetToDefaults]);
+  }, [open, initialData, defaultColumnId, defaultProjectId, restoreFromDraft, resetToDefaults]);
+
+  const handleProjectChange = useCallback(
+    (nextProjectId: string) => {
+      if (!nextProjectId || nextProjectId === currentProjectId) return;
+      setSelectedProjectId(nextProjectId);
+      setMilestoneId(null);
+      setParentId(null);
+      setValue('parentWorkItemId', null);
+      setLabels([]);
+      setAssignees([]);
+      setSelectedLabs([]);
+      setColumnId('');
+    },
+    [currentProjectId, setMilestoneId, setParentId, setValue, setLabels, setAssignees, setColumnId],
+  );
 
   const {
     handleAttachPage,
@@ -379,13 +406,21 @@ export function CreateModal({
       >
         <Form {...form}>
           {/* Header */}
-          <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-5 pb-0 flex flex-row items-center justify-between shrink-0 space-y-0">
+          <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-5 pb-0 flex flex-row items-center justify-between gap-3 shrink-0 space-y-0">
             <DialogTitle className="text-16 font-semibold text-foreground tracking-tight">
               Create new work item
             </DialogTitle>
             <DialogDescription className="sr-only">
               Create a new work item in this project
             </DialogDescription>
+            {availableProjects && availableProjects.length > 0 && (
+              <CreateModalProjectSelect
+                projects={availableProjects}
+                projectId={currentProjectId}
+                onSelectProject={handleProjectChange}
+                disabled={isSubmitting}
+              />
+            )}
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 px-4 sm:px-6 pt-3.5 pb-4 space-y-3">

@@ -1,20 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Users, Check } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/shared/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
-import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import type {
   ProjectMember,
   MemberPickerProps,
@@ -156,22 +148,14 @@ export function MemberPicker({
     }
   };
 
-  const handleClearAll = () => {
-    if (setAssigneeIds) {
-      setAssigneeIds([]);
-    } else if (setAssigneeId) {
-      setAssigneeId(null);
-    } else if (onToggleMember) {
-      activeIds.forEach((id) => onToggleMember(id));
-    }
-  };
-
+  const [search, setSearch] = useState('');
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
       setPinnedIds(activeIds);
     }
+    setSearch('');
     onOpenChange(nextOpen);
   };
 
@@ -188,6 +172,15 @@ export function MemberPicker({
     }
     return [...pinned, ...rest];
   }, [members, pinnedIds]);
+
+  const filteredMembers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return sortedMembers;
+    return sortedMembers.filter((member) => {
+      const userName = member.user?.name || member.name || 'Member';
+      return userName.toLowerCase().includes(q);
+    });
+  }, [sortedMembers, search]);
 
   const isDisabled = disabled || isReadOnly;
 
@@ -239,52 +232,67 @@ export function MemberPicker({
         side="bottom"
         sideOffset={4}
         collisionPadding={12}
-        className="w-60 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
+        className="w-56 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command
-          shouldFilter={true}
-          className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12 [&_[data-slot=command-input-wrapper]_kbd]:hidden"
-        >
-          <CommandInput placeholder="Search members..." aria-label="Search members" />
-          <CommandList className="max-h-56">
-            <CommandEmpty className="py-3 text-12 text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-2.5 h-8 border-b border-border">
+          <Search className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search..."
+            aria-label="Search members"
+            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+          />
+        </div>
+        <div className="max-h-56 overflow-y-auto p-1 space-y-0.5">
+          {filteredMembers.length === 0 ? (
+            <div className="py-3 text-center text-12 text-muted-foreground">
               No members found
-            </CommandEmpty>
-            <CommandGroup className="p-1">
-              {sortedMembers.slice(0, 50).map((member: ProjectMember, idx: number) => {
-                const memberUserId =
-                  member.user?.id || member.userId || member.id || `member-${idx}`;
-                const userName = member.user?.name || member.name || 'Member';
-                const userAvatar = member.user?.avatar || member.avatar;
-                const fallbackInitials = userName.charAt(0).toUpperCase();
-                const isSelected = activeIds.includes(memberUserId);
+            </div>
+          ) : (
+            filteredMembers.slice(0, 50).map((member: ProjectMember, idx: number) => {
+              const memberUserId =
+                member.user?.id || member.userId || member.id || `member-${idx}`;
+              const userName = member.user?.name || member.name || 'Member';
+              const userAvatar = member.user?.avatar || member.avatar;
+              const fallbackInitials = userName.charAt(0).toUpperCase();
+              const isSelected = activeIds.includes(memberUserId);
 
-                return (
-                  <CommandItem
-                    key={memberUserId}
-                    value={`${userName} ${memberUserId}`}
-                    onSelect={() => handleToggleMember(memberUserId)}
-                    className={cn(
-                      'h-8 flex items-center justify-between px-2 rounded-md text-12 font-normal cursor-pointer',
-                      isSelected && 'bg-muted text-foreground font-medium'
-                    )}
-                  >
-                    <div className="flex items-center gap-2 truncate min-w-0">
-                      <Avatar className="size-4.5 shrink-0">
-                        <AvatarImage src={userAvatar || undefined} />
-                        <AvatarFallback className="text-10 font-medium">
-                          {fallbackInitials}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="truncate">{userName}</span>
-                    </div>
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
+              return (
+                <div
+                  key={memberUserId}
+                  role="menuitemcheckbox"
+                  tabIndex={0}
+                  aria-checked={isSelected}
+                  onClick={() => handleToggleMember(memberUserId)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleToggleMember(memberUserId);
+                    }
+                  }}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 font-normal text-foreground hover:bg-muted/70 transition-colors cursor-pointer text-left outline-none focus-visible:bg-muted"
+                >
+                  <Checkbox
+                    checked={isSelected}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                  />
+                  <Avatar className="size-4.5 shrink-0">
+                    <AvatarImage src={userAvatar || undefined} />
+                    <AvatarFallback className="text-10 font-medium">
+                      {fallbackInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="truncate">{userName}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

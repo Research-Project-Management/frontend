@@ -24,6 +24,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
+import { parseDateOnly } from '../../../utils/cpm';
 import {
   ItemHelpers,
   PRIORITY_THEME_CLASSES,
@@ -131,7 +132,7 @@ export const ItemRow = memo(function ItemRow({
 
   const isDueToday = useMemo(() => {
     if (!item.dueDate || isCompleted || isCancelled) return false;
-    const due = new Date(item.dueDate);
+    const due = parseDateOnly(item.dueDate) || new Date(item.dueDate);
     if (Number.isNaN(due.getTime())) return false;
     const today = new Date();
     return (

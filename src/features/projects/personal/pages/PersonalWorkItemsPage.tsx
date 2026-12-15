@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -19,16 +20,25 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 import { Topbar } from '@/features/projects/project-id/work-items/components/layout/Topbar';
 import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
 import { ItemDetailModal } from '@/features/projects/your-work/components/shared/ItemDetailModal';
-import { QuickCreateWorkItemDialog } from '../components/QuickCreateWorkItemDialog';
+import { useCreateItem } from '@/features/projects/project-id/work-items/hooks/use-crud';
 import {
   DEFAULT_DISPLAY_OPTIONS,
   type Column,
   type DisplayOptions,
   type DisplayPropertyKey,
   type Item,
+  type ItemMutationInput,
   type Priority,
   type ViewMode,
 } from '@/features/projects/project-id/work-items/types/item.types';
+
+const CreateModal = dynamic(
+  () =>
+    import('@/features/projects/project-id/work-items/components/modals/CreateModal').then(
+      (m) => m.CreateModal,
+    ),
+  { ssr: false },
+);
 import {
   getPersonalWorkItems,
   type PersonalWorkItem,
@@ -94,7 +104,9 @@ export default function PersonalWorkItemsPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const createItemMutation = useCreateItem();
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
@@ -117,6 +129,30 @@ export default function PersonalWorkItemsPage() {
   const writableProjects = useMemo(
     () => projects.filter((p) => p.canWrite),
     [projects],
+  );
+  const defaultCreateProjectId = useMemo(() => {
+    if (selectedProjectIds.length === 1) {
+      const match = writableProjects.find((p) => p.id === selectedProjectIds[0]);
+      if (match) return match.id;
+    }
+    return writableProjects[0]?.id;
+  }, [selectedProjectIds, writableProjects]);
+
+  const handleCreateItem = useCallback(
+    async (formData: ItemMutationInput & { createMore?: boolean }) => {
+      if (!formData.title?.trim()) return;
+      const { createMore: _createMore, ...restData } = formData;
+      const targetProjectId = formData.projectId || defaultCreateProjectId;
+      if (!targetProjectId) return;
+
+      await createItemMutation.mutateAsync({
+        ...restData,
+        title: formData.title.trim(),
+        projectId: targetProjectId,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['personal-work-items'] });
+    },
+    [defaultCreateProjectId, createItemMutation, queryClient],
   );
 
   const allItems = useMemo(
@@ -402,10 +438,15 @@ export default function PersonalWorkItemsPage() {
       </div>
 
       {createOpen && (
-        <QuickCreateWorkItemDialog
+        <CreateModal
           open={createOpen}
           onOpenChange={setCreateOpen}
-          writableProjects={writableProjects}
+          availableProjects={writableProjects}
+          initialData={
+            defaultCreateProjectId ? { projectId: defaultCreateProjectId } : undefined
+          }
+          onSubmit={handleCreateItem}
+          isSubmitting={createItemMutation.isPending}
         />
       )}
 

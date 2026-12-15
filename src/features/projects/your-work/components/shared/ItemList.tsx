@@ -33,6 +33,14 @@ import {
 import type { YourWorkItem } from '../../schemas/your-work.schema';
 import { EmptyState } from './EmptyState';
 
+/** Parse a date-only (YYYY-MM-DD / ISO) string as a local calendar date. */
+function parseLocalDueDate(value: string): Date {
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+  if (y && m && d) return new Date(y, m - 1, d);
+  const parsed = new Date(value);
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
 const PRIORITY_BADGES: Record<
   string,
   { label: string; icon: React.ElementType; color: string; bg: string }
@@ -472,8 +480,13 @@ const ItemRow = React.memo(function ItemRow({
   const projectInfo = getWorkItemProject(item, workItemProjectMap);
   const isDone = item.columnId === 'done' || item.completed || item.stateGroup === 'completed' || item.state?.group === 'completed';
   const isCancelled = item.columnId === 'cancelled' || item.columnId === 'cancel' || item.stateGroup === 'cancelled' || item.state?.group === 'cancelled';
+  const dueDateValue = item.dueDate
+    ? parseLocalDueDate(item.dueDate)
+    : null;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
   const isOverdue =
-    item.dueDate && new Date(item.dueDate) < new Date() && !isDone && !isCancelled;
+    dueDateValue && dueDateValue < todayStart && !isDone && !isCancelled;
   const priorityKey = item.priority || 'none';
   const priorityConfig = PRIORITY_BADGES[priorityKey];
   const PriorityIcon = priorityConfig?.icon;

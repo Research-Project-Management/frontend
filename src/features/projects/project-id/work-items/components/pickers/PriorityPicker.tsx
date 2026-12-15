@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Signal } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Command,
@@ -78,7 +78,8 @@ export const PriorityPicker: React.FC<PriorityPickerProps> = ({
   const setPriority = propSetPriority || onSelectPriority || (() => {});
   const currentKey = priority || 'none';
   const currentOption = PRIORITY_OPTIONS.find((o) => o.id === currentKey) || PRIORITY_OPTIONS[4];
-  const TriggerIcon = currentKey === 'none' ? NonePriorityTriggerIcon : currentOption.icon;
+  const isPlaceholder = currentKey === 'none' && Boolean(defaultLabel);
+  const OptionIcon = currentKey === 'none' ? NonePriorityTriggerIcon : currentOption.icon;
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -95,7 +96,11 @@ export const PriorityPicker: React.FC<PriorityPickerProps> = ({
               actionBtnClass
             )}
           >
-            <TriggerIcon />
+            {isPlaceholder ? (
+              <Signal className="size-3.5 shrink-0 text-foreground" />
+            ) : (
+              <OptionIcon />
+            )}
             <span>
               {priority && priority !== 'none' ? currentOption.label : defaultLabel || 'None'}
             </span>

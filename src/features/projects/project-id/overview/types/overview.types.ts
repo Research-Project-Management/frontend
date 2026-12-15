@@ -1,33 +1,18 @@
-export type ProjectUpdateStatus =
-  | 'on_track'
-  | 'at_risk'
-  | 'off_track'
-  | 'paused'
-  | 'completed';
-
 export interface OverviewProjectInfo {
   id: string;
   name: string;
   identifier: string;
   description: string;
   institution: string | null;
+  state: {
+    name: string;
+    group: string;
+    color: string;
+  } | null;
   startDate: string | null;
   targetDate: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface OverviewStatusUpdate {
-  id: string;
-  status: ProjectUpdateStatus;
-  message: string;
-  createdAt: string;
-  author: {
-    id: string;
-    name: string;
-    avatarUrl?: string | null;
-    avatar?: string | null;
-  };
 }
 
 export interface OverviewMember {
@@ -54,7 +39,6 @@ export interface OverviewLibraryItem {
 
 export interface ProjectOverview {
   project: OverviewProjectInfo;
-  latestUpdate: OverviewStatusUpdate | null;
   members: OverviewMember[];
   recentPages: OverviewPageItem[];
   recentLibraryItems: OverviewLibraryItem[];

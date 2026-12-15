@@ -238,6 +238,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
       expect(screen.getByText('ICML Camera Ready')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByText('ICML Camera Ready'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ milestoneId: 'ms-1' }),
@@ -289,6 +290,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     await waitFor(() => {
       expect(screen.getByText('Umbrella Epic')).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     // Clicking Delete opens ConfirmDeleteDialog before calling API
     fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' });

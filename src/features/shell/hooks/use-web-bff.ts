@@ -2,8 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  clampExperimentsBootstrapLimit,
+  DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT,
+  fetchWebExperimentsBootstrap,
   fetchWebSpaceBootstrap,
   fetchWebSpaceShell,
+  hydrateExperimentsBootstrapCache,
   hydrateSpaceBootstrapCache,
   hydrateSpaceShellCache,
   webBffKeys,
@@ -38,6 +42,34 @@ export function useWebSpaceBootstrap(spaceId?: string) {
     queryFn: async ({ signal, client }) => {
       const envelope = await fetchWebSpaceBootstrap(spaceId!, { signal });
       hydrateSpaceBootstrapCache(client, spaceId!, envelope);
+      return envelope;
+    },
+  });
+}
+
+/**
+ * Hydrates Web Experiments (groups + default runs catalog page + facets) in 1 RTT
+ * and seeds downstream TanStack Query caches before section queries fire.
+ */
+export function useWebExperimentsBootstrap(
+  spaceId?: string | null,
+  options?: { limit?: number; enabled?: boolean },
+) {
+  const runsLimit = clampExperimentsBootstrapLimit(
+    options?.limit ?? DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT,
+  );
+  const enabled = Boolean(spaceId) && (options?.enabled ?? true);
+
+  return useQuery({
+    queryKey: webBffKeys.experimentsBootstrap(spaceId || '', runsLimit),
+    enabled,
+    staleTime: 15_000,
+    queryFn: async ({ signal, client }) => {
+      const envelope = await fetchWebExperimentsBootstrap(spaceId!, {
+        limit: runsLimit,
+        signal,
+      });
+      hydrateExperimentsBootstrapCache(client, spaceId!, envelope);
       return envelope;
     },
   });

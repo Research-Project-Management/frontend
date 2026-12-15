@@ -8,6 +8,12 @@ import {
 } from '@/features/projects/shell/services/project.service';
 import type { ProjectOverviewData } from '@/features/projects/project-id/overview/types/overview.types';
 import type { YourWorkSummaryResponse } from '@/features/projects/your-work/schemas/your-work.schema';
+import { experimentKeys } from '@/features/experiments/sdk/keys';
+import type { ExperimentItem } from '@/features/experiments/types/group.types';
+import type {
+  RunFacetsResponse,
+  RunListResponse,
+} from '@/features/experiments/types/run.types';
 
 export type { BffEnvelope, BffResponseMeta };
 
@@ -42,10 +48,38 @@ export interface WebSpaceBootstrapData {
   channels: WebProjectChannelSummary[];
 }
 
+export const DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT = 100;
+
+export function clampExperimentsBootstrapLimit(limit?: number): number {
+  if (typeof limit !== 'number' || !Number.isFinite(limit)) {
+    return DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT;
+  }
+  return Math.min(200, Math.max(20, Math.trunc(limit)));
+}
+
+export interface WebExperimentsBootstrapData {
+  spaceId: string;
+  runsLimit: number;
+  groups: ExperimentItem[];
+  runs: RunListResponse;
+  facets: RunFacetsResponse;
+}
+
 export const webBffKeys = {
   spaceShell: () => ['bff', 'web', 'space-shell'] as const,
   spaceBootstrap: (spaceId: string) =>
     ['bff', 'web', 'space-bootstrap', spaceId] as const,
+  experimentsBootstrap: (
+    spaceId: string,
+    limit = DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT,
+  ) =>
+    [
+      'bff',
+      'web',
+      'experiments-bootstrap',
+      spaceId,
+      clampExperimentsBootstrapLimit(limit),
+    ] as const,
 };
 
 export function fetchWebSpaceShell(options?: {
@@ -83,11 +117,18 @@ export function hydrateSpaceShellCache(
   if (projects && Array.isArray(projects.items)) {
     const mySet = new Set(projects.myProjectIds);
     const sharedSet = new Set(projects.sharedProjectIds);
+    const myProjects: Project[] = [];
+    const sharedProjects: Project[] = [];
+
+    for (const item of projects.items) {
+      if (mySet.has(item.id)) myProjects.push(item);
+      if (sharedSet.has(item.id)) sharedProjects.push(item);
+    }
 
     const listResponse: ProjectListResponse = {
       projects: projects.items,
-      myProjects: projects.items.filter((p) => mySet.has(p.id)),
-      sharedProjects: projects.items.filter((p) => sharedSet.has(p.id)),
+      myProjects,
+      sharedProjects,
       total: projects.total,
     };
 
@@ -110,4 +151,78 @@ export function hydrateSpaceBootstrapCache(
       envelope.data.overview,
     );
   }
+}
+
+export function fetchWebExperimentsBootstrap(
+  spaceId: string,
+  options?: { limit?: number; refresh?: boolean; signal?: AbortSignal },
+): Promise<BffEnvelope<WebExperimentsBootstrapData>> {
+  const limit = clampExperimentsBootstrapLimit(options?.limit);
+  const params: Record<string, string> = { limit: String(limit) };
+  if (options?.refresh) {
+    params.refresh = 'true';
+  }
+  return apiGet<BffEnvelope<WebExperimentsBootstrapData>>(
+    `/api/v1/bff/web/spaces/${encodeURIComponent(spaceId)}/experiments-bootstrap`,
+    {
+      params,
+      signal: options?.signal,
+    },
+  );
+}
+
+export function hydrateExperimentsBootstrapCache(
+  queryClient: QueryClient,
+  requestedSpaceId: string,
+  envelope: BffEnvelope<WebExperimentsBootstrapData>,
+): void {
+  const data = envelope.data;
+  if (!data) return;
+
+  const scopeIds = new Set(
+    [requestedSpaceId, data.spaceId].filter((id): id is string => Boolean(id)),
+  );
+  const degraded = new Set(envelope.meta?.degradedSections ?? []);
+  const runsLimit = clampExperimentsBootstrapLimit(data.runsLimit);
+
+  for (const scopeId of scopeIds) {
+    queryClient.setQueryData(experimentKeys.groups(scopeId, false), data.groups);
+    if (!degraded.has('runs')) {
+      queryClient.setQueryData(
+        experimentKeys.runs(scopeId, {
+          sortBy: 'createdAt',
+          sortDir: 'desc',
+          limit: runsLimit,
+          offset: 0,
+        }),
+        data.runs,
+      );
+    }
+    if (!degraded.has('facets')) {
+      queryClient.setQueryData(
+        experimentKeys.runFacets(scopeId, 'all'),
+        data.facets,
+      );
+    }
+  }
+}
+
+export function prefetchWebExperimentsBootstrap(
+  queryClient: QueryClient,
+  spaceId: string,
+  limit = DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT,
+): Promise<void> {
+  const runsLimit = clampExperimentsBootstrapLimit(limit);
+  return queryClient.prefetchQuery({
+    queryKey: webBffKeys.experimentsBootstrap(spaceId, runsLimit),
+    staleTime: 15_000,
+    queryFn: async ({ signal }) => {
+      const envelope = await fetchWebExperimentsBootstrap(spaceId, {
+        limit: runsLimit,
+        signal,
+      });
+      hydrateExperimentsBootstrapCache(queryClient, spaceId, envelope);
+      return envelope;
+    },
+  });
 }

@@ -29,10 +29,7 @@ import {
 } from '@/features/library/sdk/query-keys';
 import { CollectionsService } from '@/features/library/sdk/clients/collections.client';
 import { ItemsService } from '@/features/library/sdk/clients/items.client';
-import { experimentKeys } from '@/features/experiments/sdk/keys';
-import { groupClient } from '@/features/experiments/sdk/clients/group.client';
-import { runClient } from '@/features/experiments/sdk/clients/run.client';
-import { serializeRunParamsKey } from '@/features/experiments/sdk/queries/run.queries';
+import { prefetchWebExperimentsBootstrap } from '../services/web-bff.client';
 import { STORAGE_KEYS, safeGetStorage } from '@/config/storage-keys';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { resolveNullableSpaceId } from './space-id';
@@ -56,6 +53,27 @@ const MAX_COOLDOWN_ENTRIES = 200;
 let activeHoverTimer: ReturnType<typeof setTimeout> | null = null;
 const lastPrefetchedAt = new Map<string, number>();
 
+function resolvePrefetchExperimentsSpaceId(): string {
+  const activeProjectSpaceId = resolveNullableSpaceId(
+    useSpaceStore.getState().activeSpace,
+  );
+  if (activeProjectSpaceId) return activeProjectSpaceId;
+
+  const cachedUserRaw = safeGetStorage(STORAGE_KEYS.CACHED_USER);
+  if (cachedUserRaw) {
+    let parsed: { id?: unknown } | null = null;
+    try {
+      parsed = JSON.parse(cachedUserRaw) as { id?: unknown };
+    } catch (_err) {
+      // Fallback to 'personal' alias when cached user JSON is absent
+    }
+    if (typeof parsed?.id === 'string' && parsed.id) {
+      return parsed.id;
+    }
+  }
+  return 'personal';
+}
+
 interface NetworkInformationLike {
   saveData?: boolean;
   effectiveType?: string;
@@ -74,14 +92,25 @@ function isSpeculativePrefetchAllowed(): boolean {
   return true;
 }
 
-function recordPrefetchExecution(intentKey: string): void {
-  if (lastPrefetchedAt.size >= MAX_COOLDOWN_ENTRIES) {
-    const oldestKey = lastPrefetchedAt.keys().next().value;
+export function touchCooldownLru(
+  cache: Map<string, number>,
+  key: string,
+  timestamp: number,
+  maxEntries = MAX_COOLDOWN_ENTRIES,
+): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= maxEntries) {
+    const oldestKey = cache.keys().next().value;
     if (oldestKey !== undefined) {
-      lastPrefetchedAt.delete(oldestKey);
+      cache.delete(oldestKey);
     }
   }
-  lastPrefetchedAt.set(intentKey, Date.now());
+  cache.set(key, timestamp);
+}
+
+function recordPrefetchExecution(intentKey: string): void {
+  touchCooldownLru(lastPrefetchedAt, intentKey, Date.now(), MAX_COOLDOWN_ENTRIES);
 }
 
 export function cancelPendingPrefetchIntent(): void {
@@ -162,42 +191,10 @@ export function prefetchAppSection(
     }
 
     if (section === 'Labs' || section === 'Experiments') {
-      const activeProjectSpaceId = resolveNullableSpaceId(useSpaceStore.getState().activeSpace);
-      const cachedUserRaw = safeGetStorage(STORAGE_KEYS.CACHED_USER);
-      let personalId = 'personal';
-      if (cachedUserRaw) {
-        let parsed: { id?: unknown } | null = null;
-        try {
-          parsed = JSON.parse(cachedUserRaw) as { id?: unknown };
-        } catch (_err) {
-          // Fallback to 'personal' alias when cached user JSON is absent
-        }
-        if (typeof parsed?.id === 'string' && parsed.id) {
-          personalId = parsed.id;
-        }
-      }
-      const targetSpaceId = activeProjectSpaceId || personalId;
-      const catalogParams = {
-        trashed: false,
-        limit: 200,
-        sortBy: 'createdAt' as const,
-        sortDir: 'desc' as const,
-      };
-      void queryClient.prefetchQuery({
-        queryKey: experimentKeys.groups(targetSpaceId, false),
-        queryFn: () => groupClient.list(targetSpaceId, false),
-        staleTime: 30_000,
-      });
-      void queryClient.prefetchQuery({
-        queryKey: experimentKeys.runFacets(targetSpaceId, 'all'),
-        queryFn: () => runClient.getFacets(targetSpaceId),
-        staleTime: 30_000,
-      });
-      void queryClient.prefetchQuery({
-        queryKey: experimentKeys.runs(targetSpaceId, serializeRunParamsKey(catalogParams)),
-        queryFn: () => runClient.list(targetSpaceId, catalogParams),
-        staleTime: 20_000,
-      });
+      void prefetchWebExperimentsBootstrap(
+        queryClient,
+        resolvePrefetchExperimentsSpaceId(),
+      );
     }
   });
 }
@@ -249,6 +246,14 @@ export function prefetchWorkspaceRoute(
         queryFn: () => fetchUserProjects('all'),
         staleTime: 60_000,
       });
+      return;
+    }
+
+    if (routePath === '/experiments') {
+      void prefetchWebExperimentsBootstrap(
+        queryClient,
+        resolvePrefetchExperimentsSpaceId(),
+      );
     }
   });
 }
@@ -288,16 +293,7 @@ export function prefetchProjectSubmodule(
     }
 
     if (moduleKey === 'experiments' || moduleKey === 'labs') {
-      void queryClient.prefetchQuery({
-        queryKey: experimentKeys.groups(projectId, false),
-        queryFn: () => groupClient.list(projectId, false),
-        staleTime: 30_000,
-      });
-      void queryClient.prefetchQuery({
-        queryKey: experimentKeys.runFacets(projectId, 'all'),
-        queryFn: () => runClient.getFacets(projectId),
-        staleTime: 30_000,
-      });
+      void prefetchWebExperimentsBootstrap(queryClient, projectId);
       return;
     }
 

@@ -8,6 +8,7 @@ import {
   Mail,
   Archive,
   LogOut,
+  User,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import {
@@ -46,15 +47,6 @@ const ProjectInvitesModal = dynamic(
   { ssr: false }
 );
 
-function isSafeAvatarUrl(url: string): boolean {
-  const trimmed = url.trim();
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/')
-  );
-}
-
 function SpaceSquareIcon({
   name,
   avatar,
@@ -69,25 +61,19 @@ function SpaceSquareIcon({
   isPersonal?: boolean;
 }) {
   if (isPersonal) {
-    const sizeClass = size === 'md' ? 'size-8 rounded-md text-13' : 'size-5 rounded-[5px] text-11';
-    if (avatar && isSafeAvatarUrl(avatar)) {
-      return (
-        <img
-          src={avatar.trim()}
-          alt={name}
-          className={cn('shrink-0 object-cover border border-border', sizeClass)}
-        />
-      );
-    }
-    const initial = (name?.trim()?.[0] || 'P').toUpperCase();
+    const isMd = size === 'md';
     return (
       <div
         className={cn(
-          'flex shrink-0 items-center justify-center font-semibold select-none leading-none bg-muted text-foreground border border-border',
-          sizeClass,
+          'flex shrink-0 items-center justify-center select-none bg-muted text-muted-foreground border border-border',
+          isMd ? 'size-8 rounded-md' : 'size-5 rounded-[5px]',
         )}
+        aria-hidden="true"
       >
-        {initial}
+        <User
+          className={cn('shrink-0', isMd ? 'size-4' : 'size-3')}
+          strokeWidth={1.75}
+        />
       </div>
     );
   }
@@ -314,7 +300,6 @@ export default function SpaceSwitcher() {
             >
               <SpaceSquareIcon
                 name={personalDisplayName}
-                avatar={user?.avatar ?? null}
                 id={user?.id || 'personal'}
                 size="md"
                 isPersonal
@@ -324,7 +309,7 @@ export default function SpaceSwitcher() {
                   {personalDisplayName}
                 </span>
                 <span className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
-                  {user?.email?.trim() || 'Personal space'}
+                  Personal space
                 </span>
               </div>
             </button>
@@ -397,7 +382,7 @@ export default function SpaceSwitcher() {
               <Mail className="size-4 text-foreground shrink-0" />
               <span>Project invites</span>
               {invitations.length > 0 && (
-                <span className="ml-auto px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-10 font-semibold leading-none">
+                <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-10 font-semibold leading-none tabular-nums text-primary-foreground">
                   {invitations.length}
                 </span>
               )}

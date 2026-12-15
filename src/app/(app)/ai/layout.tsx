@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { ChatSidebar, useAiUIStore } from '@/features/ai';
 import {
   Tooltip,
@@ -29,15 +30,20 @@ function ChatAiContent({ children }: { children?: React.ReactNode }) {
   const setSidebarOpen = useAiUIStore((s) => s.setSidebarOpen);
 
   useEffect(() => {
+    const offSidebar = onAppEvent(APP_EVENTS.TOGGLE_AI_SIDEBAR, toggleSidebar);
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setSidebarOpen(false);
     }
-    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+    const offMedia = subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
       if (matches) {
         setSidebarOpen(false);
       }
     });
-  }, [setSidebarOpen]);
+    return () => {
+      offSidebar();
+      offMedia();
+    };
+  }, [setSidebarOpen, toggleSidebar]);
 
   return (
     <div className="flex-1 bg-background size-full flex overflow-hidden relative">

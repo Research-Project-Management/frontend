@@ -1,31 +1,25 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { FileText, X, ExternalLink, Loader2, Search, Plus, Folder, Library, } from 'lucide-react';
-import { useRelations } from '@/features/library/core/coordinator/item-action.coordinator';
-import { useViewItems, useLibraryCountsQuery } from '@/features/library/core/coordinator/item-action.coordinator';
+import { FileText, X, ExternalLink, Plus } from 'lucide-react';
+import {
+  useRelations,
+  useViewItems,
+  useLibraryCountsQuery,
+} from '@/features/library/core/coordinator/item-action.coordinator';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/shared/components/ui/tooltip';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/components/ui/dialog';
 import { toast } from 'sonner';
-import type { Item, RelatedItem, Collection } from '@/features/library/types/core.types';
-import { cn } from '@/shared/lib/utils';
-import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
+import type { Item, RelatedItem } from '@/features/library/types/core.types';
+import { cleanText } from '@/features/library/core/view-models/library.view-model';
 import { PaperExperimentsBlock } from './PaperExperimentsBlock';
+import { RelatedSelectItemsDialog } from './RelatedSelectItemsDialog';
 
 interface RelatedSectionProps {
   item?: Item;
@@ -50,20 +44,30 @@ export default function RelatedSection(props: RelatedSectionProps) {
     canEdit = true,
   } = props;
 
-  const activeSpaceId =
-    spaceId ||
-    item?.projectId ||
-    'user';
+  const activeSpaceId = spaceId || item?.projectId || 'user';
 
   const [internalAddOpen, setInternalAddOpen] = useState(false);
   const isModalOpen = isAddOpen !== undefined ? isAddOpen : internalAddOpen;
   const setModalOpen = onAddOpenChange || setInternalAddOpen;
 
-  // Modal State
   const [selectedTargetIds, setSelectedTargetIds] = useState<Set<string>>(new Set());
   const [selectedCollectionFilter, setSelectedCollectionFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [pageLimit, setPageLimit] = useState(100);
+
+  const handleSearchChange = useCallback((nextQuery: string) => {
+    setSearchQuery(nextQuery);
+    setPageLimit(100);
+    if (!nextQuery.trim()) {
+      setDebouncedSearch('');
+    }
+  }, []);
+
+  const handleSelectCollectionFilter = useCallback((colId: string) => {
+    setSelectedCollectionFilter(colId);
+    setPageLimit(100);
+  }, []);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -76,7 +80,9 @@ export default function RelatedSection(props: RelatedSectionProps) {
     return () => clearTimeout(timerId);
   }, [searchQuery]);
 
-  const effectiveDebouncedSearch = searchQuery.trim() ? debouncedSearch : '';
+  const trimmedSearch = searchQuery.trim();
+  const isAwaitingInitialDebounce = Boolean(trimmedSearch) && !debouncedSearch.trim();
+  const effectiveDebouncedSearch = trimmedSearch ? debouncedSearch.trim() : '';
 
   const { relatedItems, isLoading, link, unlink, isLinking } = useRelations(
     activeSpaceId,
@@ -87,9 +93,9 @@ export default function RelatedSection(props: RelatedSectionProps) {
       ? selectedCollectionFilter
       : undefined;
 
-  const { data: allItemsRes } = useViewItems(activeSpaceId, 'all', {
-    enabled: isModalOpen,
-    limit: 100,
+  const { data: allItemsRes, isFetching: isFetchingItems } = useViewItems(activeSpaceId, 'all', {
+    enabled: isModalOpen && !isAwaitingInitialDebounce,
+    limit: pageLimit,
     search: effectiveDebouncedSearch || undefined,
     collectionId: activeCollectionId,
   });
@@ -102,7 +108,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
     }
   }, [forceAdding, canEdit, setModalOpen]);
 
-  // Authoritative item counts from Backend
   const collectionCounts = useMemo(() => {
     const counts: Record<string, number> = {
       all: libraryCounts?.total ?? allItemsRes?.total ?? (allItemsRes?.items?.length || 0),
@@ -127,35 +132,41 @@ export default function RelatedSection(props: RelatedSectionProps) {
     [onSelectItem, selectOnly],
   );
 
-  // Filter available items for linking (excluding current item & already linked items)
+  const rawItemsLength = allItemsRes?.items?.length ?? 0;
+  const totalAvailable = allItemsRes?.total ?? rawItemsLength;
+  const hasMore = Boolean(allItemsRes?.hasNextPage) || totalAvailable > rawItemsLength;
+
   const availableItems = useMemo(() => {
     const all = allItemsRes?.items || [];
     const linkedIdSet = new Set(relatedList.map((r) => r.id));
 
-    return all
-      .filter((targetItem: Item) => {
-        if (!targetItem?.id || targetItem.id === item?.id) return false;
-        if (linkedIdSet.has(targetItem.id)) return false;
-        return true;
-      })
-      .slice(0, 100);
+    return all.filter((targetItem: Item) => {
+      if (!targetItem?.id || targetItem.id === item?.id) return false;
+      if (linkedIdSet.has(targetItem.id)) return false;
+      return true;
+    });
   }, [allItemsRes?.items, relatedList, item?.id]);
 
   const handleToggleSelect = (id: string) => {
     setSelectedTargetIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
-
   const isSubmittingRef = useRef(false);
   const unlinkingRef = useRef<Set<string>>(new Set());
+
+  const resetModalState = useCallback(() => {
+    setModalOpen(false);
+    setSelectedTargetIds(new Set());
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setSelectedCollectionFilter('all');
+    setPageLimit(100);
+  }, [setModalOpen]);
 
   const handleLinkConfirm = useCallback(async () => {
     if (selectedTargetIds.size === 0 || isLinking || isSubmittingRef.current) return;
@@ -167,17 +178,13 @@ export default function RelatedSection(props: RelatedSectionProps) {
         targetItemIds: targets,
         relationType: 'related',
       });
-
-      setSelectedTargetIds(new Set());
-      setSearchQuery('');
-      setSelectedCollectionFilter('all');
-      setModalOpen(false);
+      resetModalState();
     } catch (_err) {
       toast.error('Failed to link items', { id: 'related-link-error' });
     } finally {
       isSubmittingRef.current = false;
     }
-  }, [selectedTargetIds, isLinking, link, setModalOpen]);
+  }, [selectedTargetIds, isLinking, link, resetModalState]);
 
   const handleUnlink = async (targetItemId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -192,15 +199,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
     }
   };
 
-  // Keyboard shortcut listener inside the modal
-  const handleDialogKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && selectedTargetIds.size > 0 && !isLinking) {
-      if (e.target instanceof Element && e.target.tagName === 'TEXTAREA') return;
-      e.preventDefault();
-      void handleLinkConfirm();
-    }
-  };
-
   if (!item) {
     return null;
   }
@@ -211,12 +209,9 @@ export default function RelatedSection(props: RelatedSectionProps) {
 
   return (
     <div className="flex flex-col gap-2 text-12 min-w-0 empty:hidden">
-      {/* Header bar */}
       {!hideHeader && (
         <div className="flex items-center justify-between">
-          <h3 className="text-12 font-medium text-foreground">
-            Related
-          </h3>
+          <h3 className="text-12 font-medium text-foreground">Related</h3>
           {canEdit && (
             <button
               type="button"
@@ -230,7 +225,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
         </div>
       )}
 
-      {/* Loading state */}
       {isLoading && (
         <div className="p-2 space-y-2">
           {[1, 2, 3].map((i) => (
@@ -242,7 +236,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
         </div>
       )}
 
-      {/* Relations list in Inspector */}
       {!isLoading && relatedList.length > 0 && (
         <div className="flex flex-col gap-0.5">
           {relatedList.map((relItem) => {
@@ -262,7 +255,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
                 }}
                 className="group flex items-center justify-between gap-1.5 min-h-[26px] px-1.5 py-0.5 rounded-md hover:bg-muted transition-colors cursor-pointer select-none"
               >
-                {/* Left document icon + title */}
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <div className="size-4 shrink-0 flex items-center justify-center">
                     <FileText
@@ -280,12 +272,10 @@ export default function RelatedSection(props: RelatedSectionProps) {
                   </Tooltip>
                 </div>
 
-                {/* Right action controls - visible on hover */}
                 <div
                   className="invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible flex items-center gap-0.5 shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {/* Open DOI */}
                   {relItem.doi && (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -305,7 +295,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
                     </Tooltip>
                   )}
 
-                  {/* Unlink */}
                   {canEdit && (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -336,275 +325,28 @@ export default function RelatedSection(props: RelatedSectionProps) {
         projectId={item?.projectId}
       />
 
-      {/* Two-Column Master-Detail "Add Related Items" Dialog */}
-      <Dialog
+      <RelatedSelectItemsDialog
         open={isModalOpen}
-        onOpenChange={(v) => {
-          if (isLinking) return;
-          setModalOpen(v);
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) resetModalState();
+          else setModalOpen(true);
         }}
-      >
-        <DialogContent
-          onKeyDown={handleDialogKeyDown}
-          className="sm:max-w-[760px] w-full sm:w-[92vw] h-[85vh] sm:h-[540px] max-h-[85vh] bg-background text-foreground p-0 gap-0 border border-border rounded-xl shadow-raised-200 overflow-hidden flex flex-col"
-        >
-          {/* Header - Clean section title */}
-          <DialogHeader className="px-5 py-3 border-b border-border bg-background shrink-0 flex flex-row items-center justify-between">
-            <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-              Select Items
-            </DialogTitle>
-          </DialogHeader>
-
-          {/* Body: Two-column layout (Left: Library/Collections, Right: Search + Items List) */}
-          <div className="flex-1 flex flex-col sm:flex-row min-h-0 overflow-hidden">
-            {/* Left Sidebar: Library & Collections */}
-            <div className="w-full sm:w-52 shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-muted/15 flex flex-col min-h-0 select-none">
-              <div
-                role="navigation"
-                aria-label="Collections filter"
-                className="flex-1 overflow-x-auto sm:overflow-y-auto p-2 gap-0.5 flex flex-row sm:flex-col thin-scrollbar shrink-0"
-              >
-                {/* My Library Option */}
-                <button
-                  type="button"
-                  aria-pressed={selectedCollectionFilter === 'all'}
-                  onClick={() => setSelectedCollectionFilter('all')}
-                  className={cn(
-                    'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
-                    selectedCollectionFilter === 'all'
-                      ? 'bg-muted text-foreground font-medium'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-normal',
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
-                    <Library className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                    <span className="truncate">My Library</span>
-                  </div>
-                  {collectionCounts.all > 0 && (
-                    <span className="text-11 font-mono text-muted-foreground tabular-nums shrink-0 ml-1">
-                      {collectionCounts.all}
-                    </span>
-                  )}
-                </button>
-
-                {/* Individual Collections */}
-                {collections.map((col: Collection) => {
-                  const isSelected = selectedCollectionFilter === col.id;
-                  const count = collectionCounts[col.id] || 0;
-
-                  return (
-                    <button
-                      key={col.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => setSelectedCollectionFilter(col.id)}
-                      aria-label={`${col.name} (${count} items)`}
-                      className={cn(
-                        'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
-                        isSelected
-                          ? 'bg-muted text-foreground font-medium'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-normal',
-                      )}
-                    >
-                      <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
-                        <Folder
-                          className="size-3.5 shrink-0 text-muted-foreground"
-                          strokeWidth={1.5}
-                        />
-                        <span className="truncate">{col.name}</span>
-                      </div>
-                      {count > 0 && (
-                        <span className="text-11 font-mono text-muted-foreground tabular-nums shrink-0 ml-1">
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Right Main Panel: Search Bar + References List */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-background">
-              {/* Seamless Command Search Bar aligned horizontally with sidebar header */}
-              <div className="h-10 px-3.5 flex items-center gap-2 border-b border-border bg-background shrink-0">
-                <Search
-                  className="size-3.5 text-muted-foreground shrink-0 pointer-events-none"
-                  strokeWidth={1.5}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search items by title, author, year..."
-                  aria-label="Search references"
-                  className="flex-1 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none h-full"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors rounded"
-                    aria-label="Clear search"
-                  >
-                    <X className="size-3" strokeWidth={1.5} />
-                  </button>
-                )}
-              </div>
-
-              {/* Scrollable References List with live region */}
-              <div
-                role="region"
-                aria-label="Available references list"
-                aria-live="polite"
-                className="flex-1 overflow-y-auto px-2.5 py-2 min-h-0 thin-scrollbar"
-              >
-                {availableItems.length === 0 ? (
-                  <WorkspaceEmptyState
-                    isCompact
-                    variant="citations"
-                    title="No references available"
-                    description={
-                      searchQuery || selectedCollectionFilter !== 'all'
-                        ? 'No items match your search in this collection.'
-                        : 'All available items in this collection are already linked.'
-                    }
-                    action={
-                      searchQuery || selectedCollectionFilter !== 'all' ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSearchQuery('');
-                            setSelectedCollectionFilter('all');
-                          }}
-                          className="h-7 text-12"
-                        >
-                          Reset filters
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                ) : (
-                  <div className="space-y-0.5">
-                    {availableItems.map((targetItem: Item) => {
-                      const isChecked = selectedTargetIds.has(targetItem.id);
-                      const cleanTitle = cleanText(targetItem.title) || 'Untitled Reference';
-
-                      const rawAuthors =
-                        targetItem.authors && targetItem.authors.length > 0
-                          ? targetItem.authors
-                          : targetItem.creators;
-                      const authorSummary = rawAuthors ? formatAuthors(rawAuthors, 2) : '';
-                      const displayAuthors =
-                        authorSummary && authorSummary !== '—' ? authorSummary : '';
-
-                      return (
-                        <label
-                          key={targetItem.id}
-                          className={cn(
-                            'group w-full text-left px-2.5 py-1.5 rounded-md flex items-center gap-3 cursor-pointer transition-colors duration-150 select-none',
-                            isChecked
-                              ? 'bg-muted text-foreground'
-                              : 'hover:bg-muted/50 text-foreground',
-                          )}
-                        >
-                          {/* Checkbox with direct binding */}
-                          <div className="shrink-0 flex items-center">
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={() => handleToggleSelect(targetItem.id)}
-                              className="size-4 rounded border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                              aria-label={`Select ${cleanTitle}`}
-                            />
-                          </div>
-
-                          {/* Title & Author metadata */}
-                          <div className="min-w-0 flex-1 flex flex-col justify-center">
-                            <p
-                              className={cn(
-                                'text-13 leading-snug truncate',
-                                isChecked ? 'font-medium text-foreground' : 'font-normal text-foreground',
-                              )}
-                              title={cleanTitle}
-                            >
-                              {cleanTitle}
-                            </p>
-
-                            {displayAuthors && (
-                              <p className="text-11 text-muted-foreground truncate leading-tight mt-0.5 font-normal" title={displayAuthors}>
-                                {displayAuthors}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Right: Clean Year Text */}
-                          {targetItem.year ? (
-                            <span className="shrink-0 text-12 font-mono text-muted-foreground tabular-nums select-none pl-2">
-                              {targetItem.year}
-                            </span>
-                          ) : null}
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Footer Actions across full modal width */}
-          <div className="px-5 py-2.5 border-t border-border bg-background flex items-center justify-between gap-2 shrink-0 select-none">
-            <div className="text-12 text-muted-foreground">
-              {selectedTargetIds.size > 0 ? (
-                <span className="font-medium text-foreground">
-                  {selectedTargetIds.size} {selectedTargetIds.size === 1 ? 'item' : 'items'} selected
-                </span>
-              ) : (
-                <span className="text-11 text-muted-foreground/75">
-                  {availableItems.length} {availableItems.length === 1 ? 'reference' : 'references'} available
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isLinking}
-                className="h-8 px-3 text-12 font-medium rounded-md border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer shadow-none"
-                onClick={() => {
-                  if (isLinking) return;
-                  setModalOpen(false);
-                  setSelectedTargetIds(new Set());
-                  setSearchQuery('');
-                  setSelectedCollectionFilter('all');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                variant="default"
-                disabled={selectedTargetIds.size === 0 || isLinking}
-                onClick={handleLinkConfirm}
-                className="h-8 px-4 text-12 font-medium rounded-md cursor-pointer shadow-none flex items-center gap-1.5"
-              >
-                {isLinking && <Loader2 className="size-3.5 animate-spin shrink-0" strokeWidth={1.5} />}
-                <span>
-                  {isLinking
-                    ? 'Linking...'
-                    : selectedTargetIds.size > 0
-                    ? `Link ${selectedTargetIds.size} ${selectedTargetIds.size === 1 ? 'Reference' : 'References'}`
-                    : 'Link References'}
-                </span>
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+        isLinking={isLinking}
+        collections={collections}
+        collectionCounts={collectionCounts}
+        selectedCollectionFilter={selectedCollectionFilter}
+        onSelectCollectionFilter={handleSelectCollectionFilter}
+        searchQuery={searchQuery}
+        onSearchQueryChange={handleSearchChange}
+        availableItems={availableItems}
+        hasMore={hasMore}
+        isLoadingMore={isFetchingItems && rawItemsLength > 0}
+        onLoadMore={() => setPageLimit((prev) => prev + 100)}
+        selectedTargetIds={selectedTargetIds}
+        onToggleSelect={handleToggleSelect}
+        onConfirm={handleLinkConfirm}
+        onCancel={resetModalState}
+      />
     </div>
   );
 }
-
-

@@ -72,6 +72,8 @@ interface AnnotationsPanelProps {
   onBatchAddToNote?: (targetIds?: string[]) => void;
   typeFilter?: string;
   onTypeFilterChange?: (filter: string) => void;
+  authorFilter?: string;
+  onAuthorFilterChange?: (author: string) => void;
   sortBy?: 'position' | 'newest' | 'oldest' | 'color';
   onSortByChange?: (sort: 'position' | 'newest' | 'oldest' | 'color') => void;
 }
@@ -108,6 +110,8 @@ export function AnnotationsPanel({
   onBatchAddToNote,
   typeFilter: propTypeFilter,
   onTypeFilterChange,
+  authorFilter: propAuthorFilter,
+  onAuthorFilterChange,
   sortBy: propSortBy,
   onSortByChange,
 }: AnnotationsPanelProps) {
@@ -134,7 +138,18 @@ export function AnnotationsPanel({
   const sortBy = propSortBy !== undefined ? propSortBy : internalSortBy;
   const setSortBy = onSortByChange ?? setInternalSortBy;
 
-  const [authorFilter, setAuthorFilter] = useState<string>('all');
+  const [internalAuthorFilter, setInternalAuthorFilter] = useState<string>('all');
+  const authorFilter = propAuthorFilter !== undefined ? propAuthorFilter : internalAuthorFilter;
+  const setAuthorFilter = useCallback(
+    (author: string) => {
+      if (onAuthorFilterChange) {
+        onAuthorFilterChange(author);
+      } else {
+        setInternalAuthorFilter(author);
+      }
+    },
+    [onAuthorFilterChange],
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [lastSelectedId, setLastSelectedId] = useState<string | null>(null);

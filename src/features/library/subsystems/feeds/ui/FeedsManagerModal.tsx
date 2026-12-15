@@ -12,13 +12,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
+import { SearchableCollectionSelect } from '@/features/library/ui/primitives/SearchableCollectionSelect';
 import { RefreshCw, Plus, Rss, Trash2, Loader2, ExternalLink, Check, BookPlus, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
@@ -275,29 +269,20 @@ export default function FeedsManagerModal({
                 <span className="text-muted-foreground hidden sm:inline">
                   Save to:
                 </span>
-                <Select
+                <SearchableCollectionSelect
+                  ariaLabel="Target collection for saved feed articles"
                   value={targetCollectionId || '__root__'}
                   onValueChange={(val) =>
                     setTargetCollectionId(val === '__root__' ? '' : val)
                   }
-                >
-                  <SelectTrigger
-                    aria-label="Target collection for saved feed articles"
-                    className="h-7 px-2 min-w-[140px] max-w-[200px] rounded-md border border-border bg-background text-11 text-foreground shadow-none"
-                  >
-                    <SelectValue placeholder="My Library (Root)" />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="__root__" className="text-11">
-                      My Library (Root)
-                    </SelectItem>
-                    {collections.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-11">
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  collections={collections}
+                  rootOption={{
+                    value: '__root__',
+                    label: 'My Library (Root)',
+                    icon: 'library',
+                  }}
+                  triggerClassName="h-7 px-2 w-auto min-w-[140px] max-w-[200px] text-11 shadow-none"
+                />
               </div>
             )}
 

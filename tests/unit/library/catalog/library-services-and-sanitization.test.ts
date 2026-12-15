@@ -372,5 +372,28 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       expect(defaultScopeUrl).toBe('/api/v1/spaces/user/library/files/file-primary/content');
       expect(defaultScopeUrl).not.toContain('/api/v1/library/files/');
     });
+
+    it('chunks ItemsService.importFromUser calls to <= 100 unique IDs per request and sums importedCount', async () => {
+      const postMock = vi.mocked(api.apiPost);
+      postMock
+        .mockResolvedValueOnce({ success: true, importedCount: 100 })
+        .mockResolvedValueOnce({ success: true, importedCount: 50 });
+
+      const ids = Array.from({ length: 150 }, (_, idx) => `item-${idx + 1}`);
+      const res = await ItemService.importFromUser('project-42', [...ids, 'item-1']);
+
+      expect(res).toEqual({ success: true, importedCount: 150 });
+      expect(postMock).toHaveBeenCalledTimes(2);
+      expect(postMock).toHaveBeenNthCalledWith(
+        1,
+        '/api/v1/spaces/project-42/library/items/import',
+        { itemIds: ids.slice(0, 100) },
+      );
+      expect(postMock).toHaveBeenNthCalledWith(
+        2,
+        '/api/v1/spaces/project-42/library/items/import',
+        { itemIds: ids.slice(100, 150) },
+      );
+    });
   });
 });

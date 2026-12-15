@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
 import {
   FolderMinus,
@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   Star,
   Award,
+  Search,
+  X,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -52,6 +54,9 @@ export function BatchMoveCollectionPopover({
   onBatchMove,
   onBatchAssign,
 }: BatchMoveCollectionPopoverProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
   const collectionBreadcrumbMap = useMemo(() => {
     const sourceList = allCollections && allCollections.length > 0 ? allCollections : targetableCollections;
     const byId = new Map<string, Collection>();
@@ -67,13 +72,31 @@ export function BatchMoveCollectionPopover({
     return labels;
   }, [allCollections, targetableCollections]);
 
+  const filteredTargetable = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return targetableCollections;
+    return targetableCollections.filter((c) => {
+      const fullLabel = collectionBreadcrumbMap.get(c.id) || c.name;
+      return (
+        c.name.toLowerCase().includes(normalized) ||
+        fullLabel.toLowerCase().includes(normalized)
+      );
+    });
+  }, [targetableCollections, collectionBreadcrumbMap, query]);
+
   if (targetableCollections.length === 0 && !canMoveToRootUnfiled) return null;
 
   const effectiveRootLabel =
     rootLibraryName || (isProjectSpace ? 'Project Library (Unfiled)' : 'My Library (Unfiled)');
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) setQuery('');
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -92,7 +115,38 @@ export function BatchMoveCollectionPopover({
         onCloseAutoFocus={(e) => e.preventDefault()}
         className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 max-h-64 overflow-y-auto"
       >
-        {canMoveToRootUnfiled && (
+        {targetableCollections.length > 5 && (
+          <div
+            className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+                e.stopPropagation();
+              }
+            }}
+          >
+            <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter collections..."
+              aria-label="Filter collections"
+              className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear collection filter"
+                className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="size-3" strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+        )}
+        {canMoveToRootUnfiled && !query.trim() && (
           <>
             <DropdownMenuItem
               onClick={() => onBatchMove(null)}
@@ -103,33 +157,39 @@ export function BatchMoveCollectionPopover({
                 {effectiveRootLabel}
               </span>
             </DropdownMenuItem>
-            {targetableCollections.length > 0 && <div className="mx-1 h-px my-1 bg-border" />}
+            {filteredTargetable.length > 0 && <div className="mx-1 h-px my-1 bg-border" />}
           </>
         )}
-        {targetableCollections.map((c) => {
-          const fullLabel = collectionBreadcrumbMap.get(c.id) || c.name;
-          return (
-            <DropdownMenuItem
-              key={c.id}
-              onClick={() => {
-                if (onBatchAssign) {
-                  onBatchAssign(c.id, c.name);
-                } else {
-                  onBatchMove(c.id);
-                }
-              }}
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-            >
-              <Folder
-                className="size-4 text-foreground shrink-0"
-                strokeWidth={1.5}
-              />
-              <span className="truncate" title={fullLabel}>
-                {fullLabel}
-              </span>
-            </DropdownMenuItem>
-          );
-        })}
+        {filteredTargetable.length === 0 ? (
+          <div className="px-2 py-2.5 text-center text-11 text-muted-foreground">
+            No matching collections
+          </div>
+        ) : (
+          filteredTargetable.map((c) => {
+            const fullLabel = collectionBreadcrumbMap.get(c.id) || c.name;
+            return (
+              <DropdownMenuItem
+                key={c.id}
+                onClick={() => {
+                  if (onBatchAssign) {
+                    onBatchAssign(c.id, c.name);
+                  } else {
+                    onBatchMove(c.id);
+                  }
+                }}
+                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              >
+                <Folder
+                  className="size-4 text-foreground shrink-0"
+                  strokeWidth={1.5}
+                />
+                <span className="truncate" title={fullLabel}>
+                  {fullLabel}
+                </span>
+              </DropdownMenuItem>
+            );
+          })
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

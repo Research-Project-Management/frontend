@@ -1,13 +1,50 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { MoreVertical, ExternalLink, BookOpen, Star, Copy, Quote, FolderPlus, FolderMinus, Trash2, RotateCcw } from 'lucide-react';
+import { MoreVertical } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/shared/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '@/shared/components/ui/context-menu';
 import { useItemActionHandlers } from '@/features/library/core/coordinator/item-action.coordinator';
 import type { Item, Collection } from '@/features/library/types/core.types';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from '@/shared/components/ui/context-menu';
+import {
+  ItemActionMenuItems,
+  type MenuPrimitiveSet,
+} from './ItemActionMenuItems';
 
+const DROPDOWN_PRIMITIVES: MenuPrimitiveSet = {
+  Item: DropdownMenuItem,
+  Separator: DropdownMenuSeparator,
+  Sub: DropdownMenuSub,
+  SubTrigger: DropdownMenuSubTrigger,
+  SubContent: DropdownMenuSubContent,
+};
+
+const CONTEXT_MENU_PRIMITIVES: MenuPrimitiveSet = {
+  Item: ContextMenuItem,
+  Separator: ContextMenuSeparator,
+  Sub: ContextMenuSub,
+  SubTrigger: ContextMenuSubTrigger,
+  SubContent: ContextMenuSubContent,
+};
 
 interface ItemRowActionsProps {
   item: Item;
@@ -48,10 +85,17 @@ export const ItemRowActions = React.memo(function ItemRowActions({
   const {
     availableStyles,
     isStarred,
+    isUserScope,
+    isMyPublication,
+    isRetracted,
     handleOpen,
     handleOpenInNewTab,
     handleCopyBibliography,
+    handleCopyInTextCitation,
     handleCopyCitationKey,
+    handleRefreshMetadata,
+    handleToggleMyPublications,
+    handleToggleRetraction,
     handleSelectCollection,
   } = useItemActionHandlers(item, {
     spaceId,
@@ -103,161 +147,32 @@ export const ItemRowActions = React.memo(function ItemRowActions({
           className="min-w-[14.5rem] w-max max-w-xs p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
           onClick={(e) => e.stopPropagation()}
         >
-            {isTrash ? (
-              <>
-                {canEdit && onRestore && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setIsOpen(false);
-                      onRestore();
-                    }}
-                    className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                  >
-                    <RotateCcw className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Restore</span>
-                  </DropdownMenuItem>
-                )}
-
-                {canEdit && onPurge && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => {
-                      setIsOpen(false);
-                      onPurge();
-                    }}
-                    className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-                  >
-                    <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-                    <span>Delete permanently</span>
-                  </DropdownMenuItem>
-                )}
-              </>
-            ) : (
-              <>
-                <DropdownMenuItem
-                  onClick={handleOpen}
-                  className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  <BookOpen className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                  <span>Open in Reader</span>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem
-                  onClick={handleOpenInNewTab}
-                  className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  <ExternalLink className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                  <span>Open in New Tab</span>
-                </DropdownMenuItem>
-
-                {canEdit && onToggleStar && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setIsOpen(false);
-                      onToggleStar();
-                    }}
-                    className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                  >
-                    <Star
-                      className={cn(
-                        'size-3.5 shrink-0',
-                        isStarred ? 'text-warning fill-warning' : 'text-foreground',
-                      )}
-                      strokeWidth={1.5}
-                    />
-                    <span>{isStarred ? 'Remove from Starred' : 'Add to Starred'}</span>
-                  </DropdownMenuItem>
-                )}
-
-                <DropdownMenuSeparator className="my-1" />
-
-                <DropdownMenuItem
-                  onClick={() => handleCopyCitationKey()}
-                  className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  <Copy className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                  <span>Copy Citation Key</span>
-                </DropdownMenuItem>
-
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                    <Quote className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Copy Citation</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent sideOffset={6} className="w-48 p-1 text-12 shadow-raised-200 select-none max-h-64 overflow-y-auto">
-                    {availableStyles.map((style) => (
-                      <DropdownMenuItem
-                        key={style.id}
-                        onClick={() => handleCopyBibliography(style.id)}
-                        className="cursor-pointer text-12 py-1.5 px-2 truncate"
-                      >
-                        {style.label}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuItem onClick={() => handleCopyBibliography('bibtex')} className="cursor-pointer text-12 py-1.5 px-2 font-mono text-11">
-                      BibTeX
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                {canEdit && (collections.length > 0 || onDetachFromCollection) && (
-                  <>
-                    <DropdownMenuSeparator className="my-1" />
-
-                    {collections.length > 0 && (
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                          <FolderPlus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          <span>Add to Collection</span>
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent sideOffset={6} className="w-48 text-12 shadow-raised-200 max-h-56 overflow-y-auto p-1">
-                          {collections.map((col: Collection) => (
-                            <DropdownMenuItem
-                              key={col.id}
-                              onClick={() => void handleSelectCollection(col)}
-                              className="cursor-pointer truncate text-12 py-1.5 px-2"
-                            >
-                              {col.name}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                    )}
-
-                    {onDetachFromCollection && (
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setIsOpen(false);
-                          onDetachFromCollection();
-                        }}
-                        className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                      >
-                        <FolderMinus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                        <span>Remove from Collection</span>
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-
-                {canEdit && onDelete && (
-                  <>
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => {
-                        setIsOpen(false);
-                        onDelete();
-                      }}
-                      className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-                    >
-                      <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-                      <span>Move to Trash</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </>
-            )}
+          <ItemActionMenuItems
+            menu={DROPDOWN_PRIMITIVES}
+            isTrash={isTrash}
+            canEdit={canEdit}
+            collections={collections}
+            availableStyles={availableStyles}
+            isStarred={isStarred}
+            isUserScope={isUserScope}
+            isMyPublication={isMyPublication}
+            isRetracted={isRetracted}
+            onOpen={handleOpen}
+            onOpenInNewTab={handleOpenInNewTab}
+            onToggleStar={onToggleStar}
+            onCopyCitationKey={() => handleCopyCitationKey()}
+            onCopyInTextCitation={handleCopyInTextCitation}
+            onCopyBibliography={handleCopyBibliography}
+            onSelectCollection={handleSelectCollection}
+            onDetachFromCollection={onDetachFromCollection}
+            onRefreshMetadata={handleRefreshMetadata}
+            onToggleMyPublications={handleToggleMyPublications}
+            onToggleRetraction={handleToggleRetraction}
+            onDelete={onDelete}
+            onRestore={onRestore}
+            onPurge={onPurge}
+            onBeforeCallback={closeMenu}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -307,10 +222,17 @@ export function ItemContextMenu({
   const {
     availableStyles,
     isStarred,
+    isUserScope,
+    isMyPublication,
+    isRetracted,
     handleOpen,
     handleOpenInNewTab,
     handleCopyBibliography,
+    handleCopyInTextCitation,
     handleCopyCitationKey,
+    handleRefreshMetadata,
+    handleToggleMyPublications,
+    handleToggleRetraction,
     handleSelectCollection,
   } = useItemActionHandlers(item, {
     spaceId,
@@ -334,150 +256,31 @@ export function ItemContextMenu({
         onCloseAutoFocus={(e) => e.preventDefault()}
         className="min-w-[14.5rem] w-max max-w-xs text-12 shadow-raised-200 select-none p-1 rounded-md"
       >
-        {!isTrash ? (
-          <>
-            <ContextMenuItem
-              onClick={handleOpen}
-              className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap"
-            >
-              <BookOpen className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-              Open in Reader
-            </ContextMenuItem>
-
-            <ContextMenuItem
-              onClick={handleOpenInNewTab}
-              className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap"
-            >
-              <ExternalLink className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-              Open in New Tab
-            </ContextMenuItem>
-
-            {canEdit && onToggleStar && (
-              <ContextMenuItem
-                onClick={onToggleStar}
-                className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap"
-              >
-                <Star
-                  className={cn(
-                    'size-3.5 shrink-0',
-                    isStarred ? 'text-warning fill-warning' : 'text-foreground',
-                  )}
-                  strokeWidth={1.5}
-                />
-                {isStarred ? 'Remove from Starred' : 'Add to Starred'}
-              </ContextMenuItem>
-            )}
-
-            <ContextMenuSeparator className="my-1" />
-
-            <ContextMenuItem
-              onClick={() => handleCopyCitationKey()}
-              className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap"
-            >
-              <Copy className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-              Copy Citation Key
-            </ContextMenuItem>
-
-            <ContextMenuSub>
-              <ContextMenuSubTrigger className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap">
-                <Quote className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                Copy Citation
-              </ContextMenuSubTrigger>
-              <ContextMenuSubContent sideOffset={6} className="w-48 text-12 shadow-raised-200 p-1 max-h-64 overflow-y-auto">
-                {availableStyles.map((style) => (
-                  <ContextMenuItem
-                    key={style.id}
-                    onClick={() => handleCopyBibliography(style.id)}
-                    className="cursor-pointer text-12 py-1.5 px-2 truncate"
-                  >
-                    {style.label}
-                  </ContextMenuItem>
-                ))}
-                <ContextMenuSeparator className="my-1" />
-                <ContextMenuItem
-                  onClick={() => handleCopyBibliography('bibtex')}
-                  className="cursor-pointer text-12 py-1.5 px-2 font-mono text-11"
-                >
-                  BibTeX
-                </ContextMenuItem>
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-
-            {canEdit && (collections.length > 0 || onDetachFromCollection) && (
-              <>
-                <ContextMenuSeparator className="my-1" />
-
-                {collections.length > 0 && (
-                  <ContextMenuSub>
-                    <ContextMenuSubTrigger className="gap-2 text-12 py-1.5 px-2 cursor-pointer whitespace-nowrap">
-                      <FolderPlus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                      Add to Collection
-                    </ContextMenuSubTrigger>
-                    <ContextMenuSubContent sideOffset={6} className="w-44 text-12 shadow-raised-200 max-h-56 overflow-y-auto p-1">
-                      {collections.map((col: Collection) => (
-                        <ContextMenuItem
-                          key={col.id}
-                          onClick={() => void handleSelectCollection(col)}
-                          className="cursor-pointer truncate text-12 py-1.5 px-2"
-                        >
-                          {col.name}
-                        </ContextMenuItem>
-                      ))}
-                    </ContextMenuSubContent>
-                  </ContextMenuSub>
-                )}
-
-                {onDetachFromCollection && (
-                  <ContextMenuItem
-                    onClick={onDetachFromCollection}
-                    className="gap-2 text-12 py-1.5 px-2 cursor-pointer text-foreground focus:text-foreground whitespace-nowrap"
-                  >
-                    <FolderMinus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Remove from Collection</span>
-                  </ContextMenuItem>
-                )}
-              </>
-            )}
-
-            {canEdit && onDelete && (
-              <>
-                <ContextMenuSeparator className="my-1" />
-                <ContextMenuItem
-                  onClick={onDelete}
-                  className="gap-2 text-12 py-1.5 px-2 cursor-pointer text-destructive focus:text-destructive focus:bg-muted whitespace-nowrap"
-                >
-                  <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-                  <span>Move to Trash</span>
-                </ContextMenuItem>
-              </>
-            )}
-          </>
-        ) : (
-          <>
-            {canEdit && onRestore && (
-              <ContextMenuItem
-                onClick={onRestore}
-                className="gap-2 text-12 py-1.5 px-2 cursor-pointer text-foreground focus:text-foreground whitespace-nowrap"
-              >
-                <RotateCcw className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                Restore Item
-              </ContextMenuItem>
-            )}
-
-            {canEdit && onPurge && (
-              <>
-                {canEdit && onRestore && <ContextMenuSeparator className="my-1" />}
-                <ContextMenuItem
-                  onClick={onPurge}
-                  className="gap-2 text-12 py-1.5 px-2 cursor-pointer text-destructive focus:text-destructive focus:bg-muted whitespace-nowrap"
-                >
-                  <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-                  Delete Permanently
-                </ContextMenuItem>
-              </>
-            )}
-          </>
-        )}
+        <ItemActionMenuItems
+          menu={CONTEXT_MENU_PRIMITIVES}
+          isTrash={isTrash}
+          canEdit={canEdit}
+          collections={collections}
+          availableStyles={availableStyles}
+          isStarred={isStarred}
+          isUserScope={isUserScope}
+          isMyPublication={isMyPublication}
+          isRetracted={isRetracted}
+          onOpen={handleOpen}
+          onOpenInNewTab={handleOpenInNewTab}
+          onToggleStar={onToggleStar}
+          onCopyCitationKey={() => handleCopyCitationKey()}
+          onCopyInTextCitation={handleCopyInTextCitation}
+          onCopyBibliography={handleCopyBibliography}
+          onSelectCollection={handleSelectCollection}
+          onDetachFromCollection={onDetachFromCollection}
+          onRefreshMetadata={handleRefreshMetadata}
+          onToggleMyPublications={handleToggleMyPublications}
+          onToggleRetraction={handleToggleRetraction}
+          onDelete={onDelete}
+          onRestore={onRestore}
+          onPurge={onPurge}
+        />
       </ContextMenuContent>
     </ContextMenu>
   );

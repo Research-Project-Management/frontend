@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { UploadCloud, FolderUp } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/select';
+import { SearchableCollectionSelect } from '@/features/library/ui/primitives/SearchableCollectionSelect';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
@@ -67,7 +67,7 @@ export function UploadFilesModal({
 
   const { data: collections = [] } = useCollectionsQuery(spaceId);
 
-  const { name: activeSpaceName } = useActiveLibrarySpace();
+  const { isProject: isProjectSpace, name: activeSpaceName } = useActiveLibrarySpace();
   const rootLibraryName = activeSpaceName;
 
   const defaultActiveId = defaultCollectionId || routeParams?.collectionId || '';
@@ -191,27 +191,19 @@ export function UploadFilesModal({
             <span className="text-11 font-medium text-foreground shrink-0">
               Target Collection:
             </span>
-            <Select
+            <SearchableCollectionSelect
+              ariaLabel="Collection"
               value={selectedCollectionId || 'root'}
               onValueChange={(val) => setUserCollectionOverride(val === 'root' ? '' : val)}
-            >
-              <SelectTrigger
-                aria-label="Collection"
-                className="h-8 text-13 text-foreground w-auto min-w-[150px] max-w-[240px] justify-between rounded-md border-border bg-background shadow-none hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
-              >
-                <SelectValue placeholder={rootLibraryName} />
-              </SelectTrigger>
-              <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
-                <SelectItem value="root" className="rounded-md text-13 py-1.5 px-2">
-                  {rootLibraryName}
-                </SelectItem>
-                {collections.map((c: Collection) => (
-                  <SelectItem key={c.id} value={c.id} className="rounded-md text-13 py-1.5 px-2">
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              collections={collections}
+              rootOption={{
+                value: 'root',
+                label: rootLibraryName,
+                icon: isProjectSpace ? 'folder' : 'library',
+              }}
+              placeholder={rootLibraryName}
+              triggerClassName="h-8 text-13 w-auto min-w-[160px] max-w-[240px] shadow-none"
+            />
           </div>
 
           <div

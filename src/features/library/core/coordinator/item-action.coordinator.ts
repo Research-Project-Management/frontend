@@ -184,12 +184,12 @@ export function useItemActionHandlers(
   );
 
   const handleCopyInTextCitation = useCallback(
-    async (style: CslStyle = 'apa-7th') => {
+    async (style: CslStyle = preferredCslStyle) => {
       onAfterAction?.();
       const retractedCount = isItemRetracted(item) ? 1 : 0;
       await executeCopyInTextCite([item], effectiveSpaceId, style, retractedCount);
     },
-    [effectiveSpaceId, item, onAfterAction],
+    [effectiveSpaceId, item, onAfterAction, preferredCslStyle],
   );
 
   const handleCopyCitationKey = useCallback(
@@ -281,7 +281,11 @@ export function useItemActionHandlers(
 
   return {
     availableStyles,
+    preferredCslStyle,
     isStarred,
+    isUserScope: !isProjectSpace(effectiveSpaceId),
+    isRetracted: isItemRetracted(item),
+    isMyPublication: Boolean(item.isMyPublication),
     handleOpen,
     handleOpenInNewTab,
     handleCopyBibliography,

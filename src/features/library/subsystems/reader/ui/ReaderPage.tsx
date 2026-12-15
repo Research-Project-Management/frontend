@@ -487,7 +487,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
           onCloseTab={handleCloseTab} onCloseOtherTabs={handleCloseOtherTabs}
           onMoveTabToNewWindow={handleMoveTabToNewWindow} onReorderTabs={reorderTabs}
           onPrefetchTab={handlePrefetchTab} onBack={goBack}
-          onExportAnnotatedPdf={handleExportAnnotatedPdf}
+          onExportAnnotatedPdf={handleExportAnnotatedPdf} onOpenBibtex={() => setBibtexOpen(true)}
         />
       )}
       {(paperUrl || epubOrSnapshotInfo) && (

@@ -16,7 +16,7 @@ import {
 } from '@/features/library/core/view-models/library.view-model';
 import type { Collection, CollectionActionHandlers } from '@/features/library/types/core.types';
 import { ContextMenu, ContextMenuTrigger } from '@/shared/components/ui/context-menu';
-import { CollectionContextMenu } from './CollectionContextMenu';
+import { CollectionContextMenu, CollectionRightClickMenu } from './CollectionContextMenu';
 
 export type { TreeNode, CollectionActionHandlers };
 
@@ -236,88 +236,102 @@ export const CollectionNode = memo(function CollectionNode({
             />
           </div>
         ) : (
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onMouseEnter={handlePrefetch}
-            className={cn(
-              'group/node relative z-10 flex h-8 w-full items-center gap-2 rounded-md pr-1.5 cursor-pointer select-none text-13 leading-5 tracking-tight',
-              isActive
-                ? 'bg-muted text-foreground font-medium'
-                : 'text-foreground hover:bg-muted group-hover/node:bg-muted has-[[data-state=open]]:bg-muted font-normal',
-              isHighlightedContainer &&
-                'bg-warning/15 ring-1 ring-warning/60 ring-inset font-medium',
-              isDragOverTarget && 'bg-primary/10 text-primary font-medium ring-1 ring-primary ring-inset',
-            )}
-            style={{ paddingLeft: `${paddingLeft}px` }}
+          <CollectionRightClickMenu
+            node={node}
+            allCollections={allCollections}
+            canManageCollections={canManageCollections}
+            onCreateSub={onCreateSub}
+            onStartRename={onStartRename}
+            onMove={onMove}
+            onCopy={onCopy}
+            onExportBibtex={onExportBibtex}
+            onExportBundle={onExportBundle}
+            onDelete={onDelete}
+            onDeleteWithItems={onDeleteWithItems}
           >
-            <Link
-              href={to}
-              onClick={onLinkClick}
-              onFocus={handlePrefetch}
-              className="flex flex-1 min-w-0 items-center gap-2.5 py-1 outline-none shrink-0"
-            >
-              <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span
-                className={cn(
-                  'flex-1 min-w-0 truncate tracking-tight text-foreground',
-                  isActive ? 'font-medium' : 'font-normal',
-                )}
-              >
-                {node.name}
-              </span>
-            </Link>
-
-            <div className="flex items-center gap-0.5 shrink-0 ml-auto">
-              <CollectionContextMenu
-                node={node}
-                allCollections={allCollections}
-                canManageCollections={canManageCollections}
-                onCreateSub={onCreateSub}
-                onStartRename={onStartRename}
-                onMove={onMove}
-                onCopy={onCopy}
-                onExportBibtex={onExportBibtex}
-                onExportBundle={onExportBundle}
-                onDelete={onDelete}
-                onDeleteWithItems={onDeleteWithItems}
-              />
-
-              {hasChildren && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        setIsOpen((v) => !v);
-                      }}
-                      aria-label={effectiveIsOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
-                      className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
-                    >
-                      <ChevronRight
-                        className={cn(
-                          'size-3.5 transition-transform duration-150 shrink-0',
-                          effectiveIsOpen && 'rotate-90',
-                        )}
-                        strokeWidth={1.5}
-                      />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="bottom"
-                    align="start"
-                    sideOffset={6}
-                    alignOffset={2}
-                  >
-                    {effectiveIsOpen ? 'Collapse' : 'Expand'}
-                  </TooltipContent>
-                </Tooltip>
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onMouseEnter={handlePrefetch}
+              className={cn(
+                'group/node relative z-10 flex h-8 w-full items-center gap-2 rounded-md pr-1.5 cursor-pointer select-none text-13 leading-5 tracking-tight',
+                isActive
+                  ? 'bg-muted text-foreground font-medium'
+                  : 'text-foreground hover:bg-muted group-hover/node:bg-muted has-[[data-state=open]]:bg-muted font-normal',
+                isHighlightedContainer &&
+                  'bg-warning/15 ring-1 ring-warning/60 ring-inset font-medium',
+                isDragOverTarget && 'bg-primary/10 text-primary font-medium ring-1 ring-primary ring-inset',
               )}
+              style={{ paddingLeft: `${paddingLeft}px` }}
+            >
+              <Link
+                href={to}
+                onClick={onLinkClick}
+                onFocus={handlePrefetch}
+                className="flex flex-1 min-w-0 items-center gap-2.5 py-1 outline-none shrink-0"
+              >
+                <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                <span
+                  className={cn(
+                    'flex-1 min-w-0 truncate tracking-tight text-foreground',
+                    isActive ? 'font-medium' : 'font-normal',
+                  )}
+                >
+                  {node.name}
+                </span>
+              </Link>
+
+              <div className="flex items-center gap-0.5 shrink-0 ml-auto">
+                <CollectionContextMenu
+                  node={node}
+                  allCollections={allCollections}
+                  canManageCollections={canManageCollections}
+                  onCreateSub={onCreateSub}
+                  onStartRename={onStartRename}
+                  onMove={onMove}
+                  onCopy={onCopy}
+                  onExportBibtex={onExportBibtex}
+                  onExportBundle={onExportBundle}
+                  onDelete={onDelete}
+                  onDeleteWithItems={onDeleteWithItems}
+                />
+
+                {hasChildren && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setIsOpen((v) => !v);
+                        }}
+                        aria-label={effectiveIsOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
+                      >
+                        <ChevronRight
+                          className={cn(
+                            'size-3.5 transition-transform duration-150 shrink-0',
+                            effectiveIsOpen && 'rotate-90',
+                          )}
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="bottom"
+                      align="start"
+                      sideOffset={6}
+                      alignOffset={2}
+                    >
+                      {effectiveIsOpen ? 'Collapse' : 'Expand'}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
             </div>
-          </div>
+          </CollectionRightClickMenu>
         )}
       </div>
 

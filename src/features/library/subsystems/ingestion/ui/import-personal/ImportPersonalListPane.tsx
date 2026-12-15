@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Check, ListFilter, Search, X } from 'lucide-react';
+import { Check, ListFilter, Loader2, Search, X } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -47,6 +48,10 @@ interface ImportPersonalListPaneProps {
   onFocusItem: (item: Item) => void;
   onToggleCheck: (id: string, isAlreadyInProject: boolean) => void;
   onQuickImportItem: (item: Item, isAlreadyInProject: boolean) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  remainingCount?: number;
+  onLoadMore?: () => void;
 }
 
 const SORT_OPTIONS: Array<{ id: ImportPersonalSortBy; label: string }> = [
@@ -75,6 +80,10 @@ export function ImportPersonalListPane({
   onFocusItem,
   onToggleCheck,
   onQuickImportItem,
+  hasMore = false,
+  isLoadingMore = false,
+  remainingCount = 0,
+  onLoadMore,
 }: ImportPersonalListPaneProps) {
   return (
     <div className="w-full flex-1 flex flex-col min-h-0 bg-background h-full overflow-hidden">
@@ -263,6 +272,30 @@ export function ImportPersonalListPane({
                 </div>
               );
             })}
+
+            {hasMore && onLoadMore && (
+              <div className="pt-2 pb-1 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoadingMore}
+                  onClick={onLoadMore}
+                  className="h-8 px-3 text-11 gap-1.5 cursor-pointer"
+                >
+                  {isLoadingMore && (
+                    <Loader2 className="size-3.5 animate-spin shrink-0" />
+                  )}
+                  <span>
+                    {isLoadingMore
+                      ? 'Loading more references...'
+                      : remainingCount > 0
+                        ? `Load more references (${remainingCount} remaining)`
+                        : 'Load more references'}
+                  </span>
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

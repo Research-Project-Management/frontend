@@ -11,6 +11,7 @@ import type {
 } from "@/features/library/subsystems/reader/types/reader.types";
 import {
   buildOutlineSections,
+  extractAnnotationFacets,
   filterVisibleOutlineSections,
   resolveActiveOutlineSectionId,
 } from "@/features/library/subsystems/reader/core/reader.view-model";
@@ -146,9 +147,18 @@ export function ReaderSidebar({
   const [isAnnotationsSearchExpanded, setIsAnnotationsSearchExpanded] =
     useState(false);
   const [annotationsTypeFilter, setAnnotationsTypeFilter] = useState<string>("all");
+  const [annotationsAuthorFilter, setAnnotationsAuthorFilter] = useState<string>("all");
   const [annotationsSortBy, setAnnotationsSortBy] = useState<
     "position" | "newest" | "oldest" | "color"
   >("position");
+  const availableAuthors = useMemo(
+    () => extractAnnotationFacets(annotations ?? []).availableAuthors,
+    [annotations],
+  );
+  const effectiveAuthorFilter =
+    annotationsAuthorFilter !== "all" && availableAuthors.includes(annotationsAuthorFilter)
+      ? annotationsAuthorFilter
+      : "all";
   const outlineKey = `${paper?.id ?? ""}::${attachmentId ?? ""}`;
   const [prevOutlineKey, setPrevOutlineKey] = useState(outlineKey);
   const [selectedOutlineId, setSelectedOutlineId] = useState<string | null>(
@@ -310,6 +320,9 @@ export function ReaderSidebar({
           annotationsCount={annotations?.length ?? 0}
           annotationsTypeFilter={annotationsTypeFilter}
           onAnnotationsTypeFilterChange={setAnnotationsTypeFilter}
+          availableAuthors={availableAuthors}
+          annotationsAuthorFilter={effectiveAuthorFilter}
+          onAnnotationsAuthorFilterChange={setAnnotationsAuthorFilter}
           annotationsSortBy={annotationsSortBy}
           onAnnotationsSortByChange={setAnnotationsSortBy}
           paperId={paper?.id}
@@ -348,7 +361,8 @@ export function ReaderSidebar({
                 paper={paper} spaceId={spaceId || "user"} attachmentId={attachmentId}
                 annotations={annotations} searchQuery={annotationsSearchQuery}
                 onSearchQueryChange={setAnnotationsSearchQuery} typeFilter={annotationsTypeFilter}
-                onTypeFilterChange={setAnnotationsTypeFilter} sortBy={annotationsSortBy}
+                onTypeFilterChange={setAnnotationsTypeFilter} authorFilter={effectiveAuthorFilter}
+                onAuthorFilterChange={setAnnotationsAuthorFilter} sortBy={annotationsSortBy}
                 onSortByChange={setAnnotationsSortBy} hideSearchBar={true}
                 isLoading={isLoadingAnnotations} isError={isAnnotationsError}
                 refetch={onRefetchAnnotations} isUpdating={isUpdatingAnnotation}

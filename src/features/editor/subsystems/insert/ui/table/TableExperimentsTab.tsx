@@ -47,6 +47,8 @@ export function TableExperimentsTab({
     targetSpaceId,
     groupId,
     handleGroupChange,
+    runSearch,
+    setRunSearch,
     selectedRunIds,
     toggleRun,
     groupBySeed,
@@ -58,6 +60,7 @@ export function TableExperimentsTab({
     groups,
     runs,
     runsLoading,
+    runsFetching,
     syncs: pageSyncs,
     metricKeys,
     invalidateSyncs,
@@ -207,9 +210,12 @@ export function TableExperimentsTab({
 
         <ExperimentRunsList
           isLoading={runsLoading}
+          isSearching={runsFetching}
           runs={runs}
           selectedRunIds={selectedRunIds}
           onToggleRun={toggleRun}
+          runSearch={runSearch}
+          onRunSearchChange={setRunSearch}
           maxHeightClass="max-h-[220px]"
         />
       </div>

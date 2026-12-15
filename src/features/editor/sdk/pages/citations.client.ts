@@ -26,9 +26,13 @@ export const citations = {
     query = '',
     limit = 500,
     pageId?: string,
+    offset = 0,
   ): Promise<ListCitationsResponse> => {
     if (!spaceId) return { items: [], total: 0 };
     const params = new URLSearchParams({ limit: String(limit) });
+    if (offset > 0) {
+      params.set('offset', String(Math.floor(offset)));
+    }
     if (query.trim()) {
       params.set('query', query.trim());
     }

@@ -8,6 +8,7 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 
 interface SelectionGutterAiAction {
@@ -367,11 +368,7 @@ function createSelectionGutterActionsPlugin() {
           return;
         }
 
-        this.closeAiMenu();
-        editorCommandBus.dispatch({
-          type: 'sidebar:open-ai-panel',
-          selectedText,
-        });
+        this.openAiMenu(selectedText);
       };
 
       private handleScroll = (): void => {
@@ -409,7 +406,7 @@ function createSelectionGutterActionsPlugin() {
       };
 
       private isAiUnavailable(): boolean {
-        return false;
+        return !useSettingsStore.getState().aiAssistEnabled;
       }
 
       private syncReadOnlyState(): void {

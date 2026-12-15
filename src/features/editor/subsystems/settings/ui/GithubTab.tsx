@@ -32,13 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
+import { SearchableSelectPopover } from '@/features/editor/core/surface/SearchableSelectPopover';
 import {
   pushChangesSchema,
   linkRepoSchema,
@@ -367,30 +361,32 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
             <form onSubmit={handleSubmitLink(onLinkSubmit)} className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px_auto] items-end gap-2">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-foreground">Repository</label>
-                  <Select
+                  <label
+                    htmlFor="github-repo-select"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Repository
+                  </label>
+                  <SearchableSelectPopover
+                    id="github-repo-select"
                     value={selectedRepo}
+                    options={userRepos.map((repo) => ({
+                      value: repo.id,
+                      label: repo.name,
+                    }))}
+                    isLoading={isLoadingRepos}
                     onValueChange={(val) =>
                       setLinkValue('selectedRepo', val, { shouldValidate: true })
                     }
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      aria-label="Select GitHub repository"
-                      className="w-full h-8 text-xs bg-background"
-                    >
-                      <SelectValue
-                        placeholder={isLoadingRepos ? 'Loading...' : 'Select repository'}
-                      />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-56">
-                      {userRepos.map((repo) => (
-                        <SelectItem key={repo.id} value={repo.id} className="text-xs cursor-pointer">
-                          {repo.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder={isLoadingRepos ? 'Loading...' : 'Select repository'}
+                    emptyText="No matching repositories"
+                    loadingText="Loading repositories..."
+                    searchPlaceholder="Search repositories..."
+                    searchAriaLabel="Search GitHub repositories"
+                    triggerAriaLabel="Select GitHub repository"
+                    listboxAriaLabel="GitHub repositories"
+                    triggerClassName="w-full h-8 text-xs bg-background rounded-md border-border"
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1">

@@ -35,6 +35,9 @@ export interface CitationPickerListPaneProps {
   isResolving: boolean;
   onResolveIdentifier: () => void;
   isSearchingServer: boolean;
+  isLoadingMoreServer?: boolean;
+  hasMoreServerResults?: boolean;
+  onLoadMoreServer?: () => void;
   filteredItems: BibEntry[];
   selectedKey: string | null;
   selectedKeys?: ReadonlySet<string>;
@@ -60,6 +63,9 @@ export function CitationPickerListPane({
   isResolving,
   onResolveIdentifier,
   isSearchingServer,
+  isLoadingMoreServer = false,
+  hasMoreServerResults = false,
+  onLoadMoreServer,
   filteredItems,
   selectedKey,
   selectedKeys,
@@ -286,6 +292,24 @@ export function CitationPickerListPane({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {!isSearchingServer && hasMoreServerResults && onLoadMoreServer && (
+          <div className="pt-2 pb-1">
+            <button
+              type="button"
+              disabled={isLoadingMoreServer}
+              onClick={onLoadMoreServer}
+              className="w-full h-8 px-3 rounded-md border border-border bg-muted/30 hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+            >
+              {isLoadingMoreServer && (
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+              )}
+              <span>
+                {isLoadingMoreServer ? 'Loading...' : 'Load more references'}
+              </span>
+            </button>
           </div>
         )}
       </div>

@@ -243,10 +243,19 @@ export function useFilesTabController() {
     setCreateParentFolderPath(null);
   }, []);
 
-  const handleOpenFileModal = useCallback(() => {
-    setAddFilesTab('upload');
-    setIsAddFilesModalOpen(true);
+  const handleStartCreateFile = useCallback((initialPrefix = '') => {
+    const cleanParent = normalizeVirtualPath(initialPrefix);
+    setIsFileTreeOpen(true);
+    setIsCreatingFolder(false);
+    setNewFolderName('');
+    setCreateParentFolderPath(cleanParent || null);
+    setNewFileName('');
+    setIsCreatingFile(true);
   }, []);
+
+  const handleOpenFileModal = useCallback(() => {
+    handleStartCreateFile('');
+  }, [handleStartCreateFile]);
 
   const handleOpenUploadModal = useCallback(() => {
     setAddFilesTab('upload');
@@ -268,12 +277,7 @@ export function useFilesTabController() {
         setIsFileTreeOpen(true);
         setIsDeletedFilesOpen(true);
       } else if (cmd.dialog === 'new-file') {
-        setIsFileTreeOpen(true);
-        setIsCreatingFolder(false);
-        setNewFolderName('');
-        setIsCreatingFile(true);
-        setNewFileName('');
-        setCreateParentFolderPath(null);
+        handleStartCreateFile('');
       } else if (cmd.dialog === 'new-folder') {
         setIsFileTreeOpen(true);
         handleStartCreateFolder();
@@ -283,7 +287,7 @@ export function useFilesTabController() {
         setIsAddFilesModalOpen(true);
       }
     });
-  }, [handleStartCreateFolder]);
+  }, [handleStartCreateFile, handleStartCreateFolder]);
 
   const handleCreateFile = useCallback(() => {
     const rawLeaf = normalizeVirtualPath(sanitizeTitle(newFileName));

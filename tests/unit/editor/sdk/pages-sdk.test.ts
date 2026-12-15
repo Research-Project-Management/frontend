@@ -269,9 +269,10 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(editorScope.routeSpaceParam).toBe('personal');
     });
 
-    it('forwards pageId query parameter on citations.list', async () => {
+    it('forwards pageId and optional offset query parameters on citations.list', async () => {
       const fetchSpy = vi
         .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse({ success: true, data: { items: [], total: 0 } }))
         .mockResolvedValueOnce(jsonResponse({ success: true, data: { items: [], total: 0 } }));
 
       await pagesService.citations.list(projectUuid, 'transformer', 25, 'page-multi-2');
@@ -279,6 +280,12 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(calledUrl).toContain(`/spaces/${projectUuid}/citations?`);
       expect(calledUrl).toContain('query=transformer');
       expect(calledUrl).toContain('pageId=page-multi-2');
+      expect(calledUrl).not.toContain('offset=');
+
+      await pagesService.citations.list(projectUuid, 'transformer', 100, 'page-multi-2', 100);
+      const pagedUrl = String(fetchSpy.mock.calls[1]?.[0]);
+      expect(pagedUrl).toContain('limit=100');
+      expect(pagedUrl).toContain('offset=100');
     });
   });
 

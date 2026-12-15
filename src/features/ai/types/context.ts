@@ -14,6 +14,7 @@ export interface AttachedSourcePayload {
 
 export type TurnMode = 'chat' | 'editor' | 'paper';
 export type SearchMode = 'web' | 'scholar';
+export type AutonomyLevel = 'supervised' | 'balanced' | 'autonomous';
 
 export interface EditorTurnContext {
   pageId?: string | null;
@@ -103,6 +104,9 @@ export interface TurnContext {
   searchMode?: SearchMode | null;
   intentHint?: string | null;
   modelId?: string | null;
+  autonomyLevel?: AutonomyLevel | null;
+  planMode?: boolean;
+  presetId?: string | null;
   activeModule?: string | null;
   experiments?: ExperimentsTurnContext;
   editor?: EditorTurnContext;

@@ -1,53 +1,35 @@
 'use client';
 
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
   BookOpen,
   Clock,
-  Download,
   FilePlus,
   FileText,
-  FlaskConical,
+  Flag,
   FolderKanban,
   GitCompareArrows,
-  Layers,
   Link2,
   ListChecks,
   ListTodo,
   MessageSquare,
   MessageSquarePlus,
-  Package,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Settings2,
   Shield,
-  SlidersHorizontal,
+  Table2,
   Tag,
   Trash2,
   User,
   Users,
-  type LucideIcon,
 } from 'lucide-react';
-import type { MessagePart } from '../../types/message';
+import { EXTENDED_TOOL_META } from './tools-workspace';
+import type { ToolCategory, ToolMeta, ToolPartData } from './tools.types';
 
-export type ToolCategory = 'read' | 'create' | 'update' | 'delete' | 'analyze';
-
-export interface ToolMeta {
-  /** Active progressive label shown while `status === 'calling'` */
-  label: string;
-  /** Past-tense label shown once `status === 'done'` */
-  doneLabel: string;
-  /** Plural past-tense summary when consecutive calls of the same tool are grouped */
-  batchDoneLabel?: (count: number) => string;
-  icon: LucideIcon;
-  category: ToolCategory;
-}
-
-export type ToolPartData = Extract<MessagePart, { type: 'tool' }>;
+export type { ToolCategory, ToolMeta, ToolPartData };
 
 export const TOOL_META: Record<string, ToolMeta> = {
   // Editor Agent (LaTeX Pages)
@@ -165,6 +147,12 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: Pencil,
     category: 'update',
   },
+  insert_results_table: {
+    label: 'Inserting results table',
+    doneLabel: 'Inserted results table',
+    icon: Table2,
+    category: 'update',
+  },
 
   // Library Agent
   search_items: {
@@ -205,6 +193,19 @@ export const TOOL_META: Record<string, ToolMeta> = {
     batchDoneLabel: (n) => `Added ${n} papers`,
     icon: FilePlus,
     category: 'create',
+  },
+  add_papers: {
+    label: 'Adding papers',
+    doneLabel: 'Added papers',
+    batchDoneLabel: (n) => `Added ${n} batches of papers`,
+    icon: FilePlus,
+    category: 'create',
+  },
+  compare_items: {
+    label: 'Comparing papers',
+    doneLabel: 'Compared papers',
+    icon: GitCompareArrows,
+    category: 'analyze',
   },
   manage_collection: {
     label: 'Updating collection',
@@ -350,6 +351,84 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: Clock,
     category: 'read',
   },
+  get_project_activity: {
+    label: 'Reading project activity',
+    doneLabel: 'Read project activity',
+    icon: Clock,
+    category: 'read',
+  },
+  get_member_contributions: {
+    label: 'Analyzing contributions',
+    doneLabel: 'Analyzed contributions',
+    icon: Users,
+    category: 'analyze',
+  },
+  get_weekly_report: {
+    label: 'Compiling weekly report',
+    doneLabel: 'Compiled weekly report',
+    icon: BarChart3,
+    category: 'analyze',
+  },
+  list_milestones: {
+    label: 'Listing milestones',
+    doneLabel: 'Listed milestones',
+    icon: Flag,
+    category: 'read',
+  },
+  create_milestone: {
+    label: 'Creating milestone',
+    doneLabel: 'Created milestone',
+    icon: Flag,
+    category: 'create',
+  },
+  update_milestone: {
+    label: 'Updating milestone',
+    doneLabel: 'Updated milestone',
+    icon: Flag,
+    category: 'update',
+  },
+  link_milestone_work_items: {
+    label: 'Linking milestone items',
+    doneLabel: 'Linked milestone items',
+    icon: Link2,
+    category: 'update',
+  },
+  list_work_item_relations: {
+    label: 'Checking item relations',
+    doneLabel: 'Checked item relations',
+    icon: Link2,
+    category: 'read',
+  },
+  add_work_item_relation: {
+    label: 'Linking work items',
+    doneLabel: 'Linked work items',
+    icon: Link2,
+    category: 'create',
+  },
+  remove_work_item_relation: {
+    label: 'Unlinking work items',
+    doneLabel: 'Unlinked work items',
+    icon: Link2,
+    category: 'delete',
+  },
+  list_project_states: {
+    label: 'Listing workflow states',
+    doneLabel: 'Listed workflow states',
+    icon: ListChecks,
+    category: 'read',
+  },
+  list_status_updates: {
+    label: 'Reading status updates',
+    doneLabel: 'Read status updates',
+    icon: MessageSquare,
+    category: 'read',
+  },
+  create_status_update: {
+    label: 'Posting status update',
+    doneLabel: 'Posted status update',
+    icon: MessageSquarePlus,
+    category: 'create',
+  },
   list_labels: {
     label: 'Listing labels',
     doneLabel: 'Listed labels',
@@ -388,159 +467,7 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: Shield,
     category: 'analyze',
   },
-
-  // RAG & Web Search
-  search_documents: {
-    label: 'Searching documents',
-    doneLabel: 'Searched documents',
-    batchDoneLabel: (n) => `Searched documents (${n} queries)`,
-    icon: Search,
-    category: 'read',
-  },
-  web_search: {
-    label: 'Searching web',
-    doneLabel: 'Searched web',
-    batchDoneLabel: (n) => `Searched web (${n} queries)`,
-    icon: Search,
-    category: 'read',
-  },
-  ask_user_question: {
-    label: 'Asking for clarification',
-    doneLabel: 'Clarified',
-    icon: MessageSquarePlus,
-    category: 'analyze',
-  },
-  exit_plan_mode: {
-    label: 'Submitting plan for review',
-    doneLabel: 'Plan reviewed',
-    icon: ListChecks,
-    category: 'analyze',
-  },
-  todo_write: {
-    label: 'Updating task checklist',
-    doneLabel: 'Updated task checklist',
-    icon: ListChecks,
-    category: 'update',
-  },
-  get_github_status: {
-    label: 'Checking GitHub link',
-    doneLabel: 'Checked GitHub link',
-    icon: FolderKanban,
-    category: 'read',
-  },
-  list_github_files: {
-    label: 'Listing GitHub files',
-    doneLabel: 'Listed GitHub files',
-    icon: FolderKanban,
-    category: 'read',
-  },
-  push_to_github: {
-    label: 'Pushing to GitHub',
-    doneLabel: 'Pushed to GitHub',
-    icon: FolderKanban,
-    category: 'update',
-  },
-
-  // Experiment Agent
-  list_experiments: {
-    label: 'Listing experiments',
-    doneLabel: 'Listed experiments',
-    icon: FlaskConical,
-    category: 'read',
-  },
-  manage_experiment: {
-    label: 'Updating experiment',
-    doneLabel: 'Updated experiment',
-    icon: FlaskConical,
-    category: 'update',
-  },
-  manage_experiment_links: {
-    label: 'Updating experiment links',
-    doneLabel: 'Updated experiment links',
-    icon: Link2,
-    category: 'update',
-  },
-  query_runs: {
-    label: 'Querying runs',
-    doneLabel: 'Queried runs',
-    batchDoneLabel: (n) => `Queried runs (${n} searches)`,
-    icon: Search,
-    category: 'read',
-  },
-  inspect_run: {
-    label: 'Inspecting run',
-    doneLabel: 'Inspected run',
-    batchDoneLabel: (n) => `Inspected ${n} runs`,
-    icon: Activity,
-    category: 'read',
-  },
-  log_or_update_run: {
-    label: 'Logging run',
-    doneLabel: 'Logged run',
-    batchDoneLabel: (n) => `Logged ${n} runs`,
-    icon: Pencil,
-    category: 'create',
-  },
-  govern_run_lifecycle: {
-    label: 'Updating run lifecycle',
-    doneLabel: 'Updated run lifecycle',
-    icon: Shield,
-    category: 'update',
-  },
-  compare_runs: {
-    label: 'Comparing runs',
-    doneLabel: 'Compared runs',
-    icon: GitCompareArrows,
-    category: 'analyze',
-  },
-  analyze_statistical_rigor: {
-    label: 'Analyzing statistical rigor',
-    doneLabel: 'Analyzed statistical rigor',
-    icon: BarChart3,
-    category: 'analyze',
-  },
-  export_experiment_assets: {
-    label: 'Exporting experiment assets',
-    doneLabel: 'Exported experiment assets',
-    icon: Download,
-    category: 'read',
-  },
-  check_page_drift: {
-    label: 'Checking page drift',
-    doneLabel: 'Checked page drift',
-    icon: AlertTriangle,
-    category: 'analyze',
-  },
-  sync_assets_to_page: {
-    label: 'Syncing assets to page',
-    doneLabel: 'Synced assets to page',
-    icon: RefreshCw,
-    category: 'update',
-  },
-  manage_artifacts_and_lineage: {
-    label: 'Managing artifacts & lineage',
-    doneLabel: 'Managed artifacts & lineage',
-    icon: Layers,
-    category: 'update',
-  },
-  manage_protocols: {
-    label: 'Managing protocols',
-    doneLabel: 'Managed protocols',
-    icon: ListChecks,
-    category: 'update',
-  },
-  manage_sweeps: {
-    label: 'Managing hyperparameter sweeps',
-    doneLabel: 'Managed hyperparameter sweeps',
-    icon: SlidersHorizontal,
-    category: 'update',
-  },
-  manage_reproducibility_capsules: {
-    label: 'Managing reproducibility capsules',
-    doneLabel: 'Managed reproducibility capsules',
-    icon: Package,
-    category: 'create',
-  },
+  ...EXTENDED_TOOL_META,
 };
 
 export const CATEGORY_SURFACE: Record<ToolCategory, string> = {

@@ -6,7 +6,7 @@ import { buildActiveReaderTurnContext } from '../../context/reader-context';
 import type { SourceEntry, SourceType } from '../../context/source.port';
 import { buildTurnPayload } from '../../context/turn-payload';
 import type { PendingPromptData, QuotedPassageData } from '../../engine/shell';
-import type { TurnContext } from '../../types/context';
+import type { AutonomyLevel, TurnContext } from '../../types/context';
 import { MAX_READER_SCOPE_DOCS } from '../composer/ReaderScopePopover';
 
 export interface CompanionSendOverrides {
@@ -38,6 +38,9 @@ export interface UseCompanionSendParams {
   sources: readonly SourceEntry[];
   webSearchEnabled: boolean;
   webSearchSites: readonly string[];
+  planMode?: boolean;
+  autonomyLevel?: AutonomyLevel | null;
+  presetId?: string | null;
   clearTurnSources: () => void;
   quotedPassage: QuotedPassageData | null;
   setQuotedPassage: (q: QuotedPassageData | null) => void;
@@ -60,6 +63,9 @@ export function useCompanionSend(params: UseCompanionSendParams) {
     sources,
     webSearchEnabled,
     webSearchSites,
+    planMode,
+    autonomyLevel,
+    presetId,
     clearTurnSources,
     quotedPassage,
     setQuotedPassage,
@@ -170,6 +176,9 @@ export function useCompanionSend(params: UseCompanionSendParams) {
         webSearchEnabled,
         webSearchSites,
         webSearchSitesOverride: overrides?.webSearchSites,
+        ...(autonomyLevel ? { autonomyLevel } : {}),
+        ...(planMode ? { planMode: true } : {}),
+        ...(presetId ? { presetId } : {}),
         activeModule: experimentsCtx ? 'experiments' : undefined,
         experiments: experimentsCtx,
         readerContext,
@@ -209,6 +218,9 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       sources,
       webSearchEnabled,
       webSearchSites,
+      planMode,
+      autonomyLevel,
+      presetId,
       clearTurnSources,
       quotedPassage,
       setQuotedPassage,

@@ -224,6 +224,9 @@ export function ChatPage() {
         attachmentSources: turnCtx.sources,
         webSearchEnabled: turnCtx.webSearchEnabled,
         webSearchSites: turnCtx.webSearchSites,
+        autonomyLevel: turnCtx.autonomyLevel,
+        ...(turnCtx.planMode ? { planMode: true } : {}),
+        ...(turnCtx.presetId ? { presetId: turnCtx.presetId } : {}),
       });
 
       turnCtx.clearSources();
@@ -360,6 +363,12 @@ export function ChatPage() {
         webSearchSites={turnCtx.webSearchSites}
         onWebSearchChange={turnCtx.setWebSearchEnabled}
         onWebSearchSitesChange={turnCtx.setWebSearchSites}
+        planMode={turnCtx.planMode}
+        onPlanModeChange={turnCtx.setPlanMode}
+        autonomyLevel={turnCtx.autonomyLevel}
+        onAutonomyLevelChange={turnCtx.setAutonomyLevel}
+        presetId={turnCtx.presetId}
+        onPresetIdChange={turnCtx.setPresetId}
         isStreaming={thread.isStreaming}
         onSend={sendMessage}
         onStop={() => void thread.stop()}

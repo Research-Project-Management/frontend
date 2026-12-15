@@ -8,6 +8,7 @@ import type {
   SourceEntry,
   UploadingFile,
 } from '../../context/source.port';
+import type { AutonomyLevel } from '../../types/context';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
 import { CompanionHero } from '../parts/CompanionHero';
@@ -36,6 +37,12 @@ export interface ChatLandingViewProps {
   webSearchSites: readonly string[];
   onWebSearchChange: (enabled: boolean) => void;
   onWebSearchSitesChange: (sites: string[]) => void;
+  planMode?: boolean;
+  onPlanModeChange?: (enabled: boolean) => void;
+  autonomyLevel?: AutonomyLevel | null;
+  onAutonomyLevelChange?: (level: AutonomyLevel) => void;
+  presetId?: string | null;
+  onPresetIdChange?: (presetId: string | null) => void;
   isStreaming: boolean;
   onSend: (text: string) => void | Promise<void>;
   onStop: () => void;
@@ -61,6 +68,12 @@ export function ChatLandingView({
   webSearchSites,
   onWebSearchChange,
   onWebSearchSitesChange,
+  planMode,
+  onPlanModeChange,
+  autonomyLevel,
+  onAutonomyLevelChange,
+  presetId,
+  onPresetIdChange,
   isStreaming,
   onSend,
   onStop,
@@ -108,6 +121,12 @@ export function ChatLandingView({
               webSearchSites={webSearchSites}
               onWebSearchChange={onWebSearchChange}
               onWebSearchSitesChange={onWebSearchSitesChange}
+              planMode={planMode}
+              onPlanModeChange={onPlanModeChange}
+              autonomyLevel={autonomyLevel}
+              onAutonomyLevelChange={onAutonomyLevelChange}
+              presetId={presetId}
+              onPresetIdChange={onPresetIdChange}
               isStreaming={isStreaming}
               onSend={onSend}
               onStop={onStop}

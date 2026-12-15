@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPut } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
 import { normalizeSpaceId } from './flux';
 
 export interface McpServerInfo {
@@ -75,4 +75,18 @@ export async function deleteMcpServer(
   return apiDelete<{ deleted: boolean; slug: string }>(
     `/api/v1/ai/mcp/${encodeURIComponent(slug)}${spaceQuery(spaceId)}`,
   );
+}
+
+export async function refreshMcpServer(
+  slug: string,
+  spaceId?: string | null,
+): Promise<McpServerInfo> {
+  const res = await apiPost<{
+    slug: string;
+    url: string;
+    tool_loading: 'eager' | 'on_demand';
+    enabled: boolean;
+    tool_count: number;
+  }>(`/api/v1/ai/mcp/${encodeURIComponent(slug)}/refresh${spaceQuery(spaceId)}`, {});
+  return mapServer(res);
 }

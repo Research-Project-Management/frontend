@@ -260,6 +260,7 @@ export interface FluxMessage {
   actions?: AgentAction[];
   widgets?: ResponseWidget[];
   agent?: string;
+  traceId?: string;
   stopReason?: AgentStopReason;
   errorSource?: AgentErrorSource;
   createdAt?: string;

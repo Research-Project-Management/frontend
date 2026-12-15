@@ -2,6 +2,7 @@
 
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
+  Activity,
   Check,
   Copy,
   GitCompare,
@@ -22,6 +23,7 @@ import {
   parseCitationHref,
   preprocessCitationMarkdown,
 } from './citations';
+import { extractReactText, renderHighlightedCode } from './code-highlight';
 import { groupPartsChronologically } from './group-message-parts';
 import { HitlApprovalPart } from './HitlApprovalPart';
 import { InlineCitation } from './InlineCitation';
@@ -29,6 +31,7 @@ import { SourcesPart } from './SourcesPart';
 import { ThinkingPart } from './ThinkingPart';
 import { TodoPart } from './TodoPart';
 import { ToolTraceGroup } from './ToolPart';
+import { TraceAuditDialog } from './TraceAuditDialog';
 import { UserMessageBubble } from './UserMessageBubble';
 import { WidgetsPart } from './WidgetsPart';
 
@@ -47,95 +50,6 @@ const EDITOR_SNIPPET_LANGS = new Set([
   'bibtex',
   'bib',
 ]);
-
-function extractReactText(node: React.ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number') {
-    return String(node);
-  }
-  if (Array.isArray(node)) {
-    return node.map(extractReactText).join('');
-  }
-  if (React.isValidElement(node)) {
-    const props = node.props as { children?: React.ReactNode };
-    return extractReactText(props.children);
-  }
-  return '';
-}
-
-const LATEX_TOKEN_RE = /(\\[a-zA-Z@]+|\\[%$&#_{}]|(?<!\\)%[^\n]*|\$[^$\n]+\$)/g;
-const GENERIC_CODE_TOKEN_RE = /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/g;
-const LATEX_LANGS = new Set(['latex', 'tex', 'bibtex', 'bib']);
-const CODE_HIGHLIGHT_LANGS = new Set([
-  'python',
-  'py',
-  'ts',
-  'tsx',
-  'typescript',
-  'js',
-  'jsx',
-  'javascript',
-  'json',
-  'bash',
-  'sh',
-  'shell',
-  'sql',
-]);
-
-function renderHighlightedCode(code: string, lang: string): React.ReactNode {
-  if (LATEX_LANGS.has(lang)) {
-    return code.split(LATEX_TOKEN_RE).map((part, idx) => {
-      if (!part) return null;
-      if (part.startsWith('%')) {
-        return (
-          <span key={idx} className="text-muted-foreground italic">
-            {part}
-          </span>
-        );
-      }
-      if (part.startsWith('\\')) {
-        return (
-          <span key={idx} className="text-ai font-medium">
-            {part}
-          </span>
-        );
-      }
-      if (part.startsWith('$') && part.endsWith('$')) {
-        return (
-          <span key={idx} className="text-primary">
-            {part}
-          </span>
-        );
-      }
-      return part;
-    });
-  }
-
-  if (CODE_HIGHLIGHT_LANGS.has(lang)) {
-    return code.split(GENERIC_CODE_TOKEN_RE).map((part, idx) => {
-      if (!part) return null;
-      if (part.startsWith('//') || part.startsWith('#')) {
-        return (
-          <span key={idx} className="text-muted-foreground italic">
-            {part}
-          </span>
-        );
-      }
-      if (
-        (part.startsWith('"') && part.endsWith('"')) ||
-        (part.startsWith("'") && part.endsWith("'"))
-      ) {
-        return (
-          <span key={idx} className="text-success">
-            {part}
-          </span>
-        );
-      }
-      return part;
-    });
-  }
-
-  return code;
-}
 
 export interface MessagePartsProps {
   message: FluxMessage;
@@ -247,6 +161,27 @@ export const MessageParts = memo(function MessageParts({
   );
 
   const [localCopiedBlockId, setLocalCopiedBlockId] = useState<string | null>(null);
+  const [isAuditOpen, setIsAuditOpen] = useState(false);
+
+  const resolvedTrace = useMemo(() => {
+    let widgetTraceId: string | undefined;
+    let widgetSpaceId: string | null | undefined;
+    for (const part of effectiveParts) {
+      if (part.type !== 'widgets') continue;
+      for (const w of part.widgets) {
+        if (w.type === 'revertible_turn' && w.data?.traceId) {
+          widgetTraceId = w.data.traceId;
+          widgetSpaceId = w.data.spaceId;
+          break;
+        }
+      }
+      if (widgetTraceId) break;
+    }
+    return {
+      traceId: message.traceId ?? widgetTraceId,
+      spaceId: widgetSpaceId ?? null,
+    };
+  }, [effectiveParts, message.traceId]);
 
   const handleCopyCodeBlock = useCallback(
     (code: string, blockId: string) => {
@@ -561,7 +496,30 @@ export const MessageParts = memo(function MessageParts({
               </span>
             </div>
           )}
+
+        {!isStreaming && resolvedTrace.traceId && (
+          <div className="pt-0.5 flex items-center justify-start">
+            <button
+              type="button"
+              onClick={() => setIsAuditOpen(true)}
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              aria-label="Inspect model trace audit"
+            >
+              <Activity className="size-3 shrink-0" aria-hidden="true" />
+              <span>Trace</span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {isAuditOpen && resolvedTrace.traceId && (
+        <TraceAuditDialog
+          traceId={resolvedTrace.traceId}
+          spaceId={resolvedTrace.spaceId}
+          open={isAuditOpen}
+          onOpenChange={setIsAuditOpen}
+        />
+      )}
     </div>
   );
 });

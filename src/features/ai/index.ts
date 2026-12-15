@@ -21,6 +21,7 @@ export {
 export {
   deleteMcpServer,
   listMcpServers,
+  refreshMcpServer,
   upsertMcpServer,
   type McpServerInfo,
   type McpServerUpsertInput,
@@ -37,6 +38,20 @@ export {
   startThreadRun,
   type RunAccepted,
 } from './transport/runs';
+export {
+  useAiCommandsQuery,
+  useAiMcpServersQuery,
+  useAiPresetsQuery,
+  useAiSkillsQuery,
+  useAiSpaceMemoryQuery,
+  useAiTraceAuditQuery,
+  useClearAiSpaceMemory,
+  useDeleteAiMcpServer,
+  useDeleteAiSpaceMemory,
+  useRefreshAiMcpServer,
+  useUpsertAiMcpServer,
+  useUpsertAiSpaceMemory,
+} from './engine/queries';
 
 export { aiNotify } from './engine/notify';
 export { threadPool } from './engine/pool';

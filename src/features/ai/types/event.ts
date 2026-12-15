@@ -10,9 +10,10 @@ import type {
 } from './message';
 
 export type AiStreamEvent =
-  | {
+    | {
       type: 'meta';
       chatId?: string;
+      traceId?: string;
       title?: string;
       agent?: string;
       intent?: string;

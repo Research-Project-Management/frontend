@@ -32,6 +32,9 @@ import {
 } from '../../context/source.port';
 import type { QuotedPassageData } from '../../engine/shell';
 import { aiNotify } from '../../engine/notify';
+import { useAiCommandsQuery } from '../../engine/queries';
+import type { AutonomyLevel } from '../../types/context';
+import { AgentOptionsSelector } from './AgentOptionsSelector';
 import { AttachmentBar } from './AttachmentBar';
 import { ModelSelector } from './ModelSelector';
 import {
@@ -63,6 +66,13 @@ export interface ComposerProps {
   webSearchSites?: readonly string[];
   onWebSearchChange?: (enabled: boolean) => void;
   onWebSearchSitesChange?: (sites: string[]) => void;
+
+  planMode?: boolean;
+  onPlanModeChange?: (enabled: boolean) => void;
+  autonomyLevel?: AutonomyLevel | null;
+  onAutonomyLevelChange?: (level: AutonomyLevel) => void;
+  presetId?: string | null;
+  onPresetIdChange?: (presetId: string | null) => void;
 
   isReaderContext?: boolean;
   readerPaper?: { id: string; title: string } | null;
@@ -103,6 +113,13 @@ export function Composer({
   onWebSearchChange,
   onWebSearchSitesChange,
 
+  planMode = false,
+  onPlanModeChange,
+  autonomyLevel = 'balanced',
+  onAutonomyLevelChange,
+  presetId = null,
+  onPresetIdChange,
+
   isReaderContext = false,
   readerPaper = null,
   openReaderPapers = [],
@@ -121,6 +138,7 @@ export function Composer({
   onStop,
 }: ComposerProps) {
   const compact = variant !== 'workspace';
+  const { data: liveCommands } = useAiCommandsQuery();
   const [text, setText] = useState(initialValue);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -374,6 +392,7 @@ export function Composer({
         {/* Prompt Textarea */}
         <SlashMenu
           query={text}
+          commands={liveCommands && liveCommands.length > 0 ? liveCommands : undefined}
           onSelect={(cmd) => {
             setText(`/${cmd.name} `);
             textareaRef.current?.focus();
@@ -471,6 +490,17 @@ export function Composer({
             )}
 
             <ModelSelector compact={compact} disabled={disabled} />
+
+            <AgentOptionsSelector
+              compact={compact}
+              disabled={disabled}
+              planMode={planMode}
+              onPlanModeChange={onPlanModeChange}
+              autonomyLevel={autonomyLevel}
+              onAutonomyLevelChange={onAutonomyLevelChange}
+              presetId={presetId}
+              onPresetIdChange={onPresetIdChange}
+            />
           </div>
 
           {/* Right tools: Send/Stop */}

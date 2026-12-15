@@ -116,12 +116,20 @@ export default function SpaceSwitcher() {
     [projects]
   );
 
-  // Listen for global Create Project triggers (e.g. from /home or Personal Sidebar)
+  // Listen for global Create Project & Project Invites triggers
   React.useEffect(() => {
-    return onAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT, () => {
+    const offCreate = onAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT, () => {
       setOpen(false);
       setIsCreateProjectOpen(true);
     });
+    const offInvites = onAppEvent(APP_EVENTS.OPEN_PROJECT_INVITES, () => {
+      setOpen(false);
+      setIsProjectInvitesOpen(true);
+    });
+    return () => {
+      offCreate();
+      offInvites();
+    };
   }, []);
 
   // Auto-heal workspace space and library scope if active project is deleted/inaccessible

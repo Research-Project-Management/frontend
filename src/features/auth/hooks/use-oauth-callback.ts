@@ -19,6 +19,19 @@ interface OAuthExchangeResponse {
   user: AuthUser;
 }
 
+const KNOWN_OAUTH_ERRORS: Record<string, string> = {
+  // Codes emitted by backend auth-oauth.helper.ts
+  oauth_error: 'Authentication failed. Please try again.',
+  google_token_failed: 'Google sign-in failed. Please try again.',
+  github_token_failed: 'GitHub sign-in failed. Please try again.',
+  no_code: 'No authorization code was received. Please try again.',
+  // Standard OAuth 2.0 provider error codes passed through by the backend
+  access_denied: 'Sign-in was cancelled or access was denied.',
+  server_error: 'The sign-in provider had an error. Please try again.',
+  temporarily_unavailable:
+    'The sign-in provider is temporarily unavailable. Please try again.',
+};
+
 /**
  * Dedicated Hook for OAuthCallbackPage.
  * Securely exchanges single-use authorization code for session tokens
@@ -41,16 +54,21 @@ export const useOAuthCallback = () => {
       const error = urlParams.get('error');
 
       if (error) {
+        sessionStorage.removeItem(STORAGE_KEYS.OAUTH_REDIRECT);
         if (error === 'invalid_csrf_state') {
           toast.error('Security alert: Invalid OAuth CSRF state. Please try logging in again.');
         } else {
-          toast.error(`Authentication error: ${error}`);
+          toast.error(
+            KNOWN_OAUTH_ERRORS[error] ??
+              'Authentication failed. Please try again.',
+          );
         }
         router.replace('/login');
         return;
       }
 
       if (!code) {
+        sessionStorage.removeItem(STORAGE_KEYS.OAUTH_REDIRECT);
         toast.error('No authorization code received. Direct token passing via URL is disallowed.');
         router.replace('/login');
         return;
@@ -107,6 +125,7 @@ export const useOAuthCallback = () => {
 
         router.replace(targetUrl);
       } catch (err: unknown) {
+        sessionStorage.removeItem(STORAGE_KEYS.OAUTH_REDIRECT);
         toast.error(getErrorMessage(err));
         router.replace('/login');
       }

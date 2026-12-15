@@ -82,14 +82,21 @@ export function useDrawerResize(params: {
       }
     };
 
+    const handlePointerCancel = () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      setIsResizing(false);
+      setLiveWidth(null);
+    };
+
     const handlePointerUp = () => {
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
       setIsResizing(false);
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
 
       const delta = startXRef.current - latestClientXRef.current;
       const rawWidth = startWidthRef.current + delta;
@@ -110,9 +117,13 @@ export function useDrawerResize(params: {
 
     window.addEventListener('pointermove', handlePointerMove, { capture: true });
     window.addEventListener('pointerup', handlePointerUp, { capture: true });
-    window.addEventListener('pointercancel', handlePointerUp, { capture: true });
+    window.addEventListener('pointercancel', handlePointerCancel, {
+      capture: true,
+    });
 
     return () => {
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
@@ -121,7 +132,7 @@ export function useDrawerResize(params: {
         capture: true,
       });
       window.removeEventListener('pointerup', handlePointerUp, { capture: true });
-      window.removeEventListener('pointercancel', handlePointerUp, {
+      window.removeEventListener('pointercancel', handlePointerCancel, {
         capture: true,
       });
     };

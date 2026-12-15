@@ -44,6 +44,8 @@ export const STORAGE_KEYS = {
   AI_UI: 'ai-ui-storage',
   AI_WEB_SEARCH_SITES: 'flux_web_search_sites',
   AI_SELECTED_MODEL: 'flux:ai:selected-model',
+  AI_AUTONOMY_LEVEL: 'flux:ai:autonomy-level',
+  AI_PRESET_ID: 'flux:ai:preset-id',
   CHAT_LAST_CHANNEL_PREFIX: 'flux:chat:last-channel:',
 
   // Work Items

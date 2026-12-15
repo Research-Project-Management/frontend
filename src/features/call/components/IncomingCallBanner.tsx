@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Phone, PhoneOff, Video } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
@@ -10,6 +10,15 @@ import { useCallStore } from '../store/call.store';
 export function IncomingCallBanner() {
   const phase = useCallStore((s) => s.phase);
   const incomingCall = useCallStore((s) => s.incomingCall);
+  const [accepting, setAccepting] = useState(false);
+
+  const accept = (audioOnly: boolean) => {
+    if (accepting) return;
+    setAccepting(true);
+    void callController
+      .acceptIncomingCall(audioOnly)
+      .finally(() => setAccepting(false));
+  };
 
   if (phase !== 'ringing_incoming' || !incomingCall) {
     return null;
@@ -70,7 +79,8 @@ export function IncomingCallBanner() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void callController.acceptIncomingCall(true)}
+            disabled={accepting}
+            onClick={() => accept(true)}
             className="h-8 px-2.5 text-12 border-border bg-background hover:bg-muted cursor-pointer"
             title="Answer with audio only"
           >
@@ -82,7 +92,8 @@ export function IncomingCallBanner() {
         <Button
           type="button"
           size="sm"
-          onClick={() => void callController.acceptIncomingCall(false)}
+          disabled={accepting}
+          onClick={() => accept(false)}
           className="h-8 px-3 text-12 bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
         >
           {isVideo ? (

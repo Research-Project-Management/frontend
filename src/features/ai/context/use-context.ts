@@ -1,7 +1,16 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { STORAGE_KEYS, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
+import {
+  getStoredAutonomyLevel,
+  getStoredPresetId,
+  setStoredAutonomyLevel,
+  setStoredPresetId,
+  subscribeStoredAutonomyLevel,
+  subscribeStoredPresetId,
+} from '../transport/flux';
+import type { AutonomyLevel } from '../types/context';
 import {
   getRagDocumentId,
   sourceEntryToAttachedPayload,
@@ -13,6 +22,8 @@ import { useFileUpload } from './upload';
 
 const STORAGE_KEY_WEB_SITES = STORAGE_KEYS.AI_WEB_SEARCH_SITES;
 const DEFAULT_WEB_SITES: string[] = [];
+const getServerAutonomySnapshot = (): AutonomyLevel => 'balanced';
+const getServerPresetSnapshot = (): string | null => null;
 
 function readSavedWebSites(): string[] {
   const raw = safeGetStorage(STORAGE_KEY_WEB_SITES);
@@ -43,6 +54,23 @@ export function useTurnContext({
   const [webSearchSites, setWebSearchSitesState] = useState<string[]>(
     readSavedWebSites,
   );
+  const [planMode, setPlanMode] = useState(false);
+  const autonomyLevel = useSyncExternalStore(
+    subscribeStoredAutonomyLevel,
+    getStoredAutonomyLevel,
+    getServerAutonomySnapshot,
+  );
+  const setAutonomyLevel = useCallback((next: AutonomyLevel) => {
+    setStoredAutonomyLevel(next);
+  }, []);
+  const presetId = useSyncExternalStore(
+    subscribeStoredPresetId,
+    getStoredPresetId,
+    getServerPresetSnapshot,
+  );
+  const setPresetId = useCallback((next: string | null) => {
+    setStoredPresetId(next);
+  }, []);
 
   const { uploadingFiles, isUploading, uploadFiles, cancelUpload } =
     useFileUpload(spaceId);
@@ -197,6 +225,12 @@ export function useTurnContext({
       webSearchSites,
       onWebSearchChange: setWebSearchEnabled,
       onWebSearchSitesChange: setWebSearchSites,
+      planMode,
+      onPlanModeChange: setPlanMode,
+      autonomyLevel,
+      onAutonomyLevelChange: setAutonomyLevel,
+      presetId,
+      onPresetIdChange: setPresetId,
     }),
     [
       sources,
@@ -208,6 +242,11 @@ export function useTurnContext({
       webSearchEnabled,
       webSearchSites,
       setWebSearchSites,
+      planMode,
+      autonomyLevel,
+      setAutonomyLevel,
+      presetId,
+      setPresetId,
     ],
   );
 
@@ -222,6 +261,12 @@ export function useTurnContext({
     setWebSearchEnabled,
     webSearchSites,
     setWebSearchSites,
+    planMode,
+    setPlanMode,
+    autonomyLevel,
+    setAutonomyLevel,
+    presetId,
+    setPresetId,
     addSources,
     restoreAttachments,
     composerContextProps,

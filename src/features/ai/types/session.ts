@@ -85,6 +85,7 @@ export type KnownAgentId =
   | 'library_agent'
   | 'editor_agent'
   | 'project_agent'
+  | 'experiment_agent'
   | 'direct';
 
 export type ThreadStatus =

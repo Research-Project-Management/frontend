@@ -154,7 +154,10 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         editorPatchesPartIndex,
         finalizedEditorPatches,
       } = state;
-      let changed = Boolean(ev.agent && ev.agent !== state.message.agent);
+      const nextTraceId =
+        ev.traceId && ev.traceId !== state.message.traceId ? ev.traceId : undefined;
+      let changed =
+        Boolean(ev.agent && ev.agent !== state.message.agent) || Boolean(nextTraceId);
 
       if (ev.sources?.length) {
         sources = ev.sources;
@@ -194,6 +197,7 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
           sources,
           widgets: collectWidgets(parts),
           agent: ev.agent ?? state.message.agent,
+          traceId: nextTraceId ?? state.message.traceId,
         },
         sourcesPartIndex,
         metaWidgetsPartIndex,

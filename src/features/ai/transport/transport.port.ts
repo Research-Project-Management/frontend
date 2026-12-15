@@ -1,4 +1,4 @@
-import type { TurnContext } from '../types/context';
+import type { AutonomyLevel, TurnContext } from '../types/context';
 import type { AiStreamEvent } from '../types/event';
 import type { FluxMessage } from '../types/message';
 
@@ -14,6 +14,7 @@ export interface ResumeRequest {
   spaceId?: string | null;
   documentIds?: string[];
   modelId?: string;
+  autonomyLevel?: AutonomyLevel | null;
   signal?: AbortSignal;
 }
 

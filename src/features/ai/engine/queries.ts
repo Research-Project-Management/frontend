@@ -31,6 +31,30 @@ import {
   promoteDocumentToKb,
   removeDocumentFromKb,
 } from '../transport/docs';
+import { getTraceAudit, type ModelCallAuditRecord } from '../transport/audit';
+import {
+  listCommands,
+  listPresets,
+  listSkills,
+  type AgentPresetInfo,
+  type SkillInfo,
+  type SlashCommandInfo,
+} from '../transport/extensions';
+import {
+  deleteMcpServer,
+  listMcpServers,
+  refreshMcpServer,
+  upsertMcpServer,
+  type McpServerInfo,
+  type McpServerUpsertInput,
+} from '../transport/mcp';
+import {
+  clearSpaceMemory,
+  deleteSpaceMemory,
+  listSpaceMemory,
+  upsertSpaceMemory,
+  type SpaceMemoryEntry,
+} from '../transport/memory';
 import type {
   ChatSession,
   DocumentItem,
@@ -46,6 +70,15 @@ function keyScope(spaceId?: string | null): string {
 export const aiKeys = {
   all: ['ai'] as const,
   models: () => [...aiKeys.all, 'models'] as const,
+  commands: () => [...aiKeys.all, 'commands'] as const,
+  presets: () => [...aiKeys.all, 'presets'] as const,
+  skills: () => [...aiKeys.all, 'skills'] as const,
+  memory: (spaceId?: string | null) =>
+    [...aiKeys.all, 'memory', keyScope(spaceId)] as const,
+  mcp: (spaceId?: string | null) =>
+    [...aiKeys.all, 'mcp', keyScope(spaceId)] as const,
+  traceAudit: (traceId: string, spaceId?: string | null) =>
+    [...aiKeys.all, 'trace-audit', keyScope(spaceId), traceId] as const,
   sessions: (spaceId?: string | null) =>
     [...aiKeys.all, 'sessions', keyScope(spaceId)] as const,
   session: (chatId: string) => [...aiKeys.all, 'session', chatId] as const,
@@ -303,3 +336,184 @@ export function useSelectedAiModel(): readonly [string, (modelId: string) => voi
   }, []);
   return [modelId, setModelId] as const;
 }
+
+export function useAiCommandsQuery() {
+  return useQuery<SlashCommandInfo[]>({
+    queryKey: aiKeys.commands(),
+    queryFn: () => listCommands(),
+    enabled: hasAuthToken(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useAiPresetsQuery() {
+  return useQuery<AgentPresetInfo[]>({
+    queryKey: aiKeys.presets(),
+    queryFn: () => listPresets(),
+    enabled: hasAuthToken(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useAiSkillsQuery() {
+  return useQuery<{ skills: SkillInfo[]; digest: string }>({
+    queryKey: aiKeys.skills(),
+    queryFn: () => listSkills(),
+    enabled: hasAuthToken(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useAiSpaceMemoryQuery(spaceId?: string | null) {
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useQuery<SpaceMemoryEntry[]>({
+    queryKey: aiKeys.memory(normalized),
+    queryFn: () => listSpaceMemory(normalized),
+    enabled: hasAuthToken(),
+    staleTime: 15_000,
+  });
+}
+
+export function useUpsertAiSpaceMemory(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: ({ key, value }: { key: string; value: string }) =>
+      upsertSpaceMemory(key, value, normalized),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not save preference', err, 'ai-memory-save');
+    },
+  });
+}
+
+export function useDeleteAiSpaceMemory(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: (key: string) => deleteSpaceMemory(key, normalized),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not delete preference', err, 'ai-memory-delete');
+    },
+  });
+}
+
+export function useClearAiSpaceMemory(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: () => clearSpaceMemory(normalized),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not clear preferences', err, 'ai-memory-clear');
+    },
+  });
+}
+
+export function useAiMcpServersQuery(spaceId?: string | null) {
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useQuery<McpServerInfo[]>({
+    queryKey: aiKeys.mcp(normalized),
+    queryFn: () => listMcpServers(normalized),
+    enabled: hasAuthToken(),
+    staleTime: 15_000,
+  });
+}
+
+export function useUpsertAiMcpServer(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: async ({
+      slug,
+      input,
+    }: {
+      slug: string;
+      input: McpServerUpsertInput;
+    }): Promise<{ server: McpServerInfo; refreshError?: string }> => {
+      const saved = await upsertMcpServer(slug, input, normalized);
+      if (input.enabled === false) {
+        return { server: saved };
+      }
+      try {
+        const refreshed = await refreshMcpServer(saved.slug, normalized);
+        return { server: refreshed };
+      } catch (err) {
+        return {
+          server: saved,
+          refreshError: err instanceof Error ? err.message : 'Tool discovery failed',
+        };
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.mcp(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not save MCP server', err, 'ai-mcp-save');
+    },
+  });
+}
+
+export function useRefreshAiMcpServer(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: (slug: string) => refreshMcpServer(slug, normalized),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.mcp(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not refresh MCP tools', err, 'ai-mcp-refresh');
+    },
+  });
+}
+
+export function useDeleteAiMcpServer(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useMutation({
+    mutationFn: (slug: string) => deleteMcpServer(slug, normalized),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: aiKeys.mcp(normalized) });
+    },
+    onError: (err) => {
+      aiNotify.error('Could not remove MCP server', err, 'ai-mcp-delete');
+    },
+  });
+}
+
+export function useAiTraceAuditQuery(
+  traceId: string | null | undefined,
+  spaceId?: string | null,
+  enabled = false,
+) {
+  const cleanTraceId = traceId?.trim() || '';
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useQuery<ModelCallAuditRecord[]>({
+    queryKey: aiKeys.traceAudit(cleanTraceId, normalized),
+    queryFn: () => getTraceAudit(cleanTraceId, normalized),
+    enabled: Boolean(cleanTraceId) && enabled && hasAuthToken(),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export type {
+  AgentPresetInfo,
+  McpServerInfo,
+  McpServerUpsertInput,
+  ModelCallAuditRecord,
+  SkillInfo,
+  SlashCommandInfo,
+  SpaceMemoryEntry,
+};

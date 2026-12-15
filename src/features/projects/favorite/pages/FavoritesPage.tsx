@@ -64,6 +64,15 @@ export function FavoritesPage() {
     }
   }, []);
 
+  const handleViewModeChange = (nextMode: ViewMode) => {
+    React.startTransition(() => setViewMode(nextMode));
+    try {
+      localStorage.setItem(STORAGE_KEYS.PROJECTS_VIEW_MODE, nextMode);
+    } catch (_err) {
+      /* ignore storage errors in restricted browser environments */
+    }
+  };
+
   const { projects: rawProjects = [], isLoading } = useProjectsQuery();
   const { favoriteIds } = useFavorites();
 
@@ -181,7 +190,7 @@ export function FavoritesPage() {
               <button
                 type="button"
                 aria-label="Grid view"
-                onClick={() => React.startTransition(() => setViewMode('grid'))}
+                onClick={() => handleViewModeChange('grid')}
                 className={cn(
                   'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
                   viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
@@ -193,7 +202,7 @@ export function FavoritesPage() {
               <button
                 type="button"
                 aria-label="List view"
-                onClick={() => React.startTransition(() => setViewMode('list'))}
+                onClick={() => handleViewModeChange('list')}
                 className={cn(
                   'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
                   viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'

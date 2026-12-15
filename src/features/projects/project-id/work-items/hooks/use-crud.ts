@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/shared/lib/utils';
+import { apiPost } from '@/shared/lib/api';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import type {
   Item,
@@ -131,6 +132,8 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: ['work-items-optimistic'],
+    scope: { id: 'work-items-optimistic' },
     mutationFn,
     onMutate: async (vars: TVars) => {
       const updater = getUpdater(vars);
@@ -164,10 +167,12 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
     },
     onSuccess,
     onSettled: (_data, _error, variables) => {
-      const projectId = getProjectId?.(variables);
-      invalidateItemRelatedQueries(queryClient, projectId);
-      queryClient.invalidateQueries({ queryKey: ['your-work'] });
-      broadcastWorkItemsMutation(projectId);
+      if (queryClient.isMutating({ mutationKey: ['work-items-optimistic'] }) <= 1) {
+        const projectId = getProjectId?.(variables);
+        invalidateItemRelatedQueries(queryClient, projectId);
+        queryClient.invalidateQueries({ queryKey: ['your-work'] });
+        broadcastWorkItemsMutation(projectId);
+      }
     },
   });
 }
@@ -183,12 +188,13 @@ export const useCreateItem = () => {
         const errorMsg = parsed.error.issues[0]?.message || 'Invalid work item data';
         throw new Error(errorMsg);
       }
-      return workItemApi.items.create(input);
+      const { experimentRuns: _experimentRuns, ...createPayload } = input;
+      return workItemApi.items.create(createPayload);
     },
-    onSuccess: (res, variables) => {
+    onSuccess: async (res, variables) => {
       const created = extractWorkItemFromResponse(res);
+      const createdId = created ? resolveItemId(created) : undefined;
       if (created && variables?.projectId) {
-        const createdId = resolveItemId(created);
         queryClient.setQueriesData<ProjectItemsCache>(
           { queryKey: ['work-items', variables.projectId] },
           (old) =>
@@ -199,6 +205,26 @@ export const useCreateItem = () => {
               return [...list, created];
             }),
         );
+      }
+      if (createdId && variables?.projectId && variables.experimentRuns?.length) {
+        const results = await Promise.allSettled(
+          variables.experimentRuns.map((run) =>
+            apiPost(
+              `/api/v1/spaces/${encodeURIComponent(variables.projectId)}/experiments/work-item-links`,
+              {
+                workItemId: createdId,
+                entityId: run.id,
+                title: run.name,
+              },
+            ),
+          ),
+        );
+        if (results.some((r) => r.status === 'rejected')) {
+          toast.error('Some selected lab runs failed to link', { id: 'wi-exp-link-err' });
+        }
+        void queryClient.invalidateQueries({
+          queryKey: ['work-item-exp-links', variables.projectId, createdId],
+        });
       }
       itemToast.success('Work item created', 'action');
     },

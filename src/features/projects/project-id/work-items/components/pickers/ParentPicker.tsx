@@ -94,7 +94,7 @@ export const ParentPicker: React.FC<ParentPickerProps> = ({
           >
             <ParentHierarchyIcon />
             <span className="truncate max-w-[120px]">
-              {selectedParent ? selectedParent.identifier || selectedParent.title : 'Add parent'}
+              {selectedParent ? selectedParent.identifier || selectedParent.title : 'Parent'}
             </span>
           </Button>
         )}

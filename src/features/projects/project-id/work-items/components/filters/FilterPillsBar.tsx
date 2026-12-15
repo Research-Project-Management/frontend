@@ -84,6 +84,7 @@ export function FilterPillsBar({
   columns = [],
   assignees = [],
   items = [],
+  labels = [],
   totalFiltersCount,
   onClearAll,
   filters,
@@ -98,9 +99,16 @@ export function FilterPillsBar({
   dueDateFilter = 'all',
   onRemoveDueDate,
 }: FilterPillsBarProps) {
-  // Resolve label names and colors from items
+  // Resolve label names and colors from project labels and items
   const labelsMap = React.useMemo(() => {
     const map = new Map<string, { name: string; color?: string }>();
+    if (Array.isArray(labels)) {
+      for (const lbl of labels) {
+        if (lbl?.id && !map.has(lbl.id)) {
+          map.set(lbl.id, { name: lbl.name || lbl.id, color: lbl.color });
+        }
+      }
+    }
     if (Array.isArray(items)) {
       for (const t of items) {
         if (Array.isArray(t.labels)) {
@@ -121,7 +129,7 @@ export function FilterPillsBar({
       }
     }
     return map;
-  }, [items]);
+  }, [labels, items]);
 
   if (totalFiltersCount === 0) return null;
 
@@ -315,18 +323,19 @@ export function FilterPillsBar({
 
         {/* 9. Attach Pills */}
         {activeAttach.map((att) => {
+          const normalized = att.replace(/^attach:/, '');
           let AttachIcon = <Paperclip className="size-3 text-foreground shrink-0" />;
           let label = 'Has attach';
-          if (att === 'pages') {
+          if (normalized === 'pages') {
             AttachIcon = <FileText className="size-3 text-foreground shrink-0" />;
             label = 'Pages';
-          } else if (att === 'papers') {
+          } else if (normalized === 'papers') {
             AttachIcon = <BookOpen className="size-3 text-foreground shrink-0" />;
             label = 'Papers';
-          } else if (att === 'files') {
+          } else if (normalized === 'files') {
             AttachIcon = <Paperclip className="size-3 text-foreground shrink-0" />;
             label = 'Files';
-          } else if (att === 'links') {
+          } else if (normalized === 'links') {
             AttachIcon = <Link2 className="size-3 text-foreground shrink-0" />;
             label = 'Links';
           }

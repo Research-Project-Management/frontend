@@ -203,6 +203,14 @@ export const createItemSchema = z.object({
   completed: z.boolean().optional(),
   attachments: z.union([attachmentsSchema, z.array(z.unknown())]).nullable().optional(),
   relations: z.array(relationSchema).optional(),
+  experimentRuns: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 

@@ -5,6 +5,13 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -94,10 +101,13 @@ export function StatusUpdateCard({
         <h2 className="text-13 font-semibold tracking-tight text-foreground">
           Status update
         </h2>
-        {canEdit && !composing && (
+        {canEdit && (
           <button
             type="button"
-            onClick={() => setComposing(true)}
+            onClick={() => {
+              setStatus(latestUpdate?.status ?? 'on_track');
+              setComposing(true);
+            }}
             aria-label="Post status update"
             title="Post status update"
             className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
@@ -107,90 +117,8 @@ export function StatusUpdateCard({
         )}
       </div>
 
-      {composing && (
-        <div className="rounded-md border border-border bg-background transition-colors focus-within:border-foreground/30">
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && message.trim() && !isCreating) {
-                e.preventDefault();
-                void handleSubmit();
-              } else if (e.key === 'Escape' && !isCreating) {
-                setComposing(false);
-              }
-            }}
-            rows={3}
-            placeholder="Write a status update..."
-            aria-label="Status update message"
-            className="w-full bg-transparent px-3 pt-2.5 pb-2 text-13 text-foreground placeholder:text-muted-foreground outline-none resize-none"
-          />
-
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-t border-border/60">
-            <Select
-              value={status}
-              onValueChange={(value) => setStatus(value as ProjectUpdateStatus)}
-              disabled={isCreating}
-            >
-              <SelectTrigger
-                size="sm"
-                aria-label="Project status"
-                className="h-7 w-auto gap-1.5 border-border/80 bg-transparent px-2 text-12 font-medium shadow-none hover:bg-muted/50 cursor-pointer"
-              >
-                <SelectValue>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className={cn('size-1.5 rounded-full shrink-0', STATUS_META[status].dotClass)}
-                      aria-hidden="true"
-                    />
-                    <span>{STATUS_META[status].label}</span>
-                  </span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent align="start">
-                {STATUS_OPTIONS.map((opt) => (
-                  <SelectItem key={opt} value={opt} className="text-12 py-1.5">
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className={cn('size-1.5 rounded-full shrink-0', STATUS_META[opt].dotClass)}
-                        aria-hidden="true"
-                      />
-                      <span>{STATUS_META[opt].label}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={isCreating}
-                onClick={() => setComposing(false)}
-                className="h-7 px-2.5 rounded-md text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isCreating || !message.trim()}
-                onClick={() => void handleSubmit()}
-                className="h-7 px-3 rounded-md bg-primary text-primary-foreground text-12 font-medium hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              >
-                {isCreating ? 'Posting…' : 'Post'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {latestUpdate ? (
-        <div
-          className={cn(
-            'group space-y-1.5',
-            composing && 'pt-3 border-t border-border/60',
-          )}
-        >
+        <div className="group space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-12 min-w-0">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -241,12 +169,97 @@ export function StatusUpdateCard({
           />
         </div>
       ) : (
-        !composing && (
-          <p className="text-12 text-muted-foreground">
-            No status updates posted yet.
-          </p>
-        )
+        <p className="text-12 text-muted-foreground">
+          No status updates posted yet.
+        </p>
       )}
+
+      <Dialog
+        open={composing}
+        onOpenChange={(open) => {
+          if (!isCreating) setComposing(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle className="text-15 font-semibold tracking-tight">
+              Status update
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Select
+              value={status}
+              onValueChange={(value) => setStatus(value as ProjectUpdateStatus)}
+              disabled={isCreating}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Project status"
+                className="h-8 w-auto gap-1.5 border-border bg-background px-2.5 text-12 font-medium shadow-none hover:bg-muted/50 cursor-pointer"
+              >
+                <SelectValue>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={cn('size-1.5 rounded-full shrink-0', STATUS_META[status].dotClass)}
+                      aria-hidden="true"
+                    />
+                    <span>{STATUS_META[status].label}</span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                {STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt} className="text-12 py-1.5">
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={cn('size-1.5 rounded-full shrink-0', STATUS_META[opt].dotClass)}
+                        aria-hidden="true"
+                      />
+                      <span>{STATUS_META[opt].label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <textarea
+              autoFocus
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && message.trim() && !isCreating) {
+                  e.preventDefault();
+                  void handleSubmit();
+                }
+              }}
+              rows={4}
+              placeholder="Write a status update..."
+              aria-label="Status update message"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-13 text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/30 resize-none"
+            />
+          </div>
+
+          <DialogFooter>
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={() => setComposing(false)}
+              className="h-8 px-3 rounded-md text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isCreating || !message.trim()}
+              onClick={() => void handleSubmit()}
+              className="h-8 px-3.5 rounded-md bg-primary text-primary-foreground text-12 font-medium hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              {isCreating ? 'Posting…' : 'Post'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

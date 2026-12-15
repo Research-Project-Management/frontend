@@ -19,6 +19,7 @@ export const itemFormSchema = z.object({
   parentId: z.string().nullable().optional(),
   parentItemId: z.string().nullable().optional(),
   parentWorkItemId: z.string().nullable().optional(),
+  milestoneId: z.string().nullable().optional(),
   labels: z.array(z.string()),
   assigneeId: z.string().nullable(),
   assigneeIds: z.array(z.string()),
@@ -47,6 +48,7 @@ export function useItemForm(options: UseItemFormOptions = {}) {
       parentId: initialValues?.parentId ?? initialValues?.parentItemId ?? initialValues?.parentWorkItemId ?? null,
       parentWorkItemId: initialValues?.parentWorkItemId ?? initialValues?.parentItemId ?? initialValues?.parentId ?? null,
       parentItemId: initialValues?.parentItemId ?? initialValues?.parentId ?? initialValues?.parentWorkItemId ?? null,
+      milestoneId: initialValues?.milestoneId ?? null,
       labels: initialValues?.labels ?? [],
       assigneeId: initialValues?.assigneeId ?? null,
       assigneeIds: initialValues?.assigneeIds ?? [],
@@ -99,6 +101,11 @@ export function useItemForm(options: UseItemFormOptions = {}) {
     [setValue]
   );
 
+  const setMilestoneId = useCallback(
+    (mId: string | null) => setValue('milestoneId', mId, { shouldDirty: true }),
+    [setValue]
+  );
+
   const setLabels = useCallback(
     (lbls: string[]) => setValue('labels', lbls, { shouldDirty: true }),
     [setValue]
@@ -146,6 +153,7 @@ export function useItemForm(options: UseItemFormOptions = {}) {
         parentId: parent,
         parentWorkItemId: parent,
         parentItemId: parent,
+        milestoneId: draft.milestoneId ?? null,
         labels: Array.isArray(draft.labels) ? draft.labels : [],
         assigneeId: draft.assigneeId ?? (draft.assigneeIds?.[0] ?? null),
         assigneeIds: Array.isArray(draft.assigneeIds)
@@ -180,6 +188,7 @@ export function useItemForm(options: UseItemFormOptions = {}) {
     setParentId,
     setParentWorkItemId: setParentId,
     setParentItemId: setParentId,
+    setMilestoneId,
     setLabels,
     setAssignees,
     setAttachments,

@@ -25,6 +25,7 @@ import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialo
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { useFavorites } from '@/features/projects/favorite/hooks/use-favorites';
 import { useArchiveProject, useDeleteProject } from '../../hooks/use-project';
+import { ManageProjectTagsModal } from './ManageProjectTagsModal';
 import {
   getProjectKey,
   getBannerGradient,
@@ -48,11 +49,13 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
   const favorited = isFavorite(projectId);
 
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = React.useState(false);
+  const [isManageTagsOpen, setIsManageTagsOpen] = React.useState(false);
   const activeSpaceId = useSpaceStore((s) => s.activeSpace.spaceId);
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
 
   const archiveProjectMutation = useArchiveProject();
   const deleteProjectMutation = useDeleteProject();
+  const canManageTags = project.yourRole !== 'reviewer';
   const canArchive = project.permissions?.canArchive ?? (project.yourRole === 'owner');
   const canDelete = project.permissions?.canDelete ?? (project.yourRole === 'owner');
 
@@ -151,17 +154,23 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
                 <Link2 className="size-3.5 shrink-0" />
                 <span>Copy link</span>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onManageTags?.(project);
-                }}
-                className="cursor-pointer font-medium flex items-center gap-2"
-              >
-                <Tag className="size-3.5 shrink-0 text-muted-foreground" />
-                <span>Manage Tags & Folders</span>
-              </DropdownMenuItem>
+              {canManageTags && (
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (onManageTags) {
+                      onManageTags(project);
+                    } else {
+                      setIsManageTagsOpen(true);
+                    }
+                  }}
+                  className="cursor-pointer font-medium flex items-center gap-2"
+                >
+                  <Tag className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span>Manage Tags & Folders</span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild className="cursor-pointer font-medium">
                 <Link
                   href={`/projects/${projectId}/settings`}
@@ -320,6 +329,14 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
         </div>
       </div>
     </div>
+
+    {isManageTagsOpen && (
+      <ManageProjectTagsModal
+        project={project}
+        open={isManageTagsOpen}
+        onOpenChange={setIsManageTagsOpen}
+      />
+    )}
 
     <ConfirmDeleteDialog
       open={isConfirmDeleteOpen}

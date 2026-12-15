@@ -95,6 +95,7 @@ export const useSticky = (
   });
 
   const update = useMutation({
+    scope: { id: 'sticky-update' },
     mutationFn: (variables: { stickyId: string; updates: Partial<Sticky> }) =>
       updateSticky(variables.stickyId, variables.updates),
     onMutate: async (variables) => {
@@ -160,6 +161,7 @@ export const useSticky = (
   });
 
   const reorder = useMutation({
+    scope: { id: 'sticky-reorder' },
     mutationFn: (stickyIds: string[]) => reorderStickies(stickyIds),
     onMutate: async (stickyIds) => {
       await queryClient.cancelQueries({ queryKey: fullQueryKey });

@@ -97,6 +97,7 @@ export function useDetailModal({
   const [openMemberPopover, setOpenMemberPopover] = useState(false);
   const [openLabelPopover, setOpenLabelPopover] = useState(false);
   const [openDatePopover, setOpenDatePopover] = useState(false);
+  const [openMilestonePopover, setOpenMilestonePopover] = useState(false);
   const [openParentPopover, setOpenParentPopover] = useState(false);
   const [isExperimentPickerOpen, setIsExperimentPickerOpen] = useState(false);
 
@@ -380,6 +381,8 @@ export function useDetailModal({
     setOpenLabelPopover,
     openDatePopover,
     setOpenDatePopover,
+    openMilestonePopover,
+    setOpenMilestonePopover,
     openParentPopover,
     setOpenParentPopover,
     isExperimentPickerOpen,

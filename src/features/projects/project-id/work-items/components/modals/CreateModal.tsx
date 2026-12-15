@@ -14,7 +14,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Switch } from "@/shared/components/ui/switch";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Form } from "@/shared/components/ui/form";
-import { Loader2, Paperclip } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { cn } from "@/shared/lib/utils";
 
@@ -45,12 +45,8 @@ import {
   Attachments,
   type AttachCenterData,
 } from './Attachments';
-import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
-import { MemberPicker } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
-import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
-import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
-import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
-import { ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
+import { CreateModalPropertiesBar } from './CreateModalPropertiesBar';
+import type { LabRunSelection } from '@/features/projects/project-id/work-items/components/pickers/LabsPicker';
 import type { CreateModalProps } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   EMPTY_ATTACHMENTS as DEFAULT_EMPTY_ATTACHMENTS,
@@ -61,9 +57,6 @@ import {
 export type { CreateModalProps };
 
 const DEFAULT_EMPTY_ARRAY: string[] = [];
-
-const pillBtnClass =
-  'h-8 px-2.5 text-12 font-medium rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring outline-none';
 
 export function CreateModal({
   open,
@@ -134,6 +127,7 @@ export function CreateModal({
       startDate: initialData?.startDate || '',
       parentId: initialData?.parentId || initialData?.parentWorkItemId || null,
       parentWorkItemId: initialData?.parentWorkItemId || initialData?.parentId || null,
+      milestoneId: initialData?.milestoneId ?? null,
       labels: initialData?.labels ? ItemHelpers.uniqueLabels(initialData.labels) : [],
     },
   });
@@ -152,6 +146,7 @@ export function CreateModal({
     setDueDate,
     setStartDate,
     setParentId,
+    setMilestoneId,
     setLabels,
     setAssignees,
     setAttachments,
@@ -164,6 +159,7 @@ export function CreateModal({
   const dueDate = useWatch({ control, name: 'dueDate' }) ?? '';
   const startDate = useWatch({ control, name: 'startDate' }) ?? '';
   const parentId = (useWatch({ control, name: 'parentId' }) as string | null) ?? null;
+  const milestoneId = (useWatch({ control, name: 'milestoneId' }) as string | null) ?? null;
   const watchedLabels = useWatch({ control, name: 'labels' });
   const labels = watchedLabels ?? DEFAULT_EMPTY_ARRAY;
   const assigneeId = useWatch({ control, name: 'assigneeId' }) ?? null;
@@ -174,6 +170,7 @@ export function CreateModal({
   const createMore = useWatch({ control, name: 'createMore' }) ?? false;
 
   const [showAttachCenter, setShowAttachCenter] = useState(false);
+  const [selectedLabs, setSelectedLabs] = useState<LabRunSelection[]>([]);
 
   // Synchronize columnId when effectiveColumns change (e.g. project switch)
   useEffect(() => {
@@ -195,7 +192,9 @@ export function CreateModal({
   const [openLabelPopover, setOpenLabelPopover] = useState(false);
   const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
   const [openDueDatePopover, setOpenDueDatePopover] = useState(false);
+  const [openMilestonePopover, setOpenMilestonePopover] = useState(false);
   const [openParentPopover, setOpenParentPopover] = useState(false);
+  const [openLabsPopover, setOpenLabsPopover] = useState(false);
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const prevOpenRef = useRef(false);
@@ -213,6 +212,7 @@ export function CreateModal({
   const resetForm = useCallback((resetProperties = true) => {
     if (resetProperties) {
       resetToDefaults();
+      setSelectedLabs([]);
     } else {
       setValue('title', '');
       setValue('description', '');
@@ -235,6 +235,8 @@ export function CreateModal({
 
     if (!isOpeningTransition) return;
 
+    setSelectedLabs([]);
+
     // Check if initialData was provided with any initial field
     const hasInitialData = Boolean(
       initialData &&
@@ -250,7 +252,8 @@ export function CreateModal({
         (initialData.content && initialData.content.trim()) ||
         (initialData.labels && initialData.labels.length > 0) ||
         initialData.parentId ||
-        initialData.parentWorkItemId
+        initialData.parentWorkItemId ||
+        initialData.milestoneId
       )
     );
 
@@ -275,6 +278,7 @@ export function CreateModal({
         startDate: initialData?.startDate || '',
         parentId: initialData?.parentId || initialData?.parentWorkItemId || null,
         parentWorkItemId: initialData?.parentWorkItemId || initialData?.parentId || null,
+        milestoneId: initialData?.milestoneId ?? null,
         labels: initialData?.labels ? ItemHelpers.uniqueLabels(initialData.labels) : [],
         assigneeIds: initialAssigneeIds,
         assigneeId: initialAssigneeIds[0] ?? null,
@@ -329,6 +333,8 @@ export function CreateModal({
       assigneeIds: formData.assigneeIds,
       parentId: formData.parentId || formData.parentWorkItemId || null,
       parentWorkItemId: formData.parentWorkItemId || formData.parentId || null,
+      milestoneId: formData.milestoneId || null,
+      experimentRuns: selectedLabs.length > 0 ? selectedLabs : undefined,
       attachments: {
         pages: formData.attachments?.pages || [],
         papers: formData.attachments?.papers || [],
@@ -423,103 +429,54 @@ export function CreateModal({
               className="w-full resize-none rounded-md border border-border bg-background p-3.5 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[120px] sm:min-h-[220px]"
             />
 
-          {/* Property Pills Toolbar (10 Pills) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap py-0.5">
-            {/* 1. Status / Column */}
-            <StatePicker
-              open={openStatePopover}
-              onOpenChange={setOpenStatePopover}
-              columnId={columnId}
-              setColumnId={setColumnId}
-              columns={effectiveColumns}
-              actionBtnClass={pillBtnClass}
-              isReadOnly={isSubmitting}
-            />
-
-            {/* 2. Priority */}
-            <PriorityPicker
-              open={openPriorityPopover}
-              onOpenChange={setOpenPriorityPopover}
-              priority={priority}
-              setPriority={(p) => setPriority(p)}
-              actionBtnClass={pillBtnClass}
-              defaultLabel="None"
-            />
-
-            {/* 3. Assignees */}
-            <MemberPicker
-              open={openMemberPopover}
-              onOpenChange={setOpenMemberPopover}
-              assigneeId={assigneeId}
-              setAssigneeId={(id) => setAssignees(id ? [id] : [])}
-              assigneeIds={assigneeIds}
-              setAssigneeIds={setAssignees}
-              isMulti={true}
-              members={effectiveMembers}
-              actionBtnClass={pillBtnClass}
-              triggerLabel="Assignees"
-            />
-
-            {/* 4. Start date */}
-            <SingleDatePicker
-              label="Start date"
-              date={startDate}
-              onSelectDate={setStartDate}
-              open={openStartDatePopover}
-              onOpenChange={setOpenStartDatePopover}
-              actionBtnClass={pillBtnClass}
-            />
-
-            {/* 5. Due date */}
-            <SingleDatePicker
-              label="Due date"
-              date={dueDate}
-              onSelectDate={setDueDate}
-              open={openDueDatePopover}
-              onOpenChange={setOpenDueDatePopover}
-              actionBtnClass={pillBtnClass}
-            />
-
-            {/* 6. Labels */}
-            <LabelPicker
-              open={openLabelPopover}
-              onOpenChange={setOpenLabelPopover}
-              labels={labels}
-              setLabels={(l) => {
-                const updated = typeof l === 'function' ? l(labels) : l;
-                setLabels(updated);
-              }}
-              actionBtnClass={pillBtnClass}
-            />
-
-            {/* 7. Attach */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAttachCenter((prev) => !prev)}
-              className={cn(
-                pillBtnClass,
-                (showAttachCenter || totalAttachments > 0) &&
-                  'border-ring bg-muted text-foreground font-medium'
-              )}
-            >
-              <Paperclip className="h-3.5 w-3.5 mr-1" />
-              <span>
-                {totalAttachments > 0 ? `Attach (${totalAttachments})` : 'Attach'}
-              </span>
-            </Button>
-
-            {/* 8. Add parent */}
-            <ParentPicker
-              open={openParentPopover}
-              onOpenChange={setOpenParentPopover}
-              parentId={parentId}
-              setParentId={setParentId}
-              items={effectiveAvailableItems}
-              actionBtnClass={pillBtnClass}
-            />
-          </div>
+          {/* Property Pills Toolbar */}
+          <CreateModalPropertiesBar
+            projectId={currentProjectId}
+            isSubmitting={isSubmitting}
+            columns={effectiveColumns}
+            members={effectiveMembers}
+            availableItems={effectiveAvailableItems}
+            columnId={columnId}
+            setColumnId={setColumnId}
+            priority={priority}
+            setPriority={setPriority}
+            assigneeId={assigneeId}
+            assigneeIds={assigneeIds}
+            setAssignees={setAssignees}
+            labels={labels}
+            setLabels={setLabels}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            dueDate={dueDate}
+            setDueDate={setDueDate}
+            milestoneId={milestoneId}
+            setMilestoneId={setMilestoneId}
+            parentId={parentId}
+            setParentId={setParentId}
+            selectedLabs={selectedLabs}
+            onLabsChange={setSelectedLabs}
+            showAttachCenter={showAttachCenter}
+            totalAttachments={totalAttachments}
+            onToggleAttachCenter={() => setShowAttachCenter((prev) => !prev)}
+            openStatePopover={openStatePopover}
+            setOpenStatePopover={setOpenStatePopover}
+            openPriorityPopover={openPriorityPopover}
+            setOpenPriorityPopover={setOpenPriorityPopover}
+            openMemberPopover={openMemberPopover}
+            setOpenMemberPopover={setOpenMemberPopover}
+            openLabelPopover={openLabelPopover}
+            setOpenLabelPopover={setOpenLabelPopover}
+            openStartDatePopover={openStartDatePopover}
+            setOpenStartDatePopover={setOpenStartDatePopover}
+            openDueDatePopover={openDueDatePopover}
+            setOpenDueDatePopover={setOpenDueDatePopover}
+            openMilestonePopover={openMilestonePopover}
+            setOpenMilestonePopover={setOpenMilestonePopover}
+            openParentPopover={openParentPopover}
+            setOpenParentPopover={setOpenParentPopover}
+            openLabsPopover={openLabsPopover}
+            setOpenLabsPopover={setOpenLabsPopover}
+          />
 
           {/* Attach Center Section */}
           {(showAttachCenter || totalAttachments > 0) && (

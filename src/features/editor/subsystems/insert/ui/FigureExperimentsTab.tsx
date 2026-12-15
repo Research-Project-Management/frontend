@@ -42,6 +42,8 @@ export function FigureExperimentsTab({
     targetSpaceId,
     groupId,
     handleGroupChange,
+    runSearch,
+    setRunSearch,
     selectedRunIds,
     toggleRun,
     groupBySeed,
@@ -53,6 +55,7 @@ export function FigureExperimentsTab({
     groups,
     runs,
     runsLoading,
+    runsFetching,
     syncs: figureSyncs,
     metricKeys,
     invalidateSyncs,
@@ -209,9 +212,12 @@ export function FigureExperimentsTab({
 
         <ExperimentRunsList
           isLoading={runsLoading}
+          isSearching={runsFetching}
           runs={runs}
           selectedRunIds={selectedRunIds}
           onToggleRun={toggleRun}
+          runSearch={runSearch}
+          onRunSearchChange={setRunSearch}
           maxHeightClass="max-h-[180px]"
         />
 

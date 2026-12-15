@@ -6,13 +6,8 @@ import { FileCode2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
+import { useDebounce } from '@/shared/hooks/use-debounce';
+import { SearchableSelectPopover } from '@/features/editor/core/surface/SearchableSelectPopover';
 import { pagesService } from '@/features/editor/core/sdk';
 import { invalidateFileTreeQueries } from '@/features/editor/core/queries/document.queries';
 import {
@@ -45,19 +40,44 @@ export function ProjectImportTabPane({
       : 'personal';
 
   const [sourcePageId, setSourcePageId] = useState('');
+  const [selectedSourcePageTitle, setSelectedSourcePageTitle] = useState('');
+  const [pageSearch, setPageSearch] = useState('');
   const [sourceFileId, setSourceFileId] = useState('');
   const [targetName, setTargetName] = useState('');
   const [isImporting, setIsImporting] = useState(false);
 
-  const { data: spacePages = [], isLoading: isLoadingPages } = useQuery({
-    queryKey: ['pages', 'space-import-candidates', targetSpaceId],
-    queryFn: () => pagesService.docs.listSpacePages(targetSpaceId),
+  const trimmedPageSearch = pageSearch.trim();
+  const debouncedPageSearch = useDebounce(trimmedPageSearch, 250);
+  const effectivePageSearch = trimmedPageSearch ? debouncedPageSearch : '';
+
+  const {
+    data: spacePages = [],
+    isLoading: isLoadingPages,
+    isFetching: isFetchingPages,
+  } = useQuery({
+    queryKey: ['pages', 'space-import-candidates', targetSpaceId, effectivePageSearch],
+    queryFn: () =>
+      pagesService.docs.listSpacePages(
+        targetSpaceId,
+        undefined,
+        effectivePageSearch || undefined,
+      ),
+    placeholderData: (prev) => prev,
     staleTime: 30_000,
   });
 
   const candidatePages = useMemo(
     () => spacePages.filter((p) => p.id && p.id !== parentPageId),
     [spacePages, parentPageId],
+  );
+
+  const pageOptions = useMemo(
+    () =>
+      candidatePages.map((p) => ({
+        value: p.id,
+        label: p.title || 'Untitled',
+      })),
+    [candidatePages],
   );
 
   const { data: sourceNodes = [], isLoading: isLoadingFiles } = useQuery({
@@ -77,6 +97,21 @@ export function ProjectImportTabPane({
           nodeType: item.nodeType || 'DOC',
         })),
     [sourceNodes],
+  );
+
+  const fileOptions = useMemo(
+    () =>
+      candidateFiles.map((f) => ({
+        value: f.key,
+        label: f.path,
+        icon:
+          f.nodeType === 'FILE' ? (
+            <ImageIcon className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+          ) : (
+            <FileCode2 className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+          ),
+      })),
+    [candidateFiles],
   );
 
   const selectedFile = useMemo(
@@ -129,37 +164,40 @@ export function ProjectImportTabPane({
           >
             Source page <span className="text-destructive">*</span>
           </label>
-          <Select
+          <SearchableSelectPopover
+            id="import-source-page"
             value={sourcePageId}
-            disabled={isLoadingPages || candidatePages.length === 0}
+            selectedLabel={selectedSourcePageTitle}
+            options={pageOptions}
+            searchQuery={pageSearch}
+            onSearchChange={setPageSearch}
+            isLoading={isFetchingPages}
+            disabled={
+              (isLoadingPages && candidatePages.length === 0) ||
+              (!trimmedPageSearch && !effectivePageSearch && candidatePages.length === 0)
+            }
+            placeholder={
+              isLoadingPages && candidatePages.length === 0
+                ? 'Loading pages...'
+                : candidatePages.length === 0 && !effectivePageSearch
+                  ? 'No other pages in this space'
+                  : 'Select a page'
+            }
+            emptyText="No matching pages"
+            loadingText="Searching pages..."
+            searchPlaceholder="Search pages..."
+            searchAriaLabel="Search source pages"
+            triggerAriaLabel="Source page"
+            listboxAriaLabel="Available source pages"
+            triggerClassName="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60"
             onValueChange={(nextPageId) => {
+              const matched = candidatePages.find((p) => p.id === nextPageId);
               setSourcePageId(nextPageId);
+              setSelectedSourcePageTitle(matched?.title || '');
               setSourceFileId('');
               setTargetName('');
             }}
-          >
-            <SelectTrigger
-              id="import-source-page"
-              className="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60 shadow-none focus:ring-1 focus:ring-ring"
-            >
-              <SelectValue
-                placeholder={
-                  isLoadingPages
-                    ? 'Loading pages...'
-                    : candidatePages.length === 0
-                      ? 'No other pages in this space'
-                      : 'Select a page'
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {candidatePages.map((p) => (
-                <SelectItem key={p.id} value={p.id} className="text-12">
-                  {p.title || 'Untitled'}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -169,9 +207,28 @@ export function ProjectImportTabPane({
           >
             File to import <span className="text-destructive">*</span>
           </label>
-          <Select
+          <SearchableSelectPopover
+            id="import-source-file"
             value={sourceFileId}
+            options={fileOptions}
+            isLoading={isLoadingFiles}
             disabled={!sourcePageId || isLoadingFiles || candidateFiles.length === 0}
+            placeholder={
+              !sourcePageId
+                ? 'Choose a source page first'
+                : isLoadingFiles
+                  ? 'Loading files...'
+                  : candidateFiles.length === 0
+                    ? 'No files available in selected page'
+                    : 'Select a file'
+            }
+            emptyText="No matching files"
+            loadingText="Loading files..."
+            searchPlaceholder="Filter files by path..."
+            searchAriaLabel="Filter files to import"
+            triggerAriaLabel="File to import"
+            listboxAriaLabel="Files in selected page"
+            triggerClassName="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60"
             onValueChange={(nextFileId) => {
               setSourceFileId(nextFileId);
               const found = candidateFiles.find((f) => f.key === nextFileId);
@@ -179,38 +236,7 @@ export function ProjectImportTabPane({
                 setTargetName(found.path);
               }
             }}
-          >
-            <SelectTrigger
-              id="import-source-file"
-              className="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60 shadow-none focus:ring-1 focus:ring-ring"
-            >
-              <SelectValue
-                placeholder={
-                  !sourcePageId
-                    ? 'Choose a source page first'
-                    : isLoadingFiles
-                      ? 'Loading files...'
-                      : candidateFiles.length === 0
-                        ? 'No files available in selected page'
-                        : 'Select a file'
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {candidateFiles.map((f) => (
-                <SelectItem key={f.key} value={f.key} className="text-12">
-                  <span className="flex items-center gap-2">
-                    {f.nodeType === 'FILE' ? (
-                      <ImageIcon className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <FileCode2 className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                    )}
-                    <span className="truncate">{f.path}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
 
         <div className="space-y-1.5">

@@ -15,6 +15,7 @@ import { resolveCurrentSessionCapability } from '@/features/editor/core/store/ed
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useEditorCitations } from './useCitation';
 import { useBibMutationActions } from './useBibMutationActions';
+import { useCitationServerSearch } from './useCitationServerSearch';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import {
   extractCitationKeys,
@@ -23,7 +24,6 @@ import {
 import {
   CitationSpecs,
   mergeCitationSources,
-  mapServerBibDtos,
   mergeUniqueBibEntries,
   type CitationStyle,
   type CitationPredicate,
@@ -34,7 +34,6 @@ import {
   type RetractedItemInfo,
 } from '../model/retraction';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
-import { pagesService } from '@/features/editor/core/sdk';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
 import { useRetractedItems } from '@/features/library/subsystems/curation/sdk/curation.queries';
 import {
@@ -104,8 +103,6 @@ export function useCitationPickerState({
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<'default' | 'year-desc' | 'year-asc' | 'title-asc' | 'author-asc'>('default');
   const [selectedNav, setSelectedNav] = useState<string>('library');
-  const [serverItems, setServerItems] = useState<BibEntry[]>([]);
-  const [isSearchingServer, setIsSearchingServer] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -119,6 +116,26 @@ export function useCitationPickerState({
     projectId: propsProjectId,
     pageId: rootId || undefined,
     enabled: open,
+  });
+
+  const {
+    serverItems,
+    searchedLibraryItems,
+    debouncedServerSearch,
+    isSearchingBibServer,
+    isSearchingLibraryServer,
+    isLoadingMoreServer,
+    hasMoreServerResults,
+    resetServerSearch,
+    appendResolvedEntry,
+    handleLoadMoreServerResults,
+  } = useCitationServerSearch({
+    open,
+    effectiveProjectId,
+    libraryScope,
+    rootId,
+    search,
+    selectedNav,
   });
 
   const { collections: serverCollections } = useCollections({
@@ -145,8 +162,11 @@ export function useCitationPickerState({
 
   const localBaseItems = useMemo<BibEntry[]>(() => {
     if (propsItems && propsItems.length > 0) return propsItems;
-    return mergeCitationSources(latexSymbolsIndex.getCitations(''), libraryItems);
-  }, [propsItems, libraryItems]);
+    const base = mergeCitationSources(latexSymbolsIndex.getCitations(''), libraryItems);
+    if (searchedLibraryItems.length === 0) return base;
+    const fromLibrarySearch = mergeCitationSources([], searchedLibraryItems);
+    return mergeUniqueBibEntries(base, fromLibrarySearch);
+  }, [propsItems, libraryItems, searchedLibraryItems]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -157,7 +177,7 @@ export function useCitationPickerState({
       setSelectedKey(initialKey || null);
       setSelectedKeys(new Set());
       setSelectedNav('library');
-      setServerItems([]);
+      resetServerSearch();
     });
     const rafId = requestAnimationFrame(() => {
       searchInputRef.current?.focus();
@@ -166,47 +186,7 @@ export function useCitationPickerState({
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [open, initialQuery, initialKey]);
-
-  useEffect(() => {
-    if (!effectiveProjectId || !open || search.trim().length < 2) {
-      let cancelled = false;
-      queueMicrotask(() => {
-        if (!cancelled) setServerItems([]);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    let active = true;
-    const timer = setTimeout(async () => {
-      setIsSearchingServer(true);
-      let res: Awaited<ReturnType<typeof pagesService.citations.list>> | null = null;
-      try {
-        res = await pagesService.citations.list(
-          effectiveProjectId,
-          search.trim(),
-          25,
-          rootId || undefined,
-        );
-      } catch (_err) {
-        res = null;
-      }
-      if (active) {
-        if (Array.isArray(res?.items)) {
-          const mapped = mapServerBibDtos(res.items);
-          setServerItems((prev) => mergeUniqueBibEntries(mapped, prev));
-        }
-        setIsSearchingServer(false);
-      }
-    }, 300);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [open, effectiveProjectId, rootId, search]);
+  }, [open, initialQuery, initialKey, resetServerSearch]);
 
   const allMergedItems = useMemo(
     () => mergeUniqueBibEntries(localBaseItems, serverItems),
@@ -348,10 +328,13 @@ export function useCitationPickerState({
 
   const isIdentifier = useMemo(() => validateIdentifier(search).isIdentifier, [search]);
 
-  const onResolvedEntry = useCallback((newEntry: BibEntry) => {
-    setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
-    setSelectedKey(newEntry.key);
-  }, []);
+  const onResolvedEntry = useCallback(
+    (newEntry: BibEntry) => {
+      appendResolvedEntry(newEntry);
+      setSelectedKey(newEntry.key);
+    },
+    [appendResolvedEntry],
+  );
 
   const {
     isResolving,
@@ -538,7 +521,14 @@ export function useCitationPickerState({
     setSortBy,
     selectedNav,
     setSelectedNav,
-    isSearchingServer,
+    isSearchingServer:
+      isSearchingBibServer ||
+      (debouncedServerSearch.length >= 2 &&
+        isSearchingLibraryServer &&
+        filteredItems.length === 0),
+    isLoadingMoreServer,
+    hasMoreServerResults,
+    handleLoadMoreServerResults,
     isResolving,
     isAddingToBib,
     isSyncingCollection,

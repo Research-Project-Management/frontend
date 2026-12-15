@@ -110,6 +110,11 @@ export function CitationModal({
               isResolving={state.isResolving}
               onResolveIdentifier={state.handleResolveIdentifier}
               isSearchingServer={state.isSearchingServer}
+              isLoadingMoreServer={state.isLoadingMoreServer}
+              hasMoreServerResults={state.hasMoreServerResults}
+              onLoadMoreServer={() => {
+                void state.handleLoadMoreServerResults();
+              }}
               filteredItems={state.filteredItems}
               selectedKey={state.selectedKey}
               selectedKeys={state.selectedKeys}

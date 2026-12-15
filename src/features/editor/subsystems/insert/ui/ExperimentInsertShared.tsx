@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, Search, X } from 'lucide-react';
+import { useDebounce } from '@/shared/hooks/use-debounce';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 import { groupClient } from '@/features/experiments/sdk/clients/group.client';
 import { runClient } from '@/features/experiments/sdk/clients/run.client';
@@ -45,10 +47,16 @@ export function useExperimentInsertData({
       : 'personal';
 
   const [groupId, setGroupId] = useState<string>(ALL_EXPERIMENT_GROUPS);
+  const [runSearch, setRunSearch] = useState('');
   const [selectedRunIds, setSelectedRunIds] = useState<string[]>([]);
+  const [selectedRunsById, setSelectedRunsById] = useState<Record<string, ExperimentRunItem>>({});
   const [groupBySeed, setGroupBySeed] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [resyncingId, setResyncingId] = useState<string | null>(null);
+
+  const trimmedRunSearch = runSearch.trim();
+  const debouncedTrimmedSearch = useDebounce(trimmedRunSearch, 250);
+  const debouncedRunSearch = trimmedRunSearch ? debouncedTrimmedSearch : '';
 
   const groupsQuery = useQuery({
     queryKey: ['editor-exp-groups', targetSpaceId],
@@ -56,12 +64,14 @@ export function useExperimentInsertData({
   });
 
   const runsQuery = useQuery({
-    queryKey: ['editor-exp-runs', targetSpaceId, groupId],
+    queryKey: ['editor-exp-runs', targetSpaceId, groupId, debouncedRunSearch],
     queryFn: () =>
       runClient.list(targetSpaceId, {
         experimentId: groupId === ALL_EXPERIMENT_GROUPS ? undefined : groupId,
-        limit: 50,
+        search: debouncedRunSearch || undefined,
+        limit: 200,
       }),
+    placeholderData: (prev) => prev,
   });
 
   const syncsQuery = useQuery({
@@ -74,7 +84,17 @@ export function useExperimentInsertData({
   });
 
   const groups = groupsQuery.data ?? [];
-  const runs = useMemo(() => runsQuery.data?.items ?? [], [runsQuery.data?.items]);
+  const serverRuns = useMemo(() => runsQuery.data?.items ?? [], [runsQuery.data?.items]);
+  const runs = useMemo(() => {
+    const q = trimmedRunSearch.toLowerCase();
+    if (!q || debouncedRunSearch === trimmedRunSearch) return serverRuns;
+    return serverRuns.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.experiment?.name ?? '').toLowerCase().includes(q) ||
+        r.status.toLowerCase().includes(q),
+    );
+  }, [serverRuns, trimmedRunSearch, debouncedRunSearch]);
   const syncs = useMemo(
     () =>
       (syncsQuery.data ?? []).filter((item) =>
@@ -87,27 +107,44 @@ export function useExperimentInsertData({
 
   const handleGroupChange = (nextGroupId: string) => {
     setGroupId(nextGroupId);
+    setRunSearch('');
     setSelectedRunIds([]);
+    setSelectedRunsById({});
   };
 
   const toggleRun = (runId: string) => {
+    const isRemoving = selectedRunIds.includes(runId);
+    if (!isRemoving) {
+      const found =
+        runs.find((r) => r.id === runId) ?? serverRuns.find((r) => r.id === runId);
+      if (found) {
+        setSelectedRunsById((prev) => ({ ...prev, [runId]: found }));
+      }
+    }
     setSelectedRunIds((prev) =>
-      prev.includes(runId) ? prev.filter((id) => id !== runId) : [...prev, runId],
+      isRemoving ? prev.filter((id) => id !== runId) : [...prev, runId],
     );
   };
 
   const metricKeys = useMemo(() => {
-    const chosen = runs.filter((r) => selectedRunIds.includes(r.id));
+    const runMap = new Map<string, ExperimentRunItem>();
+    for (const cachedRun of Object.values(selectedRunsById)) {
+      runMap.set(cachedRun.id, cachedRun);
+    }
+    for (const r of serverRuns) {
+      runMap.set(r.id, r);
+    }
     const keys = new Set<string>();
-    for (const r of chosen) {
-      if (r.summaryMetrics) {
+    for (const runId of selectedRunIds) {
+      const r = runMap.get(runId);
+      if (r?.summaryMetrics) {
         for (const k of Object.keys(r.summaryMetrics)) {
           keys.add(k);
         }
       }
     }
     return Array.from(keys);
-  }, [runs, selectedRunIds]);
+  }, [selectedRunIds, selectedRunsById, serverRuns]);
 
   const invalidateSyncs = () =>
     qc.invalidateQueries({
@@ -119,6 +156,8 @@ export function useExperimentInsertData({
     targetSpaceId,
     groupId,
     handleGroupChange,
+    runSearch,
+    setRunSearch,
     selectedRunIds,
     toggleRun,
     groupBySeed,
@@ -130,6 +169,7 @@ export function useExperimentInsertData({
     groups,
     runs,
     runsLoading: runsQuery.isLoading,
+    runsFetching: runsQuery.isFetching,
     syncs,
     metricKeys,
     invalidateSyncs,
@@ -231,70 +271,115 @@ export function ExperimentGroupSelect({
 
 export function ExperimentRunsList({
   isLoading,
+  isSearching = false,
   runs,
   selectedRunIds,
   onToggleRun,
+  runSearch,
+  onRunSearchChange,
   maxHeightClass = 'max-h-[200px]',
 }: {
   isLoading: boolean;
+  isSearching?: boolean;
   runs: readonly ExperimentRunItem[];
   selectedRunIds: readonly string[];
   onToggleRun: (runId: string) => void;
+  runSearch?: string;
+  onRunSearchChange?: (query: string) => void;
   maxHeightClass?: string;
 }) {
+  const hasSearchQuery = Boolean(runSearch?.trim());
+
   return (
-    <div
-      className={cn(
-        'rounded-md border border-border bg-background overflow-y-auto divide-y divide-border/60',
-        maxHeightClass,
-      )}
-    >
-      {isLoading ? (
-        <div className="divide-y divide-border/60">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="flex items-center justify-between gap-3 px-3 h-8">
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <Skeleton className="size-3.5 rounded-sm shrink-0" />
-                <Skeleton className="h-3.5 w-44 rounded-sm" />
-              </div>
-              <Skeleton className="h-3 w-28 rounded-sm" />
-            </div>
-          ))}
-        </div>
-      ) : runs.length === 0 ? (
-        <p className="py-8 px-4 text-center text-12 text-muted-foreground">
-          No experiment runs in this space.
-        </p>
-      ) : (
-        runs.map((run) => {
-          const checked = selectedRunIds.includes(run.id);
-          const metricsPreview = Object.entries(run.summaryMetrics ?? {})
-            .slice(0, 3)
-            .map(([k, v]) => `${k}: ${typeof v === 'number' ? v.toFixed(3) : String(v)}`)
-            .join(' · ');
-          return (
-            <label
-              key={run.id}
-              className={cn(
-                'flex items-center justify-between gap-3 px-3 h-8 text-12 cursor-pointer transition-colors',
-                checked ? 'bg-muted/60 font-medium' : 'hover:bg-muted/40',
-              )}
+    <div className="rounded-md border border-border bg-background overflow-hidden">
+      {onRunSearchChange && (
+        <div className="flex items-center gap-2 px-3 h-8 border-b border-border/60 bg-background">
+          <Search
+            className="size-3.5 text-muted-foreground shrink-0"
+            strokeWidth={1.5}
+          />
+          <input
+            type="text"
+            value={runSearch ?? ''}
+            onChange={(e) => onRunSearchChange(e.target.value)}
+            placeholder="Search runs by name..."
+            aria-label="Search experiment runs"
+            className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+          />
+          {isSearching && (
+            <Loader2
+              className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
+              aria-hidden="true"
+            />
+          )}
+          {hasSearchQuery && (
+            <button
+              type="button"
+              onClick={() => onRunSearchChange('')}
+              aria-label="Clear run search"
+              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Checkbox
-                  checked={checked}
-                  onCheckedChange={() => onToggleRun(run.id)}
-                  className="size-3.5 border-border"
-                />
-                <span className="truncate text-foreground">{run.name}</span>
-              </div>
-              <span className="font-mono text-11 tabular-nums text-muted-foreground truncate max-w-[240px]">
-                {metricsPreview || run.status}
-              </span>
-            </label>
-          );
-        })
+              <X className="size-3 shrink-0" strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
       )}
+
+      <div
+        className={cn(
+          'overflow-y-auto divide-y divide-border/60',
+          maxHeightClass,
+        )}
+      >
+        {isLoading ? (
+          <div className="divide-y divide-border/60">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-3 px-3 h-8">
+                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                  <Skeleton className="size-3.5 rounded-sm shrink-0" />
+                  <Skeleton className="h-3.5 w-44 rounded-sm" />
+                </div>
+                <Skeleton className="h-3 w-28 rounded-sm" />
+              </div>
+            ))}
+          </div>
+        ) : runs.length === 0 ? (
+          <p className="py-8 px-4 text-center text-12 text-muted-foreground">
+            {hasSearchQuery
+              ? 'No experiment runs match your search.'
+              : 'No experiment runs in this space.'}
+          </p>
+        ) : (
+          runs.map((run) => {
+            const checked = selectedRunIds.includes(run.id);
+            const metricsPreview = Object.entries(run.summaryMetrics ?? {})
+              .slice(0, 3)
+              .map(([k, v]) => `${k}: ${typeof v === 'number' ? v.toFixed(3) : String(v)}`)
+              .join(' · ');
+            return (
+              <label
+                key={run.id}
+                className={cn(
+                  'flex items-center justify-between gap-3 px-3 h-8 text-12 cursor-pointer transition-colors',
+                  checked ? 'bg-muted/60 font-medium' : 'hover:bg-muted/40',
+                )}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={() => onToggleRun(run.id)}
+                    className="size-3.5 border-border"
+                  />
+                  <span className="truncate text-foreground">{run.name}</span>
+                </div>
+                <span className="font-mono text-11 tabular-nums text-muted-foreground truncate max-w-[240px]">
+                  {metricsPreview || run.status}
+                </span>
+              </label>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

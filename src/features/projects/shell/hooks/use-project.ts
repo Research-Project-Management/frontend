@@ -23,6 +23,8 @@ export {
   useTransferProjectOwnership,
   useRestoreTrashedProject,
   usePermanentDeleteProject,
+  type SyncProjectLabelsVariables,
+  useSyncProjectLabels,
 } from './project-mutations.hooks';
 
 export {
@@ -45,4 +47,5 @@ export {
   useTrashedProjects,
   useDefaultStatesTemplate,
   useCheckProjectIdentifier,
+  useAssignedProjectLabels,
 } from './project-queries.hooks';

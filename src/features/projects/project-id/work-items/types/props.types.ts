@@ -68,6 +68,7 @@ export interface SingleDatePickerProps {
 }
 
 export interface LabelPickerProps {
+  projectId?: string;
   labels?: string[] | Label[];
   setLabels?: React.Dispatch<React.SetStateAction<string[]>>;
   actionBtnClass?: string;
@@ -195,6 +196,7 @@ export interface TopbarProps {
   Icon?: React.ComponentType<{ className?: string }>;
   count?: number;
   items?: Item[];
+  labels?: Label[];
   viewMode: ViewMode;
   onViewChange?: (mode: ViewMode) => void;
   onViewModeChange?: (mode: ViewMode) => void;
@@ -242,6 +244,7 @@ export interface TopbarProps {
 }
 
 export interface BulkActionBarProps {
+  projectId?: string;
   selectedIds?: string[];
   totalCount: number;
   columns: Column[];

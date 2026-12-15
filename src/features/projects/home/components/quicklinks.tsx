@@ -47,7 +47,9 @@ const getQuicklinkIcon = (url: string, title?: string) => {
 };
 
 export default function Quicklinks() {
-  const { state, actions } = useQuicklinks();
+  const params = useParams() as { projectId?: string } | null;
+  const spaceId = params?.projectId || 'personal';
+  const { state, actions } = useQuicklinks(spaceId);
   const { links, isLoaded } = state;
   const { addQuicklink, updateQuicklink, removeQuicklink } = actions;
   const [modalOpen, setModalOpen] = useState(false);

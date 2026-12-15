@@ -1,10 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { getQuicklinksStorageKey } from '@/config/storage-keys';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
+import { getErrorMessage } from '@/shared/lib/utils';
+import {
+  fetchQuicklinksFromSettings,
+  saveQuicklinksToSettings,
+} from '../services/quicklinks.service';
 import type { Quicklink } from '../types/home.types';
 
 const quicklinksMemoryCache = new Map<string, Quicklink[]>();
@@ -54,91 +60,149 @@ function createInitialQuicklinks(): Quicklink[] {
   }));
 }
 
+function readLocalQuicklinksRaw(storageKey: string): Quicklink[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Quicklink[]) : [];
+  } catch (err) {
+    logger.error('[useQuicklinks] Failed to read local quicklinks', err);
+    return null;
+  }
+}
+
+function writeLocalQuicklinks(storageKey: string, links: Quicklink[]): void {
+  quicklinksMemoryCache.set(storageKey, links);
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(links));
+  } catch (_err) {
+    /* ignore storage quota or private-mode write errors */
+  }
+}
+
 export function useQuicklinks(spaceId: string = 'personal') {
   const { user } = useAuth();
   const storageKey = getQuicklinksStorageKey(user?.id, spaceId);
 
   const [links, setLinks] = useState<Quicklink[]>(
-    () => quicklinksMemoryCache.get(storageKey) ?? []
+    () => quicklinksMemoryCache.get(storageKey) ?? [],
   );
-  const [isLoaded, setIsLoaded] = useState<boolean>(() =>
-    quicklinksMemoryCache.has(storageKey)
+  const [isLoaded, setIsLoaded] = useState<boolean>(
+    () => quicklinksMemoryCache.has(storageKey),
   );
+  const linksRef = useRef<Quicklink[]>(links);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw !== null) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const valid = parsed as Quicklink[];
-          quicklinksMemoryCache.set(storageKey, valid);
-          setLinks(valid);
-        } else {
-          quicklinksMemoryCache.set(storageKey, []);
-          setLinks([]);
+    linksRef.current = links;
+  }, [links]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadQuicklinks = async () => {
+      const localExisting = readLocalQuicklinksRaw(storageKey);
+      let resolved: Quicklink[] | null = null;
+
+      if (user?.id) {
+        try {
+          const remoteLinks = await fetchQuicklinksFromSettings(spaceId);
+          if (cancelled) return;
+          if (Array.isArray(remoteLinks)) {
+            resolved = remoteLinks;
+          } else {
+            const initialSeed = localExisting ?? createInitialQuicklinks();
+            resolved = initialSeed;
+            try {
+              await saveQuicklinksToSettings(spaceId, initialSeed);
+            } catch (syncErr) {
+              logger.error('[useQuicklinks] Failed to seed backend quicklinks', syncErr);
+            }
+          }
+        } catch (err) {
+          logger.error('[useQuicklinks] Failed to fetch quicklinks from backend', err);
         }
-      } else {
-        // First-time initialization only (`raw === null`). If the user deletes all links,
-        // `localStorage` stores `'[]'` (non-null), so defaults are never re-seeded.
-        const defaults = createInitialQuicklinks();
-        quicklinksMemoryCache.set(storageKey, defaults);
-        localStorage.setItem(storageKey, JSON.stringify(defaults));
-        setLinks(defaults);
       }
-    } catch (e) {
-      logger.error('[useQuicklinks] Failed to load quicklinks', e);
-    } finally {
+
+      if (cancelled) return;
+
+      if (resolved === null) {
+        resolved = localExisting ?? createInitialQuicklinks();
+      }
+
+      writeLocalQuicklinks(storageKey, resolved);
+      linksRef.current = resolved;
+      setLinks(resolved);
       setIsLoaded(true);
-    }
-  }, [spaceId, storageKey]);
+    };
+
+    void loadQuicklinks();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [spaceId, storageKey, user?.id]);
+
+  const persistUpdate = useCallback(
+    (previousLinks: Quicklink[], nextLinks: Quicklink[]) => {
+      linksRef.current = nextLinks;
+      setLinks(nextLinks);
+      writeLocalQuicklinks(storageKey, nextLinks);
+
+      if (!user?.id) return;
+
+      void saveQuicklinksToSettings(spaceId, nextLinks).catch((err: unknown) => {
+        logger.error('[useQuicklinks] Failed to save quicklinks', err);
+        linksRef.current = previousLinks;
+        setLinks(previousLinks);
+        writeLocalQuicklinks(storageKey, previousLinks);
+        toast.error(getErrorMessage(err) || 'Failed to save quicklink changes', {
+          id: 'quicklinks-sync-error',
+        });
+      });
+    },
+    [spaceId, storageKey, user?.id],
+  );
 
   const addQuicklink = useCallback(
     (data: { url: string; title?: string }) => {
-      setLinks((prev) => {
-        const next = [
-          {
-            id: crypto.randomUUID(),
-            url: data.url,
-            title: data.title || data.url,
-            createdAt: new Date().toISOString(),
-          },
-          ...prev,
-        ];
-        quicklinksMemoryCache.set(storageKey, next);
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        return next;
-      });
+      const prev = linksRef.current;
+      const next: Quicklink[] = [
+        {
+          id: crypto.randomUUID(),
+          url: data.url,
+          title: data.title || data.url,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ];
+      persistUpdate(prev, next);
     },
-    [storageKey]
+    [persistUpdate],
   );
 
   const updateQuicklink = useCallback(
     (id: string, data: { url: string; title?: string }) => {
-      setLinks((prev) => {
-        const next = prev.map((link) =>
-          link.id === id
-            ? { ...link, url: data.url, title: data.title || link.title }
-            : link
-        );
-        quicklinksMemoryCache.set(storageKey, next);
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        return next;
-      });
+      const prev = linksRef.current;
+      const next = prev.map((link) =>
+        link.id === id
+          ? { ...link, url: data.url, title: data.title || link.title }
+          : link,
+      );
+      persistUpdate(prev, next);
     },
-    [storageKey]
+    [persistUpdate],
   );
 
   const removeQuicklink = useCallback(
     (id: string) => {
-      setLinks((prev) => {
-        const next = prev.filter((link) => link.id !== id);
-        quicklinksMemoryCache.set(storageKey, next);
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        return next;
-      });
+      const prev = linksRef.current;
+      const next = prev.filter((link) => link.id !== id);
+      persistUpdate(prev, next);
     },
-    [storageKey]
+    [persistUpdate],
   );
 
   return {

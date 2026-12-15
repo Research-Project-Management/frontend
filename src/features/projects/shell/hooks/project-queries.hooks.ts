@@ -486,3 +486,12 @@ export const useCheckProjectIdentifier = (
     staleTime: 5000,
   });
 };
+
+export const useAssignedProjectLabels = (projectId: string, enabled = true) => {
+  return useQuery({
+    queryKey: projectKeys.projectLabels(projectId),
+    queryFn: () => ProjectService.getProjectLabels(projectId),
+    enabled: enabled && Boolean(projectId),
+    staleTime: 30_000,
+  });
+};

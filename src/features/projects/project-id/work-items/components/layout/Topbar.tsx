@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import type {
   AssigneeFilterOption,
+  Priority,
   ViewMode,
   TopbarProps,
 } from '@/features/projects/project-id/work-items/types/item.types';
@@ -36,6 +37,7 @@ export function Topbar({
   Icon: PropIcon,
   count,
   items = [],
+  labels,
   viewMode,
   onViewChange,
   onViewModeChange,
@@ -136,6 +138,10 @@ export function Topbar({
     </div>
   );
 
+  const hasAssigneeFilter = Boolean(onToggleAssignee || propOnToggleFilter || onAssigneeFilterChange);
+  const resolvedPriorityToggle =
+    onTogglePriority || (propOnToggleFilter ? ((p: Priority) => propOnToggleFilter('priority', p)) : undefined);
+
   const secondaryControlsNode = (
     <>
       {/* Optional scope controls (e.g. Project selector on Personal Work Items) */}
@@ -180,17 +186,18 @@ export function Topbar({
       {/* 2. Filter Dropdown Menu */}
       <FilterDropdown
         items={items}
+        labels={labels}
         columns={columns}
         selectedColumnIds={selectedColumnIds}
         onToggleColumn={handleToggleCol}
         assignees={assignees}
         members={members}
         selectedAssigneeIds={selectedAssigneeIds}
-        onToggleAssignee={handleToggleAssignee}
+        onToggleAssignee={hasAssigneeFilter ? handleToggleAssignee : undefined}
         selectedPriorities={selectedPriorities}
-        onTogglePriority={onTogglePriority || ((p) => propOnToggleFilter?.('priority', p))}
+        onTogglePriority={resolvedPriorityToggle}
         dueDateFilter={dueDateFilter}
-        onDueDateFilterChange={onDueDateFilterChange || (() => {})}
+        onDueDateFilterChange={onDueDateFilterChange}
         totalActiveFilters={propFilters ? countActiveFilters(propFilters) : totalActiveFilters}
         onClearAll={onClearAllFilters}
         filters={propFilters}

@@ -375,6 +375,8 @@ export function useDetailModalSync({
     setAssigneeId,
     assigneeIds,
     setAssigneeIds,
+    milestoneId,
+    setMilestoneId,
     parentId,
     setParentId,
     subItems,

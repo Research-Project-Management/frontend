@@ -198,9 +198,12 @@ export const RowItem = React.memo(function RowItem({
   // Copy item link helper
   const handleCopyLink = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const targetProjectId = item.projectId || projectId;
     const url =
       typeof window !== 'undefined'
-        ? `${window.location.origin}/projects/${projectId}/work-items?itemId=${item.identifier || item.id}`
+        ? targetProjectId
+          ? `${window.location.origin}/projects/${targetProjectId}/work-items?itemId=${item.identifier || item.id}`
+          : window.location.href
         : '';
     if (url) {
       copyItemText(url, 'Link copied to clipboard');
@@ -500,6 +503,7 @@ export const RowItem = React.memo(function RowItem({
               {p.key === 'labels' && (
                 <div className="relative w-full">
                   <LabelPicker
+                    projectId={item.projectId || projectId}
                     open={labelOpen}
                     onOpenChange={setLabelOpen}
                     labels={resolvedLabels.map((l) => l.id)}

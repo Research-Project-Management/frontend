@@ -281,14 +281,24 @@ export type { FilterDropdownProps, FilterItemConfig };
 
 const FILTER_ITEMS: FilterItemConfig[] = [
   { id: 'state', label: 'State', icon: ConcentricCirclesIcon },
+  { id: 'state-group', label: 'State Group', icon: ConcentricCirclesIcon },
   { id: 'priority', label: 'Priority', icon: PrioritySignalBarsIcon },
   { id: 'assignees', label: 'Assignee', icon: Users },
   { id: 'label', label: 'Label', icon: Tag },
   { id: 'due-date', label: 'Due date', icon: Calendar },
+  { id: 'start-date', label: 'Start date', icon: CalendarClock },
+  { id: 'parent', label: 'Parent', icon: ParentBranchIcon },
+  { id: 'attach', label: 'Attach', icon: Paperclip },
+  { id: 'mentions', label: 'Mentions', icon: AtSign },
+  { id: 'created-by', label: 'Created by', icon: UserCircle },
+  { id: 'created-at', label: 'Created at', icon: Calendar },
+  { id: 'updated-at', label: 'Updated at', icon: Calendar },
+  { id: 'work-items', label: 'Work items', icon: ItemsIcon },
 ];
 
 export function FilterDropdown({
   items = [],
+  labels = [],
   columns = [],
   selectedColumnIds = [],
   onToggleColumn,
@@ -342,11 +352,36 @@ export function FilterDropdown({
 
   const hasActiveFilters = totalActiveFilters > 0;
 
+  const supportedItems = useMemo(() => {
+    const hasUnified = Boolean(onToggleFilter);
+    const hasAnyHandler =
+      hasUnified ||
+      Boolean(onToggleColumn) ||
+      Boolean(onTogglePriority) ||
+      Boolean(onToggleAssignee) ||
+      Boolean(onDueDateFilterChange);
+    if (!hasAnyHandler || hasUnified) return FILTER_ITEMS;
+    return FILTER_ITEMS.filter((item) => {
+      if (item.id === 'state') return Boolean(onToggleColumn) && columns.length > 0;
+      if (item.id === 'priority') return Boolean(onTogglePriority);
+      if (item.id === 'assignees') return Boolean(onToggleAssignee);
+      if (item.id === 'due-date') return Boolean(onDueDateFilterChange);
+      return false;
+    });
+  }, [
+    onToggleFilter,
+    onToggleColumn,
+    columns.length,
+    onTogglePriority,
+    onToggleAssignee,
+    onDueDateFilterChange,
+  ]);
+
   const filteredItems = useMemo(() => {
-    if (!filterQuery.trim()) return FILTER_ITEMS;
+    if (!filterQuery.trim()) return supportedItems;
     const q = filterQuery.toLowerCase().trim();
-    return FILTER_ITEMS.filter((item) => item.label.toLowerCase().includes(q));
-  }, [filterQuery]);
+    return supportedItems.filter((item) => item.label.toLowerCase().includes(q));
+  }, [filterQuery, supportedItems]);
 
   // Central toggle helper
   const handleToggle = <K extends keyof Filters>(key: K, item: Filters[K] extends (infer E)[] ? E : string) => {
@@ -373,9 +408,20 @@ export function FilterDropdown({
     return false;
   };
 
-  // Extract unique labels from items
+  // Combine project labels with unique labels found on items
   const availableLabels = useMemo(() => {
     const map = new Map<string, { id: string; name: string; color?: string }>();
+    if (Array.isArray(labels)) {
+      for (const lbl of labels) {
+        if (lbl?.id && !map.has(lbl.id)) {
+          map.set(lbl.id, {
+            id: lbl.id,
+            name: lbl.name || lbl.id,
+            color: lbl.color || '#0969DA',
+          });
+        }
+      }
+    }
     for (const t of items) {
       if (Array.isArray(t.labels)) {
         for (const l of t.labels) {
@@ -394,7 +440,7 @@ export function FilterDropdown({
       }
     }
     return Array.from(map.values());
-  }, [items]);
+  }, [labels, items]);
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>

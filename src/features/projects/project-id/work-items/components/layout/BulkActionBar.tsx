@@ -29,6 +29,7 @@ const TRIGGER_BTN_CLASS =
   'h-8 text-12 font-medium text-foreground hover:bg-muted flex items-center gap-1.5 px-2.5 rounded-md cursor-pointer shrink-0 shadow-none border-0 bg-transparent';
 
 export const BulkActionBar: React.FC<BulkActionBarProps> = ({
+  projectId,
   selectedIds = [],
   columns,
   members,
@@ -138,6 +139,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {/* Labels (reuses project LabelPicker with search + checkboxes) */}
         {labels.length > 0 && onAddLabel && (
           <LabelPicker
+            projectId={projectId}
             open={labelOpen}
             onOpenChange={setLabelOpen}
             selectedLabelIds={[]}

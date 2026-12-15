@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calendar,
   FileText,
+  Flag,
   FlaskConical,
   Link2,
   ListTodo,
@@ -25,6 +26,7 @@ import { cn } from '@/shared/lib/utils';
 import { LabelChip, LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { AvatarStack, MemberPicker } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { RangeDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
+import { MilestonePicker } from '@/features/projects/project-id/work-items/components/pickers/MilestonePicker';
 import { PriorityIcon, PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { ParentHierarchyIcon, ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
 import type {
@@ -60,6 +62,8 @@ export interface DetailModalActionBarProps {
   setStartDate: (date: string) => void;
   dueDate: string;
   setDueDate: (date: string) => void;
+  milestoneId: string | null;
+  setMilestoneId: (id: string | null) => void;
   assignedMembers: ResolvedMember[];
   resolvedLabels: ResolvedLabelEntry[];
   formattedDateRange: string;
@@ -69,6 +73,8 @@ export interface DetailModalActionBarProps {
   setOpenPriorityPopover: (open: boolean) => void;
   openParentPopover: boolean;
   setOpenParentPopover: (open: boolean) => void;
+  openMilestonePopover: boolean;
+  setOpenMilestonePopover: (open: boolean) => void;
   openMemberPopover: boolean;
   setOpenMemberPopover: (open: boolean) => void;
   openLabelPopover: boolean;
@@ -104,6 +110,8 @@ export function DetailModalActionBar({
   setStartDate,
   dueDate,
   setDueDate,
+  milestoneId,
+  setMilestoneId,
   assignedMembers,
   resolvedLabels,
   formattedDateRange,
@@ -113,6 +121,8 @@ export function DetailModalActionBar({
   setOpenPriorityPopover,
   openParentPopover,
   setOpenParentPopover,
+  openMilestonePopover,
+  setOpenMilestonePopover,
   openMemberPopover,
   setOpenMemberPopover,
   openLabelPopover,
@@ -130,6 +140,7 @@ export function DetailModalActionBar({
     Boolean(startDate || dueDate) ||
     (priority && priority !== 'none') ||
     resolvedLabels.length > 0 ||
+    Boolean(milestoneId && currentProjectId) ||
     Boolean(parentId);
 
   return (
@@ -169,6 +180,15 @@ export function DetailModalActionBar({
                   <ParentHierarchyIcon className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
                   <span>Parent</span>
                 </DropdownMenuItem>
+                {Boolean(currentProjectId) && (
+                  <DropdownMenuItem
+                    onSelect={() => requestAnimationFrame(() => setOpenMilestonePopover(true))}
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                  >
+                    <Flag className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Milestone</span>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -206,6 +226,30 @@ export function DetailModalActionBar({
                 />
               </ParentPicker>
             )}
+
+            {!milestoneId && currentProjectId && (
+              <MilestonePicker
+                open={openMilestonePopover}
+                onOpenChange={setOpenMilestonePopover}
+                milestoneId={milestoneId}
+                setMilestoneId={(nextId) => {
+                  setMilestoneId(nextId);
+                  safeSave(
+                    { ...currentPayload, milestoneId: nextId ?? null },
+                    workItemId || undefined,
+                  );
+                }}
+                projectId={currentProjectId}
+                isReadOnly={isReadOnly}
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="size-0 p-0 border-0 overflow-hidden pointer-events-none"
+                />
+              </MilestonePicker>
+            )}
           </div>
 
           <MemberPicker
@@ -237,6 +281,7 @@ export function DetailModalActionBar({
           </MemberPicker>
 
           <LabelPicker
+            projectId={currentProjectId}
             open={openLabelPopover}
             onOpenChange={setOpenLabelPopover}
             labels={labels}
@@ -329,7 +374,7 @@ export function DetailModalActionBar({
               className={pillBtnClass}
             >
               <FlaskConical className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>Experiment</span>
+              <span>Labs</span>
             </button>
           )}
         </div>
@@ -418,6 +463,30 @@ export function DetailModalActionBar({
                   </button>
                 )}
               </div>
+            </div>
+          )}
+
+          {milestoneId && currentProjectId && (
+            <div className="space-y-1">
+              <div className="text-11 font-medium text-muted-foreground">Milestone</div>
+              <MilestonePicker
+                open={openMilestonePopover}
+                onOpenChange={setOpenMilestonePopover}
+                milestoneId={milestoneId}
+                setMilestoneId={(nextId) => {
+                  setMilestoneId(nextId);
+                  safeSave(
+                    { ...currentPayload, milestoneId: nextId ?? null },
+                    workItemId || undefined,
+                  );
+                }}
+                projectId={currentProjectId}
+                isReadOnly={isContentReadOnly}
+                actionBtnClass={cn(
+                  pillBtnClass,
+                  isContentReadOnly && 'cursor-default hover:bg-background',
+                )}
+              />
             </div>
           )}
 

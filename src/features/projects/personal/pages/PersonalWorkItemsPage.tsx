@@ -1,40 +1,25 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { Button } from '@/shared/components/ui/button';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { Input } from '@/shared/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
-import { getErrorMessage } from '@/shared/lib/utils';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Topbar } from '@/features/projects/project-id/work-items/components/layout/Topbar';
 import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
+import { ItemDetailModal } from '@/features/projects/your-work/components/shared/ItemDetailModal';
+import { QuickCreateWorkItemDialog } from '../components/QuickCreateWorkItemDialog';
 import {
   DEFAULT_DISPLAY_OPTIONS,
   type Column,
@@ -45,7 +30,6 @@ import {
   type ViewMode,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import {
-  createPersonalWorkItem,
   getPersonalWorkItems,
   type PersonalWorkItem,
 } from '../services/personal-work.service';
@@ -57,14 +41,6 @@ const PERSONAL_STATE_COLUMNS: Column[] = [
   { id: 'completed', name: 'Done', title: 'Done', group: 'completed', color: '#1A7F37', sequence: 3, isDefault: false },
   { id: 'cancelled', name: 'Cancelled', title: 'Cancelled', group: 'cancelled', color: '#9CA3AF', sequence: 4, isDefault: false },
 ];
-
-const PRIORITY_OPTIONS = [
-  { value: 'urgent', label: 'Urgent' },
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
-  { value: 'none', label: 'None' },
-] as const;
 
 const PRIORITY_RANK: Record<string, number> = {
   urgent: 4,
@@ -116,7 +92,8 @@ function toWorkItem(item: PersonalWorkItem): Item {
 
 export default function PersonalWorkItemsPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -128,11 +105,7 @@ export default function PersonalWorkItemsPage() {
   );
   const [displayOpen, setDisplayOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-
-  const [newProjectId, setNewProjectId] = useState<string>('');
-  const [newTitle, setNewTitle] = useState('');
-  const [newPriority, setNewPriority] = useState('medium');
-  const [newStateId, setNewStateId] = useState<string>('');
+  const [activeItem, setActiveItem] = useState<Item | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['personal-work-items'],
@@ -144,18 +117,6 @@ export default function PersonalWorkItemsPage() {
   const writableProjects = useMemo(
     () => projects.filter((p) => p.canWrite),
     [projects],
-  );
-
-  const selectedCreateProject = useMemo(
-    () => writableProjects.find((p) => p.id === newProjectId),
-    [writableProjects, newProjectId],
-  );
-  const createProjectStates = useMemo(
-    () =>
-      Array.isArray(selectedCreateProject?.states)
-        ? selectedCreateProject.states
-        : [],
-    [selectedCreateProject],
   );
 
   const allItems = useMemo(
@@ -240,59 +201,32 @@ export default function PersonalWorkItemsPage() {
   const emptySelectedIds = useMemo<string[]>(() => [], []);
 
   const openCreateModal = useCallback(() => {
-    const defaultProj = writableProjects[0];
-    setNewProjectId(defaultProj?.id ?? '');
-    const firstState = Array.isArray(defaultProj?.states)
-      ? defaultProj.states[0]?.id ?? ''
-      : '';
-    setNewStateId(firstState);
-    setNewTitle('');
-    setNewPriority('medium');
     setCreateOpen(true);
-  }, [writableProjects]);
+  }, []);
 
-  const handleProjectChangeInModal = (projId: string) => {
-    setNewProjectId(projId);
-    const proj = writableProjects.find((p) => p.id === projId);
-    const firstState = Array.isArray(proj?.states)
-      ? proj.states[0]?.id ?? ''
-      : '';
-    setNewStateId(firstState);
-  };
+  useEffect(() => {
+    return onAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL, openCreateModal);
+  }, [openCreateModal]);
 
-  const createMutation = useMutation({
-    mutationFn: createPersonalWorkItem,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['personal-work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['your-work'] });
-      setCreateOpen(false);
-      setNewTitle('');
-      toast.success('Work item created');
-    },
-    onError: (err: unknown) => {
-      toast.error(getErrorMessage(err) || 'Failed to create work item');
-    },
-  });
+  useEffect(() => {
+    if (searchParams.get('create') !== '1') return;
+    openCreateModal();
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete('create');
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [openCreateModal, pathname, router, searchParams]);
 
-  const handleCreateSubmit = () => {
-    const trimmed = newTitle.trim();
-    if (!trimmed || !newProjectId) return;
-    createMutation.mutate({
-      projectId: newProjectId,
-      title: trimmed,
-      priority: newPriority,
-      ...(newStateId ? { stateId: newStateId } : {}),
-    });
-  };
+  const handleOpenItem = useCallback((item: Item) => {
+    if (item.projectId) {
+      setActiveItem(item);
+    }
+  }, []);
 
-  const handleOpenItem = useCallback(
-    (item: Item) => {
-      if (item.projectId) {
-        router.push(`/projects/${item.projectId}/work-items?itemId=${encodeURIComponent(item.id)}`);
-      }
-    },
-    [router],
-  );
+  const activeItemCanWrite = useMemo(() => {
+    if (!activeItem?.projectId) return false;
+    return Boolean(projects.find((p) => p.id === activeItem.projectId)?.canWrite);
+  }, [activeItem, projects]);
 
   const updateDisplayProperty = useCallback(
     (prop: DisplayPropertyKey, value: boolean) => {
@@ -467,125 +401,32 @@ export default function PersonalWorkItemsPage() {
         )}
       </div>
 
-      {/* Quick Create Work Item Modal */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-semibold">
-              Add work item
-            </DialogTitle>
-          </DialogHeader>
+      {createOpen && (
+        <QuickCreateWorkItemDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          writableProjects={writableProjects}
+        />
+      )}
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="quick-create-project"
-                className="text-12 font-medium text-foreground"
-              >
-                Project
-              </label>
-              <Select
-                value={newProjectId}
-                onValueChange={handleProjectChangeInModal}
-              >
-                <SelectTrigger id="quick-create-project" className="h-9 text-13">
-                  <SelectValue placeholder="Select project" />
-                </SelectTrigger>
-                <SelectContent>
-                  {writableProjects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="quick-create-title"
-                className="text-12 font-medium text-foreground"
-              >
-                Title
-              </label>
-              <Input
-                id="quick-create-title"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Work item title"
-                className="h-9 text-13"
-                autoFocus
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <span className="text-12 font-medium text-foreground">
-                  Priority
-                </span>
-                <Select value={newPriority} onValueChange={setNewPriority}>
-                  <SelectTrigger className="h-9 text-13">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORITY_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {createProjectStates.length > 0 && (
-                <div className="space-y-1.5">
-                  <span className="text-12 font-medium text-foreground">
-                    State
-                  </span>
-                  <Select value={newStateId} onValueChange={setNewStateId}>
-                    <SelectTrigger className="h-9 text-13">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {createProjectStates.map((st) => (
-                        <SelectItem key={st.id} value={st.id}>
-                          {st.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setCreateOpen(false)}
-              className="h-8 px-3 text-12 cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={
-                !newTitle.trim() || !newProjectId || createMutation.isPending
-              }
-              onClick={handleCreateSubmit}
-              className="h-8 px-4 text-12 cursor-pointer"
-            >
-              {createMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin shrink-0" />
-              )}
-              Create
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {activeItem && activeItem.projectId && (
+        <ItemDetailModal
+          open={Boolean(activeItem)}
+          onOpenChange={(open) => {
+            if (!open) setActiveItem(null);
+          }}
+          workItemId={activeItem.id}
+          projectId={activeItem.projectId}
+          initialWorkItem={activeItem}
+          isReadOnly={!activeItemCanWrite}
+          onSelectItem={(next) =>
+            setActiveItem({
+              ...next,
+              projectId: next.projectId || activeItem.projectId,
+            })
+          }
+        />
+      )}
     </div>
   );
 }

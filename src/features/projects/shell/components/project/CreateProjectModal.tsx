@@ -490,8 +490,56 @@ export function CreateProjectModal({
                     />
                   </div>
 
-                  {/* Row 4: Dates (Start Date, Target Date) */}
+                  {/* Row 4: Priority & Dates (Priority, Start Date, Target Date) */}
                   <div className="flex items-center flex-wrap gap-2 pt-1">
+                    {/* Priority Popover */}
+                    <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Project priority"
+                          className={cn(
+                            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                            priority !== 'none' && 'font-medium',
+                          )}
+                        >
+                          <ActivePriorityIcon className="size-3.5 shrink-0" />
+                          <span>{priority === 'none' ? 'Priority' : activePriorityOption.label}</span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="start"
+                        className="w-44 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
+                      >
+                        {PROJECT_PRIORITY_OPTIONS.map((opt) => {
+                          const OptIcon = opt.icon;
+                          const isSelected = opt.value === priority;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setPriority(opt.value);
+                                setOpenPriorityPopover(false);
+                              }}
+                              className={cn(
+                                'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
+                                isSelected
+                                  ? 'bg-muted font-medium text-foreground'
+                                  : 'hover:bg-muted text-foreground',
+                              )}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <OptIcon className="size-3.5 shrink-0" />
+                                <span className="truncate">{opt.label}</span>
+                              </span>
+                              {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
+                            </button>
+                          );
+                        })}
+                      </PopoverContent>
+                    </Popover>
+
                     {/* Start Date Popover */}
                     <Popover open={openStartDatePopover} onOpenChange={setOpenStartDatePopover}>
                       <PopoverTrigger asChild>

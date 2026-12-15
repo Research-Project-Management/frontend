@@ -11,6 +11,7 @@ import {
   type CreateProjectInput,
   type UpdateProjectInput,
   type ProjectMember,
+  type ProjectLabelItem,
 } from '../services/project.service';
 
 export const trashProjectKeys = {
@@ -421,6 +422,31 @@ export const usePermanentDeleteProject = () => {
     onError: (error: Error) => {
       toast.error(error?.message || 'Failed to permanently delete project', {
         id: 'project-permanent-delete-error',
+      });
+    },
+  });
+};
+
+export interface SyncProjectLabelsVariables {
+  projectId: string;
+  labelIds: string[];
+}
+
+export const useSyncProjectLabels = () => {
+  const queryClient = useQueryClient();
+  return useMutation<ProjectLabelItem[], Error, SyncProjectLabelsVariables>({
+    mutationFn: ({ projectId, labelIds }: SyncProjectLabelsVariables) =>
+      ProjectService.assignProjectLabels(projectId, labelIds),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: projectKeys.projectLabels(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.byId(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.overview(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.all() });
+      toast.success('Project tags updated', { id: 'project-labels-sync' });
+    },
+    onError: (error: Error) => {
+      toast.error(error?.message || 'Failed to update project tags', {
+        id: 'project-labels-sync-error',
       });
     },
   });

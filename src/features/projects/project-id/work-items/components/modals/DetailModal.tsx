@@ -110,6 +110,8 @@ export function DetailModal(props: DetailModalProps) {
               setStartDate={modal.setStartDate}
               dueDate={modal.dueDate}
               setDueDate={modal.setDueDate}
+              milestoneId={modal.milestoneId}
+              setMilestoneId={modal.setMilestoneId}
               assignedMembers={modal.assignedMembers}
               resolvedLabels={modal.resolvedLabels}
               formattedDateRange={modal.formattedDateRange}
@@ -119,6 +121,8 @@ export function DetailModal(props: DetailModalProps) {
               setOpenPriorityPopover={modal.setOpenPriorityPopover}
               openParentPopover={modal.openParentPopover}
               setOpenParentPopover={modal.setOpenParentPopover}
+              openMilestonePopover={modal.openMilestonePopover}
+              setOpenMilestonePopover={modal.setOpenMilestonePopover}
               openMemberPopover={modal.openMemberPopover}
               setOpenMemberPopover={modal.setOpenMemberPopover}
               openLabelPopover={modal.openLabelPopover}

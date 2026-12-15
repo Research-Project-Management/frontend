@@ -52,6 +52,7 @@ export function LabelChip({
 }
 
 export function LabelPicker({
+  projectId: propProjectId,
   labels = [],
   setLabels,
   selectedLabelIds,
@@ -65,7 +66,7 @@ export function LabelPicker({
   children,
 }: LabelPickerProps) {
   const params = useParams() as { projectId?: string } | null;
-  const projectId = params?.projectId;
+  const projectId = propProjectId || params?.projectId;
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;
@@ -132,7 +133,7 @@ export function LabelPicker({
             )}
             title={
               activeIds.length === 0
-                ? 'Select labels'
+                ? 'Labels'
                 : activeIds.length === 1
                   ? labelList.find((l) => activeIds.includes(l.id))?.name || '1 label'
                   : `${activeIds.length} labels`
@@ -152,7 +153,7 @@ export function LabelPicker({
             {!iconOnly && (
               <span className="truncate">
                 {activeIds.length === 0
-                  ? 'Select labels'
+                  ? 'Labels'
                   : activeIds.length === 1
                     ? labelList.find((l) => activeIds.includes(l.id))?.name || '1 label'
                     : `${activeIds.length} labels`}

@@ -2,6 +2,7 @@ import { apiDelete, apiGet, apiPost, apiPut, apiPatch } from "@/shared/lib/api";
 import type {
   Project,
   ProjectState,
+  ProjectLabelItem,
   CreateProjectInput,
   UpdateProjectInput,
   ProjectDetailResponse,
@@ -13,6 +14,7 @@ import type {
 
 export type {
   Project,
+  ProjectLabelItem,
   CreateProjectInput,
   UpdateProjectInput,
   ProjectDetailResponse,
@@ -31,6 +33,7 @@ export const projectKeys = {
   header: (projectId: string) => ['project-header', projectId] as const,
   projectsHeader: () => ['projects-header', 'me'] as const,
   members: (projectId: string) => ['project-members', projectId] as const,
+  projectLabels: (projectId: string) => ['project-assigned-labels', projectId] as const,
   states: (projectId: string) => ['project-states', projectId] as const,
   currentState: (projectId: string) => ['project-current-state', projectId] as const,
   stateTemplate: () => ['project-states-template'] as const,
@@ -200,6 +203,17 @@ export const restoreTrashedProjectApi = (projectId: string) =>
 export const permanentDeleteProjectApi = (projectId: string) =>
   apiDelete<{ message: string }>(`/api/v1/projects/${projectId}/permanent`);
 
+// ── Project Labels / Tags API ────────────────────────────────────────────────
+
+export const fetchAssignedProjectLabels = (projectId: string) =>
+  apiGet<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels`);
+
+export const assignProjectLabelsApi = (projectId: string, labelIds: string[]) =>
+  apiPost<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels`, { labelIds });
+
+export const removeProjectLabelApi = (projectId: string, labelId: string) =>
+  apiDelete<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels/${labelId}`);
+
 // ── Structured Project Service Object ─────────────────────────────────────────
 
 export const ProjectService = {
@@ -216,6 +230,9 @@ export const ProjectService = {
   updateMemberRole: updateProjectMemberRoleApi,
   removeMember: removeProjectMemberApi,
   transferOwnership: transferOwnershipApi,
+  getProjectLabels: fetchAssignedProjectLabels,
+  assignProjectLabels: assignProjectLabelsApi,
+  removeProjectLabel: removeProjectLabelApi,
   // Project Dynamic States
   getStates: fetchProjectStates,
   getCurrentState: fetchProjectCurrentState,

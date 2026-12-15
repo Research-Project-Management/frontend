@@ -599,6 +599,7 @@ export function WorkItemPage({
         Icon={WorkItemsIcon}
         count={displayItems.length}
         items={allItems}
+        labels={labels}
         viewMode={viewMode}
         onViewChange={setViewMode}
         columns={columns}
@@ -647,6 +648,7 @@ export function WorkItemPage({
         onToggleFilter={toggleFilterItem}
         onRemoveFilter={removeFilterItem}
         items={allItems}
+        labels={labels}
       />
 
       {/* Main View Area Container */}
@@ -709,6 +711,7 @@ export function WorkItemPage({
 
       {/* Floating Bulk Actions Bar */}
       <BulkActionBar
+        projectId={projectId}
         selectedIds={selectedIds}
         totalCount={displayItems.length}
         columns={columns}

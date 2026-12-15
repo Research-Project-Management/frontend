@@ -97,7 +97,7 @@ export const ReplyForm = React.memo(function ReplyForm({
                 onCancel?.();
                 return;
               }
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void handleSubmit(onSubmit)();
               }
@@ -265,7 +265,7 @@ export function NewCommentForm({
               autoFocus
               disabled={isPending}
               onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void handleSubmit(handlePost)();
                 }

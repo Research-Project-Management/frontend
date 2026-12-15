@@ -322,6 +322,7 @@ export function BibVisualEditor({
                   tabIndex={0}
                   onClick={() => handleToggleExpand(rawEntry.id, isExpanded)}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       handleToggleExpand(rawEntry.id, isExpanded);

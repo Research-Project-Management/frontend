@@ -7,7 +7,7 @@
  * URL view filtering, and responsive Pages sidebar state.
  */
 
-import { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   MEDIA_QUERY_TABLET,
@@ -42,13 +42,20 @@ function readDesktopSidebarPref(): boolean {
   return saved !== null ? saved === 'true' : true;
 }
 
-export function usePagesSpace(propSpaceId?: string) {
+export function usePagesSpace(
+  propSpaceId?: string,
+  options?: { onOpenCreate?: () => void },
+) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const params = useParams<{ projectId?: string }>();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isTablet = useIsTablet();
+  const onOpenCreateRef = useRef(options?.onOpenCreate);
+  useEffect(() => {
+    onOpenCreateRef.current = options?.onOpenCreate;
+  }, [options?.onOpenCreate]);
 
   const routeOrPropSpaceId = propSpaceId || params?.projectId || '';
   const isProjectMode = Boolean(routeOrPropSpaceId);
@@ -113,6 +120,21 @@ export function usePagesSpace(propSpaceId?: string) {
       }
     });
   }, [isTablet]);
+
+  useEffect(() => {
+    return onAppEvent(APP_EVENTS.OPEN_NEW_PAGE_MODAL, () => {
+      onOpenCreateRef.current?.();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get('create') !== '1') return;
+    onOpenCreateRef.current?.();
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete('create');
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   const handleToggleSidebar = useCallback(
     (visible: boolean) => {

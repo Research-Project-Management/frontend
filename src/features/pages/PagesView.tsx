@@ -77,6 +77,8 @@ const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
 function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const [viewMode, setViewMode] = useState<PagesViewMode>('grid');
   const isTablet = useIsTablet();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
   const {
     router,
     spaceId,
@@ -86,9 +88,9 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     handleToggleSidebar,
     activeFilter,
     setActiveFilter,
-  } = usePagesSpace(propSpaceId);
-
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  } = usePagesSpace(propSpaceId, {
+    onOpenCreate: () => setIsCreateModalOpen(true),
+  });
   const [editingPage, setEditingPage] = useState<Page | null>(null);
   const [isPublishTemplateOpen, setIsPublishTemplateOpen] = useState(false);
   const [isImportDocModalOpen, setIsImportDocModalOpen] = useState(false);

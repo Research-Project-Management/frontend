@@ -186,6 +186,7 @@ export const MentionTextarea = React.forwardRef<
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
   ) => {
+    if (e.nativeEvent.isComposing) return;
     if (isOpen && filteredMembers.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { patchRunInListResponse } from '../../domain/realtime.domain';
 import { runClient } from '../clients/run.client';
-import { experimentKeys } from '../keys';
+import { experimentKeys, serializeCanonicalKeyObject } from '../keys';
 import {
   isExperimentsRealtimeConnected,
   sdkNotify,
@@ -54,15 +54,7 @@ function formatTrashPurgeSummary(deletedRuns: number, deletedGroups: number): st
 
 export function serializeRunParamsKey(params?: ListRunsParams): string {
   if (!params) return 'default';
-  const sortedEntries = Object.entries(params)
-    .filter(([, value]) => value !== undefined)
-    .sort(([a], [b]) => a.localeCompare(b));
-  return JSON.stringify(
-    sortedEntries.reduce<Record<string, unknown>>((acc, [key, value]) => {
-      acc[key] = value;
-      return acc;
-    }, {}),
-  );
+  return serializeCanonicalKeyObject(params) || '{}';
 }
 
 export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, enabled = true) {
@@ -72,6 +64,7 @@ export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, en
     queryKey: experimentKeys.runs(scopeSpaceId, params ?? 'default'),
     queryFn: () => runClient.list(scopeSpaceId, params),
     enabled: Boolean(spaceId && enabled),
+    staleTime: 15_000,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === scopeSpaceId ? previousData : undefined,
     refetchInterval: (query) => {
@@ -82,11 +75,16 @@ export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, en
   });
 }
 
-export function useRunFacetsQuery(spaceId: string | null, experimentId?: string | null) {
+export function useRunFacetsQuery(
+  spaceId: string | null,
+  experimentId?: string | null,
+  enabled = true,
+) {
   return useQuery({
     queryKey: experimentKeys.runFacets(spaceId ?? '', experimentId ?? 'all'),
     queryFn: () => runClient.getFacets(spaceId ?? '', experimentId ?? undefined),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
+    staleTime: 15_000,
   });
 }
 

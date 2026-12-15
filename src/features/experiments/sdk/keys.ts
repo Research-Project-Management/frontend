@@ -1,14 +1,20 @@
-function serializeKeyObject(obj: object): string {
-  const entries = Object.entries(obj)
-    .filter(([, value]) => value !== undefined)
-    .sort(([a], [b]) => a.localeCompare(b));
-  if (entries.length === 0) return '';
-  return JSON.stringify(
-    entries.reduce<Record<string, unknown>>((acc, [key, value]) => {
-      acc[key] = value;
-      return acc;
-    }, {}),
-  );
+export function serializeCanonicalKeyObject(obj: object): string {
+  const rec = obj as Record<string, unknown>;
+  const definedKeys: string[] = [];
+  for (const key of Object.keys(rec)) {
+    if (rec[key] !== undefined) {
+      definedKeys.push(key);
+    }
+  }
+  if (definedKeys.length === 0) return '';
+  definedKeys.sort();
+
+  const sorted: Record<string, unknown> = {};
+  for (let i = 0; i < definedKeys.length; i++) {
+    const key = definedKeys[i];
+    sorted[key] = rec[key];
+  }
+  return JSON.stringify(sorted);
 }
 
 interface CompareKeyOptions {
@@ -32,7 +38,7 @@ export const experimentKeys = {
       'runs-list',
       typeof filterKey === 'string'
         ? filterKey
-        : serializeKeyObject(filterKey) || '{}',
+        : serializeCanonicalKeyObject(filterKey) || '{}',
     ] as const,
   runFacetsPrefix: (spaceId: string) => ['experiments', spaceId, 'run-facets'] as const,
   runFacets: (spaceId: string, experimentId = 'all') =>
@@ -61,7 +67,7 @@ export const experimentKeys = {
       'logs',
       typeof filterKey === 'string'
         ? filterKey
-        : serializeKeyObject(filterKey) || 'all',
+        : serializeCanonicalKeyObject(filterKey) || 'all',
     ] as const,
   runEvaluationsPrefix: (spaceId: string, runId: string) =>
     ['experiments', spaceId, 'runs', runId, 'evaluations'] as const,
@@ -157,10 +163,18 @@ export const experimentKeys = {
       maxPoints,
     ] as const,
   artifactsPrefix: (spaceId: string) => ['experiments', spaceId, 'artifacts'] as const,
-  artifacts: (spaceId: string, kind?: string) =>
-    ['experiments', spaceId, 'artifacts', { kind: kind ?? 'all' }] as const,
+  artifacts: (spaceId: string, kind?: string, stage?: string) =>
+    [
+      'experiments',
+      spaceId,
+      'artifacts',
+      { kind: kind ?? 'all', stage: stage ?? 'all' },
+    ] as const,
   protocols: (spaceId: string) => ['experiments', spaceId, 'protocols'] as const,
-  sweeps: (spaceId: string) => ['experiments', spaceId, 'sweeps'] as const,
+  sweeps: (spaceId: string, method?: string) =>
+    method
+      ? (['experiments', spaceId, 'sweeps', { method }] as const)
+      : (['experiments', spaceId, 'sweeps'] as const),
   sweepAnalysisPrefix: (spaceId: string) =>
     ['experiments', spaceId, 'sweeps'] as const,
   sweepAnalysis: (spaceId: string, sweepId: string) =>

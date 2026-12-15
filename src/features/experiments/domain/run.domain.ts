@@ -78,69 +78,86 @@ export function collectParamKeys(runs: readonly ExperimentRunItem[]): string[] {
   return Array.from(keys).sort();
 }
 
-function formatCsvRaw(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    typeof value === 'bigint'
-  ) {
-    return String(value);
-  }
-  return JSON.stringify(value) ?? '';
-}
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const CSV_QUOTE_NEEDED_RE = /[",\r\n]/;
 
 function escapeCsvCell(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  const raw = formatCsvRaw(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replaceAll('"', '""')}"`;
+  if (value === null || value === undefined || value === '') return '';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') {
+    if (value >= 0 && Number.isFinite(value)) return String(value);
+    const numStr = String(value);
+    return numStr.charCodeAt(0) === 45 ? `'${numStr}` : numStr;
   }
-  return safe;
+
+  const raw =
+    typeof value === 'string'
+      ? value
+      : typeof value === 'bigint'
+        ? String(value)
+        : (JSON.stringify(value) ?? '');
+  if (!raw) return '';
+
+  const safe = CSV_FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
+  return CSV_QUOTE_NEEDED_RE.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
+
+const CSV_FIXED_COLUMNS = 12;
 
 export function exportRunsToCsv(runs: readonly ExperimentRunItem[]): string {
   const paramKeys = collectParamKeys(runs);
   const metricKeys = collectMetricKeys(runs);
+  const totalCols = CSV_FIXED_COLUMNS + paramKeys.length + metricKeys.length;
+  const rowBuffer = new Array<string>(totalCols);
 
-  const headers = [
-    'id',
-    'name',
-    'experiment_code',
-    'experiment_name',
-    'status',
-    'device',
-    'git_branch',
-    'git_commit',
-    'duration_ms',
-    'is_baseline',
-    'is_sota',
-    'started_at',
-    ...paramKeys.map((k) => `param.${k}`),
-    ...metricKeys.map((k) => `metric.${k}`),
-  ];
+  rowBuffer[0] = 'id';
+  rowBuffer[1] = 'name';
+  rowBuffer[2] = 'experiment_code';
+  rowBuffer[3] = 'experiment_name';
+  rowBuffer[4] = 'status';
+  rowBuffer[5] = 'device';
+  rowBuffer[6] = 'git_branch';
+  rowBuffer[7] = 'git_commit';
+  rowBuffer[8] = 'duration_ms';
+  rowBuffer[9] = 'is_baseline';
+  rowBuffer[10] = 'is_sota';
+  rowBuffer[11] = 'started_at';
+  for (let i = 0; i < paramKeys.length; i++) {
+    rowBuffer[CSV_FIXED_COLUMNS + i] = escapeCsvCell(`param.${paramKeys[i]}`);
+  }
+  const metricOffset = CSV_FIXED_COLUMNS + paramKeys.length;
+  for (let i = 0; i < metricKeys.length; i++) {
+    rowBuffer[metricOffset + i] = escapeCsvCell(`metric.${metricKeys[i]}`);
+  }
 
-  const lines: string[] = [headers.map(escapeCsvCell).join(',')];
+  const lines = new Array<string>(runs.length + 1);
+  lines[0] = rowBuffer.join(',');
 
-  for (const run of runs) {
-    const row: unknown[] = [
-      run.id,
-      run.name,
-      run.experiment?.code ?? '',
-      run.experiment?.name ?? '',
-      run.status,
-      run.device ?? '',
-      run.gitBranch ?? '',
-      run.gitCommit ?? '',
-      run.durationMs ?? '',
-      run.isBaseline,
-      run.isSota,
-      run.startedAt || run.createdAt,
-      ...paramKeys.map((k) => run.hyperparameters?.[k] ?? ''),
-      ...metricKeys.map((k) => run.summaryMetrics?.[k] ?? ''),
-    ];
-    lines.push(row.map(escapeCsvCell).join(','));
+  for (let r = 0; r < runs.length; r++) {
+    const run = runs[r];
+    rowBuffer[0] = escapeCsvCell(run.id);
+    rowBuffer[1] = escapeCsvCell(run.name);
+    rowBuffer[2] = escapeCsvCell(run.experiment?.code ?? '');
+    rowBuffer[3] = escapeCsvCell(run.experiment?.name ?? '');
+    rowBuffer[4] = escapeCsvCell(run.status);
+    rowBuffer[5] = escapeCsvCell(run.device ?? '');
+    rowBuffer[6] = escapeCsvCell(run.gitBranch ?? '');
+    rowBuffer[7] = escapeCsvCell(run.gitCommit ?? '');
+    rowBuffer[8] = escapeCsvCell(run.durationMs ?? '');
+    rowBuffer[9] = escapeCsvCell(run.isBaseline);
+    rowBuffer[10] = escapeCsvCell(run.isSota);
+    rowBuffer[11] = escapeCsvCell(run.startedAt || run.createdAt);
+    for (let i = 0; i < paramKeys.length; i++) {
+      rowBuffer[CSV_FIXED_COLUMNS + i] = escapeCsvCell(
+        run.hyperparameters?.[paramKeys[i]] ?? '',
+      );
+    }
+    for (let i = 0; i < metricKeys.length; i++) {
+      rowBuffer[metricOffset + i] = escapeCsvCell(
+        run.summaryMetrics?.[metricKeys[i]] ?? '',
+      );
+    }
+    lines[r + 1] = rowBuffer.join(',');
   }
 
   return `${lines.join('\n')}\n`;
@@ -153,6 +170,22 @@ export function collectDevices(runs: readonly ExperimentRunItem[]): string[] {
     if (dev) devices.add(dev);
   }
   return Array.from(devices).sort((a, b) => a.localeCompare(b));
+}
+
+function matchesRunNameOrGroup(run: ExperimentRunItem, q: string): boolean {
+  return (
+    run.name.toLowerCase().includes(q) ||
+    (run.experiment?.code.toLowerCase().includes(q) ?? false) ||
+    (run.experiment?.name.toLowerCase().includes(q) ?? false)
+  );
+}
+
+function matchesRunBranchOrDevice(run: ExperimentRunItem, q: string): boolean {
+  return (
+    (run.gitBranch?.toLowerCase().includes(q) ?? false) ||
+    (run.gitCommit?.toLowerCase().includes(q) ?? false) ||
+    (run.device?.toLowerCase().includes(q) ?? false)
+  );
 }
 
 export function filterRuns(
@@ -173,19 +206,13 @@ export function filterRuns(
 
     if (!q) return true;
 
-    const matchNameGroup =
-      run.name.toLowerCase().includes(q) ||
-      (run.experiment?.code.toLowerCase().includes(q) ?? false) ||
-      (run.experiment?.name.toLowerCase().includes(q) ?? false);
-
-    const matchBranchDevice =
-      (run.gitBranch?.toLowerCase().includes(q) ?? false) ||
-      (run.gitCommit?.toLowerCase().includes(q) ?? false) ||
-      (run.device?.toLowerCase().includes(q) ?? false);
-
-    if (mode === 'name_group') return matchNameGroup;
-    if (mode === 'branch_device') return matchBranchDevice;
-    return matchNameGroup || matchBranchDevice || (run.notes?.toLowerCase().includes(q) ?? false);
+    if (mode === 'name_group') return matchesRunNameOrGroup(run, q);
+    if (mode === 'branch_device') return matchesRunBranchOrDevice(run, q);
+    return (
+      matchesRunNameOrGroup(run, q) ||
+      matchesRunBranchOrDevice(run, q) ||
+      (run.notes?.toLowerCase().includes(q) ?? false)
+    );
   });
 }
 
@@ -215,23 +242,56 @@ function compareDynamicField(
   return cmp !== 0 ? cmp : null;
 }
 
+/**
+ * Schwartzian Transform (Decorate-Sort-Undecorate) + loop-invariant hoisting:
+ * Pre-parses `Date.parse(...)` tie-breaker timestamps in O(N) into a typed Float64Array
+ * instead of allocating 2*N*log(N) `Date` objects inside Array.prototype.sort().
+ */
 export function sortRuns(
   runs: readonly ExperimentRunItem[],
   options: RunSortOptions,
 ): ExperimentRunItem[] {
+  const len = runs.length;
+  if (len <= 1) return [...runs];
+
   const dir = options.orderDirection === 'asc' ? 1 : -1;
-  return [...runs].sort((a, b) => {
-    if (options.orderBy.startsWith('metric:')) {
-      const key = options.orderBy.slice('metric:'.length);
-      const cmp = compareDynamicField(a.summaryMetrics?.[key], b.summaryMetrics?.[key], dir);
+  const isMetricSort = options.orderBy.startsWith('metric:');
+  const isParamSort = !isMetricSort && options.orderBy.startsWith('param:');
+  const dynamicKey = isMetricSort
+    ? options.orderBy.slice('metric:'.length)
+    : isParamSort
+      ? options.orderBy.slice('param:'.length)
+      : '';
+  const field = options.orderBy;
+
+  const needTieTimestamps =
+    isMetricSort ||
+    isParamSort ||
+    (field !== 'name' && field !== 'status' && field !== 'durationMs');
+
+  const tieTimes = needTieTimestamps ? new Float64Array(len) : null;
+  const indexed = new Array<{ run: ExperimentRunItem; idx: number }>(len);
+  for (let i = 0; i < len; i++) {
+    const run = runs[i];
+    indexed[i] = { run, idx: i };
+    if (tieTimes) {
+      tieTimes[i] = Date.parse(run.startedAt || run.createdAt);
+    }
+  }
+
+  indexed.sort((ea, eb) => {
+    const a = ea.run;
+    const b = eb.run;
+
+    if (isMetricSort) {
+      const cmp = compareDynamicField(a.summaryMetrics?.[dynamicKey], b.summaryMetrics?.[dynamicKey], dir);
       if (cmp !== null) return cmp;
-    } else if (options.orderBy.startsWith('param:')) {
-      const key = options.orderBy.slice('param:'.length);
-      const cmp = compareDynamicField(a.hyperparameters?.[key], b.hyperparameters?.[key], dir);
+    } else if (isParamSort) {
+      const cmp = compareDynamicField(a.hyperparameters?.[dynamicKey], b.hyperparameters?.[dynamicKey], dir);
       if (cmp !== null) return cmp;
     }
 
-    switch (options.orderBy) {
+    switch (field) {
       case 'name':
         return a.name.localeCompare(b.name) * dir;
       case 'status':
@@ -242,13 +302,16 @@ export function sortRuns(
         return (da - db) * dir;
       }
       case 'startedAt':
-      default: {
-        const ta = new Date(a.startedAt || a.createdAt).getTime();
-        const tb = new Date(b.startedAt || b.createdAt).getTime();
-        return (ta - tb) * dir;
-      }
+      default:
+        return (tieTimes![ea.idx] - tieTimes![eb.idx]) * dir;
     }
   });
+
+  const sorted = new Array<ExperimentRunItem>(len);
+  for (let i = 0; i < len; i++) {
+    sorted[i] = indexed[i].run;
+  }
+  return sorted;
 }
 
 export function summarizeMetricSeries(

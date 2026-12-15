@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
-import { useWebSpaceBootstrap } from '@/features/shell/hooks/use-web-bff';
+import {
+  useWebExperimentsBootstrap,
+  useWebSpaceBootstrap,
+} from '@/features/shell/hooks/use-web-bff';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { resolveSpaceId } from '@/features/shell/lib/space-id';
 
@@ -14,6 +17,7 @@ export interface ActiveExperimentsSpace {
   spaceName: string;
   canEdit: boolean;
   isLoading: boolean;
+  isBootstrapping: boolean;
   switchToPersonalSpace: () => void;
 }
 
@@ -23,7 +27,10 @@ export interface ActiveExperimentsSpace {
  * `SpaceSwitcher` synchronized when navigating directly to `/projects/[projectId]/experiments`
  * or `/experiments`.
  */
-export function useActiveExperimentsSpaceAdapter(propProjectId?: string): ActiveExperimentsSpace {
+export function useActiveExperimentsSpaceAdapter(
+  propProjectId?: string,
+  initialRunsLimit?: number,
+): ActiveExperimentsSpace {
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
@@ -34,6 +41,23 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
   const projectSpaceId = propProjectId ?? null;
 
   useWebSpaceBootstrap(propProjectId);
+
+  const resolvedSpaceId = projectSpaceId
+    ? projectSpaceId
+    : user?.id
+      ? String(user.id)
+      : !isAuthLoading
+        ? resolveSpaceId(activeSpace, 'personal')
+        : null;
+
+  const expBootstrap = useWebExperimentsBootstrap(resolvedSpaceId, {
+    limit: initialRunsLimit,
+    enabled: Boolean(resolvedSpaceId),
+  });
+  const isBootstrapping =
+    Boolean(resolvedSpaceId) &&
+    expBootstrap.fetchStatus === 'fetching' &&
+    !expBootstrap.isFetched;
 
   const matchedProject = useMemo(
     () => (projectSpaceId ? projects.find((p) => p.id === projectSpaceId) : undefined),
@@ -91,14 +115,6 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
         rawRole !== 'revoked'
       : true;
 
-    const resolvedSpaceId = isProject
-      ? projectSpaceId
-      : user?.id
-        ? String(user.id)
-        : !isAuthLoading
-          ? resolveSpaceId(activeSpace, 'personal')
-          : null;
-
     const spaceName = isProject
       ? matchedProject?.name ||
         (activeSpace.type === 'project' && activeSpace.spaceId === projectSpaceId
@@ -113,15 +129,17 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
       spaceName,
       canEdit,
       isLoading: isProject ? isProjectsLoading && !matchedProject : isAuthLoading,
+      isBootstrapping,
       switchToPersonalSpace,
     };
   }, [
     projectSpaceId,
+    resolvedSpaceId,
     activeSpace,
     matchedProject,
-    user?.id,
     isProjectsLoading,
     isAuthLoading,
+    isBootstrapping,
     switchToPersonalSpace,
   ]);
 }

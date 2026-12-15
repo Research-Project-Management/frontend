@@ -28,7 +28,12 @@ export function useArtifactsCoordinator(
   options?: { enabled?: boolean; fetchRuns?: boolean },
 ) {
   const enabled = options?.enabled ?? true;
-  const query = useArtifactsQuery(spaceId, filters.kind ?? undefined, enabled);
+  const query = useArtifactsQuery(
+    spaceId,
+    filters.kind ?? undefined,
+    filters.stage ?? undefined,
+    enabled,
+  );
   const runsQuery = useRunsQuery(
     spaceId,
     { trashed: false, limit: 200, sortBy: 'createdAt', sortDir: 'desc' },

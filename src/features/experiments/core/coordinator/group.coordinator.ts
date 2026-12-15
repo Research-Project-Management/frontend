@@ -26,11 +26,15 @@ import { ensureExperimentsPortsRegistered } from './ports.bootstrap';
 
 ensureExperimentsPortsRegistered();
 
-export function useExperimentGroupsCoordinator(spaceId: string | null) {
-  const query = useGroupsQuery(spaceId);
+export function useExperimentGroupsCoordinator(
+  spaceId: string | null,
+  options?: { waitForBootstrap?: boolean },
+) {
+  const bootstrapReady = !options?.waitForBootstrap;
+  const query = useGroupsQuery(spaceId, bootstrapReady);
   const activeView = useExperimentsUIStore((s) => s.activeView);
   const isTrashView = activeView === 'trash';
-  const deletedQuery = useDeletedGroupsQuery(spaceId, isTrashView);
+  const deletedQuery = useDeletedGroupsQuery(spaceId, isTrashView && bootstrapReady);
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
 
   const groups = useMemo(() => query.data ?? [], [query.data]);
@@ -90,11 +94,16 @@ export function useGroupDeletionImpactCoordinator(
   };
 }
 
-export function useExperimentLibraryPapersCoordinator(spaceId: string | null, enabled = true) {
-  const query = useExperimentLibraryPapersQuery(spaceId, enabled);
+export function useExperimentLibraryPapersCoordinator(
+  spaceId: string | null,
+  enabled = true,
+  search?: string,
+) {
+  const query = useExperimentLibraryPapersQuery(spaceId, enabled, search);
   return {
     papers: query.data ?? [],
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
     getPaperHref: (paperId: string, isProject: boolean) =>
       buildLibraryPaperHref(paperId, spaceId, isProject),
   };
@@ -104,14 +113,20 @@ export function useRunCrossLinksCoordinator(
   spaceId: string | null,
   isProject: boolean,
   runId: string | null,
+  workItemSearch?: string,
 ) {
-  const workItemsQuery = useExperimentWorkItemsQuery(spaceId, Boolean(isProject && runId));
+  const workItemsQuery = useExperimentWorkItemsQuery(
+    spaceId,
+    Boolean(isProject && runId),
+    workItemSearch,
+  );
   const linksQuery = useExperimentWorkItemLinksQuery(spaceId, runId, Boolean(isProject && runId));
   const linkMutation = useLinkExperimentWorkItemMutation(spaceId, runId);
   const unlinkMutation = useUnlinkExperimentWorkItemMutation(spaceId, runId);
 
   return {
     workItems: workItemsQuery.data ?? [],
+    isSearchingWorkItems: workItemsQuery.isFetching,
     links: linksQuery.data ?? [],
     isLoadingLinks: linksQuery.isLoading,
     linkWorkItem: linkMutation.mutateAsync,

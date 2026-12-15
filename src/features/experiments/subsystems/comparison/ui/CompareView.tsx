@@ -152,7 +152,11 @@ export function CompareView({
 
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <CompareRunTray availableRuns={availableRuns} comparedIds={selectedRunIds} />
+        <CompareRunTray
+          spaceId={spaceId}
+          availableRuns={availableRuns}
+          comparedIds={selectedRunIds}
+        />
         <div className="flex-1 min-h-0 overflow-auto">
           <table
             role="grid"
@@ -273,7 +277,11 @@ export function CompareView({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <CompareRunTray availableRuns={availableRuns} comparedIds={selectedRunIds} />
+      <CompareRunTray
+        spaceId={spaceId}
+        availableRuns={availableRuns}
+        comparedIds={selectedRunIds}
+      />
 
       <div className="flex-1 min-h-0 overflow-auto p-4 space-y-6">
         <section className="space-y-2">

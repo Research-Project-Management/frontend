@@ -21,7 +21,7 @@ export function useSweepsCoordinator(
   methodFilter: SweepMethod | null,
   options?: { enabled?: boolean },
 ) {
-  const query = useSweepsQuery(spaceId, options?.enabled ?? true);
+  const query = useSweepsQuery(spaceId, methodFilter ?? undefined, options?.enabled ?? true);
   const deleteMutation = useDeleteSweepMutation(spaceId);
   const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
 

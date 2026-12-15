@@ -20,7 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
+import { useRunPickerSearchCoordinator } from '../../../core/coordinator/run-picker.coordinator';
 import type { ExperimentRunItem } from '../../../types/run.types';
+import { SearchableRunPickerField } from '../../../ui/modals/SearchableRunPickerField';
 import { useArtifactMutationsCoordinator } from '../core/artifact.coordinator';
 import type { ArtifactItem, ArtifactRole } from '../types/artifact.types';
 
@@ -41,6 +43,7 @@ export function LinkArtifactModal({
     useArtifactMutationsCoordinator(spaceId);
 
   const [selectedRunId, setSelectedRunId] = useState('');
+  const [runSearch, setRunSearch] = useState('');
   const [role, setRole] = useState<ArtifactRole>('input');
   const [linkErr, setLinkErr] = useState<string | null>(null);
   const [prevArtifactId, setPrevArtifactId] = useState<string | null>(artifact?.id ?? null);
@@ -48,12 +51,28 @@ export function LinkArtifactModal({
   if ((artifact?.id ?? null) !== prevArtifactId) {
     setPrevArtifactId(artifact?.id ?? null);
     setSelectedRunId('');
+    setRunSearch('');
     setLinkErr(null);
   }
 
+  const targetRunId = selectedRunId || runs[0]?.id || '';
+  const {
+    runs: pickerRuns,
+    hasAnyRuns,
+    isSearching: isSearchingRuns,
+  } = useRunPickerSearchCoordinator({
+    spaceId,
+    query: runSearch,
+    enabled: Boolean(artifact),
+    fallbackRuns: runs,
+    pinnedRunId: targetRunId || null,
+  });
+
   if (!artifact) return null;
 
-  const targetRunId = selectedRunId || runs[0]?.id || '';
+  const selectedRun =
+    pickerRuns.find((r) => r.id === targetRunId) ??
+    runs.find((r) => r.id === targetRunId);
   const links = artifact.runLinks ?? [];
 
   const handleLink = async (e: React.FormEvent) => {
@@ -92,7 +111,7 @@ export function LinkArtifactModal({
         </DialogHeader>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
-          {runs.length === 0 ? (
+          {!hasAnyRuns ? (
             <p className="text-12 text-muted-foreground">
               No active runs available in this space yet. Log a run first to attach lineage.
             </p>
@@ -102,29 +121,19 @@ export function LinkArtifactModal({
                 <Label htmlFor="lineage-run" className="text-12 font-medium text-foreground">
                   Run
                 </Label>
-                <Select value={targetRunId} onValueChange={setSelectedRunId}>
-                  <SelectTrigger
-                    id="lineage-run"
-                    size="sm"
-                    className="w-full min-w-0 text-13 bg-background border-border rounded-md cursor-pointer"
-                  >
-                    <SelectValue placeholder="Select run" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    {runs.map((r) => (
-                      <SelectItem
-                        key={r.id}
-                        value={r.id}
-                        className="text-13 rounded-md py-1.5 px-2"
-                      >
-                        {r.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableRunPickerField
+                  id="lineage-run"
+                  runs={pickerRuns}
+                  selectedRun={selectedRun}
+                  searchQuery={runSearch}
+                  onSearchChange={setRunSearch}
+                  isSearching={isSearchingRuns}
+                  placeholder="Select run"
+                  searchPlaceholder="Search runs..."
+                  searchAriaLabel="Search runs to attach"
+                  triggerAriaLabel="Run"
+                  onSelectRun={(picked) => setSelectedRunId(picked.id)}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -177,7 +186,9 @@ export function LinkArtifactModal({
             ) : (
               <div className="space-y-1.5">
                 {links.map((lk) => {
-                  const matchedRun = runs.find((r) => r.id === lk.runId);
+                  const matchedRun =
+                    pickerRuns.find((r) => r.id === lk.runId) ??
+                    runs.find((r) => r.id === lk.runId);
                   const runLabel = lk.run?.name ?? matchedRun?.name ?? 'Untitled run';
                   return (
                     <div

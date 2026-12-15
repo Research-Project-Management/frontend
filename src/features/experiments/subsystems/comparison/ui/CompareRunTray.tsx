@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Award, Check, Flag, Search, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -11,27 +11,73 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
+import { useRunPickerSearchCoordinator } from '../../../core/coordinator/run-picker.coordinator';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { RunStatusGlyph } from '../../../ui/runs/RunStatusGlyph';
 
 interface CompareRunTrayProps {
+  spaceId?: string | null;
   availableRuns: ExperimentRunItem[];
   comparedIds: string[];
 }
 
-export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayProps) {
+function CompareRunSearchBridge({
+  spaceId,
+  query,
+  fallbackRuns,
+  onResolvedRuns,
+}: {
+  spaceId: string;
+  query: string;
+  fallbackRuns: readonly ExperimentRunItem[];
+  onResolvedRuns: (items: readonly ExperimentRunItem[]) => void;
+}) {
+  const { runs } = useRunPickerSearchCoordinator({
+    spaceId,
+    query,
+    enabled: true,
+    fallbackRuns,
+  });
+
+  useEffect(() => {
+    onResolvedRuns(runs);
+  }, [runs, onResolvedRuns]);
+
+  return null;
+}
+
+export function CompareRunTray({
+  spaceId,
+  availableRuns,
+  comparedIds,
+}: CompareRunTrayProps) {
   const toggleCompareRun = useExperimentsUIStore((s) => s.toggleCompareRun);
   const removeCompareRun = useExperimentsUIStore((s) => s.removeCompareRun);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
+  const [serverCandidates, setServerCandidates] = useState<
+    readonly ExperimentRunItem[] | null
+  >(null);
+  const [pickedExtraRunsById, setPickedExtraRunsById] = useState<
+    Record<string, ExperimentRunItem>
+  >({});
 
   const runById = useMemo(() => {
     const map = new Map<string, ExperimentRunItem>();
     for (const run of availableRuns) {
       map.set(run.id, run);
     }
+    if (serverCandidates) {
+      for (const run of serverCandidates) {
+        map.set(run.id, run);
+      }
+    }
+    for (const run of Object.values(pickedExtraRunsById)) {
+      map.set(run.id, run);
+    }
     return map;
-  }, [availableRuns]);
+  }, [availableRuns, serverCandidates, pickedExtraRunsById]);
 
   const comparedRuns = useMemo(
     () =>
@@ -52,6 +98,11 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
         (r.device ?? '').toLowerCase().includes(q),
     );
   }, [availableRuns, pickerQuery]);
+
+  const displayedCandidates =
+    pickerQuery.trim().length > 0 && serverCandidates
+      ? serverCandidates
+      : filteredCandidates;
 
   const comparedSet = useMemo(() => new Set(comparedIds), [comparedIds]);
 
@@ -95,7 +146,24 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
           );
         })}
 
-        <Popover>
+        <Popover
+          open={pickerOpen}
+          onOpenChange={(nextOpen) => {
+            setPickerOpen(nextOpen);
+            if (!nextOpen) {
+              setPickerQuery('');
+              setServerCandidates(null);
+            }
+          }}
+        >
+          {spaceId && pickerOpen && pickerQuery.trim().length > 0 ? (
+            <CompareRunSearchBridge
+              spaceId={spaceId}
+              query={pickerQuery}
+              fallbackRuns={availableRuns}
+              onResolvedRuns={setServerCandidates}
+            />
+          ) : null}
           <PopoverTrigger asChild>
             <Button
               type="button"
@@ -119,7 +187,13 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
                 />
                 <Input
                   value={pickerQuery}
-                  onChange={(e) => setPickerQuery(e.target.value)}
+                  onChange={(e) => {
+                    const nextQuery = e.target.value;
+                    setPickerQuery(nextQuery);
+                    if (!nextQuery.trim()) {
+                      setServerCandidates(null);
+                    }
+                  }}
                   placeholder="Search runs or groups..."
                   aria-label="Search runs to compare"
                   className="h-8 pl-8 text-12 bg-background border-border rounded-md"
@@ -131,12 +205,12 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
               aria-label="Available runs to compare"
               className="max-h-64 overflow-y-auto p-1 space-y-0.5"
             >
-              {filteredCandidates.length === 0 ? (
+              {displayedCandidates.length === 0 ? (
                 <p className="px-2.5 py-3 text-12 text-muted-foreground text-center">
                   No matching runs found.
                 </p>
               ) : (
-                filteredCandidates.map((run) => {
+                displayedCandidates.map((run) => {
                   const checked = comparedSet.has(run.id);
                   return (
                     <button
@@ -144,7 +218,15 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
                       type="button"
                       role="checkbox"
                       aria-checked={checked}
-                      onClick={() => toggleCompareRun(run.id)}
+                      onClick={() => {
+                        if (!availableRuns.some((r) => r.id === run.id)) {
+                          setPickedExtraRunsById((prev) => ({
+                            ...prev,
+                            [run.id]: run,
+                          }));
+                        }
+                        toggleCompareRun(run.id);
+                      }}
                       className={cn(
                         'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
                         checked ? 'bg-muted font-medium' : 'hover:bg-muted',

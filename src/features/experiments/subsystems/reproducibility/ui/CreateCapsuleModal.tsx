@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Loader2 } from 'lucide-react';
@@ -17,15 +17,10 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/utils';
+import { useRunPickerSearchCoordinator } from '../../../core/coordinator/run-picker.coordinator';
 import type { ExperimentRunItem } from '../../../types/run.types';
+import { SearchableRunPickerField } from '../../../ui/modals/SearchableRunPickerField';
 import { useCapsulesCoordinator } from '../core/repro.coordinator';
 
 const createCapsuleSchema = z.object({
@@ -57,6 +52,7 @@ export function CreateCapsuleModal({
   defaultRunId,
 }: CreateCapsuleModalProps) {
   const { createCapsule, isCreating } = useCapsulesCoordinator(spaceId);
+  const [runSearch, setRunSearch] = useState('');
 
   const wasOpenRef = useRef(false);
   const lastAutoNameRef = useRef('');
@@ -85,16 +81,31 @@ export function CreateCapsuleModal({
   });
 
   const selectedRunId = useWatch({ control, name: 'runId' });
-  const selectedRun = runs.find((r) => r.id === selectedRunId);
+  const {
+    runs: pickerRuns,
+    hasAnyRuns,
+    isSearching: isSearchingRuns,
+  } = useRunPickerSearchCoordinator({
+    spaceId,
+    query: runSearch,
+    enabled: open,
+    fallbackRuns: runs,
+    pinnedRunId: selectedRunId || defaultRunId || null,
+  });
+  const selectedRun =
+    pickerRuns.find((r) => r.id === selectedRunId) ??
+    runs.find((r) => r.id === selectedRunId);
   const isAlreadyFrozen = Boolean(selectedRun?.isFrozen);
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
-      const initialRun = runs.find((r) => r.id === defaultRunId) ?? runs[0];
+      const initialRun =
+        runs.find((r) => r.id === defaultRunId) ??
+        (defaultRunId ? undefined : runs[0]);
       const autoName = initialRun ? `${initialRun.name}-capsule` : '';
       lastAutoNameRef.current = autoName;
       reset({
-        runId: initialRun?.id ?? '',
+        runId: defaultRunId ?? initialRun?.id ?? '',
         name: autoName,
         baseImage: '',
         dockerDigest: '',
@@ -106,6 +117,18 @@ export function CreateCapsuleModal({
     }
     wasOpenRef.current = open;
   }, [open, defaultRunId, runs, reset]);
+
+  useEffect(() => {
+    if (!open || !selectedRun || isDirty) return;
+    if (!getValues('name').trim()) {
+      const autoName = `${selectedRun.name}-capsule`;
+      lastAutoNameRef.current = autoName;
+      setValue('name', autoName);
+    }
+    if (selectedRun.isFrozen && !getValues('freezeSourceRun')) {
+      setValue('freezeSourceRun', true);
+    }
+  }, [open, selectedRun, isDirty, getValues, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -133,7 +156,10 @@ export function CreateCapsuleModal({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!isCreating) onOpenChange(next);
+        if (!isCreating) {
+          if (!next) setRunSearch('');
+          onOpenChange(next);
+        }
       }}
     >
       <DialogContent
@@ -162,49 +188,31 @@ export function CreateCapsuleModal({
               control={control}
               name="runId"
               render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={(nextId) => {
-                    field.onChange(nextId);
-                    const picked = runs.find((r) => r.id === nextId);
-                    if (picked) {
-                      const currentName = getValues('name').trim();
-                      if (!currentName || currentName === lastAutoNameRef.current) {
-                        const nextAutoName = `${picked.name}-capsule`;
-                        lastAutoNameRef.current = nextAutoName;
-                        setValue('name', nextAutoName);
-                      }
-                      setValue('freezeSourceRun', Boolean(picked.isFrozen));
+                <SearchableRunPickerField
+                  id="cap-run"
+                  runs={pickerRuns}
+                  selectedRun={selectedRun}
+                  searchQuery={runSearch}
+                  onSearchChange={setRunSearch}
+                  isSearching={isSearchingRuns}
+                  disabled={!hasAnyRuns}
+                  placeholder={!hasAnyRuns ? 'No runs available' : 'Select run'}
+                  searchPlaceholder="Search runs..."
+                  searchAriaLabel="Search source runs"
+                  triggerAriaLabel="Source Run"
+                  ariaInvalid={Boolean(errors.runId)}
+                  ariaDescribedBy={errors.runId ? 'cap-run-error' : undefined}
+                  onSelectRun={(picked) => {
+                    field.onChange(picked.id);
+                    const currentName = getValues('name').trim();
+                    if (!currentName || currentName === lastAutoNameRef.current) {
+                      const nextAutoName = `${picked.name}-capsule`;
+                      lastAutoNameRef.current = nextAutoName;
+                      setValue('name', nextAutoName);
                     }
+                    setValue('freezeSourceRun', Boolean(picked.isFrozen));
                   }}
-                  disabled={runs.length === 0}
-                >
-                  <SelectTrigger
-                    id="cap-run"
-                    size="sm"
-                    aria-invalid={Boolean(errors.runId)}
-                    aria-describedby={errors.runId ? 'cap-run-error' : undefined}
-                    className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                  >
-                    <SelectValue
-                      placeholder={runs.length === 0 ? 'No runs available' : 'Select run'}
-                    />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    {runs.map((r) => (
-                      <SelectItem
-                        key={r.id}
-                        value={r.id}
-                        className="text-13 rounded-md py-1.5 px-2"
-                      >
-                        {r.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
               )}
             />
             {errors.runId && (
@@ -347,7 +355,7 @@ export function CreateCapsuleModal({
             </Button>
             <Button
               type="submit"
-              disabled={isCreating || runs.length === 0}
+              disabled={isCreating || !hasAnyRuns}
               className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
               {isCreating && <Loader2 className="size-3.5 animate-spin" />}

@@ -238,7 +238,16 @@ export function TimelineSidebar({
             return (
               <div
                 key={v.id || v.version}
+                role="button"
+                tabIndex={0}
                 onClick={(e) => onSelectVersion(v.version, e.shiftKey)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectVersion(v.version, e.shiftKey);
+                  }
+                }}
                 className={cn(
                   'group relative flex flex-col p-2.5 rounded-md border transition-colors cursor-pointer text-left',
                   isTarget

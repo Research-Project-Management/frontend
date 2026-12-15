@@ -131,8 +131,11 @@ export function EquationModal({
     setImage({ file, previewUrl });
   };
 
+  const generationRef = useRef(0);
+
   const handleGenerate = useCallback(async () => {
     if ((!prompt.trim() && !image) || isGenerating) return;
+    const requestId = ++generationRef.current;
     setIsGenerating(true);
     try {
       const scope = resolveEditorScope({ pageId, spaceId });
@@ -141,15 +144,17 @@ export function EquationModal({
         pageId: scope.rootPageId || undefined,
         image: image?.file ?? null,
       });
+      if (requestId !== generationRef.current) return;
       if (!equation) {
         aiNotify.error('No equation returned — try rephrasing', undefined, 'ai-equation-gen');
         return;
       }
       setLatex(equation);
     } catch (err: unknown) {
+      if (requestId !== generationRef.current) return;
       aiNotify.error('Equation generation failed', err, 'ai-equation-gen');
     } finally {
-      setIsGenerating(false);
+      if (requestId === generationRef.current) setIsGenerating(false);
     }
   }, [prompt, image, isGenerating, pageId, spaceId]);
 
@@ -169,6 +174,8 @@ export function EquationModal({
   const handleDialogOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) {
+        generationRef.current += 1; // discard any in-flight generation
+        setIsGenerating(false);
         setPrompt('');
         setLatex('');
         setIsDragOver(false);

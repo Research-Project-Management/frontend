@@ -284,6 +284,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                             setShowCodePreview(true);
                           }}
                           onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               g.setSelectedId(tpl.id);

@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LibrarySidebar as Sidebar } from '@/features/library/ui/sidebar/LibrarySidebar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import { ensureLibraryPortsRegistered } from '@/features/library/core/coordinator/ports.bootstrap';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 
 ensureLibraryPortsRegistered();
 
@@ -14,6 +15,38 @@ const LibraryModals = dynamic(
   () => import('@/features/library/ui/modals/LibraryModals').then((m) => m.LibraryModals),
   { ssr: false },
 );
+
+function LibraryCommandBridge() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const offCreate = onAppEvent(APP_EVENTS.OPEN_NEW_LIBRARY_PAPER, () => {
+      const state = useLibraryUIStore.getState();
+      state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId });
+    });
+    const offSidebar = onAppEvent(APP_EVENTS.TOGGLE_LIBRARY_SIDEBAR, () => {
+      useLibraryUIStore.getState().toggleSidebar();
+    });
+    return () => {
+      offCreate();
+      offSidebar();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get('create') !== '1') return;
+    const state = useLibraryUIStore.getState();
+    state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId });
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete('create');
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  return null;
+}
 
 function LibraryModalsSlot() {
   const activeModal = useLibraryUIStore((s) => s.activeModal);
@@ -29,6 +62,9 @@ export function LibraryShellLayout({ children }: { children: React.ReactNode }) 
   if (isReader) {
     return (
       <main className="h-full w-full flex-1 min-h-0 relative flex flex-col overflow-hidden">
+        <Suspense fallback={null}>
+          <LibraryCommandBridge />
+        </Suspense>
         {children}
         <LibraryModalsSlot />
       </main>
@@ -37,6 +73,9 @@ export function LibraryShellLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="flex h-full w-full min-h-0 relative">
+      <Suspense fallback={null}>
+        <LibraryCommandBridge />
+      </Suspense>
       <Sidebar />
       <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative">
         {children}

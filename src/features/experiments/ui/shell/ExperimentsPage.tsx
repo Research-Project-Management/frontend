@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
+import React, { Suspense, useEffect, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { useExperimentGroupsCoordinator } from '../../core/coordinator/group.coordinator';
@@ -117,6 +119,30 @@ function ExperimentsToolbarSlot({
   return null;
 }
 
+/** Handles global Cmd+K / ?create=1 triggers to open the Create Experiment modal cleanly. */
+function ExperimentsCommandBridge({ isReady }: { isReady: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    return onAppEvent(APP_EVENTS.OPEN_NEW_EXPERIMENT_MODAL, () => {
+      useExperimentsUIStore.getState().openModal('create-group');
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isReady || searchParams.get('create') !== '1') return;
+    useExperimentsUIStore.getState().openModal('create-group');
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete('create');
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [isReady, pathname, router, searchParams]);
+
+  return null;
+}
+
 export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
   const isHydrated = useIsHydrated();
   const space = useExperimentsWorkspaceCoordinator(projectId);
@@ -132,13 +158,11 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
     waitForBootstrap: space.isBootstrapping,
   });
   const { emptyTrash, isEmptyingTrash } = useRunMutationsCoordinator(space.spaceId);
+  const isWorkspaceReady =
+    isHydrated &&
+    !((space.isLoading || space.isBootstrapping) && groups.length === 0 && catalog.visibleRuns.length === 0);
 
-  if (
-    !isHydrated ||
-    ((space.isLoading || space.isBootstrapping) &&
-      groups.length === 0 &&
-      catalog.visibleRuns.length === 0)
-  ) {
+  if (!isWorkspaceReady) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
   }
 
@@ -148,6 +172,9 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
 
   return (
     <div className="flex h-full min-h-0 w-full bg-background relative select-none">
+      <Suspense fallback={null}>
+        <ExperimentsCommandBridge isReady={isWorkspaceReady} />
+      </Suspense>
       <ExperimentsSidebar
         spaceName={space.spaceName}
         groups={groups}

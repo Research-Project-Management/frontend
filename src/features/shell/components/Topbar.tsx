@@ -51,7 +51,7 @@ export default function Topbar() {
         >
           <Search className='size-3.5 text-foreground shrink-0' />
           <span className='text-13 font-normal leading-none truncate text-foreground'>
-            Search...
+            Search
           </span>
         </button>
       </div>

@@ -1,20 +1,21 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
-  BookOpen,
-  CheckSquare,
-  Compass,
-  FileText,
+  ArrowLeft,
+  ChevronRight,
   FlaskConical,
-  FolderKanban,
-  GraduationCap,
   Loader2,
 } from 'lucide-react';
 import {
+  LibraryIcon,
+  PagesIcon,
+  ProjectsIcon,
+  WorkItemsIcon,
+} from '@/shared/components/icons';
+import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -29,29 +30,53 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { cn } from '@/shared/lib/utils';
-import { APP_EVENTS, emitAppEvent, onAppEvent } from '@/config/events';
+import { APP_EVENTS, emitAppEvent, onAppEvent, type AppEventName } from '@/config/events';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useSpaceStore } from '../store/space.store';
 import { useSpaceSearch } from '../search/use-space-search';
+import {
+  buildPaletteCommands,
+  filterPaletteCommands,
+  groupPaletteCommands,
+  type PaletteCommandItem,
+  type PaletteSubView,
+} from '../search/palette-commands';
+import { usePaletteChords } from '../search/use-palette-chords';
 import type {
   SearchCategory,
   SearchResultItem,
   SearchSpace,
 } from '../search/search.types';
+import { ChordBadge, PaletteSubViewList } from './PaletteSubViews';
 
 const CATEGORY_ICON: Record<SearchCategory, React.ComponentType<{ className?: string }>> = {
-  'work-items': CheckSquare,
-  pages: FileText,
-  library: BookOpen,
+  'work-items': WorkItemsIcon,
+  pages: PagesIcon,
+  library: LibraryIcon,
   experiments: FlaskConical,
-  projects: FolderKanban,
+  projects: ProjectsIcon,
+};
+
+const SUBVIEW_META: Record<
+  Exclude<PaletteSubView, 'root'>,
+  { readonly title: string; readonly placeholder: string }
+> = {
+  projects: { title: 'Projects', placeholder: 'Open a project...' },
+  milestones: { title: 'Milestones', placeholder: 'Open a milestone...' },
+  theme: { title: 'Theme', placeholder: 'Select theme...' },
+  timezone: { title: 'Timezone', placeholder: 'Select timezone...' },
 };
 
 export function GlobalCommandPalette() {
   const router = useRouter();
+  const pathname = usePathname() || '';
+  const { logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [subView, setSubView] = useState<PaletteSubView>('root');
+  const [subQuery, setSubQuery] = useState('');
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
 
   const space = useMemo<SearchSpace>(() => {
@@ -68,24 +93,82 @@ export function GlobalCommandPalette() {
   const {
     query,
     setQuery,
+    debouncedQuery,
     hasQuery,
-    activeTab,
-    setActiveTab,
-    tabs,
     groups,
     isFetching,
-    reset,
-  } = useSpaceSearch({ open, space });
+    reset: resetSearch,
+  } = useSpaceSearch({
+    open: open && subView === 'root',
+    space,
+  });
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       setOpen(nextOpen);
       if (!nextOpen) {
-        reset();
+        setSubView('root');
+        setSubQuery('');
+        resetSearch();
       }
     },
-    [reset],
+    [resetSearch],
   );
+
+  const handleBackToRoot = useCallback(() => {
+    setSubView('root');
+    setSubQuery('');
+  }, []);
+
+  const openSubView = useCallback((view: Exclude<PaletteSubView, 'root'>) => {
+    setOpen(true);
+    setSubView(view);
+    setSubQuery('');
+  }, []);
+
+  const pushRoute = useCallback(
+    (href: string) => {
+      handleOpenChange(false);
+      router.push(href);
+    },
+    [handleOpenChange, router],
+  );
+
+  const emitEvent = useCallback(
+    (event: AppEventName) => {
+      handleOpenChange(false);
+      emitAppEvent(event);
+    },
+    [handleOpenChange],
+  );
+
+  const handleLogout = useCallback(() => {
+    handleOpenChange(false);
+    setPersonalSpace();
+    logout();
+  }, [handleOpenChange, setPersonalSpace, logout]);
+
+  const commands = useMemo(
+    () =>
+      buildPaletteCommands({
+        space,
+        pathname,
+        pushRoute,
+        emitEvent,
+        openSubView,
+        logout: handleLogout,
+      }),
+    [space, pathname, pushRoute, emitEvent, openSubView, handleLogout],
+  );
+
+  const groupedCommands = useMemo(() => groupPaletteCommands(commands), [commands]);
+  const queryLower = query.trim().toLowerCase();
+  const matchedCommands = useMemo(
+    () => filterPaletteCommands(commands, queryLower),
+    [commands, queryLower],
+  );
+
+  usePaletteChords({ enabled: !open, commands });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -115,126 +198,152 @@ export function GlobalCommandPalette() {
     router.push(item.href);
   };
 
+  const renderCommandRow = (cmd: PaletteCommandItem, keyPrefix = 'cmd') => {
+    const Icon = cmd.icon;
+    return (
+      <CommandItem
+        key={`${keyPrefix}:${cmd.id}`}
+        value={`${keyPrefix}:${cmd.id}`}
+        onSelect={cmd.perform}
+      >
+        <Icon className="size-4 text-foreground shrink-0" />
+        <span className="truncate">{cmd.label}</span>
+        {cmd.shortcut ? (
+          <ChordBadge shortcut={cmd.shortcut} />
+        ) : cmd.hasSubView ? (
+          <ChevronRight className="ml-auto size-3.5 text-muted-foreground shrink-0" />
+        ) : null}
+      </CommandItem>
+    );
+  };
+
   if (!open) return null;
+
+  const isRoot = subView === 'root';
+  const inputValue = isRoot ? query : subQuery;
+  const inputPlaceholder = isRoot ? 'Search' : SUBVIEW_META[subView].placeholder;
+  const isDebouncing = isRoot && query.trim() !== debouncedQuery;
+  const isSearching = isRoot && (isFetching || isDebouncing);
+  const showEmptySearchState =
+    isRoot &&
+    hasQuery &&
+    !isSearching &&
+    groups.length === 0 &&
+    matchedCommands.length === 0;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="overflow-hidden p-0 sm:max-w-[540px] gap-0 border border-border bg-popover shadow-overlay"
         showCloseButton={false}
+        onEscapeKeyDown={(e) => {
+          if (!isRoot) {
+            e.preventDefault();
+            handleBackToRoot();
+          }
+        }}
       >
         <DialogHeader className="sr-only">
           <DialogTitle className="sr-only">Search</DialogTitle>
           <DialogDescription className="sr-only">
-            Search work items, pages, and references
+            Search space items and run commands
           </DialogDescription>
         </DialogHeader>
 
         <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Search..."
-          />
+          {!isRoot && (
+            <div className="flex items-center gap-1.5 border-b border-border bg-background px-3 h-9 select-none">
+              <button
+                type="button"
+                onClick={handleBackToRoot}
+                aria-label="Back to commands"
+                className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-12 font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <ArrowLeft className="size-3.5 shrink-0" />
+                <span>Back</span>
+              </button>
+              <span className="text-12 text-muted-foreground/60" aria-hidden="true">
+                /
+              </span>
+              <span className="text-12 font-medium text-foreground truncate">
+                {SUBVIEW_META[subView].title}
+              </span>
+            </div>
+          )}
 
-          <div
-            role="tablist"
-            aria-label="Search categories"
-            className="flex items-center gap-1 border-b border-border px-3 py-1.5 bg-background overflow-x-auto no-scrollbar select-none"
-          >
-            {tabs.map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'h-6 px-2.5 rounded-md text-12 transition-colors cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                    isSelected
-                      ? 'bg-muted text-foreground font-medium'
-                      : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 font-normal',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-            {isFetching && (
-              <Loader2 className="ml-auto size-3.5 animate-spin text-muted-foreground shrink-0" />
+          <div className="relative">
+            <CommandInput
+              value={inputValue}
+              onValueChange={isRoot ? setQuery : setSubQuery}
+              onKeyDown={(e) => {
+                if (e.key === 'Backspace' && !isRoot && subQuery === '') {
+                  e.preventDefault();
+                  handleBackToRoot();
+                }
+              }}
+              placeholder={inputPlaceholder}
+              aria-label={inputPlaceholder}
+            />
+
+            {isRoot && isSearching && (
+              <Loader2
+                aria-label="Searching"
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 size-3.5 animate-spin text-muted-foreground"
+              />
             )}
           </div>
 
-          <CommandList className="min-h-[220px]">
-            {!hasQuery ? (
-              <>
-                <WorkspaceEmptyState
-                  variant="search"
-                  isCompact
-                  title="Search"
-                  description={
-                    space.kind === 'project'
-                      ? 'Search work items, pages, or references.'
-                      : 'Search work items, pages, references, or projects.'
-                  }
-                  className="py-6"
-                />
-                <CommandGroup heading="Quick Guide & Setup">
-                  <CommandItem
-                    value="quick-product-tour"
-                    onSelect={() => {
-                      handleOpenChange(false);
-                      emitAppEvent(APP_EVENTS.START_PRODUCT_TOUR);
-                    }}
-                  >
-                    <Compass className="size-4 text-muted-foreground shrink-0" />
-                    <span className="truncate">Start quick product tour</span>
-                  </CommandItem>
-                  <CommandItem
-                    value="academic-onboarding-setup"
-                    onSelect={() => {
-                      handleOpenChange(false);
-                      router.push('/onboarding?retake=1');
-                    }}
-                  >
-                    <GraduationCap className="size-4 text-muted-foreground shrink-0" />
-                    <span className="truncate">Configure academic role, arXiv fields & citation style</span>
-                  </CommandItem>
+          <CommandList key={subView} className="max-h-[380px]">
+            {!isRoot ? (
+              <PaletteSubViewList
+                subView={subView}
+                space={space}
+                query={subQuery}
+                onClose={() => handleOpenChange(false)}
+              />
+            ) : !hasQuery ? (
+              groupedCommands.map((section) => (
+                <CommandGroup key={section.group} heading={section.group}>
+                  {section.items.map((cmd) => renderCommandRow(cmd, 'root'))}
                 </CommandGroup>
-              </>
-            ) : groups.length === 0 && !isFetching ? (
-              <CommandEmpty className="py-0">
-                <WorkspaceEmptyState
-                  variant="search"
-                  isCompact
-                  title="No matching results"
-                  description={`No results for "${query.trim()}".`}
-                  className="py-8"
-                />
-              </CommandEmpty>
+              ))
+            ) : showEmptySearchState ? (
+              <WorkspaceEmptyState
+                variant="search"
+                isCompact
+                title="No matching results"
+                description={`No results for "${query.trim()}".`}
+                className="py-8"
+              />
             ) : (
-              groups.map((group) => {
-                const Icon = CATEGORY_ICON[group.category];
-                return (
-                  <CommandGroup key={group.category} heading={group.label}>
-                    {group.items.map((item) => (
-                      <CommandItem
-                        key={`${group.category}:${item.id}`}
-                        value={`${group.category}:${item.id}`}
-                        onSelect={() => handleSelectResult(item)}
-                      >
-                        <Icon className="size-4 text-muted-foreground shrink-0" />
-                        <span className="truncate">{item.title}</span>
-                        {item.badge && (
-                          <CommandShortcut>{item.badge}</CommandShortcut>
-                        )}
-                      </CommandItem>
-                    ))}
+              <>
+                {groups.map((group) => {
+                  const Icon = CATEGORY_ICON[group.category];
+                  return (
+                    <CommandGroup key={group.category} heading={group.label}>
+                      {group.items.map((item) => (
+                        <CommandItem
+                          key={`${group.category}:${item.id}`}
+                          value={`${group.category}:${item.id}`}
+                          onSelect={() => handleSelectResult(item)}
+                        >
+                          <Icon className="size-4 text-foreground shrink-0" />
+                          <span className="truncate">{item.title}</span>
+                          {item.badge && (
+                            <CommandShortcut>{item.badge}</CommandShortcut>
+                          )}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  );
+                })}
+
+                {matchedCommands.length > 0 && (
+                  <CommandGroup heading="Commands">
+                    {matchedCommands.map((cmd) => renderCommandRow(cmd, 'search-cmd'))}
                   </CommandGroup>
-                );
-              })
+                )}
+              </>
             )}
           </CommandList>
         </Command>

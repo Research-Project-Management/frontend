@@ -462,7 +462,7 @@ export type DetailModalProps = {
 export interface CreateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  columns: Column[];
+  columns?: Column[];
   members?: ProjectMember[];
   initialData?: Partial<Item>;
   project?: {
@@ -473,6 +473,7 @@ export interface CreateModalProps {
     icon?: string | null;
     modules?: string[];
   } | null;
+  availableProjects?: Array<{ id: string; name: string }>;
   availableItems?: Item[];
   onSubmit: (data: ItemMutationInput & { createMore?: boolean }) => Promise<void> | void;
   isSubmitting?: boolean;

@@ -2,18 +2,15 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, FlaskConical, X } from 'lucide-react';
+import { FlaskConical, Search, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from '@/shared/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import { apiGet } from '@/shared/lib/api';
 import { cn } from '@/shared/lib/utils';
 
@@ -61,8 +58,19 @@ export function LabsPicker({
   children,
 }: LabsPickerProps) {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draftRuns, setDraftRuns] = useState<LabRunSelection[]>(selectedRuns);
+
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setDraftRuns(selectedRuns);
+      setSearchQuery('');
+    }
+    setIsOpen(nextOpen);
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['work-item-exp-runs', projectId],
@@ -84,17 +92,28 @@ export function LabsPicker({
     return [];
   }, [data]);
 
-  const selectedIds = useMemo(
-    () => new Set(selectedRuns.map((r) => r.id)),
-    [selectedRuns],
-  );
+  const filteredRuns = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return runs;
+    return runs.filter((run) => {
+      const code = run.experiment?.code?.toLowerCase() ?? '';
+      return run.name.toLowerCase().includes(q) || code.includes(q);
+    });
+  }, [runs, searchQuery]);
 
-  const toggleRun = (run: ExperimentRunOption) => {
-    if (selectedIds.has(run.id)) {
-      onSelectionChange(selectedRuns.filter((r) => r.id !== run.id));
-    } else {
-      onSelectionChange([...selectedRuns, { id: run.id, name: run.name }]);
-    }
+  const draftIds = useMemo(() => new Set(draftRuns.map((r) => r.id)), [draftRuns]);
+
+  const handleToggleRun = (run: ExperimentRunOption) => {
+    setDraftRuns((prev) =>
+      prev.some((r) => r.id === run.id)
+        ? prev.filter((r) => r.id !== run.id)
+        : [...prev, { id: run.id, name: run.name }],
+    );
+  };
+
+  const handleConfirm = () => {
+    onSelectionChange(draftRuns);
+    setIsOpen(false);
   };
 
   const buttonText =
@@ -110,85 +129,159 @@ export function LabsPicker({
       : defaultLabel;
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild disabled={isReadOnly}>
-        {children ? (
-          children
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
-              actionBtnClass,
-              isOpen && 'bg-muted border-border',
-              selectedRuns.length > 0 && 'font-medium',
-            )}
-            title={buttonTitle}
+    <>
+      {children ? (
+        <span
+          className="inline-flex"
+          onClick={() => {
+            if (!isReadOnly) handleOpenChange(true);
+          }}
+        >
+          {children}
+        </span>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isReadOnly}
+          onClick={() => handleOpenChange(true)}
+          className={cn(
+            'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
+            actionBtnClass,
+            isOpen && 'bg-muted border-border',
+            selectedRuns.length > 0 && 'font-medium',
+          )}
+          title={buttonTitle}
+        >
+          <FlaskConical className="size-3.5 shrink-0 text-foreground" />
+          <span className="truncate max-w-[120px]">{buttonText}</span>
+        </Button>
+      )}
+
+      {isOpen && (
+        <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+          <DialogContent
+            showCloseButton={false}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="sm:max-w-[520px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
           >
-            <FlaskConical className="size-3.5 shrink-0 text-foreground" />
-            <span className="truncate max-w-[120px]">{buttonText}</span>
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        side="bottom"
-        sideOffset={4}
-        collisionPadding={12}
-        className="w-68 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <Command className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12">
-          <CommandInput placeholder="Search lab runs..." aria-label="Search lab runs" />
-          <CommandList className="max-h-56">
-            <CommandEmpty className="py-3 text-12">
-              {isLoading ? 'Loading lab runs...' : 'No lab runs found'}
-            </CommandEmpty>
-            {selectedRuns.length > 0 && (
-              <>
-                <CommandGroup className="p-1">
-                  <CommandItem
-                    value="__clear_labs__"
-                    onSelect={() => onSelectionChange([])}
-                    className="px-2 py-1.5 text-12 font-normal text-muted-foreground"
-                  >
-                    <X className="size-3.5 shrink-0" />
-                    <span>Clear selection</span>
-                  </CommandItem>
-                </CommandGroup>
-                <CommandSeparator />
-              </>
-            )}
-            <CommandGroup className="p-1">
-              {runs.map((run) => {
-                const isSelected = selectedIds.has(run.id);
-                const meta = [run.experiment?.code, run.status].filter(Boolean).join(' · ');
-                return (
-                  <CommandItem
-                    key={run.id}
-                    value={`${run.name} ${run.experiment?.code ?? ''} ${run.status ?? ''} ${run.id}`}
-                    onSelect={() => toggleRun(run)}
-                    className={cn(
-                      'flex items-center justify-between px-2 py-1.5 text-12 font-normal gap-2',
-                      isSelected && 'bg-muted font-medium',
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-foreground">{run.name}</div>
-                      {meta && (
-                        <div className="truncate text-11 text-muted-foreground">{meta}</div>
-                      )}
+            <DialogTitle className="sr-only">Select experiment runs</DialogTitle>
+            <DialogDescription className="sr-only">
+              Search and select experiment runs to link with this work item.
+            </DialogDescription>
+
+            <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
+              <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Type to search lab runs..."
+                aria-label="Search lab runs"
+                className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+              />
+              <button
+                type="button"
+                onClick={() => handleOpenChange(false)}
+                aria-label="Close"
+                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                <X className="size-4 shrink-0" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <div
+              role="listbox"
+              aria-multiselectable="true"
+              aria-label="Lab runs"
+              className="flex-1 min-h-0 max-h-72 overflow-y-auto px-2 py-1.5 space-y-0.5"
+            >
+              {isLoading ? (
+                <div className="py-10 text-center text-12 text-muted-foreground">
+                  Loading runs...
+                </div>
+              ) : filteredRuns.length === 0 ? (
+                <div className="py-10 text-center text-12 text-muted-foreground">
+                  {runs.length === 0 ? 'No runs available' : 'No matching runs found'}
+                </div>
+              ) : (
+                filteredRuns.map((run) => {
+                  const checked = draftIds.has(run.id);
+                  return (
+                    <div
+                      key={run.id}
+                      role="option"
+                      tabIndex={0}
+                      aria-selected={checked}
+                      onClick={() => handleToggleRun(run)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleToggleRun(run);
+                        }
+                      }}
+                      className="w-full h-8 px-2.5 rounded-md text-13 flex items-center justify-start gap-2.5 text-left hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none shrink-0"
+                      />
+                      <div className="flex flex-1 items-center gap-2 min-w-0">
+                        {run.experiment?.code && (
+                          <span className="font-mono text-11 text-muted-foreground shrink-0">
+                            {run.experiment.code}
+                          </span>
+                        )}
+                        <span className="truncate text-13 text-foreground">{run.name}</span>
+                      </div>
                     </div>
-                    {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+              {draftRuns.length > 0 ? (
+                <div className="flex items-center gap-2 text-12 text-muted-foreground">
+                  <span className="tabular-nums">{draftRuns.length} selected</span>
+                  <button
+                    type="button"
+                    onClick={() => setDraftRuns([])}
+                    className="text-foreground hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleOpenChange(false)}
+                  className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleConfirm}
+                  className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }

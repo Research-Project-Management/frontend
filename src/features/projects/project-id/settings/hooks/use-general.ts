@@ -19,15 +19,8 @@ import {
 import { uploadGenericFile } from '@/shared/lib/file-client';
 import {
   projectGeneralSchema,
-  projectStatusSchema,
   type ProjectGeneralFormValues,
-  type ProjectStatusValue,
 } from '../schemas/general.schema';
-
-function resolveProjectStatus(raw: unknown): ProjectStatusValue {
-  const parsed = projectStatusSchema.safeParse(raw);
-  return parsed.success ? parsed.data : 'active';
-}
 
 export function useGeneral(projectId: string) {
   const router = useRouter();
@@ -49,7 +42,6 @@ export function useGeneral(projectId: string) {
       description: '',
       institution: '',
       researchField: '',
-      status: 'active',
       priority: 'none',
       startDate: null,
       targetDate: null,
@@ -75,7 +67,6 @@ export function useGeneral(projectId: string) {
         avatar: project.avatar || null,
         cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
         isPrivate: project.isPrivate ?? (settings.isPrivate as boolean | undefined) ?? false,
-        status: resolveProjectStatus(settings.status),
         priority: (project.priority as ProjectGeneralFormValues['priority']) || 'none',
         startDate: project.startDate ? formatLocalDateKey(project.startDate) : null,
         targetDate: project.targetDate ? formatLocalDateKey(project.targetDate) : null,
@@ -89,7 +80,6 @@ export function useGeneral(projectId: string) {
   const description = useWatch({ control, name: 'description' }) ?? '';
   const institution = useWatch({ control, name: 'institution' }) ?? '';
   const researchField = useWatch({ control, name: 'researchField' }) ?? '';
-  const status = useWatch({ control, name: 'status' }) ?? 'active';
   const priority = useWatch({ control, name: 'priority' }) ?? 'none';
   const startDate = useWatch({ control, name: 'startDate' }) ?? null;
   const targetDate = useWatch({ control, name: 'targetDate' }) ?? null;
@@ -109,7 +99,6 @@ export function useGeneral(projectId: string) {
         identifier: values.identifier.toUpperCase(),
         cover: safeCover ?? existingSettings.cover,
         researchField: values.researchField ? values.researchField.trim() : undefined,
-        status: values.status,
       };
 
       updateMutation.mutate(
@@ -155,7 +144,6 @@ export function useGeneral(projectId: string) {
       avatar: project.avatar || null,
       cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
       isPrivate: project.isPrivate ?? (settings.isPrivate as boolean | undefined) ?? false,
-      status: resolveProjectStatus(settings.status),
       priority: (project.priority as ProjectGeneralFormValues['priority']) || 'none',
       startDate: project.startDate ? formatLocalDateKey(project.startDate) : null,
       targetDate: project.targetDate ? formatLocalDateKey(project.targetDate) : null,
@@ -184,11 +172,6 @@ export function useGeneral(projectId: string) {
 
   const setResearchField = useCallback(
     (val: string) => setValue('researchField', val, { shouldDirty: true, shouldValidate: true }),
-    [setValue]
-  );
-
-  const setStatus = useCallback(
-    (val: ProjectStatusValue) => setValue('status', val, { shouldDirty: true, shouldValidate: true }),
     [setValue]
   );
 
@@ -295,8 +278,6 @@ export function useGeneral(projectId: string) {
     setInstitution,
     researchField,
     setResearchField,
-    status,
-    setStatus,
     priority,
     setPriority,
     startDate,

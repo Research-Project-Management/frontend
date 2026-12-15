@@ -1,26 +1,179 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { Check, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from '@/shared/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import { ParentBranchIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
-import type { ParentPickerProps } from '@/features/projects/project-id/work-items/types/item.types';
+import type {
+  Item,
+  ParentPickerProps,
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { ParentPickerProps };
 
 export function ParentHierarchyIcon({ className }: { className?: string }) {
   return <ParentBranchIcon className={cn('size-3.5 shrink-0 text-foreground', className)} />;
+}
+
+interface ParentPickerDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  eligibleItems: Item[];
+  parentId?: string | null;
+  setParentId: (parentId: string | null) => void;
+}
+
+function ParentPickerDialog({
+  open,
+  onOpenChange,
+  eligibleItems,
+  parentId,
+  setParentId,
+}: ParentPickerDialogProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draftParentId, setDraftParentId] = useState<string | null>(parentId ?? null);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return eligibleItems;
+    return eligibleItems.filter((item) => {
+      const idText = item.identifier?.toLowerCase() ?? '';
+      return item.title.toLowerCase().includes(q) || idText.includes(q);
+    });
+  }, [eligibleItems, searchQuery]);
+
+  const showClear = Boolean(parentId || draftParentId);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onKeyDown={(e) => e.stopPropagation()}
+        className="sm:max-w-[520px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
+      >
+        <DialogTitle className="sr-only">Select parent work item</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search and select a parent work item.
+        </DialogDescription>
+
+        <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
+          <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+          <input
+            type="text"
+            autoFocus
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Type to search work items..."
+            aria-label="Search work items"
+            className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+          />
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close"
+            className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+          >
+            <X className="size-4 shrink-0" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div
+          role="listbox"
+          aria-label="Work items"
+          className="flex-1 min-h-0 max-h-72 overflow-y-auto px-2 py-1.5 space-y-0.5"
+        >
+          {filteredItems.length === 0 ? (
+            <div className="py-10 text-center text-12 text-muted-foreground">
+              {eligibleItems.length === 0 ? 'No work items found' : 'No matching work items found'}
+            </div>
+          ) : (
+            filteredItems.map((item) => {
+              const isSelected = draftParentId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  role="option"
+                  tabIndex={0}
+                  aria-selected={isSelected}
+                  onClick={() => setDraftParentId((prev) => (prev === item.id ? null : item.id))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setDraftParentId((prev) => (prev === item.id ? null : item.id));
+                    }
+                  }}
+                  className="w-full h-8 px-2.5 rounded-md text-13 flex items-center justify-start gap-2.5 text-left hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
+                >
+                  <Checkbox
+                    checked={isSelected}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none shrink-0"
+                  />
+                  <div className="flex flex-1 items-center gap-2 truncate min-w-0">
+                    {item.identifier && (
+                      <span className="text-11 font-mono text-muted-foreground shrink-0 tabular-nums">
+                        {item.identifier}
+                      </span>
+                    )}
+                    <span className="truncate text-foreground">{item.title}</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          {showClear ? (
+            <button
+              type="button"
+              onClick={() => {
+                setParentId(null);
+                onOpenChange(false);
+              }}
+              className="inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3.5 shrink-0" />
+              <span>Remove parent</span>
+            </button>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setParentId(draftParentId);
+                onOpenChange(false);
+              }}
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+            >
+              Done
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export const ParentPicker: React.FC<ParentPickerProps> = ({
@@ -37,6 +190,10 @@ export const ParentPicker: React.FC<ParentPickerProps> = ({
   isReadOnly = false,
   children,
 }) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open !== undefined ? open : internalOpen;
+  const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;
+
   const parentId = propParentId !== undefined ? propParentId : currentParentId;
   const setParentId = propSetParentId || onSelectParent || (() => {});
   const items = useMemo(() => propItems || availableItems || [], [propItems, availableItems]);
@@ -76,89 +233,46 @@ export const ParentPicker: React.FC<ParentPickerProps> = ({
   }, [parentId, items]);
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild disabled={isReadOnly}>
-        {children ? (
-          children
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
-              actionBtnClass,
-              open && 'bg-muted border-border',
-              selectedParent && 'font-medium'
-            )}
-          >
-            <ParentHierarchyIcon />
-            <span className="truncate max-w-[120px]">
-              {selectedParent ? selectedParent.identifier || selectedParent.title : 'Parent'}
-            </span>
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        side="bottom"
-        sideOffset={4}
-        collisionPadding={12}
-        className="w-64 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <Command className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12">
-          <CommandInput placeholder="Search work items..." aria-label="Search work items" />
-          <CommandList className="max-h-56">
-            <CommandEmpty className="py-3 text-12">No work items found</CommandEmpty>
-            {parentId && (
-              <>
-                <CommandGroup className="p-1">
-                  <CommandItem
-                    value="__remove_parent__"
-                    onSelect={() => {
-                      setParentId(null);
-                    }}
-                    className="px-2 py-1.5 text-12 font-normal text-muted-foreground"
-                  >
-                    <X className="size-3.5 shrink-0" />
-                    <span>Remove parent</span>
-                  </CommandItem>
-                </CommandGroup>
-                <CommandSeparator />
-              </>
-            )}
-            <CommandGroup className="p-1">
-              {eligibleItems.map((item) => {
-                const isSelected = parentId === item.id;
-                return (
-                  <CommandItem
-                    key={item.id}
-                    value={`${item.identifier || ''} ${item.title} ${item.id}`}
-                    onSelect={() => {
-                      setParentId(isSelected ? null : item.id);
-                    }}
-                    className={cn(
-                      'flex items-center justify-between px-2 py-1.5 text-12 font-normal gap-2',
-                      isSelected && 'bg-muted font-medium'
-                    )}
-                  >
-                    <div className="flex items-center gap-1.5 truncate min-w-0">
-                      {item.identifier && (
-                        <span className="text-11 font-mono text-muted-foreground shrink-0 tabular-nums">
-                          {item.identifier}
-                        </span>
-                      )}
-                      <span className="truncate text-foreground">{item.title}</span>
-                    </div>
-                    {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <>
+      {children ? (
+        <span
+          className="inline-flex"
+          onClick={() => {
+            if (!isReadOnly) setIsOpen(true);
+          }}
+        >
+          {children}
+        </span>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isReadOnly}
+          onClick={() => setIsOpen(true)}
+          className={cn(
+            'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
+            actionBtnClass,
+            isOpen && 'bg-muted border-border',
+            selectedParent && 'font-medium',
+          )}
+        >
+          <ParentHierarchyIcon />
+          <span className="truncate max-w-[120px]">
+            {selectedParent ? selectedParent.identifier || selectedParent.title : 'Parent'}
+          </span>
+        </Button>
+      )}
+
+      {isOpen && (
+        <ParentPickerDialog
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          eligibleItems={eligibleItems}
+          parentId={parentId}
+          setParentId={setParentId}
+        />
+      )}
+    </>
   );
 };

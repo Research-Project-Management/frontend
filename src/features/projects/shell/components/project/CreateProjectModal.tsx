@@ -232,7 +232,7 @@ export function CreateProjectModal({
     if (createMutation.isPending) return;
 
     const initialModules = Array.from(
-      new Set(['overview', 'milestones', 'analytics', 'archives', ...activeModules]),
+      new Set(['overview', 'milestones', 'archives', ...activeModules]),
     );
 
     const safeAvatar =

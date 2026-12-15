@@ -44,6 +44,19 @@ export function ProjectSidebarCard({
               </dd>
             </div>
           )}
+          {project.state && (
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Research state</dt>
+              <dd className="flex items-center gap-1.5 text-foreground truncate max-w-[180px]">
+                <span
+                  className="size-2 rounded-full shrink-0"
+                  style={{ backgroundColor: project.state.color }}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{project.state.name}</span>
+              </dd>
+            </div>
+          )}
           {project.startDate && (
             <div className="flex items-center justify-between gap-2">
               <dt className="text-muted-foreground">Start date</dt>

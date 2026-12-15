@@ -101,7 +101,7 @@ export const ItemHelpers = {
 
   checkOverdue: (val?: string | null): boolean => {
     if (!val) return false;
-    const targetDate = new Date(val);
+    const targetDate = parseDateOnly(val) || new Date(val);
     if (Number.isNaN(targetDate.getTime())) return false;
     const now = new Date();
     now.setHours(0, 0, 0, 0);
@@ -484,7 +484,7 @@ export const ItemHelpers = {
 
   isDueSoon: (dueDate?: string | null, daysThreshold = 3): boolean => {
     if (!dueDate) return false;
-    const targetDate = new Date(dueDate);
+    const targetDate = parseDateOnly(dueDate) || new Date(dueDate);
     if (Number.isNaN(targetDate.getTime())) return false;
     const now = new Date();
     const diffDays = (targetDate.getTime() - now.getTime()) / (1000 * 3600 * 24);

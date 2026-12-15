@@ -1,8 +1,7 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { apiGet } from '@/shared/lib/api';
 import type {
   ProjectActivityFeedResponse,
   ProjectOverview,
-  ProjectUpdateStatus,
 } from '../types/overview.types';
 
 export const overviewKeys = {
@@ -27,14 +26,4 @@ export const OverviewService = {
       { params: { limit }, signal },
     ),
 
-  updateDescription: (projectId: string, description: string) =>
-    apiPut(`/api/v1/projects/${projectId}`, { description }),
-
-  createStatusUpdate: (
-    projectId: string,
-    input: { status: ProjectUpdateStatus; message: string },
-  ) => apiPost(`/api/v1/spaces/${projectId}/status-updates`, input),
-
-  deleteStatusUpdate: (projectId: string, updateId: string) =>
-    apiDelete(`/api/v1/spaces/${projectId}/status-updates/${updateId}`),
 };

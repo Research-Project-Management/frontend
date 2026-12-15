@@ -4,9 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Activity,
   Archive,
-  BarChart3,
   ChevronDown,
   Home,
   UserStar,
@@ -99,7 +97,6 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       { label: 'Drafts', icon: DraftsIcon, to: '/drafts', exact: false },
       { label: 'Your work', icon: UserStar, to: '/your-work', exact: false },
       { label: 'Stickies', icon: StickiesIcon, to: '/stickies', exact: false },
-      { label: 'Messages', icon: MessageSquare, to: '/chat', exact: false },
     ],
     []
   );
@@ -108,6 +105,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     () => [
       { label: 'Work items', icon: WorkItemsIcon, to: '/work-items', exact: false },
       { label: 'Milestones', icon: Flag, to: '/milestones', exact: false },
+      { label: 'Messages', icon: MessageSquare, to: '/chat', exact: false },
     ],
     []
   );
@@ -142,18 +140,6 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         moduleKey: 'messages',
       },
       {
-        label: 'Analytics',
-        icon: BarChart3,
-        to: `/projects/${resolvedProjectId}/analytics`,
-        moduleKey: 'analytics',
-      },
-      {
-        label: 'Activity',
-        icon: Activity,
-        to: `/projects/${resolvedProjectId}/activity`,
-        moduleKey: 'activity',
-      },
-      {
         label: 'Archives',
         icon: Archive,
         to: `/projects/${resolvedProjectId}/archives`,
@@ -176,9 +162,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     return allItems.filter((item) => {
       if (
         item.moduleKey === 'overview' ||
-        item.moduleKey === 'work-items' ||
-        item.moduleKey === 'analytics' ||
-        item.moduleKey === 'activity'
+        item.moduleKey === 'work-items'
       ) {
         return true;
       }

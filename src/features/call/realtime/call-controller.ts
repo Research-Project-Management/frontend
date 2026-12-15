@@ -176,6 +176,15 @@ class CallController {
         return;
       }
 
+      if (useCallStore.getState().phase !== 'initiating') {
+        // Cancelled while the server was creating the call; end it remotely.
+        this.cleanupAllResources();
+        await this.emitWithAck(CALL_SOCKET_EVENTS.END, {
+          callId: res.state.callId,
+        });
+        return;
+      }
+
       store.setActiveCall(res.state);
       if (res.state.mode === 'huddle') {
         store.setPhase('connected');
@@ -194,10 +203,25 @@ class CallController {
     }
   }
 
+  private accepting = false;
+
   public async acceptIncomingCall(audioOnly = false): Promise<void> {
-    const store = useCallStore.getState();
-    const incoming = store.incomingCall;
+    if (this.accepting) return;
+    const incoming = useCallStore.getState().incomingCall;
     if (!incoming || !this.socket || !this.userId) return;
+    this.accepting = true;
+    try {
+      await this.doAcceptIncomingCall(incoming, audioOnly);
+    } finally {
+      this.accepting = false;
+    }
+  }
+
+  private async doAcceptIncomingCall(
+    incoming: NonNullable<ReturnType<typeof useCallStore.getState>['incomingCall']>,
+    audioOnly: boolean,
+  ): Promise<void> {
+    const store = useCallStore.getState();
 
     this.tonePlayer.stop();
     const wantVideo = !audioOnly && incoming.callType === 'video';

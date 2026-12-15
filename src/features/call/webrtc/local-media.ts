@@ -6,25 +6,59 @@ import { useCallStore } from '../store/call.store';
 import { attachSpeakingDetector } from './audio-utils';
 import type { WebRtcPeerManager } from './PeerManager';
 
+async function getUserMediaWithFallback(
+  constraints: MediaStreamConstraints,
+  fallback: MediaStreamConstraints,
+): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (err) {
+    if (
+      err instanceof DOMException &&
+      (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')
+    ) {
+      return navigator.mediaDevices.getUserMedia(fallback);
+    }
+    throw err;
+  }
+}
+
+function stopStream(stream: MediaStream | null): void {
+  if (!stream) return;
+  for (const track of stream.getTracks()) track.stop();
+}
+
 export class LocalMediaManager {
   private stopLocalSpeaking: (() => void) | null = null;
+  private cameraBusy = false;
 
   public async acquire(audio: boolean, video: boolean): Promise<MediaStream> {
     const store = useCallStore.getState();
     const { audioInputId, videoInputId } = store.localMedia;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: audio
-        ? audioInputId
-          ? { deviceId: { exact: audioInputId } }
-          : true
-        : false,
-      video: video
-        ? videoInputId
-          ? { deviceId: { exact: videoInputId } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 } }
-        : false,
-    });
+    const videoIdeal = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    const stream = await getUserMediaWithFallback(
+      {
+        audio: audio
+          ? audioInputId
+            ? { deviceId: { exact: audioInputId } }
+            : true
+          : false,
+        video: video
+          ? videoInputId
+            ? { deviceId: { exact: videoInputId } }
+            : videoIdeal
+          : false,
+      },
+      {
+        audio: audio ? (audioInputId ? { deviceId: { ideal: audioInputId } } : true) : false,
+        video: video
+          ? { ...videoIdeal, ...(videoInputId ? { deviceId: { ideal: videoInputId } } : {}) }
+          : false,
+      },
+    );
 
+    const previous = useCallStore.getState().localStream;
+    if (previous && previous !== stream) stopStream(previous);
     store.setLocalStream(stream);
     store.setLocalMedia({ micEnabled: audio, camEnabled: video });
     this.bindSpeakingDetector(stream);
@@ -49,6 +83,19 @@ export class LocalMediaManager {
     peerManager: WebRtcPeerManager | null,
     emitMediaState: (callId: string) => void,
   ): Promise<void> {
+    if (this.cameraBusy) return;
+    this.cameraBusy = true;
+    try {
+      await this.doToggleCamera(peerManager, emitMediaState);
+    } finally {
+      this.cameraBusy = false;
+    }
+  }
+
+  private async doToggleCamera(
+    peerManager: WebRtcPeerManager | null,
+    emitMediaState: (callId: string) => void,
+  ): Promise<void> {
     const store = useCallStore.getState();
     const next = !store.localMedia.camEnabled;
 
@@ -60,18 +107,29 @@ export class LocalMediaManager {
         });
       } else {
         try {
-          const camStream = await navigator.mediaDevices.getUserMedia({
-            video: store.localMedia.videoInputId
-              ? { deviceId: { exact: store.localMedia.videoInputId } }
-              : { width: { ideal: 1280 }, height: { ideal: 720 } },
-          });
+          const videoInputId = store.localMedia.videoInputId;
+          const camStream = await getUserMediaWithFallback(
+            {
+              video: videoInputId
+                ? { deviceId: { exact: videoInputId } }
+                : { width: { ideal: 1280 }, height: { ideal: 720 } },
+            },
+            {
+              video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                ...(videoInputId ? { deviceId: { ideal: videoInputId } } : {}),
+              },
+            },
+          );
           const newTrack = camStream.getVideoTracks()[0];
           if (newTrack) {
-            const baseStream = store.localStream ?? new MediaStream();
+            const fresh = useCallStore.getState();
+            const baseStream = fresh.localStream ?? new MediaStream();
             baseStream.addTrack(newTrack);
             const updated = new MediaStream(baseStream.getTracks());
-            store.setLocalStream(updated);
-            peerManager?.setLocalStreams(updated, store.screenStream);
+            fresh.setLocalStream(updated);
+            peerManager?.setLocalStreams(updated, fresh.screenStream);
             await peerManager?.replaceVideoTrack(newTrack);
           }
         } catch (err) {
@@ -111,19 +169,31 @@ export class LocalMediaManager {
         audio: false,
       });
       const screenTrack = displayStream.getVideoTracks()[0];
-      if (!screenTrack) return;
+      if (!screenTrack) {
+        stopStream(displayStream);
+        return;
+      }
+
+      const fresh = useCallStore.getState();
+      if (!fresh.activeCall && fresh.phase === 'idle') {
+        // Call ended while the picker was open.
+        stopStream(displayStream);
+        return;
+      }
+      stopStream(fresh.screenStream);
 
       screenTrack.onended = () => {
         void this.stopScreenShare(peerManager, emitMediaState);
       };
 
-      store.setScreenStream(displayStream);
-      store.setLocalMedia({ screenSharing: true });
-      peerManager?.setLocalStreams(store.localStream, displayStream);
+      fresh.setScreenStream(displayStream);
+      fresh.setLocalMedia({ screenSharing: true });
+      peerManager?.setLocalStreams(fresh.localStream, displayStream);
       await peerManager?.setScreenTrack(screenTrack);
 
-      if (store.activeCall) {
-        emitMediaState(store.activeCall.callId);
+      const callId = useCallStore.getState().activeCall?.callId;
+      if (callId) {
+        emitMediaState(callId);
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
@@ -163,18 +233,22 @@ export class LocalMediaManager {
         audio: { deviceId: { exact: deviceId } },
       });
       const newTrack = audioStream.getAudioTracks()[0];
-      if (!newTrack) return;
-      newTrack.enabled = store.localMedia.micEnabled;
+      if (!newTrack) {
+        stopStream(audioStream);
+        return;
+      }
+      const fresh = useCallStore.getState();
+      newTrack.enabled = fresh.localMedia.micEnabled;
 
-      const base = store.localStream ?? new MediaStream();
+      const base = fresh.localStream ?? new MediaStream();
       for (const old of base.getAudioTracks()) {
         old.stop();
         base.removeTrack(old);
       }
       base.addTrack(newTrack);
       const updated = new MediaStream(base.getTracks());
-      store.setLocalStream(updated);
-      store.setLocalMedia({ audioInputId: deviceId });
+      fresh.setLocalStream(updated);
+      fresh.setLocalMedia({ audioInputId: deviceId });
       this.bindSpeakingDetector(updated);
       await peerManager?.replaceAudioTrack(newTrack);
     } catch (err) {
@@ -195,15 +269,23 @@ export class LocalMediaManager {
         video: { deviceId: { exact: deviceId } },
       });
       const newTrack = videoStream.getVideoTracks()[0];
-      if (!newTrack) return;
+      if (!newTrack) {
+        stopStream(videoStream);
+        return;
+      }
 
-      const base = store.localStream ?? new MediaStream();
+      const fresh = useCallStore.getState();
+      if (!fresh.localMedia.camEnabled) {
+        stopStream(videoStream);
+        return;
+      }
+      const base = fresh.localStream ?? new MediaStream();
       for (const old of base.getVideoTracks()) {
         old.stop();
         base.removeTrack(old);
       }
       base.addTrack(newTrack);
-      store.setLocalStream(new MediaStream(base.getTracks()));
+      fresh.setLocalStream(new MediaStream(base.getTracks()));
       await peerManager?.replaceVideoTrack(newTrack);
     } catch (err) {
       toast.error(describeMediaPermissionError(err));

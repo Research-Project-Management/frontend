@@ -140,6 +140,7 @@ export function ChatView() {
       {isMobile ? (
         activeConversation ? (
           <ChatWindow
+            key={activeConversation?.id ?? 'none'}
             conversation={activeConversation}
             showSidebarToggle={false}
             onMobileBack={() => setActiveConversation(null)}
@@ -153,7 +154,10 @@ export function ChatView() {
           {isSidebarOpen && <ChatSidebar conversations={conversations} isLoading={isLoading} />}
 
           {/* Main Chat Workbench */}
-          <ChatWindow conversation={activeConversation} />
+          <ChatWindow
+            key={activeConversation?.id ?? 'none'}
+            conversation={activeConversation}
+          />
         </>
       )}
 

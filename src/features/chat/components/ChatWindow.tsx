@@ -439,6 +439,7 @@ export function ChatWindow({
 
       {/* Input */}
       <ChatInput
+        key={conversationId ?? 'none'}
         conversationId={conversationId}
         projectId={conversation?.projectId}
         onSendMessage={handleSendMessage}

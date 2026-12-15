@@ -6,12 +6,17 @@
 export class CallTonePlayer {
   private ctx: AudioContext | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private burstTimeout: ReturnType<typeof setTimeout> | null = null;
 
   public startIncomingRing(): void {
     this.stop();
     const playBurst = () => {
       this.playDualTone(440, 480, 0.35);
-      setTimeout(() => this.playDualTone(440, 480, 0.35), 450);
+      if (this.burstTimeout) clearTimeout(this.burstTimeout);
+      this.burstTimeout = setTimeout(() => {
+        this.burstTimeout = null;
+        this.playDualTone(440, 480, 0.35);
+      }, 450);
     };
     playBurst();
     this.timer = setInterval(playBurst, 2_800);
@@ -25,6 +30,10 @@ export class CallTonePlayer {
   }
 
   public stop(): void {
+    if (this.burstTimeout) {
+      clearTimeout(this.burstTimeout);
+      this.burstTimeout = null;
+    }
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;

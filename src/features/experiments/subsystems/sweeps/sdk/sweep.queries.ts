@@ -1,13 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
 import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
-import type { CreateSweepPayload, UpdateSweepPayload } from '../types/sweep.types';
+import type {
+  CreateSweepPayload,
+  SweepMethod,
+  UpdateSweepPayload,
+} from '../types/sweep.types';
 import { sweepClient } from './sweep.client';
 
-export function useSweepsQuery(spaceId: string | null, enabled = true) {
+export function useSweepsQuery(
+  spaceId: string | null,
+  method?: SweepMethod,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: experimentKeys.sweeps(spaceId ?? ''),
-    queryFn: () => sweepClient.list(spaceId ?? ''),
+    queryKey: experimentKeys.sweeps(spaceId ?? '', method),
+    queryFn: () => sweepClient.list(spaceId ?? '', undefined, method),
     enabled: Boolean(spaceId && enabled),
   });
 }

@@ -12,11 +12,12 @@ import { artifactClient } from './artifact.client';
 export function useArtifactsQuery(
   spaceId: string | null,
   kind?: ArtifactKind,
+  stage?: ArtifactStage,
   enabled = true,
 ) {
   return useQuery({
-    queryKey: experimentKeys.artifacts(spaceId ?? '', kind),
-    queryFn: () => artifactClient.list(spaceId ?? '', kind),
+    queryKey: experimentKeys.artifacts(spaceId ?? '', kind, stage),
+    queryFn: () => artifactClient.list(spaceId ?? '', kind, stage),
     enabled: Boolean(spaceId && enabled),
   });
 }

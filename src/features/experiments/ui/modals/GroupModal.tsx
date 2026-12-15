@@ -24,15 +24,13 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
-import {
-  useExperimentLibraryPapersCoordinator,
-  useGroupMutationsCoordinator,
-} from '../../core/coordinator/group.coordinator';
+import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
 import { deriveGroupCode } from '../../core/view-models/group.vm';
 import { ACM_DOMAIN_PRESETS } from '../../core/view-models/run.vm';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
 import type { AcmDomainId } from '../../types/run.types';
+import { GroupPaperPickerField } from './GroupPaperPickerField';
 
 const NO_PROTOCOL_VALUE = '__none__';
 const NO_PAPER_VALUE = '__none__';
@@ -79,7 +77,6 @@ export function GroupModal({
   const isEdit = Boolean(editPayload);
   const { createGroup, isCreating, updateGroup, isUpdating } =
     useGroupMutationsCoordinator(spaceId);
-  const { papers } = useExperimentLibraryPapersCoordinator(spaceId, open);
   const isPending = isCreating || isUpdating;
 
   const {
@@ -366,46 +363,20 @@ export function GroupModal({
             </div>
           )}
 
-          {(papers.length > 0 || Boolean(editPayload?.paperRefId)) && (
-            <div className="space-y-1.5">
-              <Label htmlFor="exp-group-paper" className="text-12 font-medium text-foreground">
-                Reference Paper
-              </Label>
-              <Controller
-                control={control}
-                name="paperRefId"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger
-                      id="exp-group-paper"
-                      size="sm"
-                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
-                    >
-                      <SelectValue placeholder="No linked paper" />
-                    </SelectTrigger>
-                    <SelectContent
-                      position="popper"
-                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                    >
-                      <SelectItem value={NO_PAPER_VALUE} className="text-13 rounded-md py-1.5 px-2">
-                        None
-                      </SelectItem>
-                      {papers.map((paper) => (
-                        <SelectItem
-                          key={paper.id}
-                          value={paper.id}
-                          className="text-13 rounded-md py-1.5 px-2"
-                        >
-                          {paper.title}
-                          {paper.year ? ` (${paper.year})` : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+          <Controller
+            control={control}
+            name="paperRefId"
+            render={({ field }) => (
+              <GroupPaperPickerField
+                spaceId={spaceId}
+                modalOpen={open}
+                value={field.value}
+                onChange={field.onChange}
+                noPaperValue={NO_PAPER_VALUE}
+                hasInitialPaperRef={Boolean(editPayload?.paperRefId)}
               />
-            </div>
-          )}
+            )}
+          />
 
           {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">

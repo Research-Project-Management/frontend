@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { useRunCrossLinksCoordinator } from '../../core/coordinator/group.coordinator';
+import { useDebouncedSearchValue } from '../../core/coordinator/run-picker.coordinator';
 import type { ExperimentRunItem } from '../../types/run.types';
 
 interface WorkItemLinksBlockProps {
@@ -27,17 +28,20 @@ export function WorkItemLinksBlock({
   run,
   canEdit,
 }: WorkItemLinksBlockProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedSearchValue(open ? search : '');
+
   const {
     workItems,
+    isSearchingWorkItems,
     links,
     linkWorkItem,
     unlinkWorkItem,
     isMutatingLink,
     getWorkItemHref,
-  } = useRunCrossLinksCoordinator(spaceId, isProject, run.id);
+  } = useRunCrossLinksCoordinator(spaceId, isProject, run.id, debouncedSearch);
 
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -112,7 +116,7 @@ export function WorkItemLinksBlock({
     <div className="space-y-1 border-t border-border pt-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-11 font-medium text-muted-foreground">Work Items</span>
-        {canEditLinks && attachableItems.length > 0 && (
+        {canEditLinks && (attachableItems.length > 0 || links.length > 0 || open) && (
           <button
             type="button"
             disabled={isMutatingLink}
@@ -217,7 +221,7 @@ export function WorkItemLinksBlock({
           >
             {filteredItems.length === 0 ? (
               <div className="py-10 text-center text-12 text-muted-foreground">
-                No work items found
+                {isSearchingWorkItems ? 'Searching work items...' : 'No work items found'}
               </div>
             ) : (
               filteredItems.map((item) => {

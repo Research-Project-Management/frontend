@@ -51,7 +51,11 @@ export function downloadRunsAsCsv(
   );
 }
 
-export function useRunsCatalogCoordinator(spaceId: string | null) {
+export function useRunsCatalogCoordinator(
+  spaceId: string | null,
+  options?: { waitForBootstrap?: boolean },
+) {
+  const bootstrapReady = !options?.waitForBootstrap;
   const activeView = useExperimentsUIStore((s) => s.activeView);
   const activeModal = useExperimentsUIStore((s) => s.activeModal);
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
@@ -124,12 +128,14 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     runPageIndex,
   ]);
 
-  const pageRunsQuery = useRunsQuery(spaceId, queryParams, true);
+  const pageRunsQuery = useRunsQuery(spaceId, queryParams, bootstrapReady);
   const facetsQuery = useRunFacetsQuery(
     spaceId,
     !isTrashView ? selectedGroupId : null,
+    bootstrapReady,
   );
   const needsFullActiveCatalog =
+    bootstrapReady &&
     !isTrashView &&
     (activeView === 'compare-runs' ||
       activeView === 'capsules' ||
@@ -193,14 +199,17 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   );
   const availableTags = useMemo(() => facetsQuery.data?.tags ?? [], [facetsQuery.data]);
 
-  const cachedRun = useMemo(() => {
-    if (!activeRunId) return null;
-    return (
-      pageItems.find((r) => r.id === activeRunId) ??
-      allActiveRuns.find((r) => r.id === activeRunId) ??
-      null
-    );
-  }, [activeRunId, pageItems, allActiveRuns]);
+  const runsById = useMemo(() => {
+    const byId = new Map<string, ExperimentRunItem>();
+    for (const r of allActiveRuns) byId.set(r.id, r);
+    for (const r of pageItems) byId.set(r.id, r);
+    return byId;
+  }, [allActiveRuns, pageItems]);
+
+  const cachedRun = useMemo(
+    () => (activeRunId ? (runsById.get(activeRunId) ?? null) : null),
+    [activeRunId, runsById],
+  );
 
   const fallbackRunQuery = useRunByIdQuery(
     spaceId,
@@ -210,24 +219,30 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   const activeRun = cachedRun ?? fallbackRunQuery.data ?? null;
 
   const knownRuns = useMemo(() => {
-    const byId = new Map<string, ExperimentRunItem>();
-    for (const r of allActiveRuns) byId.set(r.id, r);
-    for (const r of pageItems) byId.set(r.id, r);
-    if (activeRun) byId.set(activeRun.id, activeRun);
-    return Array.from(byId.values());
-  }, [allActiveRuns, pageItems, activeRun]);
+    if (!activeRun || runsById.has(activeRun.id)) {
+      return Array.from(runsById.values());
+    }
+    return [...runsById.values(), activeRun];
+  }, [runsById, activeRun]);
 
-  const counts = useMemo(
-    () =>
-      facetsQuery.data?.counts ?? {
-        all: allActiveRuns.length,
-        starred: allActiveRuns.filter((r) => r.isStarred).length,
-        benchmarks: allActiveRuns.filter((r) => r.isBaseline || r.isSota).length,
-        trash: isTrashView ? totalInSource : 0,
-        stalled: allActiveRuns.filter((r) => Boolean(r.isStalled)).length,
-      },
-    [facetsQuery.data, allActiveRuns, isTrashView, totalInSource],
-  );
+  const counts = useMemo(() => {
+    if (facetsQuery.data?.counts) return facetsQuery.data.counts;
+    let starred = 0;
+    let benchmarks = 0;
+    let stalled = 0;
+    for (const r of allActiveRuns) {
+      if (r.isStarred) starred += 1;
+      if (r.isBaseline || r.isSota) benchmarks += 1;
+      if (r.isStalled) stalled += 1;
+    }
+    return {
+      all: allActiveRuns.length,
+      starred,
+      benchmarks,
+      trash: isTrashView ? totalInSource : 0,
+      stalled,
+    };
+  }, [facetsQuery.data, allActiveRuns, isTrashView, totalInSource]);
 
   const conditionCount = parseVisualConditionRules(filterExpr).length;
   const activeFilterCount =

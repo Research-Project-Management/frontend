@@ -124,11 +124,21 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
   const catalogSearchQuery = useExperimentsUIStore((s) => s.catalogSearchQuery);
   const hasModalOpen = useExperimentsUIStore((s) => Boolean(s.activeModal));
 
-  const { groups, deletedGroups, activeGroup } = useExperimentGroupsCoordinator(space.spaceId);
-  const catalog = useRunsCatalogCoordinator(space.spaceId);
+  const { groups, deletedGroups, activeGroup } = useExperimentGroupsCoordinator(
+    space.spaceId,
+    { waitForBootstrap: space.isBootstrapping },
+  );
+  const catalog = useRunsCatalogCoordinator(space.spaceId, {
+    waitForBootstrap: space.isBootstrapping,
+  });
   const { emptyTrash, isEmptyingTrash } = useRunMutationsCoordinator(space.spaceId);
 
-  if (!isHydrated || (space.isLoading && !space.spaceId)) {
+  if (
+    !isHydrated ||
+    ((space.isLoading || space.isBootstrapping) &&
+      groups.length === 0 &&
+      catalog.visibleRuns.length === 0)
+  ) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
   }
 
@@ -186,7 +196,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
                 onPageIndexChange={catalog.setPageIndex}
                 onPageSizeChange={catalog.setPageSize}
                 metricColumns={catalog.metricColumns}
-                isLoading={catalog.isLoading}
+                isLoading={catalog.isLoading || space.isBootstrapping}
                 isError={catalog.isError}
                 error={catalog.error}
                 isTrashView={catalog.isTrashView}

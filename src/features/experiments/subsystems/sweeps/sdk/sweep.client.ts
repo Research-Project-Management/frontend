@@ -4,6 +4,7 @@ import type {
   CreateSweepPayload,
   SweepAnalysisResponse,
   SweepItem,
+  SweepMethod,
   UpdateSweepPayload,
 } from '../types/sweep.types';
 
@@ -11,9 +12,12 @@ const basePath = (spaceId: string) =>
   `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-governance/sweeps`;
 
 export const sweepClient = {
-  list(spaceId: string, experimentId?: string) {
-    const qs = experimentId ? `?experimentId=${encodeURIComponent(experimentId)}` : '';
-    return apiGet<SweepItem[]>(`${basePath(spaceId)}${qs}`);
+  list(spaceId: string, experimentId?: string, method?: SweepMethod) {
+    const sp = new URLSearchParams();
+    if (experimentId) sp.set('experimentId', experimentId);
+    if (method) sp.set('method', method);
+    const qs = sp.toString();
+    return apiGet<SweepItem[]>(`${basePath(spaceId)}${qs ? `?${qs}` : ''}`);
   },
   create(spaceId: string, body: CreateSweepPayload) {
     return apiPost<SweepItem>(basePath(spaceId), body);

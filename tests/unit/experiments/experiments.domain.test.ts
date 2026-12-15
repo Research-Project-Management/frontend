@@ -33,7 +33,8 @@ import {
   buildSdkIngestionSnippet,
   SDK_SNIPPET_LANGUAGES,
 } from '@/features/experiments/subsystems/telemetry/domain/token.domain';
-import { experimentKeys } from '@/features/experiments/sdk/keys';
+import { experimentKeys, serializeCanonicalKeyObject } from '@/features/experiments/sdk/keys';
+import { serializeRunParamsKey } from '@/features/experiments/sdk/queries/run.queries';
 import {
   buildExperimentsHref,
   MAX_COMPARE_URL_RUNS,
@@ -409,5 +410,27 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(parsedBack).toHaveLength(2);
     expect(parsedBack[0]).toMatchObject({ scope: 'param', key: 'note', op: '=', value: 'A and "B"' });
     expect(parsedBack[1]).toMatchObject({ scope: 'metric', key: 'loss', op: '<', value: '0.5' });
+
+    // Flyweight canonical key serializer produces order-independent JSON keys without reduce objects
+    const k1 = serializeCanonicalKeyObject({
+      sortBy: 'createdAt',
+      limit: 100,
+      search: undefined,
+      offset: 0,
+    });
+    const k2 = serializeCanonicalKeyObject({
+      offset: 0,
+      limit: 100,
+      sortBy: 'createdAt',
+    });
+    expect(k1).toBe(k2);
+    expect(k1).toBe('{"limit":100,"offset":0,"sortBy":"createdAt"}');
+    expect(serializeRunParamsKey(undefined)).toBe('default');
+    expect(serializeRunParamsKey({ limit: 50, sortBy: 'name' })).toBe(
+      '{"limit":50,"sortBy":"name"}',
+    );
+    expect(experimentKeys.runs('s1', { limit: 50, sortBy: 'name' })[3]).toBe(
+      '{"limit":50,"sortBy":"name"}',
+    );
   });
 });

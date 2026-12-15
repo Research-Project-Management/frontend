@@ -23,7 +23,12 @@ export {
 ensureExperimentsPortsRegistered();
 
 export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
-  const space = useActiveExperimentsSpaceAdapter(propProjectId);
+  const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
+  const initialBootstrapLimit =
+    typeof window !== 'undefined'
+      ? (readPersistedExperimentsPreferences().runPageSize ?? runPageSize)
+      : runPageSize;
+  const space = useActiveExperimentsSpaceAdapter(propProjectId, initialBootstrapLimit);
   const urlQuery = useExperimentsUrlQueryAdapter();
 
   const activeView = useExperimentsUIStore((s) => s.activeView);
@@ -53,7 +58,6 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const setDisplayOptions = useExperimentsUIStore((s) => s.setDisplayOptions);
-  const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
   const setRunPageSize = useExperimentsUIStore((s) => s.setRunPageSize);
   const resetScopeSelection = useExperimentsUIStore((s) => s.resetScopeSelection);
   const lastSpaceId = useExperimentsUIStore((s) => s.lastSpaceId);

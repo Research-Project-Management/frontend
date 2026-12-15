@@ -67,9 +67,12 @@ async function putChunkWithRetry(
 }
 
 export const artifactClient = {
-  list(spaceId: string, kind?: ArtifactKind) {
-    const qs = kind ? `?kind=${encodeURIComponent(kind)}` : '';
-    return apiGet<ArtifactItem[]>(`${basePath(spaceId)}${qs}`);
+  list(spaceId: string, kind?: ArtifactKind, stage?: ArtifactStage) {
+    const sp = new URLSearchParams();
+    if (kind) sp.set('kind', kind);
+    if (stage) sp.set('stage', stage);
+    const qs = sp.toString();
+    return apiGet<ArtifactItem[]>(`${basePath(spaceId)}${qs ? `?${qs}` : ''}`);
   },
   getById(spaceId: string, id: string) {
     return apiGet<ArtifactItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);

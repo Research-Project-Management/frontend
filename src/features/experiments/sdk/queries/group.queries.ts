@@ -4,11 +4,12 @@ import { experimentKeys } from '../keys';
 import { sdkNotify, sdkNotifyError } from '../ports';
 import type { CreateGroupPayload, UpdateGroupPayload } from '../../types/group.types';
 
-export function useGroupsQuery(spaceId: string | null) {
+export function useGroupsQuery(spaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: experimentKeys.groups(spaceId ?? '', false),
     queryFn: () => groupClient.list(spaceId ?? '', false),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
+    staleTime: 15_000,
   });
 }
 
@@ -154,19 +155,37 @@ export function useDeleteGroupMutation(spaceId: string | null) {
   });
 }
 
-export function useExperimentLibraryPapersQuery(spaceId: string | null, enabled = true) {
+export function useExperimentLibraryPapersQuery(
+  spaceId: string | null,
+  enabled = true,
+  search?: string,
+) {
+  const cleanSearch = search?.trim() ?? '';
+  const scopeSpaceId = spaceId ?? '';
   return useQuery({
-    queryKey: experimentKeys.libraryPapers(spaceId ?? ''),
-    queryFn: () => groupClient.listLibraryPapers(spaceId ?? ''),
+    queryKey: experimentKeys.libraryPapers(scopeSpaceId, cleanSearch),
+    queryFn: () =>
+      groupClient.listLibraryPapers(scopeSpaceId, cleanSearch || undefined),
     enabled: Boolean(spaceId && enabled),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === scopeSpaceId ? previousData : undefined,
   });
 }
 
-export function useExperimentWorkItemsQuery(spaceId: string | null, enabled = true) {
+export function useExperimentWorkItemsQuery(
+  spaceId: string | null,
+  enabled = true,
+  search?: string,
+) {
+  const cleanSearch = search?.trim() ?? '';
+  const scopeSpaceId = spaceId ?? '';
   return useQuery({
-    queryKey: experimentKeys.workItems(spaceId ?? ''),
-    queryFn: () => groupClient.listWorkItems(spaceId ?? ''),
+    queryKey: experimentKeys.workItems(scopeSpaceId, cleanSearch),
+    queryFn: () =>
+      groupClient.listWorkItems(scopeSpaceId, cleanSearch || undefined),
     enabled: Boolean(spaceId && enabled),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === scopeSpaceId ? previousData : undefined,
   });
 }
 

@@ -1,7 +1,8 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { experimentKeys } from '@/features/experiments/sdk/keys';
 import { ArtifactLineageGraph } from '@/features/experiments/subsystems/artifacts/ui/ArtifactLineageGraph';
 import { CompareMetricMatrixTable } from '@/features/experiments/subsystems/comparison/ui/CompareMetricMatrixTable';
@@ -694,5 +695,110 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
       </TooltipProvider>,
     );
     expect(nameInput.value).toBe('editing-now');
+  });
+
+  it('preserves TanStack Query invalidation prefixes on server-filtered artifact/sweep keys and searches CompareRunTray runs server-side', async () => {
+    expect(experimentKeys.artifacts('sp-1', 'checkpoint', 'production').slice(0, 3)).toEqual(
+      experimentKeys.artifactsPrefix('sp-1'),
+    );
+    expect(experimentKeys.artifacts('sp-1', 'checkpoint', 'production')).not.toEqual(
+      experimentKeys.artifacts('sp-1', 'checkpoint', 'staging'),
+    );
+    expect(experimentKeys.sweeps('sp-1', 'bayesian').slice(0, 3)).toEqual(
+      experimentKeys.sweeps('sp-1'),
+    );
+
+    const listSpy = vi.spyOn(runClient, 'list').mockResolvedValue({
+      items: [
+        {
+          id: 'r-250',
+          spaceId: 'sp-1',
+          experimentId: 'exp-1',
+          sweepId: null,
+          protocolId: null,
+          name: 'Run-250-Beyond-Cap',
+          status: 'completed',
+          device: 'A100',
+          gitBranch: null,
+          gitCommit: null,
+          durationMs: 900,
+          hyperparameters: {},
+          summaryMetrics: {},
+          notes: null,
+          isStarred: false,
+          isBaseline: false,
+          isSota: false,
+          createdById: 'u1',
+          startedAt: '2026-12-09T00:00:00Z',
+          finishedAt: '2026-12-09T00:01:00Z',
+          deletedAt: null,
+          createdAt: '2026-12-09T00:00:00Z',
+          updatedAt: '2026-12-09T00:01:00Z',
+        },
+      ],
+      total: 1,
+    });
+
+    try {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      useExperimentsUIStore.getState().setCompareRunIds(['r-1']);
+
+      render(
+        <QueryClientProvider client={qc}>
+          <CompareRunTray
+            spaceId="sp-1"
+            comparedIds={['r-1']}
+            availableRuns={[
+              {
+                id: 'r-1',
+                spaceId: 'sp-1',
+                experimentId: 'exp-1',
+                sweepId: null,
+                protocolId: null,
+                name: 'Run-1',
+                status: 'completed',
+                device: null,
+                gitBranch: null,
+                gitCommit: null,
+                durationMs: 100,
+                hyperparameters: {},
+                summaryMetrics: {},
+                notes: null,
+                isStarred: false,
+                isBaseline: false,
+                isSota: false,
+                createdById: 'u1',
+                startedAt: '2026-12-09T00:00:00Z',
+                finishedAt: null,
+                deletedAt: null,
+                createdAt: '2026-12-09T00:00:00Z',
+                updatedAt: '2026-12-09T00:00:00Z',
+              },
+            ]}
+          />
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(screen.getByText('Add runs'));
+      const searchInput = screen.getByLabelText('Search runs to compare');
+      fireEvent.change(searchInput, { target: { value: 'Run-250' } });
+
+      await waitFor(
+        () => {
+          expect(listSpy).toHaveBeenCalledWith(
+            'sp-1',
+            expect.objectContaining({ trashed: false, search: 'Run-250' }),
+          );
+          expect(screen.getByText('Run-250-Beyond-Cap')).toBeTruthy();
+        },
+        { timeout: 3000 },
+      );
+
+      fireEvent.click(screen.getByText('Run-250-Beyond-Cap'));
+      expect(useExperimentsUIStore.getState().compareRunIds).toEqual(['r-1', 'r-250']);
+    } finally {
+      useExperimentsUIStore.getState().resetScopeSelection();
+      listSpy.mockRestore();
+    }
   });
 });

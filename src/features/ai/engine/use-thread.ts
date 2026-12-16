@@ -146,7 +146,7 @@ export function useAiThread({
       .then((session) => {
         if (cancelled) return;
         const resolvedChatId = session.id || chatId!;
-        const resolvedSpaceId = session.spaceId ?? session.projectId ?? spaceId;
+        const resolvedSpaceId = session.spaceId ?? spaceId;
         engine.hydrateMessages(
           mapStoredMessagesToFlux(session.messages || []),
           {

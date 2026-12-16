@@ -14,7 +14,7 @@ export type PageEditorSubpath = 'history' | 'preview';
 export const PERSONAL_SPACE_PARAM = 'personal' as const;
 export const PERSONAL_LIBRARY_SCOPE_KEY = 'user' as const;
 
-const PERSONAL_ALIASES = new Set(['personal', 'user', 'me', 'default']);
+const PERSONAL_ALIASES = new Set(['personal', 'user']);
 
 function isPersonalAlias(value?: string | null): boolean {
   if (!value) return true;

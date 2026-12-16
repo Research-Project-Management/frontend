@@ -227,7 +227,7 @@ export function dispatchInboundServerEventHelper(
     if (spaceId && ctx.spaceId && spaceId !== ctx.spaceId) return;
     const existingRole = registeredRealtimeWorkspacePort?.getWorkspaceState().permissions?.role;
     const role = getStringField(rawData, 'role') || existingRole || 'reviewer';
-    const WRITE_ROLES = new Set(['owner', 'admin', 'coordinator', 'editor', 'contributor', 'member', 'writer', 'write']);
+    const WRITE_ROLES = new Set(['owner', 'coordinator', 'contributor']);
     const explicitEdit = getBooleanField(rawData, 'canWrite') ?? getBooleanField(rawData, 'canEdit');
     const canEdit = explicitEdit !== undefined ? explicitEdit : WRITE_ROLES.has(role.toLowerCase());
     const canCompile = getBooleanField(rawData, 'canCompile') ?? canEdit;

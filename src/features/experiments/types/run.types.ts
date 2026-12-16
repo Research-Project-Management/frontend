@@ -190,7 +190,7 @@ export interface MetricSeriesSummary {
 
 export type { AcmDomainId };
 
-export interface AcmDomainPreset {
+export interface AcmDomainSpec {
   readonly id: AcmDomainId;
   readonly label: string;
   readonly acmCategory: string;

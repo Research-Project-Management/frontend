@@ -26,7 +26,7 @@ import {
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
 import { deriveGroupCode } from '../../core/view-models/group.vm';
-import { ACM_DOMAIN_PRESETS } from '../../core/view-models/run.vm';
+import { useDomainSpecsQuery } from '../../sdk/queries/group.queries';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
 import type { AcmDomainId } from '../../types/run.types';
@@ -75,6 +75,7 @@ export function GroupModal({
   editPayload,
 }: GroupModalProps) {
   const isEdit = Boolean(editPayload);
+  const { data: domainSpecs = [] } = useDomainSpecsQuery(spaceId, open);
   const { createGroup, isCreating, updateGroup, isUpdating } =
     useGroupMutationsCoordinator(spaceId);
   const isPending = isCreating || isUpdating;
@@ -240,7 +241,7 @@ export function GroupModal({
                       position="popper"
                       className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
-                      {ACM_DOMAIN_PRESETS.map((preset) => (
+                      {domainSpecs.map((preset) => (
                         <SelectItem
                           key={preset.id}
                           value={preset.id}

@@ -5,7 +5,6 @@ import {
   formatShortDate,
 } from '../../domain/format.domain';
 import {
-  ACM_DOMAIN_PRESETS,
   collectMetricKeys,
   collectParamKeys,
   exportRunsToCsv,
@@ -22,7 +21,6 @@ import type {
 } from '../../types/run.types';
 
 export {
-  ACM_DOMAIN_PRESETS,
   formatClockTime,
   formatDuration,
   formatMetricValue,

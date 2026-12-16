@@ -8,7 +8,6 @@ import {
 import { useExperimentsUIStore } from '@/features/experiments/core/store/ui.store';
 import { formatDuration, formatMetricValue } from '@/features/experiments/domain/format.domain';
 import {
-  ACM_DOMAIN_PRESETS,
   collectMetricKeys,
   exportRunsToCsv,
   filterRuns,
@@ -41,6 +40,7 @@ import {
   normalizeCompareUrlRunIds,
 } from '@/shared/lib/experiments-routes';
 import type { ExperimentRunItem } from '@/features/experiments/types/run.types';
+import { RESEARCH_DOMAIN_IDS } from '@/features/projects/shell/types/research.types';
 
 describe('Experiments Frontend Pure Domain', () => {
   const sampleRuns: ExperimentRunItem[] = [
@@ -72,9 +72,9 @@ describe('Experiments Frontend Pure Domain', () => {
     },
   ];
 
-  it('defines all 6 empirical ACM CCS domain presets', () => {
-    expect(ACM_DOMAIN_PRESETS).toHaveLength(6);
-    expect(ACM_DOMAIN_PRESETS.map((p) => p.id)).toEqual([
+  it('keeps the six stable experiment domain identifiers', () => {
+    expect(RESEARCH_DOMAIN_IDS).toHaveLength(6);
+    expect(RESEARCH_DOMAIN_IDS).toEqual([
       'ai-ml',
       'systems',
       'networks',

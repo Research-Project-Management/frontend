@@ -37,7 +37,7 @@ export function ProjectChatPage() {
 
   const canManageChannels = useMemo(() => {
     const normalizedRole = yourRole?.toLowerCase();
-    if (normalizedRole === 'owner' || normalizedRole === 'coordinator' || normalizedRole === 'admin') {
+    if (normalizedRole === 'owner' || normalizedRole === 'coordinator') {
       return true;
     }
     if (!project || !currentUser?.id) return false;
@@ -49,7 +49,7 @@ export function ProjectChatPage() {
     if (p.createdById === currentUser.id || p.ownerId === currentUser.id) return true;
     const me = (p.members ?? []).find((m) => (m.user?.id || m.userId || m.id) === currentUser.id);
     const role = me?.role?.toLowerCase();
-    return role === 'owner' || role === 'coordinator' || role === 'admin';
+    return role === 'owner' || role === 'coordinator';
   }, [project, yourRole, currentUser?.id]);
 
   const {

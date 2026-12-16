@@ -37,8 +37,12 @@ export default function GeneralPage() {
     setTargetDate,
     institution,
     setInstitution,
-    researchField,
-    setResearchField,
+    researchDomains,
+    setResearchDomains,
+    researchSubfields,
+    setResearchSubfields,
+    researchDomainOptions,
+    isResearchDomainsLoading,
     lead,
     isArchived,
     createdAt,
@@ -111,7 +115,10 @@ export default function GeneralPage() {
             identifier={identifier}
             description={description}
             institution={institution}
-            researchField={researchField}
+            researchDomains={researchDomains}
+            researchSubfields={researchSubfields}
+            researchDomainOptions={researchDomainOptions}
+            isResearchDomainsLoading={isResearchDomainsLoading}
             createdAt={createdAt}
             priority={priority}
             startDate={startDate}
@@ -124,7 +131,8 @@ export default function GeneralPage() {
             onIdentifierChange={setIdentifier}
             onDescriptionChange={setDescription}
             onInstitutionChange={setInstitution}
-            onResearchFieldChange={setResearchField}
+            onResearchDomainsChange={setResearchDomains}
+            onResearchSubfieldsChange={setResearchSubfields}
             onPriorityChange={setPriority}
             onStartDateChange={setStartDate}
             onTargetDateChange={setTargetDate}

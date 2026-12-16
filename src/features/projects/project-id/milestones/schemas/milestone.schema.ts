@@ -25,7 +25,7 @@ export const MilestoneWorkItemSummarySchema = z.object({
 
 export const MilestoneSchema = z.object({
   id: z.string(),
-  projectId: z.string(),
+  spaceId: z.string(),
   name: z.string(),
   description: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),

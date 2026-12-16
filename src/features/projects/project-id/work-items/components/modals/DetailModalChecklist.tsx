@@ -138,7 +138,7 @@ export function DetailModalChecklist({
                   id: sub.id,
                   title: sub.title,
                   columnId: sub.columnId || defaultUnstartedColumnId,
-                  projectId: currentProjectId,
+                  spaceId: currentProjectId || '',
                 } as Item);
               onSelectTargetItem(resolvedTarget);
             };

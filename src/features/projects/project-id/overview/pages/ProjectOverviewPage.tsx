@@ -10,6 +10,10 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ProjectBriefCard } from '../components/ProjectBriefCard';
+import { ProjectAttentionCard } from '../components/ProjectAttentionCard';
+import { MilestoneFocusCard } from '../components/MilestoneFocusCard';
+import { ProjectStatusCard } from '../components/ProjectStatusCard';
+import { ProjectProgressCard } from '../components/ProjectProgressCard';
 import { ProjectSidebarCard } from '../components/ProjectSidebarCard';
 import { RecentActivityCard } from '../components/RecentActivityCard';
 import { RecentAssetsCard } from '../components/RecentAssetsCard';
@@ -64,6 +68,17 @@ export function ProjectOverviewPage() {
             <div className="lg:col-span-2 space-y-4">
               <ProjectBriefCard
                 description={overview.project.description}
+              />
+
+              <ProjectProgressCard projectId={projectId} overview={overview} />
+
+              <ProjectAttentionCard projectId={projectId} overview={overview} />
+
+              <ProjectStatusCard update={overview.latestStatusUpdate} />
+
+              <MilestoneFocusCard
+                projectId={projectId}
+                milestones={overview.milestoneFocus ?? []}
               />
 
               <RecentAssetsCard

@@ -28,7 +28,7 @@ import type { Project } from '@/features/projects/shell/types/project.types';
 import type { Column, Item } from '@/features/projects/project-id/work-items/types/item.types';
 
 vi.mock('next/navigation', () => ({
-  useParams: () => ({}),
+  useParams: () => ({ projectId: 'proj-ms' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/your-work',
@@ -163,6 +163,10 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
         name="Alpha"
         identifier="ALPHA"
         description=""
+        researchDomains={[]}
+        researchSubfields={[]}
+        researchDomainOptions={[]}
+        isResearchDomainsLoading={false}
         status="active"
         priority="low"
         isSaving={false}
@@ -170,6 +174,8 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
         onNameChange={vi.fn()}
         onIdentifierChange={vi.fn()}
         onDescriptionChange={vi.fn()}
+        onResearchDomainsChange={vi.fn()}
+        onResearchSubfieldsChange={vi.fn()}
         onPriorityChange={onPriorityChange}
         onSubmit={vi.fn()}
       />,
@@ -211,7 +217,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     ];
     const item = fromPartial<Item>({
       id: 'wi-1',
-      projectId: 'proj-ms',
+      spaceId: 'proj-ms',
       title: 'Run eval',
       columnId: 'todo',
       priority: 'none',
@@ -256,7 +262,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     const currentItem = fromPartial<Item>({
       id: 'wi-target',
       identifier: 'FLUX-11',
-      projectId: 'proj-yw',
+      spaceId: 'proj-yw',
       title: 'Subtask to verify',
       columnId: 'todo',
       priority: 'low',

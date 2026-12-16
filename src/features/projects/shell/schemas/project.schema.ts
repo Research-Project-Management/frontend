@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESEARCH_DOMAIN_IDS } from '../types/research.types';
 
 /**
  * Valid Project Roles in Flux:
@@ -58,11 +59,24 @@ export const ProjectMemberSchema = z.object({
  * Project Settings Schema
  */
 export const ProjectSettingsSchema = z.object({
-  leadId: z.string().nullish().transform((v) => v ?? undefined),
   defaultAssigneeId: z.string().nullish().transform((v) => v ?? undefined),
-  isPrivate: z.boolean().optional(),
   folder: z.string().nullish().transform((v) => v ?? undefined),
   tags: z.array(z.string()).optional(),
+  researchProfile: z
+    .object({
+      domains: z.array(z.enum(RESEARCH_DOMAIN_IDS)).default([]),
+      subfields: z
+        .array(
+          z.object({
+            scheme: z.enum(['acm', 'arxiv', 'custom']),
+            code: z.string(),
+            label: z.string(),
+            domainId: z.enum(RESEARCH_DOMAIN_IDS).optional(),
+          }),
+        )
+        .default([]),
+    })
+    .optional(),
 }).passthrough();
 
 /**
@@ -109,9 +123,8 @@ export const ProjectSchema = z.object({
   isArchived: z.boolean().default(false).optional(),
   isFavorite: z.boolean().default(false).optional(),
   favoritedBy: z.array(z.string()).optional(),
-  isPrivate: z.boolean().default(false).optional(),
   timezone: z.string().nullish().transform((v) => v ?? undefined),
-  modules: z.array(z.string()).default(['overview', 'work-items', 'milestones', 'pages', 'chat', 'analytics', 'archives']),
+  modules: z.array(z.string()).default(['overview', 'work-items', 'milestones', 'pages', 'chat']),
   leadId: z.string().nullish().transform((v) => v ?? undefined),
   lead: ProjectMemberUserSchema.nullish().transform((v) => v ?? undefined),
   createdBy: ProjectMemberUserSchema.nullish().transform((v) => v ?? undefined),
@@ -143,7 +156,6 @@ export const CreateProjectInputSchema = z.object({
   priority: ProjectPriorityEnum.optional(),
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  isPrivate: z.boolean().default(false).optional(),
   timezone: z.string().optional(),
   modules: z.array(z.string()).optional(),
 });
@@ -162,7 +174,6 @@ export const createProjectFormSchema = z.object({
   priority: ProjectPriorityEnum,
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  isPrivate: z.boolean().optional(),
 });
 
 export type CreateProjectFormValues = z.infer<typeof createProjectFormSchema>;
@@ -183,7 +194,6 @@ export const UpdateProjectInputSchema = z.object({
   priority: ProjectPriorityEnum.optional(),
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  isPrivate: z.boolean().optional(),
   timezone: z.string().optional(),
   isActive: z.boolean().optional(),
   isArchived: z.boolean().optional(),

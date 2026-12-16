@@ -283,7 +283,7 @@ export const ListView = React.memo(function ListView({
             attachments: {},
             completed: Boolean(targetChild?.completed),
             rank: targetChild?.rank ?? 0,
-            projectId,
+            spaceId: projectId,
             assigneeId: targetChild?.assigneeId,
             assigneeIds: targetChild?.assigneeId ? [targetChild.assigneeId] : [],
             assignees: [],

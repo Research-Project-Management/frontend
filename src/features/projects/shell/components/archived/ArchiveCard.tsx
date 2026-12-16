@@ -6,15 +6,12 @@ import {
   Archive,
   RotateCcw,
   Trash2,
-  Lock,
-  Globe,
   UserSquare2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { cn } from "@/shared/lib/utils";
 import {
   getProjectKey,
-  isProjectPrivate,
 } from '../../utils/projects-page.util';
 import { getArchiveBannerGradient } from '../../utils/archive-page.util';
 import type { Project } from '../../types/project.types';
@@ -34,14 +31,8 @@ export const ArchiveCard = React.memo(function ArchiveCard({
 }: ArchiveCardProps) {
   const projectId = project.id || '';
   const projectKey = project.key || project.identifier || getProjectKey(project.name);
-  const isPrivate = isProjectPrivate(project);
 
-  const leadMember = project.members?.find(
-    (m) => m.role === 'owner' || m.role === 'lead'
-  );
-  const leadUser =
-    leadMember?.user ||
-    (project.createdBy?.id ? project.createdBy : null);
+  const leadUser = project.lead ?? null;
   const bannerClass = getArchiveBannerGradient(projectId || 'default');
 
   return (
@@ -84,17 +75,7 @@ export const ArchiveCard = React.memo(function ArchiveCard({
             <span className="font-mono text-11 font-medium">{projectKey}</span>
             <span>•</span>
             <span className="flex items-center gap-1">
-              {isPrivate ? (
-                <>
-                  <Lock className="size-3 shrink-0" />
-                  <span>Private</span>
-                </>
-              ) : (
-                <>
-                  <Globe className="size-3 shrink-0" />
-                  <span>Public</span>
-                </>
-              )}
+              <span>Member access</span>
             </span>
           </div>
         </div>

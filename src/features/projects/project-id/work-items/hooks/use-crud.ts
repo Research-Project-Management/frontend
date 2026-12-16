@@ -376,8 +376,7 @@ export const useUpdateItem = () => {
     toastScope: 'action',
     onSuccess: (res, vars) => {
       const targetId = (vars.id || vars.itemId || vars.workItemId) ?? '';
-      const serverItem = (res as { workItem?: Item; item?: Item } | undefined)?.workItem
-        ?? (res as { workItem?: Item; item?: Item } | undefined)?.item;
+      const serverItem = (res as { workItem?: Item } | undefined)?.workItem;
       if (targetId && serverItem) {
         queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['work-items'] }, (old) =>
           applyOptimisticItemsUpdate(old, (list) =>
@@ -561,7 +560,7 @@ export const useBulkUpdate = () =>
           return item;
         });
     },
-    getProjectId: (vars) => (vars as { projectId?: string } | undefined)?.projectId,
+    getProjectId: (vars) => (vars as { spaceId?: string } | undefined)?.spaceId,
     errorMessage: 'Failed to update work items',
     toastScope: 'bulk',
     onSuccess: (_data, vars) => {
@@ -584,18 +583,18 @@ export const useBulkDelete = () =>
       ids,
       itemIds,
       workItemIds,
-      projectId,
+      spaceId,
     }: {
       ids?: string[];
       itemIds?: string[];
       workItemIds?: string[];
-      projectId?: string;
+      spaceId?: string;
     }) =>
       workItemApi.items.bulkDelete({
         ids: ids || itemIds || workItemIds,
         itemIds: ids || itemIds || workItemIds,
         workItemIds: ids || itemIds || workItemIds,
-        projectId,
+        spaceId,
       }),
     getUpdater: ({ ids, itemIds, workItemIds }) => {
       const targetIds = new Set(ids || itemIds || workItemIds || []);
@@ -621,7 +620,7 @@ export const useBulkDelete = () =>
               : {}),
           }));
     },
-    getProjectId: (vars) => vars?.projectId,
+    getProjectId: (vars) => vars?.spaceId,
     errorMessage: 'Failed to delete work items',
     toastScope: 'bulk',
     onSuccess: () => {
@@ -649,9 +648,8 @@ export const useCreateSubItem = () => {
     },
     onSuccess: (res, variables) => {
       const parentId = (variables.id || variables.itemId || variables.workItemId) ?? '';
-      const createdSub = (res as { subItem?: Item; workItem?: Item; item?: Item } | undefined)?.subItem
-        ?? (res as { subItem?: Item; workItem?: Item; item?: Item } | undefined)?.workItem
-        ?? (res as { subItem?: Item; workItem?: Item; item?: Item } | undefined)?.item;
+      const createdSub = (res as { subItem?: Item; workItem?: Item } | undefined)?.subItem
+        ?? (res as { subItem?: Item; workItem?: Item } | undefined)?.workItem;
       if (parentId && createdSub) {
         const subId = resolveItemId(createdSub);
         queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['work-items'] }, (old) =>
@@ -726,8 +724,7 @@ export const useConvertSubItemToRoot = () => {
     },
     onSuccess: (res, variables) => {
       const targetId = (variables.id || variables.itemId || variables.workItemId) ?? '';
-      const serverItem = (res as { workItem?: Item; item?: Item } | undefined)?.workItem
-        ?? (res as { workItem?: Item; item?: Item } | undefined)?.item;
+      const serverItem = (res as { workItem?: Item } | undefined)?.workItem;
       if (targetId) {
         queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['work-items'] }, (old) =>
           applyOptimisticItemsUpdate(old, (list) =>
@@ -843,7 +840,7 @@ export const useReorderItem = () =>
         });
       };
     },
-    getProjectId: (vars) => (vars as { projectId?: string } | undefined)?.projectId,
+    getProjectId: (vars) => (vars as { spaceId?: string } | undefined)?.spaceId,
     errorMessage: 'Failed to reorder work item',
     toastScope: 'reorder',
   });

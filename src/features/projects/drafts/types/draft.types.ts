@@ -78,7 +78,6 @@ export interface PublishDraftInput {
 
 export interface PublishDraftResponse {
   workItem?: { id?: string; identifier?: string; [key: string]: unknown };
-  item?: { id?: string; identifier?: string; [key: string]: unknown };
   [key: string]: unknown;
 }
 

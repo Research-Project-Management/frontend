@@ -172,7 +172,7 @@ export const createItemSchema = z.object({
   content: z.string().optional(),
   description: z.string().optional(),
   columnId: z.string().optional(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
   assignee: z.union([z.string(), userMinimalSchema]).nullable().optional(),
   assigneeId: z.string().nullable().optional(),
   assigneeIds: z.array(z.string()).optional(),
@@ -255,7 +255,7 @@ export const reorderItemSchema = z.object({
   workItemId: z.string().optional(),
   columnId: z.string().optional(),
   rank: z.number(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
 });
 
 
@@ -268,7 +268,7 @@ export const bulkUpdateItemSchema = z.object({
     removeLabel: z.string().optional(),
     clearLabels: z.boolean().optional(),
   }),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
 });
 
 
@@ -276,13 +276,12 @@ export const bulkDeleteItemSchema = z.object({
   ids: z.array(z.string()).optional(),
   itemIds: z.array(z.string()).optional(),
   workItemIds: z.array(z.string()).optional(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
 });
 
 
 export const duplicateWorkItemDtoSchema = z.object({
-  destinationProjectId: z.string().optional(),
-  projectId: z.string().optional(),
+  destinationSpaceId: z.string().optional(),
 });
 export type DuplicateWorkItemDtoInput = z.infer<typeof duplicateWorkItemDtoSchema>;
 
@@ -339,7 +338,7 @@ export const itemSchema = z.object({
   progressPercentage: z.number().optional(),
   rank: z.number().default(0),
   timeSpent: z.number().nullable().optional(),
-  projectId: z.string(),
+  spaceId: z.string(),
   stateId: z.string().optional(),
   authorId: z.string().optional(),
   createdById: z.string().optional(),

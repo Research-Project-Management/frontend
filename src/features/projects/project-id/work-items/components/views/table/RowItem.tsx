@@ -198,7 +198,7 @@ export const RowItem = React.memo(function RowItem({
   // Copy item link helper
   const handleCopyLink = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const targetProjectId = item.projectId || projectId;
+    const targetProjectId = item.spaceId || projectId;
     const url =
       typeof window !== 'undefined'
         ? targetProjectId
@@ -503,7 +503,7 @@ export const RowItem = React.memo(function RowItem({
               {p.key === 'labels' && (
                 <div className="relative w-full">
                   <LabelPicker
-                    projectId={item.projectId || projectId}
+                    projectId={item.spaceId || projectId}
                     open={labelOpen}
                     onOpenChange={setLabelOpen}
                     labels={resolvedLabels.map((l) => l.id)}

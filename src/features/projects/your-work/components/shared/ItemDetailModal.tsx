@@ -27,13 +27,13 @@ function toModalItem(
 ): Partial<Item> | undefined {
   if (fetchedItem) return fetchedItem;
   if (!initialWorkItem) return undefined;
-  const resolvedProjId =
-    typeof initialWorkItem.projectId === 'string' && initialWorkItem.projectId
-      ? initialWorkItem.projectId
+  const resolvedSpaceId =
+    typeof initialWorkItem.spaceId === 'string' && initialWorkItem.spaceId
+      ? initialWorkItem.spaceId
       : projectId;
   return {
     id: initialWorkItem.id,
-    projectId: resolvedProjId,
+    spaceId: resolvedSpaceId,
     identifier: initialWorkItem.identifier,
     title: initialWorkItem.title,
     columnId: initialWorkItem.columnId,

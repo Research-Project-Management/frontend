@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, MoreHorizontal } from 'lucide-react';
+import { Check, MoreHorizontal, Star } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
 import {
   DropdownMenu,
@@ -28,6 +28,8 @@ interface ItemProps {
   onUpdateRole: (role: string) => void;
   onRemove: () => void;
   onTransferOwnership?: () => void;
+  isLead?: boolean;
+  onSetLead?: () => void;
 }
 
 function formatDate(dateStr?: string): string {
@@ -66,6 +68,8 @@ export function Item({
   onUpdateRole,
   onRemove,
   onTransferOwnership,
+  isLead = false,
+  onSetLead,
 }: ItemProps) {
   const { user, role, joinedAt } = member;
   const displayName = getDisplayName(user);
@@ -108,7 +112,10 @@ export function Item({
 
       {/* Role */}
       <td className="py-2.5 px-4">
-        <span className="font-medium text-foreground">{roleLabel}</span>
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          {roleLabel}
+          {isLead && <Star className="size-3 text-primary fill-primary" aria-label="Project lead" />}
+        </span>
       </td>
 
       {/* Joining date */}
@@ -162,7 +169,15 @@ export function Item({
                   onClick={onTransferOwnership}
                   className="px-2 py-1.5 text-12 font-medium cursor-pointer rounded-sm text-foreground focus:bg-muted"
                 >
-                  <span>Transfer ownership</span>
+                  <span>Make owner</span>
+                </DropdownMenuItem>
+              )}
+              {isOwner && onSetLead && !isLead && (
+                <DropdownMenuItem
+                  onClick={onSetLead}
+                  className="px-2 py-1.5 text-12 font-medium cursor-pointer rounded-sm text-foreground focus:bg-muted"
+                >
+                  <span>Set as project lead</span>
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

@@ -63,7 +63,7 @@ export function useDetailModal({
 }: DetailModalProps) {
   const availableItems = useMemo(() => propAvailableItems ?? [], [propAvailableItems]);
   const { projectId: routeProjectId } = useParams() as { projectId?: string };
-  const currentProjectId = routeProjectId || project?.id || card?.projectId;
+  const currentProjectId = routeProjectId || project?.id || card?.spaceId;
   const { user: currentUser } = useAuth();
   const copyItemText = useCopyItemText();
   const { notifySubItemAdded } = useSubItemNotification();
@@ -202,9 +202,13 @@ export function useDetailModal({
   const handleCopyLink = () => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
-    const permalink = currentProjectId
-      ? `${origin}/projects/${currentProjectId}/work-items?itemId=${displayIdentifier || card?.id || ''}`
-      : window.location.href;
+    const targetRef = displayIdentifier || card?.id || '';
+    const permalink =
+      currentProjectId === 'personal'
+        ? `${origin}/work-items?itemId=${targetRef}`
+        : currentProjectId
+          ? `${origin}/projects/${currentProjectId}/work-items?itemId=${targetRef}`
+          : window.location.href;
     copyItemText(permalink, 'Copied link to clipboard');
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
@@ -228,12 +232,12 @@ export function useDetailModal({
           projectId: currentProjectId,
           title: itemTitle,
           columnId: defaultUnstartedColumnId,
-        })) as { subItem?: SubItem; workItem?: SubItem; item?: SubItem } & Partial<SubItem>;
+        })) as { subItem?: SubItem; workItem?: SubItem } & Partial<SubItem>;
       } catch (_err) {
         // Mutation error toast is handled by useCreateSubItem
         return;
       }
-      const created = (res?.subItem || res?.workItem || res?.item || res || {}) as Partial<SubItem>;
+      const created = (res?.subItem || res?.workItem || res || {}) as Partial<SubItem>;
       sync.setSubItems((prev) => [
         ...prev,
         {

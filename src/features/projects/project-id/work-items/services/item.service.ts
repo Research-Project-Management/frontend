@@ -148,14 +148,13 @@ const normalizeWorkItemEntity = (raw: Item): Item => {
   };
 };
 
-const unwrapItem = (res: unknown): { workItem: Item; item: Item } => {
+const unwrapItem = (res: unknown): { workItem: Item } => {
   if (!res || typeof res !== 'object') {
-    return { workItem: {} as Item, item: {} as Item };
+    return { workItem: {} as Item };
   }
   const obj = res as Record<string, unknown>;
-  const rawItem = (obj.workItem || obj.item || obj.data || obj) as Item;
-  const item = normalizeWorkItemEntity(rawItem);
-  return { workItem: item, item };
+  const rawItem = (obj.workItem || obj.data || obj) as Item;
+  return { workItem: normalizeWorkItemEntity(rawItem) };
 };
 
 // ── Unified API Client ──────────────────────────────────────────────────────
@@ -208,21 +207,21 @@ export const workItemApi = {
       return response?.data || response?.workItems || [];
     },
 
-    getById: async (id: string): Promise<{ workItem: Item; item: Item }> =>
-      unwrapItem(await apiGet<{ workItem: Item; item?: Item }>(`/api/v1/work-items/${id}`)),
+    getById: async (id: string): Promise<{ workItem: Item }> =>
+      unwrapItem(await apiGet<{ workItem: Item }>(`/api/v1/work-items/${id}`)),
 
-    create: async ({ projectId, ...data }: CreateItemInput & { projectId: string }): Promise<{ workItem: Item; item: Item }> =>
-      unwrapItem(await apiPost<{ workItem: Item; item?: Item }>(`/api/v1/spaces/${projectId}/work-items`, data)),
+    create: async ({ projectId, ...data }: CreateItemInput & { projectId: string }): Promise<{ workItem: Item }> =>
+      unwrapItem(await apiPost<{ workItem: Item }>(`/api/v1/spaces/${projectId}/work-items`, data)),
 
     update: async ({
       id,
       workItemId,
       projectId,
       ...data
-    }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<{ workItem: Item; item: Item }> => {
+    }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<{ workItem: Item }> => {
       const targetId = id || workItemId || '';
-      const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
-      return unwrapItem(await apiPut<{ workItem: Item; item?: Item }>(`/api/v1/work-items/${targetId}${query}`, data));
+      const query = projectId ? `?spaceId=${encodeURIComponent(projectId)}` : '';
+      return unwrapItem(await apiPut<{ workItem: Item }>(`/api/v1/work-items/${targetId}${query}`, data));
     },
 
     delete: (id: string) =>
@@ -233,18 +232,20 @@ export const workItemApi = {
       workItemId,
       itemId,
       projectId,
-    }: { id?: string; workItemId?: string; itemId?: string; projectId: string }): Promise<{ workItem: Item; item: Item }> => {
+    }: { id?: string; workItemId?: string; itemId?: string; projectId: string }): Promise<{ workItem: Item }> => {
       const targetId = id || workItemId || itemId || '';
       return unwrapItem(
-        await apiPost<{ workItem: Item; item?: Item; message?: string }>(`/api/v1/work-items/${targetId}/duplicate`, { projectId }),
+        await apiPost<{ workItem: Item; message?: string }>(`/api/v1/work-items/${targetId}/duplicate`, {
+          destinationSpaceId: projectId,
+        }),
       );
     },
 
-    createChild: async (id: string, data: CreateSubItemInput): Promise<{ workItem: Item; item: Item }> =>
-      unwrapItem(await apiPost<{ workItem: Item; item?: Item }>(`/api/v1/work-items/${id}/children`, data)),
+    createChild: async (id: string, data: CreateSubItemInput): Promise<{ workItem: Item }> =>
+      unwrapItem(await apiPost<{ workItem: Item }>(`/api/v1/work-items/${id}/children`, data)),
 
-    convertToRoot: async (id: string): Promise<{ workItem: Item; item: Item }> =>
-      unwrapItem(await apiPost<{ workItem: Item; item?: Item; message?: string }>(`/api/v1/work-items/${id}/convert-to-root`)),
+    convertToRoot: async (id: string): Promise<{ workItem: Item }> =>
+      unwrapItem(await apiPost<{ workItem: Item; message?: string }>(`/api/v1/work-items/${id}/convert-to-root`)),
 
     reorder: ({
       id,
@@ -262,15 +263,15 @@ export const workItemApi = {
       itemIds,
       workItemIds,
       data,
-      projectId,
+      spaceId,
     }: BulkUpdateItemInput) => {
-      if (!projectId) {
-        throw new Error('projectId is required for bulk work-item update');
+      if (!spaceId) {
+        throw new Error('spaceId is required for bulk work-item update');
       }
       const targetIds = ids || itemIds || workItemIds || [];
-      const payload = { workItemIds: targetIds, data, projectId };
+      const payload = { workItemIds: targetIds, data };
       return apiPut<{ message: string; count: number }>(
-        `/api/v1/spaces/${projectId}/work-items/bulk`,
+        `/api/v1/spaces/${spaceId}/work-items/bulk`,
         payload,
       );
     },
@@ -279,14 +280,14 @@ export const workItemApi = {
       ids,
       itemIds,
       workItemIds,
-      projectId,
-    }: { ids?: string[]; itemIds?: string[]; workItemIds?: string[]; projectId?: string }) => {
-      if (!projectId) {
-        throw new Error('projectId is required for bulk work-item delete');
+      spaceId,
+    }: { ids?: string[]; itemIds?: string[]; workItemIds?: string[]; spaceId?: string }) => {
+      if (!spaceId) {
+        throw new Error('spaceId is required for bulk work-item delete');
       }
       const targetIds = ids || itemIds || workItemIds || [];
-      const payload = { workItemIds: targetIds, projectId };
-      return apiPost(`/api/v1/spaces/${projectId}/work-items/bulk-delete`, payload);
+      const payload = { workItemIds: targetIds, spaceId };
+      return apiPost(`/api/v1/spaces/${spaceId}/work-items/bulk-delete`, payload);
     },
   },
 
@@ -344,20 +345,20 @@ export const workItemApi = {
     },
 
     assign: (projectId: string, itemId: string, assigneeId: string | null) =>
-      apiPost<{ message: string; workItem: Item; item?: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/assign`, {
+      apiPost<{ message: string; workItem: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/assign`, {
         assigneeId,
       }),
 
     unassign: (projectId: string, itemId: string) =>
-      apiPost<{ message: string; workItem: Item; item?: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/unassign`),
+      apiPost<{ message: string; workItem: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/unassign`),
 
     setAssignees: (projectId: string, itemId: string, assigneeIds: string[]) =>
-      apiPut<{ message: string; workItem: Item; item?: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/assignees`, {
+      apiPut<{ message: string; workItem: Item }>(`/api/v1/spaces/${projectId}/work-items/${itemId}/assignees`, {
         assigneeIds,
       }),
 
     removeAssignee: (projectId: string, itemId: string, targetUserId: string) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
+      apiDelete<{ message: string; workItem: Item }>(
         `/api/v1/spaces/${projectId}/work-items/${itemId}/assignees/${targetUserId}`,
       ),
 
@@ -399,7 +400,7 @@ export const workItemApi = {
     },
 
     list: async (projectId?: string, type?: string): Promise<Label[]> => {
-      if (projectId && projectId !== 'me') {
+      if (projectId && projectId !== 'personal') {
         return workItemApi.labels.getProjectLabels(projectId);
       }
       const params = new URLSearchParams();
@@ -462,13 +463,13 @@ export const workItemApi = {
     uploadFile: async (
       itemId: string,
       file: File,
-      options?: { projectId?: string },
+      options?: { spaceId?: string },
     ) => {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('fileName', file.name);
-      if (options?.projectId) {
-        formData.append('projectId', options.projectId);
+      if (options?.spaceId) {
+        formData.append('spaceId', options.spaceId);
       }
       return apiPost<{ file: AttachFileItem; workItem?: Item }>(
         `/api/v1/work-items/${itemId}/attachments/upload`,
@@ -483,46 +484,46 @@ export const workItemApi = {
       apiDelete(`/api/v1/work-items/${itemId}/attachments/${attachmentId}`),
 
     attachPage: (itemId: string, data: AttachPageInput) =>
-      apiPost<{ message: string; workItem: Item; item?: Item; page: AttachPageItem }>(
+      apiPost<{ message: string; workItem: Item; page: AttachPageItem }>(
         `/api/v1/work-items/${itemId}/attach/pages`,
         data,
       ),
 
     detachPage: (itemId: string, pageId: string) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
+      apiDelete<{ message: string; workItem: Item }>(
         `/api/v1/work-items/${itemId}/attach/pages/${pageId}`,
       ),
 
     attachPaper: (itemId: string, data: AttachPaperInput) =>
-      apiPost<{ message: string; workItem: Item; item?: Item; paper: AttachPaperItem }>(
+      apiPost<{ message: string; workItem: Item; paper: AttachPaperItem }>(
         `/api/v1/work-items/${itemId}/attach/papers`,
         data,
       ),
 
     detachPaper: (itemId: string, paperId: string) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
+      apiDelete<{ message: string; workItem: Item }>(
         `/api/v1/work-items/${itemId}/attach/papers/${paperId}`,
       ),
 
     attachFile: (itemId: string, data: AttachFileInput) =>
-      apiPost<{ message: string; workItem: Item; item?: Item; file: AttachFileItem }>(
+      apiPost<{ message: string; workItem: Item; file: AttachFileItem }>(
         `/api/v1/work-items/${itemId}/attach/files`,
         data,
       ),
 
     detachFile: (itemId: string, fileId: string) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
+      apiDelete<{ message: string; workItem: Item }>(
         `/api/v1/work-items/${itemId}/attach/files/${fileId}`,
       ),
 
     attachLink: (itemId: string, data: AttachLinkInput) =>
-      apiPost<{ message: string; workItem: Item; item?: Item; link: AttachLinkItem }>(
+      apiPost<{ message: string; workItem: Item; link: AttachLinkItem }>(
         `/api/v1/work-items/${itemId}/attach/links`,
         data,
       ),
 
     detachLink: (itemId: string, linkIndex: number) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
+      apiDelete<{ message: string; workItem: Item }>(
         `/api/v1/work-items/${itemId}/attach/links/${linkIndex}`,
       ),
   },

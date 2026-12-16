@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESEARCH_DOMAIN_IDS } from '../../../shell/types/research.types';
 
 export const projectGeneralSchema = z.object({
   name: z.string().min(1, 'Project name is required').trim(),
@@ -10,11 +11,19 @@ export const projectGeneralSchema = z.object({
     .trim(),
   description: z.string(),
   institution: z.string().max(150, 'Institution cannot exceed 150 characters').optional(),
-  researchField: z.string().optional(),
+  researchDomains: z.array(z.enum(RESEARCH_DOMAIN_IDS)),
+  researchSubfields: z
+    .array(
+      z.object({
+        scheme: z.enum(['acm', 'arxiv', 'custom']),
+        code: z.string(),
+        label: z.string(),
+        domainId: z.enum(RESEARCH_DOMAIN_IDS).optional(),
+      }),
+    ),
   priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  isPrivate: z.boolean().optional(),
   avatar: z.string().nullable().optional(),
   cover: z.string().nullable().optional(),
 });

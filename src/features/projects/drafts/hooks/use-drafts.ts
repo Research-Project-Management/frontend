@@ -88,7 +88,7 @@ export const usePublishDraft = () => {
       DraftService.publishDraft(id, input),
     onSuccess: (data: PublishDraftResponse) => {
       const itemIdentifier =
-        data?.workItem?.identifier || data?.item?.identifier || (data?.workItem?.id || data?.item?.id ? `#${(data.workItem?.id || data.item?.id)?.slice(0, 6)}` : 'Work item');
+        data?.workItem?.identifier || (data?.workItem?.id ? `#${data.workItem.id.slice(0, 6)}` : 'Work item');
       toast.success(`Published as ${itemIdentifier}`);
       queryClient.invalidateQueries({ queryKey: draftKeys.lists() });
       queryClient.invalidateQueries({ queryKey: ['work-items'] });

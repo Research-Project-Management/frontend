@@ -91,7 +91,7 @@ export const ChildItemRow = ({
       dueDate: childItem.dueDate ?? null,
       parentId: parentItem.id,
       parentWorkItemId: parentItem.id,
-      projectId: parentItem.projectId,
+      spaceId: parentItem.spaceId,
     } as Item);
   };
 

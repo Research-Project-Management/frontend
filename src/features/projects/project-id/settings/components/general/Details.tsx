@@ -19,6 +19,11 @@ import { Calendar } from '@/shared/components/ui/calendar';
 import { cn } from '@/shared/lib/utils';
 import { PROJECT_PRIORITY_OPTIONS } from '@/features/projects/shell/components/project/create-project.constants';
 import type { ProjectPriority } from '@/features/projects/shell/types/project.types';
+import type {
+  ResearchDomainId,
+  ResearchDomainOption,
+  ResearchSubfield,
+} from '../../../../shell/types/research.types';
 
 interface GeneralDetailsProps {
   projectId?: string;
@@ -26,7 +31,10 @@ interface GeneralDetailsProps {
   identifier: string;
   description: string;
   institution?: string;
-  researchField?: string;
+  researchDomains: ResearchDomainId[];
+  researchSubfields: ResearchSubfield[];
+  researchDomainOptions: ResearchDomainOption[];
+  isResearchDomainsLoading: boolean;
   createdAt?: string;
   priority?: ProjectPriority;
   startDate?: string | null;
@@ -44,7 +52,8 @@ interface GeneralDetailsProps {
   onIdentifierChange: (val: string) => void;
   onDescriptionChange: (val: string) => void;
   onInstitutionChange?: (val: string) => void;
-  onResearchFieldChange?: (val: string) => void;
+  onResearchDomainsChange?: (val: ResearchDomainId[]) => void;
+  onResearchSubfieldsChange?: (val: ResearchSubfield[]) => void;
   onPriorityChange?: (val: ProjectPriority) => void;
   onStartDateChange?: (val: string | null) => void;
   onTargetDateChange?: (val: string | null) => void;
@@ -81,7 +90,10 @@ export function GeneralDetails({
   identifier,
   description,
   institution = '',
-  researchField = '',
+  researchDomains,
+  researchSubfields,
+  researchDomainOptions,
+  isResearchDomainsLoading,
   createdAt,
   priority = 'none',
   startDate,
@@ -94,7 +106,8 @@ export function GeneralDetails({
   onIdentifierChange,
   onDescriptionChange,
   onInstitutionChange,
-  onResearchFieldChange,
+  onResearchDomainsChange,
+  onResearchSubfieldsChange,
   onPriorityChange,
   onStartDateChange,
   onTargetDateChange,
@@ -104,6 +117,8 @@ export function GeneralDetails({
   const [openPriorityPopover, setOpenPriorityPopover] = useState(false);
   const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
   const [openTargetDatePopover, setOpenTargetDatePopover] = useState(false);
+  const [openResearchDomainsPopover, setOpenResearchDomainsPopover] = useState(false);
+  const [openResearchSubfieldsPopover, setOpenResearchSubfieldsPopover] = useState(false);
 
   const activePriorityOption =
     PROJECT_PRIORITY_OPTIONS.find((opt) => opt.value === priority) ?? PROJECT_PRIORITY_OPTIONS[0];
@@ -135,7 +150,7 @@ export function GeneralDetails({
           id="project-general-name"
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
-          placeholder="e.g. Deep Learning for Genome Analysis"
+          placeholder="e.g. Multimodal Retrieval for Scientific Literature"
           className={cn(
             'h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring',
             errors?.name && 'border-destructive focus-visible:ring-destructive',
@@ -155,7 +170,7 @@ export function GeneralDetails({
           id="project-general-description"
           value={description}
           onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Objectives, scope, and research methodology..."
+          placeholder="Describe the research problem, objectives, and scope"
           className="text-13 min-h-[96px] rounded-md border-border bg-background focus-visible:ring-1 focus-visible:ring-ring resize-y px-3 py-2.5 leading-relaxed"
         />
       </div>
@@ -172,7 +187,7 @@ export function GeneralDetails({
               id="project-general-identifier"
               value={identifier}
               onChange={handleIdentifierInput}
-              placeholder="e.g. DLGA"
+              placeholder="e.g. MRL-01"
               className={cn(
                 'h-9 text-13 font-mono font-medium rounded-md border-border bg-background px-3 pr-8 focus-visible:ring-1 focus-visible:ring-ring',
                 errors?.identifier && 'border-destructive focus-visible:ring-destructive',
@@ -259,23 +274,132 @@ export function GeneralDetails({
             value={institution}
             onChange={(e) => onInstitutionChange?.(e.target.value)}
             maxLength={150}
-            placeholder="e.g. TDTU — AI & Systems Lab"
+            placeholder="e.g. AI & Systems Lab"
             className="h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
-        {/* Research field */}
+        {/* Research domains */}
         <div className="space-y-1.5 min-w-0">
-          <Label htmlFor="project-general-field" className="text-12 font-medium text-foreground">
-            Research field
+          <Label className="text-12 font-medium text-foreground">
+            Research domains
           </Label>
-          <Input
-            id="project-general-field"
-            value={researchField}
-            onChange={(e) => onResearchFieldChange?.(e.target.value)}
-            placeholder="e.g. Natural Language Processing"
-            className="h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring"
-          />
+          <Popover open={openResearchDomainsPopover} onOpenChange={setOpenResearchDomainsPopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Research domains"
+                className="w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background hover:bg-muted text-13 text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <span className={cn('truncate', researchDomains.length === 0 && 'text-muted-foreground')}>
+                  {researchDomains.length === 0
+                    ? isResearchDomainsLoading
+                      ? 'Loading domains…'
+                      : 'Select research domains'
+                    : researchDomains
+                        .map((id) => researchDomainOptions.find((option) => option.id === id)?.label ?? id)
+                        .join(', ')}
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-1 rounded-md border border-border bg-popover z-100 shadow-overlay">
+              {researchDomainOptions.map((option) => {
+                const checked = researchDomains.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => {
+                      const next = checked
+                        ? researchDomains.filter((id) => id !== option.id)
+                        : [...researchDomains, option.id];
+                      onResearchDomainsChange?.(next);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
+                  >
+                    <span className={cn('size-3.5 rounded-sm border flex items-center justify-center', checked ? 'bg-primary border-primary' : 'border-border')}>
+                      {checked && <Check className="size-3 text-primary-foreground" />}
+                    </span>
+                    <span className="truncate">{option.label}</span>
+                  </button>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Research subfields */}
+        <div className="space-y-1.5 min-w-0">
+          <Label className="text-12 font-medium text-foreground">
+            Research subfields
+          </Label>
+          <Popover open={openResearchSubfieldsPopover} onOpenChange={setOpenResearchSubfieldsPopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Research subfields"
+                disabled={researchDomains.length === 0}
+                className={cn(
+                  'w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background text-13 text-left transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  researchDomains.length === 0
+                    ? 'cursor-not-allowed opacity-60'
+                    : 'hover:bg-muted cursor-pointer',
+                )}
+              >
+                <span className={cn('truncate', researchSubfields.length === 0 && 'text-muted-foreground')}>
+                  {researchSubfields.length === 0
+                    ? researchDomains.length === 0
+                      ? 'Select a domain first'
+                      : 'Select research subfields'
+                    : researchSubfields.map((subfield) => subfield.label).join(', ')}
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-64 max-h-72 overflow-y-auto p-1 rounded-md border border-border bg-popover z-100 shadow-overlay">
+              {researchDomainOptions
+                .filter((domain) => researchDomains.includes(domain.id))
+                .map((domain) => (
+                  <div key={domain.id}>
+                    <div className="px-2.5 pt-2 pb-1 text-11 font-medium text-muted-foreground">
+                      {domain.label}
+                    </div>
+                    {domain.subfields.map((subfield) => {
+                      const checked = researchSubfields.some(
+                        (selected) => selected.scheme === 'acm' && selected.code === subfield.code,
+                      );
+                      return (
+                        <button
+                          key={subfield.code}
+                          type="button"
+                          onClick={() => {
+                            const next = checked
+                              ? researchSubfields.filter((selected) => selected.code !== subfield.code)
+                              : [
+                                  ...researchSubfields,
+                                  {
+                                    scheme: 'acm' as const,
+                                    domainId: domain.id,
+                                    code: subfield.code,
+                                    label: subfield.label,
+                                  },
+                                ];
+                            onResearchSubfieldsChange?.(next);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
+                        >
+                          <span className={cn('size-3.5 rounded-sm border flex items-center justify-center', checked ? 'bg-primary border-primary' : 'border-border')}>
+                            {checked && <Check className="size-3 text-primary-foreground" />}
+                          </span>
+                          <span className="truncate">{subfield.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+            </PopoverContent>
+          </Popover>
         </div>
 
         {/* Start date */}

@@ -62,7 +62,7 @@ export const yourWorkItemSchema = z.object({
     )
     .optional()
     .default([]),
-  projectId: z.union([z.string(), z.object({ id: z.string().optional(), name: z.string().optional(), identifier: z.string().nullable().optional(), avatar: z.string().nullable().optional() })]).nullable().optional(),
+  spaceId: z.string().nullable().optional(),
   project: z.object({
     id: z.string().optional(),
     name: z.string().optional(),

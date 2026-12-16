@@ -107,7 +107,7 @@ export function ArchivedWorkItemModal({
       completed: archivedItem.completed,
       archivedAt: archivedItem.archivedAt || archivedItem.updatedAt,
       updatedAt: archivedItem.updatedAt,
-      projectId: archivedItem.projectId || projectId,
+      spaceId: archivedItem.spaceId || projectId,
       assigneeId: archivedItem.assignee?.id ?? null,
       assigneeIds: archivedItem.assignee?.id ? [archivedItem.assignee.id] : [],
       assignee: archivedItem.assignee

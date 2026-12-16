@@ -9,6 +9,7 @@ import { DetailModalHeader } from '@/features/projects/project-id/work-items/com
 import NavigationBar, { TABS } from '@/features/projects/your-work/components/layout/NavigationBar';
 import { GeneralBanner } from '@/features/projects/project-id/settings/components/general/Banner';
 import { GeneralDetails } from '@/features/projects/project-id/settings/components/general/Details';
+import type { ResearchDomainOption } from '@/features/projects/shell/types/research.types';
 import { GeneralDanger } from '@/features/projects/project-id/settings/components/general/Danger';
 import {
   ArchivedPageRow,
@@ -199,7 +200,10 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               identifier="NOPDE"
               description="Spectral neural operators for turbulent flows."
               institution="TDTU — AI Lab"
-              researchField="Scientific Machine Learning"
+              researchDomains={[]}
+              researchSubfields={[]}
+              researchDomainOptions={[] satisfies ResearchDomainOption[]}
+              isResearchDomainsLoading={false}
               createdAt="2026-10-01T00:00:00.000Z"
               lead={{ name: 'Dr. Minh' }}
               status="active"
@@ -212,7 +216,8 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               onIdentifierChange={vi.fn()}
               onDescriptionChange={vi.fn()}
               onInstitutionChange={vi.fn()}
-              onResearchFieldChange={vi.fn()}
+              onResearchDomainsChange={vi.fn()}
+              onResearchSubfieldsChange={vi.fn()}
               onStatusChange={vi.fn()}
               onPriorityChange={vi.fn()}
               onStartDateChange={vi.fn()}
@@ -235,10 +240,10 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     );
     expect(screen.getByLabelText('Identifier')).toHaveValue('NOPDE');
     expect(screen.getByLabelText('Institution')).toHaveValue('TDTU — AI Lab');
-    expect(screen.getByLabelText('Research field')).toHaveValue('Scientific Machine Learning');
+    expect(screen.getByRole('button', { name: 'Research domains' })).toHaveTextContent(
+      'Select research domains',
+    );
 
-    expect(screen.getByText('Status')).toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByText('Start date')).toBeInTheDocument();
     expect(screen.getByText('Target date')).toBeInTheDocument();
     expect(screen.getByText('Dr. Minh')).toBeInTheDocument();

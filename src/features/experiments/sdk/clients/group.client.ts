@@ -9,6 +9,7 @@ import type {
   ProjectWorkItemOption,
   UpdateGroupPayload,
 } from '../../types/group.types';
+import type { AcmDomainSpec } from '../../types/run.types';
 
 const basePath = (spaceId: string) =>
   `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiments`;
@@ -20,6 +21,9 @@ export const groupClient = {
     if (paperRefId) qs.set('paperRefId', paperRefId);
     const suffix = qs.toString();
     return apiGet<ExperimentItem[]>(`${basePath(spaceId)}${suffix ? `?${suffix}` : ''}`);
+  },
+  listDomainSpecs(spaceId: string) {
+    return apiGet<AcmDomainSpec[]>(`${basePath(spaceId)}/domains`);
   },
   getById(spaceId: string, id: string) {
     return apiGet<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);

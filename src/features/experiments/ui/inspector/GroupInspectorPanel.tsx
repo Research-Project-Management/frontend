@@ -25,7 +25,7 @@ import {
   useGroupMutationsCoordinator,
 } from '../../core/coordinator/group.coordinator';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
-import { ACM_DOMAIN_PRESETS } from '../../core/view-models/run.vm';
+import { useDomainSpecsQuery } from '../../sdk/queries/group.queries';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
 import { InspectorSection } from './InspectorSection';
@@ -67,6 +67,7 @@ export function GroupInspectorPanel({
 }: GroupInspectorPanelProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
   const { updateGroup } = useGroupMutationsCoordinator(spaceId);
+  const { data: domainSpecs = [] } = useDomainSpecsQuery(spaceId);
   const { papers, getPaperHref } = useExperimentLibraryPapersCoordinator(
     spaceId,
     Boolean(group.paperRefId) || canEdit,
@@ -92,9 +93,7 @@ export function GroupInspectorPanel({
   const status: ConclusionStatus = group.conclusionStatus ?? 'open';
   const activeConclusion =
     CONCLUSION_OPTIONS.find((opt) => opt.value === status) ?? CONCLUSION_OPTIONS[0];
-  const domainLabel =
-    ACM_DOMAIN_PRESETS.find((d) => d.id === (group.domain ?? 'ai-ml'))?.label ??
-    'AI / Machine Learning';
+  const domainLabel = domainSpecs.find((d) => d.id === group.domain)?.label ?? group.domain ?? '—';
   const linkedPaper = group.paperRefId
     ? papers.find((p) => p.id === group.paperRefId) ?? null
     : null;
@@ -315,7 +314,7 @@ export function GroupInspectorPanel({
                   <Select
                     value={group.domain ?? 'ai-ml'}
                     onValueChange={(next) => {
-                      const preset = ACM_DOMAIN_PRESETS.find((p) => p.id === next);
+                      const preset = domainSpecs.find((p) => p.id === next);
                       if (preset) void updateGroup({ id: group.id, body: { domain: preset.id } });
                     }}
                   >
@@ -326,7 +325,7 @@ export function GroupInspectorPanel({
                       position="popper"
                       className="w-[var(--radix-select-trigger-width)] max-w-[min(20rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
-                      {ACM_DOMAIN_PRESETS.map((preset) => (
+                      {domainSpecs.map((preset) => (
                         <SelectItem key={preset.id} value={preset.id} className="text-12 rounded-md py-1 px-2">
                           {preset.label}
                         </SelectItem>

@@ -13,6 +13,15 @@ export function useGroupsQuery(spaceId: string | null, enabled = true) {
   });
 }
 
+export function useDomainSpecsQuery(spaceId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: experimentKeys.domainSpecs(spaceId ?? ''),
+    queryFn: () => groupClient.listDomainSpecs(spaceId ?? ''),
+    enabled: Boolean(spaceId && enabled),
+    staleTime: Infinity,
+  });
+}
+
 export function useDeletedGroupsQuery(spaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: experimentKeys.groups(spaceId ?? '', true),

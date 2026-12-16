@@ -13,12 +13,10 @@ import type { SearchProviderStrategy } from '@/features/shell/search/search.type
 const {
   mockLogout,
   mockMilestoneList,
-  mockPersonalMilestones,
   mockProjectsList,
 } = vi.hoisted(() => ({
   mockLogout: vi.fn(),
   mockMilestoneList: vi.fn(),
-  mockPersonalMilestones: vi.fn(),
   mockProjectsList: [
     {
       id: 'proj-alpha',
@@ -68,10 +66,6 @@ vi.mock('@/features/projects/project-id/milestones/services/milestone.service', 
   },
 }));
 
-vi.mock('@/features/projects/personal/services/personal-work.service', () => ({
-  getPersonalMilestones: (...args: unknown[]) => mockPersonalMilestones(...args),
-}));
-
 vi.mock('@/features/shell/components/SpaceSwitcher', () => ({
   default: () => React.createElement('div', { 'data-testid': 'mock-space-switcher' }),
 }));
@@ -99,43 +93,41 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
     globalThis.__globalNavigation.params = {};
     useSpaceStore.getState().setPersonalSpace();
 
-    mockMilestoneList.mockResolvedValue({
-      milestones: [
-        {
-          id: 'ms-1',
-          projectId: 'proj-alpha',
-          name: 'ICML Submission',
-          status: 'active',
-          sequence: 1,
-          createdAt: '2026-01-01',
-          updatedAt: '2026-01-01',
-          progress: { totalItems: 4, completedItems: 2, completionPercentage: 50 },
-        },
-      ],
-      total: 1,
-    });
-    mockPersonalMilestones.mockResolvedValue({
-      milestones: [
-        {
-          id: 'ms-personal-1',
-          projectId: 'proj-beta',
-          name: 'NeurIPS Camera Ready',
-          description: null,
-          targetDate: null,
-          status: 'active',
-          sequence: 1,
-          project: {
-            id: 'proj-beta',
-            name: 'Beta Paper',
-            identifier: 'BETA',
-            avatar: null,
+    mockMilestoneList.mockImplementation(async (spaceId?: string) => {
+      if (spaceId === 'personal') {
+        return {
+          milestones: [
+            {
+              id: 'ms-personal-1',
+              spaceId: 'personal',
+              name: 'NeurIPS Camera Ready',
+              description: null,
+              targetDate: null,
+              status: 'active',
+              sequence: 1,
+              createdAt: '2026-01-01',
+              updatedAt: '2026-01-01',
+              progress: { totalItems: 3, completedItems: 1, completionPercentage: 33 },
+            },
+          ],
+          total: 1,
+        };
+      }
+      return {
+        milestones: [
+          {
+            id: 'ms-1',
+            spaceId: 'proj-alpha',
+            name: 'ICML Submission',
+            status: 'active',
+            sequence: 1,
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-01',
+            progress: { totalItems: 4, completedItems: 2, completionPercentage: 50 },
           },
-          totalItems: 3,
-          completedItems: 1,
-          progress: 33,
-        },
-      ],
-      projects: [],
+        ],
+        total: 1,
+      };
     });
   });
 
@@ -227,7 +219,7 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
 
     fireEvent.click(screen.getByText('New work item'));
     expect(globalThis.__globalNavigation.router.push).toHaveBeenCalledWith(
-      '/projects/proj-alpha/work-items?action=new',
+      '/projects/proj-alpha/work-items?create=1',
     );
   });
 

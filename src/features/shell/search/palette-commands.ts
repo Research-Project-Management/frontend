@@ -159,7 +159,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
         if (pathname === workItemsBasePath || pathname.startsWith(`${workItemsBasePath}/`)) {
           emitEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL);
         } else {
-          pushRoute(isProject ? `${workItemsBasePath}?action=new` : '/work-items?create=1');
+          pushRoute(`${workItemsBasePath}?create=1`);
         }
       },
     },

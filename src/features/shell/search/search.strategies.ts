@@ -76,7 +76,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
       for (const item of response.items ?? []) {
         const title = item.title?.trim() || 'Untitled item';
         const identifier = item.identifier || undefined;
-        const targetSpaceId = item.projectId || ctx.space.spaceId;
+        const targetSpaceId = item.spaceId || ctx.space.spaceId;
         matched.push({
           id: item.id,
           category: 'work-items',
@@ -100,7 +100,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
           titleLower: title.toLowerCase(),
           identifier,
           idLower: (identifier || '').toLowerCase(),
-          projectId: item.projectId,
+          projectId: item.spaceId,
         };
       });
     });

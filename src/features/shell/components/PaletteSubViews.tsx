@@ -23,7 +23,6 @@ import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState'
 import { useTheme, type Theme } from '@/shared/providers/theme-provider';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { MilestoneService } from '@/features/projects/project-id/milestones/services/milestone.service';
-import { getPersonalMilestones } from '@/features/projects/personal/services/personal-work.service';
 import { useSpaceStore } from '../store/space.store';
 import {
   resolvePersonalSwitchPath,
@@ -70,7 +69,7 @@ const THEME_OPTIONS: ReadonlyArray<{
 interface NormalizedMilestoneOption {
   readonly id: string;
   readonly name: string;
-  readonly projectId: string;
+  readonly spaceId: string;
   readonly projectName?: string;
   readonly projectAvatar?: string | null;
 }
@@ -91,30 +90,21 @@ export function PaletteSubViewList({
   const { theme, setTheme, timezone, setTimezone } = useTheme();
 
   const spaceScopeId = space.kind === 'project' ? space.spaceId : null;
+  const effectiveSpaceId = spaceScopeId || 'personal';
   const queryLower = query.trim().toLowerCase();
 
   const { data: milestoneOptions = [], isLoading: isMilestonesLoading } = useQuery<
     NormalizedMilestoneOption[]
   >({
-    queryKey: ['command-palette-milestones', spaceScopeId],
+    queryKey: ['command-palette-milestones', effectiveSpaceId],
     enabled: subView === 'milestones',
     staleTime: 30_000,
     queryFn: async () => {
-      if (spaceScopeId) {
-        const res = await MilestoneService.list(spaceScopeId);
-        return (res.milestones ?? []).map((ms) => ({
-          id: ms.id,
-          name: ms.name,
-          projectId: ms.projectId || spaceScopeId,
-        }));
-      }
-      const res = await getPersonalMilestones();
+      const res = await MilestoneService.list(effectiveSpaceId);
       return (res.milestones ?? []).map((ms) => ({
         id: ms.id,
         name: ms.name,
-        projectId: ms.projectId,
-        projectName: ms.project?.name,
-        projectAvatar: ms.project?.avatar,
+        spaceId: ms.spaceId || effectiveSpaceId,
       }));
     },
   });
@@ -271,14 +261,19 @@ export function PaletteSubViewList({
             value={`sub:milestone:${ms.id}`}
             onSelect={() => {
               onClose();
-              if (space.kind === 'personal' || space.spaceId !== ms.projectId) {
+              if (effectiveSpaceId === 'personal') {
+                setPersonalSpace();
+                router.push('/milestones');
+                return;
+              }
+              if (space.kind === 'personal' || space.spaceId !== ms.spaceId) {
                 setProjectSpace({
-                  id: ms.projectId,
+                  id: ms.spaceId,
                   name: ms.projectName || 'Project',
                   avatar: ms.projectAvatar ?? null,
                 });
               }
-              router.push(`/projects/${ms.projectId}/milestones`);
+              router.push(`/projects/${ms.spaceId}/milestones`);
             }}
           >
             <Flag className="size-4 text-foreground shrink-0" />

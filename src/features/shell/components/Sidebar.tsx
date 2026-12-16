@@ -46,7 +46,7 @@ const CORE_PILLARS: ShellNavItem[] = [
   },
   {
     id: 'experiments',
-    label: 'Labs',
+    label: 'Experiments',
     icon: FlaskConical,
     getHref: (spaceId) => buildExperimentsHref({ spaceId }),
   },
@@ -66,7 +66,7 @@ const SETTINGS_NAV_ITEM: ShellNavItem = {
 };
 
 const MOBILE_LEFT_ITEMS = [CORE_PILLARS[0], CORE_PILLARS[2]]; // Projects, Library
-const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Labs, Pages, Settings
+const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Experiments, Pages, Settings
 
 export default function Sidebar() {
   const queryClient = useQueryClient();
@@ -98,6 +98,10 @@ export default function Sidebar() {
         pathname === '/' ||
         pathname === '/home' ||
         pathname.startsWith('/home/') ||
+        pathname === '/work-items' ||
+        pathname.startsWith('/work-items/') ||
+        pathname === '/milestones' ||
+        pathname.startsWith('/milestones/') ||
         pathname === '/projects' ||
         pathname.startsWith('/projects/') ||
         pathname === '/drafts' ||

@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_EVENTS } from '@/config/events';
 import {
@@ -126,22 +126,44 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
   });
 
   it('renders canonical Experiments naming and non-sparkle BrainCircuit AI icon in Shell Sidebar (F9)', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderSidebar = () => (
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <ShellSidebar />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+
     mockPathname = '/home';
-    const { container } = renderWithQuery(<ShellSidebar />);
+    const { container, rerender } = render(renderSidebar());
 
     expect(screen.getAllByText('Experiments').length).toBeGreaterThan(0);
     expect(screen.queryByText('Labs')).not.toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-experiments"]')).toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-labs"]')).not.toBeInTheDocument();
     expect(container.querySelector('svg.lucide-sparkles')).not.toBeInTheDocument();
+
+    mockPathname = '/work-items';
+    rerender(renderSidebar());
+    expect(container.querySelector('[data-tour="nav-projects"]')).toHaveAttribute('aria-current', 'page');
+
+    mockPathname = '/milestones';
+    rerender(renderSidebar());
+    expect(container.querySelector('[data-tour="nav-projects"]')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('includes Drafts and Create project trigger in Personal Space Sidebar (F5, F10)', () => {
+  it('includes Drafts, Work items, Milestones and Create project trigger in Personal Space Sidebar (F5, F10)', () => {
     mockPathname = '/home';
     const eventSpy = vi.fn();
     window.addEventListener(APP_EVENTS.OPEN_CREATE_PROJECT, eventSpy);
 
     renderWithQuery(<ProjectSpaceSidebar />);
+
+    const workMgmtNav = screen.getByRole('navigation', { name: 'Personal work management' });
+    expect(within(workMgmtNav).getByRole('link', { name: 'Work items' })).toHaveAttribute('href', '/work-items');
+    expect(within(workMgmtNav).getByRole('link', { name: 'Milestones' })).toHaveAttribute('href', '/milestones');
+    expect(within(workMgmtNav).getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/chat');
 
     const draftsLink = screen.getByRole('link', { name: 'Drafts' });
     expect(draftsLink).toHaveAttribute('href', '/drafts');

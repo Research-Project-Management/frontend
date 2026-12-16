@@ -201,10 +201,7 @@ export function buildReaderPaperUrl(
   if (
     options?.spaceId &&
     options.spaceId !== 'user' &&
-    options.spaceId !== 'me' &&
-    options.spaceId !== 'personal' &&
-    options.spaceId !== 'global' &&
-    options.spaceId !== 'default'
+    options.spaceId !== 'personal'
   ) {
     queryParts.push(`spaceId=${encodeURIComponent(options.spaceId)}`);
   }

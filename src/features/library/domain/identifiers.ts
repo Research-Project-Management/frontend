@@ -319,7 +319,7 @@ export function normalizeTitleCase(title?: string | null): string {
 export function isProjectSpace(spaceId?: string): spaceId is string {
   if (!spaceId) return false;
   const s = spaceId.trim().toLowerCase();
-  return s !== 'user' && s !== 'me' && s !== 'personal' && s !== 'global' && s !== 'default';
+  return s !== 'user' && s !== 'personal';
 }
 
 type ItemFileSource = {

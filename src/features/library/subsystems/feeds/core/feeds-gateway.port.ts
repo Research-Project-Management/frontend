@@ -63,7 +63,7 @@ export function registerFeedsGateway(gateway: FeedsGatewayPort): () => void {
 }
 
 export function normalizeStoreSpaceId(spaceId?: string | null): string {
-  return !spaceId || spaceId === 'me' || spaceId === 'personal' ? 'user' : spaceId;
+  return !spaceId || spaceId === 'personal' ? 'user' : spaceId;
 }
 
 export function isFeedEntryInLibrary(

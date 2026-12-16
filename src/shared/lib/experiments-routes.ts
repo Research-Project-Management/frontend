@@ -15,7 +15,7 @@ export interface BuildExperimentsHrefOptions {
   compareRunIds?: readonly string[] | null;
 }
 
-const PERSONAL_SCOPE_ALIASES = new Set(['personal', 'me', 'user', 'default', 'global']);
+const PERSONAL_SCOPE_ALIASES = new Set(['personal', 'user']);
 
 /**
  * Normalizes compare run IDs by trimming whitespace, dropping empty values,

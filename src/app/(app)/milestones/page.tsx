@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import PersonalMilestonesPage from '@/features/projects/personal/pages/PersonalMilestonesPage';
+import MilestonesPage from '@/features/projects/project-id/milestones/pages/MilestonesPage';
 
 export const metadata: Metadata = {
   title: 'Milestones',
-  description: 'Track upcoming milestones and deadlines across your research projects.',
+  description: 'Track upcoming personal milestones and deadlines.',
 };
 
 export default function PersonalMilestonesRoute() {
-  return <PersonalMilestonesPage />;
+  return <MilestonesPage spaceId="personal" />;
 }

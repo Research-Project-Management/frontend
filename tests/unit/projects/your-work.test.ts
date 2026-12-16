@@ -29,7 +29,7 @@ describe('YourWork Schema Validation & Integration Tests', () => {
         dueDate: '2026-10-20T10:00:00.000Z',
         assigneeId: 'user-42',
         authorId: 'user-99',
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         project: {
           id: 'proj-1',
           name: 'Core System',
@@ -53,7 +53,7 @@ describe('YourWork Schema Validation & Integration Tests', () => {
         dueDate: null,
         assigneeId: null,
         authorId: 'user-42',
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         completed: false,
       },
     ],
@@ -181,9 +181,8 @@ describe('YourWork Utilities & Metric Calculators', () => {
     expect(map['proj-unknown']).toBeUndefined();
   });
 
-  it('should safely extract projectId across various nested forms', () => {
-    expect(getWorkItemProjectId({ projectId: 'p-1' })).toBe('p-1');
-    expect(getWorkItemProjectId({ projectId: { id: 'p-2' } })).toBe('p-2');
+  it('should safely extract spaceId across various nested forms', () => {
+    expect(getWorkItemProjectId({ spaceId: 'p-1' })).toBe('p-1');
     expect(getWorkItemProjectId({ project: { id: 'p-3' } })).toBe('p-3');
     expect(getWorkItemProjectId({ project: 'p-4' })).toBe('p-4');
     expect(getWorkItemProjectId(null)).toBeNull();
@@ -200,7 +199,7 @@ describe('YourWork Utilities & Metric Calculators', () => {
     expect(getWorkItemProject(itemWithEmbedded, map)?.name).toBe('Alpha Project Overridden');
 
     // Fallback to lookup map
-    const itemWithIdOnly = { projectId: 'proj-2' };
+    const itemWithIdOnly = { spaceId: 'proj-2' };
     expect(getWorkItemProject(itemWithIdOnly, map)?.name).toBe('Beta Project');
   });
 

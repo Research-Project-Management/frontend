@@ -6,7 +6,7 @@ export function isPlainRecord(value: unknown): value is Record<string, unknown> 
 
 export function extractWorkItemFromResponse(res: unknown): Item | undefined {
   if (!isPlainRecord(res)) return undefined;
-  const wrapped = res.workItem ?? res.item ?? res.subItem;
+  const wrapped = res.workItem ?? res.subItem;
   if (isPlainRecord(wrapped) && typeof wrapped.id === 'string') {
     return wrapped as Item;
   }

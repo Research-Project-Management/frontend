@@ -69,6 +69,11 @@ export interface TransferProjectOwnershipVariables {
   newOwnerId: string;
 }
 
+export interface SetProjectLeadVariables {
+  projectId: string;
+  leadUserId: string;
+}
+
 export interface ProjectMutationContext {
   previousProject?: unknown;
   previousOverview?: unknown;
@@ -388,6 +393,26 @@ export const useTransferProjectOwnership = () => {
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to transfer project ownership', { id: 'p-transfer-owner-error' });
+    },
+  });
+};
+
+export const useSetProjectLead = () => {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, SetProjectLeadVariables>({
+    mutationFn: ({ projectId, leadUserId }) =>
+      ProjectService.setLead(projectId, leadUserId),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: projectKeys.overview(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.members(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.byId(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.all() });
+      toast.success('Project lead updated', { id: 'p-set-lead' });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to update project lead', {
+        id: 'p-set-lead-error',
+      });
     },
   });
 };

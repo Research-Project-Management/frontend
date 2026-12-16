@@ -11,7 +11,6 @@ export const BANNER_GRADIENTS = [
   'from-zinc-700 via-neutral-800 to-slate-900',
 ] as const;
 
-export type ProjectVisibilityFilter = 'all' | 'public' | 'private';
 export type ProjectSortOption = 'updated' | 'name' | 'created';
 
 /**
@@ -41,36 +40,11 @@ export function getBannerGradient(id?: string): string {
 }
 
 /**
- * Checks if a project is private.
- */
-export function isProjectPrivate(project: Partial<Project>): boolean {
-  const settings = project.settings as Record<string, unknown> | undefined;
-  return Boolean(project.isPrivate ?? settings?.isPrivate ?? false);
-}
-
-/**
  * Filters only active (non-archived) projects.
  */
 export function filterActiveProjects(projects: Project[]): Project[] {
   if (!Array.isArray(projects)) return [];
   return projects.filter((p) => !p.isArchived);
-}
-
-/**
- * Filters projects by visibility (all, public, private).
- */
-export function filterProjectsByVisibility(
-  projects: Project[],
-  filter: ProjectVisibilityFilter
-): Project[] {
-  if (!Array.isArray(projects)) return [];
-  if (filter === 'public') {
-    return projects.filter((p) => !isProjectPrivate(p));
-  }
-  if (filter === 'private') {
-    return projects.filter((p) => isProjectPrivate(p));
-  }
-  return projects;
 }
 
 /**
@@ -118,37 +92,8 @@ export function sortProjects(
   return copy;
 }
 
-/**
- * Computes filter count statistics for active projects.
- */
-export function calculateProjectFilterCounts(projects: Project[]): {
-  all: number;
-  public: number;
-  private: number;
-} {
-  let pub = 0;
-  let priv = 0;
-
-  if (Array.isArray(projects)) {
-    projects.forEach((p) => {
-      if (isProjectPrivate(p)) {
-        priv++;
-      } else {
-        pub++;
-      }
-    });
-  }
-
-  return {
-    all: projects?.length || 0,
-    public: pub,
-    private: priv,
-  };
-}
-
 export type ProjectFilterCriteria = {
   myProjects?: boolean;
-  access?: ('private' | 'public')[];
   leads?: string[];
   members?: string[];
   createdDate?: 'all' | 'today' | 'yesterday' | 'last-7-days' | 'last-30-days' | 'custom';
@@ -164,7 +109,6 @@ export type ProjectFilterCriteria = {
 export function countActiveCriteria(filter: ProjectFilterCriteria): number {
   let count = 0;
   if (filter.myProjects) count++;
-  if (filter.access && filter.access.length > 0) count += filter.access.length;
   if (filter.leads && filter.leads.length > 0) count += filter.leads.length;
   if (filter.members && filter.members.length > 0) count += filter.members.length;
   if (filter.createdDate && filter.createdDate !== 'all') count++;
@@ -202,31 +146,13 @@ export function filterProjectsByCriteria(
       if (!isOwner && !isMember) return false;
     }
 
-    // 2. Access filter (Private / Public)
-    if (criteria.access && criteria.access.length > 0) {
-      const isPriv = isProjectPrivate(p);
-      const isPub = !isPriv;
-      const matchesAccess =
-        (criteria.access.includes('private') && isPriv) ||
-        (criteria.access.includes('public') && isPub);
-      if (!matchesAccess) return false;
-    }
-
-    // 3. Lead filter
+    // 2. Lead filter
     if (criteria.leads && criteria.leads.length > 0) {
-      const leadMember = p.members?.find(
-        (m) => m.role === 'owner' || m.role === 'lead'
-      );
-      const pObj = p as Record<string, unknown>;
-      const leadId =
-        leadMember?.user?.id ||
-        (leadMember as Record<string, unknown> | undefined)?.userId ||
-        p.createdBy?.id ||
-        (typeof pObj.owner === 'string' ? pObj.owner : undefined);
+      const leadId = p.lead?.id;
       if (!leadId || !criteria.leads.includes(String(leadId))) return false;
     }
 
-    // 4. Members filter
+    // 3. Members filter
     if (criteria.members && criteria.members.length > 0) {
       const projectMemberIds = (p.members || []).map((m) => {
         const mObj = m as Record<string, unknown>;
@@ -243,7 +169,7 @@ export function filterProjectsByCriteria(
       if (!hasMember) return false;
     }
 
-    // 5. Created date filter
+    // 4. Created date filter
     if (criteria.createdDate && criteria.createdDate !== 'all') {
       const created = p.createdAt ? new Date(p.createdAt) : null;
       if (!created || isNaN(created.getTime())) return false;

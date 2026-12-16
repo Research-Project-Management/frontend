@@ -95,6 +95,10 @@ export function MilestoneRow({
   const isCompleted = milestone.status === 'completed';
   const isCancelled = milestone.status === 'cancelled';
   const { totalItems, completedItems, completionPercentage } = milestone.progress;
+  const getWorkItemHref = (workItemId: string) =>
+    projectId === 'personal'
+      ? `/work-items?itemId=${workItemId}`
+      : `/projects/${projectId}/work-items?itemId=${workItemId}`;
 
   const isOverdue =
     Boolean(milestone.targetDate) &&
@@ -268,7 +272,7 @@ export function MilestoneRow({
                     className="group/item flex items-center justify-between gap-3 py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors text-12"
                   >
                     <Link
-                      href={`/projects/${projectId}/work-items?itemId=${wi.id}`}
+                      href={getWorkItemHref(wi.id)}
                       className="flex items-center gap-2 min-w-0 flex-1"
                     >
                       {wi.identifier && (
@@ -308,7 +312,7 @@ export function MilestoneRow({
                         <DropdownMenuContent align="end" className="w-48 p-1">
                           <DropdownMenuItem asChild className="text-12 cursor-pointer rounded-md">
                             <Link
-                              href={`/projects/${projectId}/work-items?itemId=${wi.id}`}
+                              href={getWorkItemHref(wi.id)}
                               className="flex items-center gap-2"
                             >
                               <ExternalLink className="size-3.5 text-muted-foreground" />

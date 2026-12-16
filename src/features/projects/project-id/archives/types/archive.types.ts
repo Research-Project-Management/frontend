@@ -15,7 +15,7 @@ export interface ArchivedWorkItem {
   completed: boolean;
   archivedAt: string | null;
   updatedAt: string;
-  projectId: string;
+  spaceId: string;
   assignee: {
     id: string;
     email: string | null;

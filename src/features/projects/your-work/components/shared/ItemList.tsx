@@ -194,23 +194,8 @@ export function ItemList({
       const p = getWorkItemProject(item, workItemProjectMap);
       const pId = p?.id || 'unassigned-project';
       const pName = p?.name || 'No Project';
-      const projectObj =
-        typeof item.projectId === 'object' && item.projectId !== null
-          ? (item.projectId as Record<string, unknown>)
-          : null;
-      const pIdentifier =
-        item.project?.identifier ||
-        (typeof projectObj?.identifier === 'string'
-          ? projectObj.identifier
-          : null) ||
-        null;
-      const pAvatar =
-        item.project?.avatar ||
-        (typeof projectObj?.avatar === 'string'
-          ? projectObj.avatar
-          : null) ||
-        p?.avatar ||
-        null;
+      const pIdentifier = item.project?.identifier || null;
+      const pAvatar = item.project?.avatar || p?.avatar || null;
 
       if (!map.has(pId)) {
         map.set(pId, {

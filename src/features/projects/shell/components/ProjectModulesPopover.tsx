@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-  Archive,
   Flag,
   MessageSquare,
   SlidersHorizontal,
@@ -44,11 +43,6 @@ const MODULE_OPTIONS: ModuleOption[] = [
     id: 'chat',
     label: 'Chat',
     icon: MessageSquare,
-  },
-  {
-    id: 'archives',
-    label: 'Archives',
-    icon: Archive,
   },
 ];
 

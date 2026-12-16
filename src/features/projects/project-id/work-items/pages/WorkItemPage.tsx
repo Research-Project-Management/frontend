@@ -42,12 +42,14 @@ import { WorkItemsIcon } from '@/shared/components/icons';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 
 export interface WorkItemPageProps {
+  spaceId?: string;
   isReadOnly?: boolean;
 }
 
 const EMPTY_ITEMS: Item[] = [];
 
 export function WorkItemPage({
+  spaceId: propSpaceId,
   isReadOnly: propIsReadOnly,
 }: WorkItemPageProps = {}) {
   const router = useRouter();
@@ -56,7 +58,7 @@ export function WorkItemPage({
   const params = useParams() as {
     projectId?: string;
   };
-  const projectId = params.projectId || '';
+  const projectId = propSpaceId || params.projectId || '';
   const isReadOnly = propIsReadOnly ?? false;
 
   // ── 1. Data Domain Layer (useProject) ──────────────────────────────────────
@@ -66,7 +68,7 @@ export function WorkItemPage({
     params: serverQueryParams,
   });
 
-  useRealtimeItems({ projectId, enabled: Boolean(projectId) });
+  useRealtimeItems({ projectId, enabled: Boolean(projectId) && projectId !== 'personal' });
 
   const {
     items: projectItems,
@@ -100,7 +102,7 @@ export function WorkItemPage({
           workItemIds: selectedIds,
           ids: selectedIds,
           data,
-          projectId,
+          spaceId: projectId,
         })
         .then(() => {
           handleClearSelection();
@@ -121,7 +123,7 @@ export function WorkItemPage({
   const handleBulkDelete = useCallback(() => {
     if (selectedIds.length === 0) return;
     bulkDeleteMutation.mutate(
-      { workItemIds: selectedIds, ids: selectedIds, projectId },
+      { workItemIds: selectedIds, ids: selectedIds, spaceId: projectId },
       { onSuccess: handleClearSelection }
     );
   }, [selectedIds, bulkDeleteMutation, projectId, handleClearSelection]);
@@ -250,7 +252,7 @@ export function WorkItemPage({
       });
     };
 
-    if (searchParams.get('action') === 'new' && columns.length > 0) {
+    if (searchParams.get('create') === '1' && columns.length > 0) {
       handleOpenModal();
       router.replace(pathname);
     }
@@ -487,7 +489,7 @@ export function WorkItemPage({
     if (!formData.title?.trim()) return;
 
     const { createMore, ...restData } = formData;
-    const targetProjectId = formData.projectId || projectId;
+    const targetProjectId = formData.spaceId || projectId;
     const defaultCol = columns.find((c) => c.isDefault) || columns[0];
     const defaultColumnId = defaultCol ? resolveStateId(defaultCol) : 'backlog';
     const payload = {
@@ -502,13 +504,12 @@ export function WorkItemPage({
       result = (await projectActions.create(payload)) as {
         subItem?: Item;
         workItem?: Item;
-        item?: Item;
       } & Partial<Item>;
     } catch (_err) {
       // Error handled by mutation hook
       return;
     }
-    const createdItem = result?.subItem || result?.workItem || result?.item || (result?.id ? (result as Item) : undefined);
+    const createdItem = result?.subItem || result?.workItem || (result?.id ? (result as Item) : undefined);
     if (createMore) {
       setModal({
         type: 'create',

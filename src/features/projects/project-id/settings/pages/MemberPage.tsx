@@ -109,6 +109,7 @@ export default function MemberPage() {
     isAdding,
     isRevokingInvitation,
     isTransferringOwnership,
+    leadId,
   } = state;
 
   const {
@@ -118,6 +119,7 @@ export default function MemberPage() {
     removeMember,
     revokeInvitation,
     transferOwnership,
+    setLead,
     setSearch,
     setRoleFilter,
     toggleSort,
@@ -328,6 +330,8 @@ export default function MemberPage() {
                           onUpdateRole={(newRole) => updateRole(member.userId, newRole)}
                           onRemove={() => setDeletingMember(member)}
                           onTransferOwnership={() => setTransferringMember(member)}
+                          isLead={leadId === member.userId}
+                          onSetLead={() => setLead(member.userId)}
                         />
                       );
                     })
@@ -412,9 +416,9 @@ export default function MemberPage() {
           open={Boolean(transferringMember)}
           onOpenChange={(open) => !open && setTransferringMember(null)}
           onConfirm={confirmTransfer}
-          title="Transfer project ownership"
-          description={`Are you sure you want to transfer ownership of this project to ${transferringMember?.user.name || 'this member'}? You will no longer be the project owner and cannot undo this action.`}
-          confirmLabel="Transfer ownership"
+          title="Add project owner"
+          description={`Add ${transferringMember?.user.name || 'this member'} as a project owner? Existing owners will keep their access.`}
+          confirmLabel="Make owner"
           cancelLabel="Cancel"
           isLoading={isTransferringOwnership}
         />

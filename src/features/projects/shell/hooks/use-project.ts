@@ -21,6 +21,7 @@ export {
   useUpdateProjectMemberRole,
   useRemoveProjectMember,
   useTransferProjectOwnership,
+  useSetProjectLead,
   useRestoreTrashedProject,
   usePermanentDeleteProject,
   type SyncProjectLabelsVariables,

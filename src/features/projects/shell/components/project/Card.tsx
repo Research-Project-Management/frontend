@@ -5,8 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { prefetchProjectWorkspace } from '@/features/projects/project-id/work-items/hooks/use-query';
 import Link from 'next/link';
 import {
-  Lock,
-  Globe,
   UserSquare2,
   Star,
   MoreHorizontal,
@@ -29,7 +27,6 @@ import { ManageProjectTagsModal } from './ManageProjectTagsModal';
 import {
   getProjectKey,
   getBannerGradient,
-  isProjectPrivate,
 } from '../../utils/projects-page.util';
 import type { Project, ProjectMember } from '../../types/project.types';
 
@@ -43,7 +40,6 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
   const queryClient = useQueryClient();
   const projectId = project.id || '';
   const projectKey = project.key || project.identifier || getProjectKey(project.name);
-  const isPrivate = isProjectPrivate(project);
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const favorited = isFavorite(projectId);
@@ -59,13 +55,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
   const canArchive = project.permissions?.canArchive ?? (project.yourRole === 'owner');
   const canDelete = project.permissions?.canDelete ?? (project.yourRole === 'owner');
 
-  // Find lead from members or creator
-  const leadMember = project.members?.find(
-    (m: ProjectMember) => m.role === 'owner' || m.role === 'lead'
-  );
-  const leadUser =
-    leadMember?.user ||
-    (project.createdBy?.id ? project.createdBy : null);
+  const leadUser = project.lead ?? null;
 
   const membersList = project.members || [];
   const extraMembersCount = Math.max(0, membersList.length - 3);
@@ -267,19 +257,8 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
 
         {/* Card Footer Info: Visibility & Members/Lead */}
         <div className="pt-2 border-t border-border flex items-center justify-between text-12 text-muted-foreground min-w-0">
-          {/* Left: Visibility */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {isPrivate ? (
-              <span className="inline-flex items-center gap-1 text-12 text-muted-foreground font-medium">
-                <Lock className="size-3 shrink-0" />
-                <span>Private</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-12 text-muted-foreground font-medium">
-                <Globe className="size-3 shrink-0" />
-                <span>Public</span>
-              </span>
-            )}
+          <div className="flex items-center gap-1.5 shrink-0" aria-label="Project access managed by members and roles">
+            <span className="text-12 text-muted-foreground font-medium">Member access</span>
           </div>
 
           {/* Right: Lead or Member Avatars Stack */}

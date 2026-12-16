@@ -6,7 +6,7 @@ import type { YourWorkSummaryResponse } from '../schemas/your-work.schema';
  * Endpoint: GET /api/v1/analytics/your-work
  */
 export const getYourWork = (spaceId?: string, signal?: AbortSignal): Promise<YourWorkSummaryResponse> => {
-  const query = spaceId ? `?projectId=${encodeURIComponent(spaceId)}` : '';
+  const query = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
   return apiGet(`/api/v1/analytics/your-work${query}`, { signal });
 };
 

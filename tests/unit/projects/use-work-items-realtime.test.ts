@@ -110,14 +110,14 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
 
     const socket = mockSockets[0];
     expect(socket.emit).toHaveBeenCalledWith(WORK_ITEMS_SOCKET_EVENTS.JOIN, {
-      projectId: 'proj-1',
+      spaceId: 'proj-1',
     });
 
     socket.emit.mockClear();
     unmount();
 
     expect(socket.emit).toHaveBeenCalledWith(WORK_ITEMS_SOCKET_EVENTS.LEAVE, {
-      projectId: 'proj-1',
+      spaceId: 'proj-1',
     });
 
     act(() => {
@@ -159,12 +159,12 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
 
     act(() => {
       socket.trigger(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, {
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         entityId: 'wi-10',
         verb: 'transitioned',
       });
       socket.trigger(WORK_ITEMS_SOCKET_EVENTS.UPDATED, {
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         entityId: 'wi-10',
         verb: 'updated',
       });
@@ -201,13 +201,13 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
 
     act(() => {
       socket.trigger(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, {
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         entityId: 'proj-1',
         entityType: 'project',
         verb: 'reordered',
       });
       socket.trigger(WORK_ITEMS_SOCKET_EVENTS.DELETED, {
-        projectId: 'proj-1',
+        spaceId: 'proj-1',
         entityId: 'wi-99',
         verb: 'deleted',
       });
@@ -219,11 +219,11 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
     socket.emit.mockClear();
 
     act(() => {
-      socket.trigger(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, { projectId: 'proj-1' });
+      socket.trigger(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, { spaceId: 'proj-1' });
     });
 
     expect(socket.emit).toHaveBeenCalledWith(WORK_ITEMS_SOCKET_EVENTS.LEAVE, {
-      projectId: 'proj-1',
+      spaceId: 'proj-1',
     });
     expect(socket.disconnect).not.toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({

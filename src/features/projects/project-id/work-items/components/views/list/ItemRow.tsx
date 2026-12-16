@@ -493,7 +493,7 @@ export const ItemRow = memo(function ItemRow({
         {showLabels && (labelsList.length > 0 || !isReadOnly) && (
           <div className="hidden md:flex items-center gap-1.5 shrink-0">
             <LabelPicker
-              projectId={item.projectId}
+              projectId={item.spaceId}
               open={labelOpen}
               onOpenChange={setLabelOpen}
               labels={labelsList.map((l) => l.id)}

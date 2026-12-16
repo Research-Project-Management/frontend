@@ -12,7 +12,7 @@ export function useModules(projectId: string) {
   const updateMutation = useUpdateProject();
 
   const DEFAULT_MODULES = useMemo(
-    () => ['work-items', 'milestones', 'pages', 'chat', 'experiments', 'analytics', 'archives'],
+    () => ['work-items', 'milestones', 'pages', 'chat', 'experiments'],
     [],
   );
 
@@ -24,7 +24,9 @@ export function useModules(projectId: string) {
       (m: string) =>
         m !== 'overview' &&
         m !== 'stickies' &&
-        m !== 'settings'
+        m !== 'settings' &&
+        m !== 'analytics' &&
+        m !== 'archives'
     );
   }, [project?.modules, DEFAULT_MODULES]);
   const serverModulesKey = serverModules.join(',');

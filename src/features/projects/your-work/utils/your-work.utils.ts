@@ -152,7 +152,7 @@ export function getWorkItemProjectId(
   workItem:
     | YourWorkItem
     | {
-        projectId?: string | { id?: string } | null;
+        spaceId?: string | null;
         project?: string | { id?: string } | null;
       }
     | null
@@ -160,14 +160,10 @@ export function getWorkItemProjectId(
 ): string | null {
   if (!workItem) return null;
   if (
-    typeof workItem.projectId === 'string' &&
-    workItem.projectId.trim().length > 0
+    typeof workItem.spaceId === 'string' &&
+    workItem.spaceId.trim().length > 0
   ) {
-    return workItem.projectId;
-  }
-  if (typeof workItem.projectId === 'object' && workItem.projectId !== null) {
-    const projectId = workItem.projectId.id;
-    if (projectId) return projectId;
+    return workItem.spaceId;
   }
   if (workItem.project) {
     if (typeof workItem.project === 'string') return workItem.project;
@@ -193,20 +189,6 @@ export function getWorkItemProject(
       id: projEmbed.id || '',
       name: projEmbed.name,
       avatar: projEmbed.avatar || null,
-    };
-  }
-
-  if (
-    workItem.projectId &&
-    typeof workItem.projectId === 'object' &&
-    'name' in workItem.projectId &&
-    workItem.projectId.name
-  ) {
-    const projObj = workItem.projectId as Record<string, unknown>;
-    return {
-      id: typeof projObj.id === 'string' ? projObj.id : '',
-      name: String(projObj.name),
-      avatar: typeof projObj.avatar === 'string' ? projObj.avatar : null,
     };
   }
 

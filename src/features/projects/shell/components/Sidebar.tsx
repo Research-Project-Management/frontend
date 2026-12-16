@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Archive,
   ChevronDown,
   Home,
   UserStar,
@@ -138,12 +137,6 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         icon: MessageSquare,
         to: `/projects/${resolvedProjectId}/chat`,
         moduleKey: 'messages',
-      },
-      {
-        label: 'Archives',
-        icon: Archive,
-        to: `/projects/${resolvedProjectId}/archives`,
-        moduleKey: 'archives',
       },
     ];
 
@@ -351,6 +344,15 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                 </nav>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
+              className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-13 font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
+            >
+              <span aria-hidden="true" className="size-4 shrink-0 text-center text-base leading-4">+</span>
+              <span className="truncate">Create project</span>
+            </button>
 
           </>
         )}

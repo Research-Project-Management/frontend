@@ -9,6 +9,7 @@ import {
   useRemoveProjectMember,
   useUpdateProject,
   useTransferProjectOwnership,
+  useSetProjectLead,
   type UpdateProjectVariables,
 } from '@/features/projects/shell/hooks/use-project';
 import {
@@ -46,6 +47,7 @@ export function useMembers(projectId: string) {
   const removeMutation = useRemoveProjectMember();
   const updateProjectMutation = useUpdateProject();
   const transferOwnershipMutation = useTransferProjectOwnership();
+  const setLeadMutation = useSetProjectLead();
   const revokeInvitationMutation = useRevokeProjectInvitation(projectId);
 
   // Search & Filter state
@@ -183,6 +185,13 @@ export function useMembers(projectId: string) {
     [projectId, transferOwnershipMutation],
   );
 
+  const setLead = useCallback(
+    (leadUserId: string) => {
+      setLeadMutation.mutate({ projectId, leadUserId });
+    },
+    [projectId, setLeadMutation],
+  );
+
   // Filter and sort members
   const filteredMembers = useMemo(() => {
     return filterAndSortProjectMembers(members, {
@@ -250,6 +259,8 @@ export function useMembers(projectId: string) {
       isRemoving: removeMutation.isPending,
       isRevokingInvitation: revokeInvitationMutation.isPending,
       isTransferringOwnership: transferOwnershipMutation.isPending,
+      isSettingLead: setLeadMutation.isPending,
+      leadId: project?.lead?.id ?? null,
     },
     actions: {
       setDefaultAssignee,
@@ -258,6 +269,7 @@ export function useMembers(projectId: string) {
       removeMember,
       revokeInvitation,
       transferOwnership,
+      setLead,
       setSearch,
       setRoleFilter,
       toggleSort,

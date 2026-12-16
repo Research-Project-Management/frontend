@@ -37,11 +37,56 @@ export interface OverviewLibraryItem {
   createdAt: string;
 }
 
+export interface OverviewWorkSummary {
+  total: number;
+  completed: number;
+  overdue: number;
+}
+
+export interface OverviewMilestoneSummary {
+  total: number;
+  active: number;
+  completed: number;
+  overdue: number;
+}
+
+export interface OverviewMilestoneFocus {
+  id: string;
+  name: string;
+  targetDate: string | null;
+  status: string;
+  totalWorkItems: number;
+  completedWorkItems: number;
+}
+
+export interface OverviewStatusUpdate {
+  id: string;
+  status: string;
+  message: string;
+  createdAt: string;
+  author: {
+    name: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface OverviewExperimentSummary {
+  total: number;
+  runs: number;
+  completedRuns: number;
+  failedRuns: number;
+}
+
 export interface ProjectOverview {
   project: OverviewProjectInfo;
   members: OverviewMember[];
   recentPages: OverviewPageItem[];
   recentLibraryItems: OverviewLibraryItem[];
+  workItems: OverviewWorkSummary;
+  milestones: OverviewMilestoneSummary;
+  milestoneFocus: OverviewMilestoneFocus[];
+  latestStatusUpdate: OverviewStatusUpdate | null;
+  experiments: OverviewExperimentSummary;
 }
 
 export type ProjectOverviewData = ProjectOverview;

@@ -76,12 +76,12 @@ export function CreateModal({
   };
 
   const defaultProjectId =
-    initialData?.projectId || project?.id || availableProjects?.[0]?.id || routeProjectId || '';
+    initialData?.spaceId || project?.id || availableProjects?.[0]?.id || routeProjectId || '';
   const [selectedProjectId, setSelectedProjectId] = useState<string>(defaultProjectId);
 
   const currentProjectId = availableProjects?.length
     ? selectedProjectId || availableProjects[0]?.id || ''
-    : initialData?.projectId || project?.id || routeProjectId || '';
+    : initialData?.spaceId || project?.id || routeProjectId || '';
 
   const { data: remoteStates } = useProjectStates(currentProjectId);
   const { data: remoteDetails } = useProjectDetails(currentProjectId);
@@ -350,7 +350,7 @@ export function CreateModal({
       title: trimmedTitle,
       content: formData.description.trim(),
       description: formData.description.trim(),
-      projectId: currentProjectId || undefined,
+      spaceId: currentProjectId || undefined,
       columnId: formData.columnId || defaultColumnId || 'backlog',
       priority: formData.priority,
       dueDate: formData.dueDate || null,

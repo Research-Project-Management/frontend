@@ -39,9 +39,13 @@ const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
   { id: 'completed', label: 'Completed' },
 ];
 
-export function MilestonesPage() {
+export interface MilestonesPageProps {
+  spaceId?: string;
+}
+
+export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {}) {
   const params = useParams<{ projectId?: string }>();
-  const projectId = params?.projectId || '';
+  const projectId = propSpaceId || params?.projectId || '';
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [searchOpen, setSearchOpen] = useState(false);

@@ -14,31 +14,43 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
   });
 
   describe('Project General Schema', () => {
-    it('validates scientific projects with optional research field/dates and rejects invalid identifiers', () => {
+    it('validates scientific projects with structured research profile and rejects invalid identifiers', () => {
       const fullParsed = projectGeneralSchema.parse({
         name: 'Benchmark evaluation of LLMs on biomedical NLP',
         identifier: 'LLM-MED',
         description: 'Comprehensive evaluation on Vietnamese medical datasets.',
-        researchField: 'Computer Science / Natural Language Processing',
+        researchDomains: ['ai-ml', 'databases'],
+        researchSubfields: [
+          {
+            scheme: 'acm',
+            domainId: 'ai-ml',
+            code: '10010147.10010257',
+            label: 'Machine learning',
+          },
+        ],
         status: 'active' as const,
         priority: 'high' as const,
         startDate: '2026-09-01',
         targetDate: '2027-08-31',
       });
       expect(fullParsed.identifier).toBe('LLM-MED');
-      expect(fullParsed.researchField).toBe('Computer Science / Natural Language Processing');
+      expect(fullParsed.researchDomains).toEqual(['ai-ml', 'databases']);
+      expect(fullParsed.researchSubfields[0].code).toBe('10010147.10010257');
       expect(fullParsed.priority).toBe('high');
 
       const minimalParsed = projectGeneralSchema.parse({
         name: 'Exploratory Lab Sandbox',
         identifier: 'SANDBOX',
         description: '',
+        researchDomains: [],
+        researchSubfields: [],
         status: 'planning' as const,
         priority: 'none' as const,
         startDate: null,
         targetDate: null,
       });
-      expect(minimalParsed.researchField).toBeUndefined();
+      expect(minimalParsed.researchDomains).toEqual([]);
+      expect(minimalParsed.researchSubfields).toEqual([]);
       expect(minimalParsed.startDate).toBeNull();
 
       const invalid = projectGeneralSchema.safeParse({

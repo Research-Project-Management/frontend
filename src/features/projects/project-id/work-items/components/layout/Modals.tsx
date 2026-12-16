@@ -56,6 +56,7 @@ export function Modals({
   columns,
   members,
   project,
+  projectId,
   allItems,
   isSaving,
   isDeleting,
@@ -78,7 +79,13 @@ export function Modals({
           onOpenChange={handleModalOpenChange}
           columns={columns}
           members={members}
-          initialData={modal.initialData}
+          initialData={
+            modal.initialData?.spaceId
+              ? modal.initialData
+              : projectId
+                ? { ...modal.initialData, spaceId: projectId }
+                : modal.initialData
+          }
           project={project || undefined}
           availableItems={allItems}
           onSubmit={onCreateItem}

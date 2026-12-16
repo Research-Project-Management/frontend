@@ -31,7 +31,7 @@ export { AVAILABLE_LABEL_COLORS, DEFAULT_LABEL_COLOR };
 
 export async function fetchWorkItemById(id: string): Promise<Item | null> {
   const res = await workItemApi.items.getById(id);
-  return res?.item ?? res?.workItem ?? null;
+  return res?.workItem ?? null;
 }
 
 export const labelKeys = {
@@ -281,12 +281,14 @@ function findCachedProject(queryClient: ReturnType<typeof useQueryClient>, proje
 
 export const useProjectDetails = (projectId: string) => {
   const queryClient = useQueryClient();
+  const isPersonalSpace = projectId === 'personal';
   return useQuery({
     queryKey: projectKeys.byId(projectId),
     queryFn: () => fetchProject(projectId),
-    enabled: Boolean(projectId),
+    enabled: Boolean(projectId) && !isPersonalSpace,
     staleTime: 2 * 60_000,
     placeholderData: () => {
+      if (isPersonalSpace) return undefined;
       const cached = findCachedProject(queryClient, projectId);
       return cached ? { project: cached } : undefined;
     },

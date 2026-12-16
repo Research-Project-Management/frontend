@@ -287,7 +287,7 @@ export const CardUI = React.memo(function CardUI({
               onClick={(e) => e.stopPropagation()}
             >
               <LabelPicker
-                projectId={card.projectId}
+                projectId={card.spaceId}
                 open={labelOpen}
                 onOpenChange={setLabelOpen}
                 labels={ItemHelpers.uniqueLabels(card.labels)}

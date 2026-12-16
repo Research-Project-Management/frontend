@@ -70,6 +70,11 @@ export const updateProjectApi = (
 ) =>
   apiPut<ProjectDetailResponse>(`/api/v1/projects/${projectId}`, data);
 
+export const setProjectLeadApi = (projectId: string, leadUserId: string) =>
+  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/lead`, {
+    leadUserId,
+  });
+
 export const deleteProjectApi = (projectId: string) =>
   apiDelete<{ success: boolean; message?: string }>(`/api/v1/projects/${projectId}`);
 
@@ -230,6 +235,7 @@ export const ProjectService = {
   updateMemberRole: updateProjectMemberRoleApi,
   removeMember: removeProjectMemberApi,
   transferOwnership: transferOwnershipApi,
+  setLead: setProjectLeadApi,
   getProjectLabels: fetchAssignedProjectLabels,
   assignProjectLabels: assignProjectLabelsApi,
   removeProjectLabel: removeProjectLabelApi,

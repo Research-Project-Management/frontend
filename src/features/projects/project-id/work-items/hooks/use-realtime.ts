@@ -38,7 +38,7 @@ export const WORK_ITEMS_SOCKET_EVENTS = {
 } as const;
 
 interface WorkItemSocketPayload {
-  projectId?: string;
+  spaceId?: string;
   workItemId?: string;
   entityId?: string;
   entityType?: string;
@@ -203,9 +203,9 @@ export function useRealtimeItems({
         void Promise.all(
           patchIds.map(async (id) => {
             try {
-              const { item } = await workItemApi.items.getById(id);
-              if (!disposed && item && typeof item === 'object' && 'id' in item) {
-                patchItemInPlace(item as Item);
+              const { workItem } = await workItemApi.items.getById(id);
+              if (!disposed && workItem && typeof workItem === 'object' && 'id' in workItem) {
+                patchItemInPlace(workItem as Item);
               }
             } catch (_err) {
               // Fallback to active-only invalidation if single-item fetch fails
@@ -248,7 +248,7 @@ export function useRealtimeItems({
       payload: WorkItemSocketPayload | undefined,
       options: { forceStateInvalidation?: boolean; requiresFullRefetch?: boolean } = {},
     ) => {
-      if (payload?.projectId && payload.projectId !== projectId) {
+      if (payload?.spaceId && payload.spaceId !== projectId) {
         return;
       }
 
@@ -301,7 +301,7 @@ export function useRealtimeItems({
         return;
       }
       scheduleInvalidation(
-        { projectId: event.projectId, workItemId: event.type === 'ITEM_MUTATED' ? event.workItemId : undefined },
+        { spaceId: event.projectId, workItemId: event.type === 'ITEM_MUTATED' ? event.workItemId : undefined },
         { requiresFullRefetch: event.type === 'INVALIDATE_PROJECT' || !('workItemId' in event && event.workItemId) },
       );
     });
@@ -317,11 +317,11 @@ export function useRealtimeItems({
       activeSocket = socket;
 
       const joinProjectRoom = () => {
-        socket.emit(WORK_ITEMS_SOCKET_EVENTS.JOIN, { projectId });
+        socket.emit(WORK_ITEMS_SOCKET_EVENTS.JOIN, { spaceId: projectId });
       };
 
       const handleCreated = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         scheduleInvalidation(payload, {
           forceStateInvalidation: true,
           requiresFullRefetch: true,
@@ -330,14 +330,14 @@ export function useRealtimeItems({
       };
 
       const handleUpdated = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         const targetId = payload?.workItemId || payload?.entityId;
         scheduleInvalidation(payload, { requiresFullRefetch: !targetId });
         broadcastWorkItemsMutation(projectId, targetId);
       };
 
       const handleDeleted = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         const deletedId = payload?.workItemId || payload?.entityId;
         if (deletedId && deletedId !== projectId) {
           removeItemInPlace(deletedId);
@@ -353,7 +353,7 @@ export function useRealtimeItems({
       };
 
       const handleStateChanged = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         const targetId = payload?.workItemId || payload?.entityId;
         scheduleInvalidation(payload, {
           forceStateInvalidation: true,
@@ -363,7 +363,7 @@ export function useRealtimeItems({
       };
 
       const handleStateUpdated = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         scheduleInvalidation(payload, {
           forceStateInvalidation: true,
           requiresFullRefetch: true,
@@ -372,8 +372,8 @@ export function useRealtimeItems({
         callbacksRef.current.onStateReordered?.();
       };
 
-      const handleAccessRevoked = (payload?: { projectId?: string }) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+      const handleAccessRevoked = (payload?: { spaceId?: string }) => {
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         if (debounceTimer) {
           clearTimeout(debounceTimer);
           debounceTimer = null;
@@ -383,7 +383,7 @@ export function useRealtimeItems({
         pendingTargetIds.clear();
         pendingPatchIds.clear();
         if (socket.connected) {
-          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
+          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { spaceId: projectId });
         }
         queryClient.invalidateQueries({
           queryKey: ['work-items', projectId],
@@ -392,7 +392,7 @@ export function useRealtimeItems({
       };
 
       const handleBulkUpdated = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         scheduleInvalidation(payload, {
           forceStateInvalidation: true,
           requiresFullRefetch: true,
@@ -403,7 +403,7 @@ export function useRealtimeItems({
       const handleBulkDeleted = (
         payload?: WorkItemSocketPayload & { workItemIds?: string[] },
       ) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         const ids = Array.isArray(payload?.workItemIds)
           ? payload.workItemIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
           : [];
@@ -423,7 +423,7 @@ export function useRealtimeItems({
       };
 
       const handleCommentOrAttachmentEvent = (payload?: WorkItemSocketPayload) => {
-        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (payload?.spaceId && payload.spaceId !== projectId) return;
         const targetId = payload?.workItemId || payload?.entityId;
         if (targetId && targetId !== projectId) {
           queryClient.invalidateQueries({
@@ -469,7 +469,7 @@ export function useRealtimeItems({
         socket.off(WORK_ITEMS_SOCKET_EVENTS.ATTACHMENT_DELETED, handleCommentOrAttachmentEvent);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
         if (socket.connected) {
-          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
+          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { spaceId: projectId });
         }
         socketPool.release(NAMESPACES.WORK_ITEMS);
         activeSocket = null;

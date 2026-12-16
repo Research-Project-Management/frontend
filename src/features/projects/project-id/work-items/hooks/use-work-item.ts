@@ -216,7 +216,7 @@ export function useProject({ projectId, params }: UseProjectOptions) {
     (reorderInput: { id?: string; itemId?: string; workItemId?: string; rank: number; columnId?: string; projectId?: string }) => {
       const tid = resolveItemId(reorderInput);
       return reorderMutAsync({
-        projectId: reorderInput.projectId || projectId,
+        spaceId: reorderInput.projectId || projectId,
         id: tid,
         itemId: tid,
         workItemId: tid,
@@ -258,7 +258,7 @@ export function useProject({ projectId, params }: UseProjectOptions) {
         workItemIds: itemIds,
         ids: itemIds,
         data,
-        projectId,
+        spaceId: projectId,
         quiet,
         successMessage:
           itemIds.length === 1

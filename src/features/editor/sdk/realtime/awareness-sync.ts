@@ -447,8 +447,19 @@ export function applyRemoteCursorAwareness(params: {
   if (data.socketId && existing && !collaboratorsMap.has(data.socketId)) {
     collaboratorsMap.delete(data.userId);
   }
-  collaboratorsMap.set(key, toCollaborationPresence(data, existing));
-  onCollaboratorsChange?.(Array.from(collaboratorsMap.values()));
+  const nextPresence = toCollaborationPresence(data, existing);
+  const rosterOrMetadataChanged =
+    !existing ||
+    existing.name !== nextPresence.name ||
+    existing.avatar !== nextPresence.avatar ||
+    existing.color !== nextPresence.color ||
+    existing.role !== nextPresence.role ||
+    existing.socketId !== nextPresence.socketId ||
+    Boolean(existing.cursor) !== Boolean(nextPresence.cursor);
+  collaboratorsMap.set(key, nextPresence);
+  if (rosterOrMetadataChanged) {
+    onCollaboratorsChange?.(Array.from(collaboratorsMap.values()));
+  }
 
   if (!shouldRender) return;
 
@@ -511,20 +522,30 @@ export function removeRemoteCollaborator(params: {
   onCollaboratorsChange?: (collaborators: CollaborationPresence[]) => void;
 }): void {
   const { data, awareness, socketToClientIdMap, collaboratorsMap, onCollaboratorsChange } = params;
-  if (data.socketId) collaboratorsMap.delete(data.socketId);
-  if (data.userId) {
+  const removedKeys: string[] = [];
+  if (data.socketId) {
+    collaboratorsMap.delete(data.socketId);
+    removedKeys.push(data.socketId);
+  } else if (data.userId) {
     collaboratorsMap.delete(data.userId);
+    removedKeys.push(data.userId);
     for (const [k, c] of collaboratorsMap) {
-      if (c.userId === data.userId || c.id === data.userId) collaboratorsMap.delete(k);
+      if (c.userId === data.userId || c.id === data.userId) {
+        collaboratorsMap.delete(k);
+        removedKeys.push(k);
+      }
     }
   }
-  const targetKey = data.socketId || data.userId;
-  if (targetKey) {
-    const clientId = socketToClientIdMap.get(targetKey);
-    if (clientId) {
-      removeAwarenessStates(awareness, [clientId], 'socket.io');
-      socketToClientIdMap.delete(targetKey);
+  const removedClientIds: number[] = [];
+  for (const key of removedKeys) {
+    const clientId = socketToClientIdMap.get(key);
+    if (clientId !== undefined) {
+      removedClientIds.push(clientId);
+      socketToClientIdMap.delete(key);
     }
+  }
+  if (removedClientIds.length > 0) {
+    removeAwarenessStates(awareness, removedClientIds, 'socket.io');
   }
   onCollaboratorsChange?.(Array.from(collaboratorsMap.values()));
 }

@@ -17,6 +17,7 @@ import type {
   FileTreeFolderNode,
   FlattenedTreeNode,
 } from '../model/document-tree';
+import { Button } from '@/shared/components/ui/button';
 
 const INTERNAL_DRAG_TYPES = ['application/flux-file-id', 'application/x-asset-id'] as const;
 
@@ -397,13 +398,13 @@ export function FileTreeContainer({
                 title="No files match"
                 description={`No files found matching "${fileFilter}".`}
                 action={
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setFileFilter('')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors cursor-pointer"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 text-inherit whitespace-normal inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors cursor-pointer"
                   >
                     Clear filter
-                  </button>
+                  </Button>
                 }
               />
             </div>

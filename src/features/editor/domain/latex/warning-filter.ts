@@ -39,8 +39,16 @@ function setPatternRegexCache(key: string, value: RegExp | null): void {
   patternRegexCache.set(key, value);
 }
 
+const MAX_CUSTOM_REGEX_LENGTH = 200;
+// Nested quantifiers such as `(a+)+` or `(.*)*` are the classic catastrophic-backtracking shape.
+const NESTED_QUANTIFIER_REGEX = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*[+*{]/;
+
 function getCompiledRegex(trimmed: string): RegExp | null {
   if (!trimmed.startsWith('/') || trimmed.lastIndexOf('/') <= 0) return null;
+  // Unsafe user patterns fall back to plain substring matching instead of risking a UI freeze (ReDoS).
+  if (trimmed.length > MAX_CUSTOM_REGEX_LENGTH || NESTED_QUANTIFIER_REGEX.test(trimmed)) {
+    return null;
+  }
   const cached = patternRegexCache.get(trimmed);
   if (cached !== undefined) return cached;
   try {

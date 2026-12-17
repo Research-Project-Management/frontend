@@ -45,6 +45,7 @@ import { EditorContextMenu } from './EditorContextMenu';
 import { PageExperimentDriftBanner } from './PageExperimentDriftBanner';
 import {
   useSettingsStore,
+  useDocumentCollaborationStore,
   sessionCoordinator,
   setActiveEditorEngine,
   getEditorEngineForFile,
@@ -179,12 +180,13 @@ export function EditorPane({
       ? cachedModel.content
       : fallbackContent;
 
+  const collabEnabled = Boolean(fileId && projectId && !isAsset);
   // Realtime Yjs collaboration
   const { yText, awareness, status: realtimeStatus } = useEditorCollaboration({
     projectId,
     fileId,
     initialValue: rawContent,
-    enabled: Boolean(fileId && projectId && !isAsset),
+    enabled: collabEnabled,
   });
 
   const isRealtimeConnected = Boolean(yText) && realtimeStatus === 'connected';
@@ -193,6 +195,16 @@ export function EditorPane({
     if (!fileId) return;
     sessionCoordinator.setRealtimeConnected(fileId, isRealtimeConnected);
   }, [fileId, isRealtimeConnected]);
+
+  React.useEffect(() => {
+    if (!isActivePane) return;
+    useDocumentCollaborationStore
+      .getState()
+      .setRealtimeStatus(collabEnabled ? realtimeStatus : null);
+    return () => {
+      useDocumentCollaborationStore.getState().setRealtimeStatus(null);
+    };
+  }, [isActivePane, collabEnabled, realtimeStatus]);
 
   const handleSyncFocus = () => {
     onFocusPane?.();
@@ -253,15 +265,15 @@ export function EditorPane({
             {/* Document Switcher Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
-                  className="flex items-center gap-1.5 px-2 py-1 -ml-1 rounded-sm hover:bg-muted text-xs font-medium text-foreground truncate max-w-[200px] outline-none focus-visible:ring-1 focus-visible:ring-border duration-0 cursor-pointer group"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit shrink flex items-center gap-1.5 px-2 py-1 -ml-1 rounded-sm hover:bg-muted text-xs font-medium text-foreground truncate max-w-[200px] outline-none focus-visible:ring-1 focus-visible:ring-border duration-0 cursor-pointer group"
                   aria-label="Switch file"
                 >
                   <ActiveFileIcon className="size-3.5 text-foreground shrink-0" />
                   <span className="truncate">{fileName}</span>
                   <ChevronDown className="size-3 text-muted-foreground shrink-0 opacity-60 group-hover:opacity-100 duration-0" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56 max-h-72 overflow-y-auto z-50">
                 <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Files</DropdownMenuLabel>

@@ -398,14 +398,14 @@ export function WordCountModal({
             )}
           </div>
           <DialogClose asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onClose}
-              className="size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-border transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-border transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
               aria-label="Close"
             >
               <X className="size-4" strokeWidth={1.5} />
-            </button>
+            </Button>
           </DialogClose>
         </div>
         <DialogDescription className="sr-only">

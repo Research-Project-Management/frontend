@@ -328,32 +328,32 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
               aria-label="Repository mode"
               className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-muted text-11 font-medium text-muted-foreground shrink-0"
             >
-              <button
+              <Button variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={!isCreatingNew}
                 onClick={() => setIsCreatingNew(false)}
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2 px-2 py-1 rounded transition-colors cursor-pointer ${
                   !isCreatingNew
                     ? 'bg-background text-foreground shadow-2xs'
                     : 'hover:text-foreground'
                 }`}
               >
                 Existing
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={isCreatingNew}
                 onClick={() => setIsCreatingNew(true)}
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2 px-2 py-1 rounded transition-colors cursor-pointer ${
                   isCreatingNew
                     ? 'bg-background text-foreground shadow-2xs'
                     : 'hover:text-foreground'
                 }`}
               >
                 Create new
-              </button>
+              </Button>
             </div>
           </div>
 

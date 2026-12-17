@@ -17,6 +17,7 @@ import {
 import { pagesService } from '@/features/editor/core/sdk';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 const ALLOWED_TABLE_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
@@ -110,7 +111,7 @@ export function TableAiTab({
           <label htmlFor="ai-table-prompt" className="text-12 font-medium text-foreground block">
             Describe the table
           </label>
-          <textarea
+          <Textarea
             id="ai-table-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -122,7 +123,7 @@ export function TableAiTab({
             }}
             placeholder="Describe columns, rows, or paste unformatted text (Ctrl+Enter to generate)..."
             rows={4}
-            className="w-full p-2.5 text-12 rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
+            className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full p-2.5 text-12 rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
           />
         </div>
 

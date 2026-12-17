@@ -30,6 +30,7 @@ import {
   useIsTablet,
 } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 export interface WorkbenchShellProps {
   topBar?: React.ReactNode;
@@ -328,34 +329,34 @@ export function WorkbenchShell({
                 aria-label="Mobile editor view"
                 className="grid grid-cols-2 w-full h-7 p-0.5 rounded-md bg-muted/70 border border-border/60 gap-0.5"
               >
-                <button
+                <Button variant="ghost"
                   type="button"
                   role="tab"
                   aria-selected={mobileActivePane === 'code'}
                   onClick={() => setMobileActivePane('code')}
                   className={cn(
-                    'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
                     mobileActivePane === 'code'
                       ? 'bg-background text-foreground font-semibold border border-border/60'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   Code
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   role="tab"
                   aria-selected={mobileActivePane === 'pdf'}
                   onClick={() => setMobileActivePane('pdf')}
                   className={cn(
-                    'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
                     mobileActivePane === 'pdf'
                       ? 'bg-background text-foreground font-semibold border border-border/60'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   PDF
-                </button>
+                </Button>
               </div>
             </div>
           )}

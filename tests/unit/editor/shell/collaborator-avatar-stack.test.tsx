@@ -34,7 +34,7 @@ import { TooltipProvider } from '@/shared/components/ui/tooltip';
 vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1', pageId: 'page-1' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/projects/proj-1/pages/page-1',
+  usePathname: () => '/projects/proj-1/writing/page-1',
 }));
 
 // Mock ProjectService.getMembers to avoid real network requests

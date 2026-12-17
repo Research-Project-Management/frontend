@@ -268,7 +268,7 @@ export function SearchTab() {
           {isFetching ? (
             <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground pointer-events-none shrink-0" />
           ) : query ? (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setQuery("");
@@ -276,10 +276,10 @@ export function SearchTab() {
                 searchInputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground hover:opacity-80 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground hover:opacity-80 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
             >
               <X className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -287,20 +287,20 @@ export function SearchTab() {
         <div className="flex items-center gap-1.5 pt-0.5">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setCaseSensitive(!caseSensitive)}
                 aria-label="Match case"
                 aria-pressed={caseSensitive}
                 className={cn(
-                  "size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', "size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
                   caseSensitive
                     ? "bg-muted text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted font-medium",
                 )}
               >
                 Aa
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
               Match case
@@ -309,20 +309,20 @@ export function SearchTab() {
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setUseRegex(!useRegex)}
                 aria-label="Use regular expression"
                 aria-pressed={useRegex}
                 className={cn(
-                  "size-7 rounded-md text-xs font-mono transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', "size-7 rounded-md text-xs font-mono transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
                   useRegex
                     ? "bg-muted text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted font-medium",
                 )}
               >
                 [.*]
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
               Use regular expression
@@ -331,20 +331,20 @@ export function SearchTab() {
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setWholeWord(!wholeWord)}
                 aria-label="Match whole word"
                 aria-pressed={wholeWord}
                 className={cn(
-                  "size-7 rounded-md text-xs font-semibold transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', "size-7 rounded-md text-xs font-semibold transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
                   wholeWord
                     ? "bg-muted text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted font-medium",
                 )}
               >
                 W
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
               Match whole word
@@ -353,20 +353,20 @@ export function SearchTab() {
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setShowReplace(!showReplace)}
                 aria-label="Toggle replace"
                 aria-pressed={showReplace}
                 className={cn(
-                  "ml-auto size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', "ml-auto size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
                   showReplace
                     ? "bg-muted text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted font-medium",
                 )}
               >
                 <Replace className="size-3.5 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
               Toggle replace (Ctrl+H)
@@ -391,17 +391,17 @@ export function SearchTab() {
                 className="h-8 pl-8 pr-8 text-xs bg-background border-border/80 focus-visible:ring-1 focus-visible:ring-ring rounded-md w-full placeholder:text-muted-foreground"
               />
               {replaceText ? (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     setReplaceText("");
                     replaceInputRef.current?.focus();
                   }}
                   aria-label="Clear replace"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               ) : null}
             </div>
 

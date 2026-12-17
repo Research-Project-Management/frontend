@@ -3,6 +3,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CompileButton } from '@/features/editor/subsystems/compiler/ui/CompileButton';
+import { Button } from '@/shared/components/ui/button';
 
 export interface CompilerLogsHeaderProps {
   onCompile?: () => void;
@@ -35,15 +36,15 @@ export function CompilerLogsHeader({
             onStopCompilation={onStopCompilation}
           />
         )}
-        <button
+        <Button variant="outline"
           type="button"
           onClick={onClose}
           aria-label="Back to PDF"
-          className="h-7 px-2.5 flex items-center gap-1.5 rounded-md border border-border bg-canvas hover:bg-muted text-foreground text-xs font-medium transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-[''] shrink-0"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal h-7 px-2.5 flex items-center gap-1.5 rounded-md border border-border bg-canvas hover:bg-muted text-foreground text-xs font-medium transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-[''] shrink-0"
         >
           <ChevronLeft className="size-3.5 shrink-0 text-foreground" />
           <span>Back to PDF</span>
-        </button>
+        </Button>
       </div>
 
       {totalErrors > 0 && (
@@ -52,24 +53,24 @@ export function CompilerLogsHeader({
             Error {currentErrorIdx + 1} of {totalErrors}
           </span>
           <div className="flex items-center gap-0.5">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onPrevError}
               aria-label="Previous error (Shift+F8)"
               title="Previous error (Shift+F8)"
-              className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
             >
               <ChevronLeft className="size-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={onNextError}
               aria-label="Next error (F8)"
               title="Next error (F8)"
-              className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
             >
               <ChevronRight className="size-3.5" />
-            </button>
+            </Button>
           </div>
         </div>
       )}

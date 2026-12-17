@@ -37,6 +37,7 @@ import type { Page, PageStatus } from '@/features/pages/types/page.types';
 import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 interface ListViewProps {
   pages: Page[];
@@ -362,7 +363,7 @@ export const ListView = React.memo(function ListView({
                     onClick={(e) => e.stopPropagation()}
                   >
                     {onToggleStar && (
-                      <button
+                      <Button variant="ghost" size="icon"
                         type="button"
                         aria-pressed={starredPageIds?.has(page.id) ?? false}
                         onClick={() =>
@@ -374,7 +375,7 @@ export const ListView = React.memo(function ListView({
                             : `Star ${page.title}`
                         }
                         className={cn(
-                          'size-7 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
+                          'p-0 size-7 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                           starredPageIds?.has(page.id)
                             ? 'text-warning opacity-100'
                             : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:text-foreground hover:bg-muted',
@@ -387,17 +388,17 @@ export const ListView = React.memo(function ListView({
                           )}
                           strokeWidth={1.5}
                         />
-                      </button>
+                      </Button>
                     )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost" size="icon"
                           type="button"
-                          className="relative size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                          className="p-0 relative size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                           aria-label={`Options for ${page.title}`}
                         >
                           <MoreHorizontal className="size-3.5 shrink-0" />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"

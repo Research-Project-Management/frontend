@@ -40,6 +40,7 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 export interface FileTreeToolbarProps {
   isFileTreeOpen: boolean;
@@ -65,11 +66,11 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
   return (
     <div className="relative flex h-9 shrink-0 items-center justify-between px-3 select-none">
       {/* ── Title / Collapse Button ── */}
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={onToggleFileTree}
         aria-expanded={isFileTreeOpen}
-        className="flex items-center gap-1.5 font-semibold text-13 tracking-tight text-foreground hover:text-foreground/80 cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-foreground rounded-sm py-0.5 motion-reduce:transition-none"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal flex items-center gap-1.5 font-semibold text-13 tracking-tight text-foreground hover:text-foreground/80 cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-foreground rounded-sm py-0.5 motion-reduce:transition-none"
         aria-label={isFileTreeOpen ? 'Collapse File Tree' : 'Expand File Tree'}
       >
         <ChevronRight
@@ -80,7 +81,7 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
           strokeWidth={1.75}
         />
         <span>File Tree</span>
-      </button>
+      </Button>
 
       {/* ── Actions: Plus (New/Upload) & Filter (Sort by) ── */}
       <div className="flex items-center gap-0.5">
@@ -90,13 +91,13 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
               <Tooltip delayDuration={300}>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       aria-label="New file, folder, or upload"
-                      className="flex size-7 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+                      className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal flex size-7 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     >
                       <Plus className="size-4 shrink-0" strokeWidth={1.75} />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6} className="text-xs">
@@ -206,16 +207,15 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
               <Tooltip delayDuration={300}>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       aria-label="Sort files"
-                      className={cn(
-                        'flex size-7 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground',
+                      className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'flex size-7 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground',
                         sortBy !== 'name' && 'bg-muted/80',
                       )}
                     >
                       <ListFilter className="size-4 shrink-0" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6} className="text-xs">

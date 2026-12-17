@@ -60,18 +60,18 @@ export function VersionLabels({
             >
               <span>{lbl.label}</span>
               {canManageLabels && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDelete(lbl.id);
                   }}
-                  className="hover:text-destructive transition-colors ml-0.5 cursor-pointer"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal hover:text-destructive transition-colors ml-0.5 cursor-pointer"
                   title="Remove label"
                   aria-label={`Remove label ${lbl.label}`}
                 >
                   <X className="size-2.5" />
-                </button>
+                </Button>
               )}
             </span>
           ))}

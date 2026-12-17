@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { getModalSymbols, type MathSymbol } from '@/features/editor/domain/latex/latex-symbols';
+import { Button } from '@/shared/components/ui/button';
 
 export interface SymbolPaletteProps {
   open: boolean;
@@ -128,25 +129,25 @@ export function SymbolPalette({ open, onClose, onInsert }: SymbolPaletteProps) {
               className="h-7 pl-7 pr-6 text-xs font-mono rounded-md border-border bg-background"
             />
             {query && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent whitespace-normal absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             )}
           </div>
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onClose}
             aria-label="Close symbol palette"
-            className="size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <X className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -164,20 +165,19 @@ export function SymbolPalette({ open, onClose, onInsert }: SymbolPaletteProps) {
               return (
                 <Tooltip key={sym.command} delayDuration={300}>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleInsert(sym)}
                       aria-label={`${sym.command} (${sym.name})`}
-                      className={cn(
-                        'inline-flex items-center justify-center min-w-9 h-9 px-1.5 rounded-sm text-base leading-none font-serif transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1.5 text-inherit whitespace-normal', 'inline-flex items-center justify-center min-w-9 h-9 px-1.5 rounded-sm text-base leading-none font-serif transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isRecent
                           ? 'bg-primary/15 text-primary'
                           : 'text-foreground hover:bg-muted',
                       )}
                     >
                       {sym.display}
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="flex flex-col gap-0.5 text-11">
                     <div className="flex items-center gap-1 font-mono font-medium">

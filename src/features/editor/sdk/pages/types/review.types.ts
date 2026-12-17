@@ -46,7 +46,6 @@ export interface CreateSuggestionPayload {
   anchorStart?: string;
   anchorEnd?: string;
   baseDocRev?: number;
-  description?: string;
   spaceId?: string | null;
   headers?: Record<string, string>;
   idempotencyKey?: string;

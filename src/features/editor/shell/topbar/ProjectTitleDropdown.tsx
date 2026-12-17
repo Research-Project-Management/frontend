@@ -153,15 +153,15 @@ function ProjectTitleDropdown() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button variant="ghost"
             type="button"
-            className="group flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold text-foreground/90 hover:bg-sidebar-hover hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none min-w-0 max-w-full sm:max-w-[260px] md:max-w-[320px]"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal shrink group flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold text-foreground/90 hover:bg-sidebar-hover hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none min-w-0 max-w-full sm:max-w-[260px] md:max-w-[320px]"
             title={displayTitle}
             aria-label={`Page: ${displayTitle}`}
           >
             <span className="truncate">{displayTitle}</span>
             <ChevronDown className="size-3 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors" />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
@@ -233,14 +233,14 @@ function ProjectTitleDropdown() {
               <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
                 Rename page
               </DialogTitle>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsRenameOpen(false)}
                 aria-label="Close"
-                className="size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
+                className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
               >
                 <X className="size-4" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
             <DialogDescription className="sr-only">
               Change the title of this page

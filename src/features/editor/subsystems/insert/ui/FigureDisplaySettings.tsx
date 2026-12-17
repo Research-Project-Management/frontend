@@ -4,6 +4,7 @@ import React from 'react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 const WIDTH_PRESETS = [
   { id: '0.5\\linewidth', label: '50%' },
@@ -44,20 +45,20 @@ export function FigureDisplaySettings({
         </label>
         <div className="flex flex-wrap items-center gap-1.5 flex-1">
           {WIDTH_PRESETS.map((p) => (
-            <button
+            <Button variant="ghost"
               key={p.id}
               type="button"
               title={p.id}
               onClick={() => onWidthChange(p.id)}
               className={cn(
-                'h-7 px-2.5 text-11 font-medium rounded-sm border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'h-7 px-2.5 text-11 font-medium rounded-sm border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 width === p.id
                   ? 'bg-primary text-primary-foreground border-primary'
                   : 'bg-background border-border text-foreground hover:bg-muted',
               )}
             >
               {p.label}
-            </button>
+            </Button>
           ))}
           <Input
             id="figure-width-input"

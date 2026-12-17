@@ -8,6 +8,7 @@
 
 import React from 'react';
 import { Button } from '@/shared/components/ui/button';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 export interface TableImportTabProps {
   importText: string;
@@ -29,13 +30,13 @@ export function TableImportTab({
           Paste cells copied from Excel or Google Sheets, CSV data, or an existing{' '}
           <code className="font-mono text-11 text-foreground">{'\\begin{tabular}'}</code> block.
         </p>
-        <textarea
+        <Textarea
           value={importText}
           onChange={(e) => onChangeText(e.target.value)}
           aria-label="Paste Excel, CSV, or LaTeX code"
           placeholder="Paste TSV, CSV, or \begin{tabular}...\end{tabular} snippet..."
           rows={8}
-          className="w-full flex-1 min-h-[180px] p-3 text-12 font-mono rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ring"
+          className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full flex-1 min-h-[180px] p-3 text-12 font-mono rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ring"
         />
       </div>
 

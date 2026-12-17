@@ -141,7 +141,7 @@ export function Topbar({
               <PagesIcon className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
             <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
-              {activeViewLabel || 'All pages'}
+              {activeViewLabel || 'All writing'}
             </h1>
           </>
         )}
@@ -153,7 +153,7 @@ export function Topbar({
         <div
           role="search"
           tabIndex={isSearching ? -1 : 0}
-          aria-label="Search pages"
+          aria-label="Search writing"
           className={cn(
             'flex items-center transition-[width,background-color,border-color] duration-150 ease-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
             isSearching
@@ -182,8 +182,8 @@ export function Topbar({
           />
           <Input
             ref={inputRef}
-            aria-label="Search pages"
-            placeholder="Search pages..."
+            aria-label="Search writing"
+            placeholder="Search writing..."
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
             onBlur={() => !searchQuery && setIsSearchExpanded(false)}
@@ -200,7 +200,7 @@ export function Topbar({
             autoFocus={isSearchExpanded}
           />
           {isSearching && (
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               aria-label="Clear search"
               onMouseDown={(e) => e.preventDefault()}
@@ -209,10 +209,10 @@ export function Topbar({
                 onSearchChange?.('');
                 setIsSearchExpanded(false);
               }}
-              className="absolute right-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-0.5 rounded-md touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="size-auto absolute right-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-0.5 rounded-md touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="size-3.5 shrink-0" />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -265,14 +265,14 @@ export function Topbar({
                   autoFocus
                 />
                 {filterSearch && (
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onClick={() => setFilterSearch('')}
-                    className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm shrink-0"
+                    className="size-auto text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm shrink-0"
                     aria-label="Clear search"
                   >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -326,13 +326,13 @@ export function Topbar({
 
             {activeLabelIds.length > 0 && (
               <div className="pt-1.5 px-2 border-t border-border mt-1">
-                <button
+                <Button variant="ghost" size="default"
                   type="button"
                   onClick={() => onSelectLabelIds?.([])}
-                  className="w-full text-center py-1 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-md hover:bg-muted/60 font-medium relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-auto px-0 w-full text-center py-1 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-md hover:bg-muted/60 font-medium relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   Clear filter
-                </button>
+                </Button>
               </div>
             )}
           </PopoverContent>

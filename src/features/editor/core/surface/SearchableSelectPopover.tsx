@@ -16,6 +16,8 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export interface SearchableSelectOption {
   value: string;
@@ -123,7 +125,7 @@ export function SearchableSelectPopover({
   return (
     <Popover modal={true} open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           id={id}
           type="button"
           role="combobox"
@@ -131,7 +133,7 @@ export function SearchableSelectPopover({
           aria-expanded={open}
           aria-label={triggerAriaLabel}
           className={cn(
-            'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 text-left text-12 text-foreground transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+            'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 text-left text-12 text-foreground transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
             triggerClassName,
           )}
         >
@@ -151,7 +153,7 @@ export function SearchableSelectPopover({
           ) : (
             <ChevronDown className="size-3.5 opacity-60 shrink-0" />
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent
@@ -169,7 +171,7 @@ export function SearchableSelectPopover({
             className="size-3.5 text-muted-foreground shrink-0"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             value={search}
@@ -203,7 +205,7 @@ export function SearchableSelectPopover({
             }}
             placeholder={searchPlaceholder}
             aria-label={searchAriaLabel}
-            className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
           {isLoading && (
             <Loader2
@@ -212,17 +214,17 @@ export function SearchableSelectPopover({
             />
           )}
           {search && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setSearch('');
                 inputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
             >
               <X className="size-3 shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -240,7 +242,7 @@ export function SearchableSelectPopover({
               const isSelected = opt.value === value;
               const isHighlighted = idx === safeHighlightedIndex;
               return (
-                <button
+                <Button variant="ghost"
                   key={opt.value}
                   type="button"
                   role="option"
@@ -251,7 +253,7 @@ export function SearchableSelectPopover({
                     handleOpenChange(false);
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer transition-colors',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer transition-colors',
                     isSelected
                       ? 'bg-muted/70 font-medium text-foreground'
                       : isHighlighted
@@ -276,7 +278,7 @@ export function SearchableSelectPopover({
                       strokeWidth={1.75}
                     />
                   )}
-                </button>
+                </Button>
               );
             })
           )}

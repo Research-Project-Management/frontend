@@ -20,6 +20,7 @@ import { SpellingTab } from '@/features/editor/subsystems/spelling';
 import { CompilerEditorSection } from './CompilerEditorSection';
 import { GitCloneCard } from './GitCloneCard';
 import { useSettingsModal, type SettingsView } from '../hooks/useSettingsModal';
+import { Button } from '@/shared/components/ui/button';
 
 interface NavItem {
   id: SettingsView;
@@ -57,11 +58,11 @@ export function SettingsModal() {
             {NAV_ITEMS.map((item) => {
               const isActive = s.activeView === item.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={item.id}
                   type="button"
                   onClick={() => s.selectView(item.id)}
-                  className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:py-2 rounded-md text-xs transition-colors cursor-pointer text-left shrink-0 sm:w-full ${
+                  className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:py-2 rounded-md text-xs transition-colors cursor-pointer text-left shrink-0 sm:w-full ${
                     isActive
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
@@ -69,7 +70,7 @@ export function SettingsModal() {
                 >
                   {item.icon}
                   <span className="truncate">{item.label}</span>
-                </button>
+                </Button>
               );
             })}
           </nav>

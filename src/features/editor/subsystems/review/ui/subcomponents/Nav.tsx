@@ -27,6 +27,7 @@ import {
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { SidebarPanelHeader } from '@/features/editor/core/surface/SidebarPanelHeader';
 import { MentionRenderer, ResolvedCommentsIcon } from './Badges';
+import { Button } from '@/shared/components/ui/button';
 
 // ── Review Header ───────────────────────────────────────────────────────────
 
@@ -87,10 +88,9 @@ export function ReviewHeader({
         <Tooltip>
           <PopoverTrigger asChild>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
-                className={cn(
-                  'flex size-7 items-center justify-center rounded-md transition-colors motion-reduce:transition-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-[\'\']',
+                className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'flex size-7 items-center justify-center rounded-md transition-colors motion-reduce:transition-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-[\'\']',
                   popoverOpen
                     ? 'bg-muted text-foreground'
                     : 'text-foreground hover:bg-muted',
@@ -98,7 +98,7 @@ export function ReviewHeader({
                 aria-label={tooltipLabel}
               >
                 <ResolvedCommentsIcon className="size-4 shrink-0 text-foreground" />
-              </button>
+              </Button>
             </TooltipTrigger>
           </PopoverTrigger>
           {!popoverOpen && (
@@ -166,26 +166,26 @@ export function ReviewHeader({
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
                           {onReopenComment && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => onReopenComment(c.id)}
                               title="Reopen comment"
                               aria-label="Reopen comment"
-                              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                             >
                               <RotateCcw className="size-3.5" />
-                            </button>
+                            </Button>
                           )}
                           {canDelete && onDeleteComment && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => onDeleteComment(c.id)}
                               title="Delete comment"
                               aria-label="Delete comment"
-                              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-colors"
+                              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-colors"
                             >
                               <Trash2 className="size-3.5" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -215,14 +215,14 @@ export function ReviewHeader({
                   );
                 })}
                 {hasMoreResolved && onLoadMoreResolved && (
-                  <button
+                  <Button variant="outline"
                     type="button"
                     disabled={isLoadingMoreResolved}
                     onClick={onLoadMoreResolved}
-                    className="w-full rounded-md border border-border bg-muted/40 py-1.5 text-center text-11 font-medium text-foreground hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 whitespace-normal disabled:pointer-events-auto w-full rounded-md border border-border bg-muted/40 py-1.5 text-center text-11 font-medium text-foreground hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors"
                   >
                     {isLoadingMoreResolved ? 'Loading...' : 'Load more'}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -246,11 +246,11 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
   return (
     <nav aria-label="Review scope" className="flex h-11 shrink-0 border-t border-border bg-background select-none">
       {/* Current File Tab */}
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => onScopeChange('current')}
         className={cn(
-          'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
+          'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
           scope === 'current'
             ? 'bg-muted/60 text-foreground font-semibold'
             : 'text-muted-foreground hover:text-foreground hover:bg-muted/40',
@@ -261,14 +261,14 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
         )}
         <FileText className="size-3.5 shrink-0" />
         <span className="leading-tight">Current file</span>
-      </button>
+      </Button>
 
       {/* Overview Tab */}
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => onScopeChange('overview')}
         className={cn(
-          'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
+          'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
           scope === 'overview'
             ? 'bg-muted/60 text-foreground font-semibold'
             : 'text-muted-foreground hover:text-foreground hover:bg-muted/40',
@@ -279,7 +279,7 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
         )}
         <List className="size-3.5 shrink-0" />
         <span className="leading-tight">Overview</span>
-      </button>
+      </Button>
     </nav>
   );
 }

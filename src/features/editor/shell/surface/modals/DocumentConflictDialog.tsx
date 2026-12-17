@@ -30,6 +30,7 @@ import {
   type UnsyncedEditDiffSummary,
 } from '@/features/editor/domain/document/unsynced-edit-diff';
 import type { DocumentConflict } from '@/features/editor/core/coordinator/session.coordinator';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 export interface DocumentConflictDialogProps {
   open: boolean;
@@ -104,11 +105,11 @@ export function DocumentConflictDialog({
 
         {/* Tab Switcher */}
         <div className="grid w-full grid-cols-2 shrink-0 bg-muted p-1 rounded-md mt-2">
-          <button
+          <Button variant="ghost"
             type="button"
             data-testid="tab-diff"
             onClick={() => setActiveTab('diff')}
-            className={`flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
+            className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
               activeTab === 'diff'
                 ? 'bg-background text-foreground border border-border/60'
                 : 'text-muted-foreground hover:text-foreground'
@@ -116,12 +117,12 @@ export function DocumentConflictDialog({
           >
             <FileText className="size-3.5" />
             Diff Preview
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             data-testid="tab-merge"
             onClick={() => setActiveTab('merge')}
-            className={`flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
+            className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
               activeTab === 'merge'
                 ? 'bg-background text-foreground border border-border/60'
                 : 'text-muted-foreground hover:text-foreground'
@@ -129,7 +130,7 @@ export function DocumentConflictDialog({
           >
             <GitMerge className="size-3.5" />
             Merge Editor
-          </button>
+          </Button>
         </div>
 
         {activeTab === 'diff' ? (
@@ -194,8 +195,8 @@ export function DocumentConflictDialog({
                 </Button>
               </div>
             </div>
-            <textarea
-              className="flex-1 w-full p-2.5 font-mono text-xs bg-canvas text-foreground border border-input rounded-md resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+            <Textarea
+              className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-canvas flex-1 w-full p-2.5 font-mono text-xs bg-canvas text-foreground border border-input rounded-md resize-none focus:outline-none focus:ring-1 focus:ring-ring"
               value={mergedText}
               onChange={(e) => setMergedText(e.target.value)}
               spellCheck={false}

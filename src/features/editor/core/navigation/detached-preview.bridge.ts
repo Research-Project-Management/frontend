@@ -382,7 +382,7 @@ export class DetachedPreviewBridge {
             : null;
         const routePageMatch =
           typeof window !== 'undefined'
-            ? window.location.pathname.match(/\/pages\/([^/]+)/)?.[1] ?? null
+            ? window.location.pathname.match(/\/(?:writing|pages)\/([^/]+)/)?.[1] ?? null
             : null;
         const scope = resolveEditorScopeFromState(pageStore, {
           projectId: cmd.projectId || routeProjectMatch,

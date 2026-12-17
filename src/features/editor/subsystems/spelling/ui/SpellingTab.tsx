@@ -190,14 +190,14 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
               >
                 <span>{word}</span>
                 {!isReadOnly && (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => removeWord(word)}
                     aria-label={`Remove ${word}`}
-                    className="text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 )}
               </span>
             ))

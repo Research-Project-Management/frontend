@@ -18,6 +18,7 @@ import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState'
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { SEARCH_RESULTS_VIRTUAL_THRESHOLD } from '@/features/editor/domain/constants/editor.constants';
 import { extractMatchedHitSnippet } from '@/features/editor/domain/search/matched-hit-snippet';
+import { Button } from '@/shared/components/ui/button';
 
 export interface MatchEntry {
   line: number;
@@ -117,11 +118,11 @@ export function SearchResultsList({
   });
 
   const renderFileHeaderButton = (file: FileSearchResult, isCollapsed: boolean) => (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={() => onToggleCollapse(file.fileId)}
       aria-expanded={!isCollapsed}
-      className="flex h-8 w-full items-center gap-1.5 px-3 text-left text-xs transition-colors hover:bg-sidebar-hover cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none border-b border-border/10"
+      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-3 flex h-8 w-full items-center gap-1.5 px-3 text-left text-xs transition-colors hover:bg-sidebar-hover cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none border-b border-border/10"
     >
       {isCollapsed ? (
         <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
@@ -140,14 +141,14 @@ export function SearchResultsList({
       <span className="text-10 font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-sm leading-none">
         {file.matches.length}
       </span>
-    </button>
+    </Button>
   );
 
   const renderMatchRowContent = (file: FileSearchResult, match: MatchEntry) => {
     const snippet = extractMatchedHitSnippet(match.text, match.matchStart, match.matchEnd);
     return (
       <>
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() =>
             onNavigate(
@@ -158,7 +159,7 @@ export function SearchResultsList({
               match.matchEnd,
             )
           }
-          className="flex flex-1 min-w-0 cursor-pointer items-start gap-2.5 px-3 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-primary/5 outline-none focus-visible:bg-muted"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-3 flex flex-1 min-w-0 cursor-pointer items-start gap-2.5 px-3 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-primary/5 outline-none focus-visible:bg-muted"
         >
           <span className="text-muted-foreground/70 w-7 text-right shrink-0 font-mono text-11 pt-0.5">
             {match.line}
@@ -172,11 +173,11 @@ export function SearchResultsList({
             {snippet.suffix}
             {snippet.truncatedEnd ? '…' : ''}
           </span>
-        </button>
+        </Button>
         {showReplace && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="Replace this occurrence"
                 onClick={(e) => {
@@ -189,10 +190,10 @@ export function SearchResultsList({
                     file.fileName,
                   );
                 }}
-                className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 mr-2 px-1.5 py-0.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1.5 text-inherit whitespace-normal relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 mr-2 px-1.5 py-0.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer"
               >
                 Replace
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
               Replace this occurrence

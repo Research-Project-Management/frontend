@@ -86,13 +86,13 @@ export function FileTreeSidebar({
             const isActive = file.path === activeFilePath;
             const isDeleted = file.status === 'deleted';
             return (
-              <button
+              <Button variant="ghost"
                 key={file.path}
                 type="button"
                 onClick={() => onSelectFile(file.path)}
                 title={file.path}
                 className={cn(
-                  'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
                   isActive
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-foreground/85 hover:bg-muted/60 hover:text-foreground',
@@ -139,7 +139,7 @@ export function FileTreeSidebar({
                     )}
                   </div>
                 )}
-              </button>
+              </Button>
             );
           })
         )}

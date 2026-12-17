@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import { usePageActions } from '@/features/pages/hooks/use-page';
 import type { Page, PageLabelItem, PageStatus } from '@/features/pages/types/page.types';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 interface EditModalProps {
   isOpen: boolean;
@@ -154,7 +155,7 @@ export function EditModal({
             <Label htmlFor="edit-page-desc" className="text-12 font-medium text-foreground">
               Description
             </Label>
-            <textarea
+            <Textarea
               id="edit-page-desc"
               rows={3}
               placeholder="Add a brief description or abstract notes for this page..."
@@ -196,7 +197,7 @@ export function EditModal({
                   const cfg = STATUS_CONFIG[st];
                   const isSelected = status === st;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={st}
                       type="button"
                       onClick={() => {
@@ -204,7 +205,7 @@ export function EditModal({
                         setIsStatusPopoverOpen(false);
                       }}
                       className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors hover:bg-muted/60 cursor-pointer select-none text-left relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+                        'h-auto gap-0 font-normal whitespace-normal text-inherit w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors hover:bg-muted/60 cursor-pointer select-none text-left relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
                         isSelected && 'bg-muted font-medium'
                       )}
                     >
@@ -218,7 +219,7 @@ export function EditModal({
                       {isSelected && (
                         <Check className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </PopoverContent>
@@ -249,23 +250,23 @@ export function EditModal({
               >
                 <div className="flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-background mb-1">
                   <Search className="size-3.5 text-muted-foreground shrink-0 pointer-events-none" />
-                  <input
+                  <Input
                     type="text"
                     placeholder="Search labels..."
                     value={labelSearch}
                     onChange={(e) => setLabelSearch(e.target.value)}
-                    className="w-full bg-transparent text-12 outline-none focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground text-foreground"
+                    className="h-auto min-w-0 rounded-none border-0 px-0 py-0 shadow-none w-full bg-transparent text-12 outline-none focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground text-foreground"
                     autoFocus
                   />
                   {labelSearch && (
-                    <button
+                    <Button variant="ghost" size="icon"
                       type="button"
                       onClick={() => setLabelSearch('')}
-                      className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+                      className="size-auto text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
                       aria-label="Clear search"
                     >
                       <X className="size-3" />
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -282,12 +283,12 @@ export function EditModal({
                       const isSelected = selectedLabelIds.includes(label.id);
                       const color = label.color || 'var(--primary)';
                       return (
-                        <button
+                        <Button variant="ghost"
                           key={label.id}
                           type="button"
                           onClick={() => handleToggleLabel(label.id)}
                           className={cn(
-                            'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors hover:bg-muted/60 cursor-pointer select-none text-left relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+                            'h-auto gap-0 font-normal whitespace-normal text-inherit w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors hover:bg-muted/60 cursor-pointer select-none text-left relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
                             isSelected && 'bg-muted/60 font-medium'
                           )}
                         >
@@ -301,7 +302,7 @@ export function EditModal({
                           {isSelected && (
                             <Check className="size-3.5 text-foreground shrink-0 ml-auto" strokeWidth={1.75} />
                           )}
-                        </button>
+                        </Button>
                       );
                     })
                   )}
@@ -327,15 +328,15 @@ export function EditModal({
                   >
                     <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                     <span className="truncate max-w-[140px]">{label.name}</span>
-                    <button
+                    <Button variant="ghost" size="icon"
                       type="button"
                       onClick={() => handleToggleLabel(label.id)}
-                      className="size-3.5 rounded-sm flex items-center justify-center hover:bg-foreground/10 transition-colors cursor-pointer ml-0.5 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                      className="p-0 size-3.5 rounded-sm flex items-center justify-center hover:bg-foreground/10 transition-colors cursor-pointer ml-0.5 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                       title={`Remove ${label.name}`}
                       aria-label={`Remove ${label.name}`}
                     >
                       <X className="size-2.5" />
-                    </button>
+                    </Button>
                   </span>
                 );
               })}

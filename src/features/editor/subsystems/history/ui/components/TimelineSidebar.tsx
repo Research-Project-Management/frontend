@@ -122,34 +122,34 @@ export function TimelineSidebar({
           aria-label="History filter"
           className="flex items-center gap-1"
         >
-          <button
+          <Button variant="ghost"
             type="button"
             role="tab"
             aria-selected={filter === 'all'}
             onClick={() => setFilter('all')}
             className={cn(
-              'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
+              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
               filter === 'all'
                 ? 'bg-muted text-foreground font-semibold'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             All history
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             role="tab"
             aria-selected={filter === 'labelled'}
             onClick={() => setFilter('labelled')}
             className={cn(
-              'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
+              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
               filter === 'labelled'
                 ? 'bg-muted text-foreground font-semibold'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             Labels
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -163,15 +163,15 @@ export function TimelineSidebar({
             </span>
           </div>
           {onClearCustomCompare && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onClearCustomCompare}
               aria-label="Clear custom comparison"
               title="Reset comparison"
-              className="size-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
             >
               <X className="size-3" />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -267,14 +267,14 @@ export function TimelineSidebar({
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => e.stopPropagation()}
                         aria-label="Version actions"
-                        className="size-6 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                        className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-6 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                       >
                         <MoreVertical className="size-3.5" />
-                      </button>
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"

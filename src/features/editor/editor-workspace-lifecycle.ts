@@ -95,6 +95,7 @@ export function resetEditorWorkspace(options: ResetEditorWorkspaceOptions = {}):
   collabStore.clearCollaborators();
   collabStore.clearPendingComment();
   collabStore.setActiveDraftComment(null);
+  collabStore.setRealtimeStatus(null);
 }
 
 if (typeof window !== 'undefined') {

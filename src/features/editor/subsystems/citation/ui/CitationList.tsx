@@ -95,31 +95,31 @@ export function CitationPickerListPane({
             className="pl-8 pr-7 h-8 text-xs bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-border focus:outline-none shadow-none rounded-md"
           />
           {search && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 onSearchChange('');
                 searchInputRef.current?.focus();
               }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
               aria-label="Clear search"
             >
               <X className="size-3" />
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Sort Menu Trigger */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button variant="outline"
               type="button"
-              className="size-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 whitespace-normal size-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
               title="Sort references"
               aria-label="Sort references"
             >
               <ArrowUpDown className="size-3.5" />
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 text-xs">
             <DropdownMenuLabel className="text-11 font-medium text-muted-foreground px-2 py-1">
@@ -297,11 +297,11 @@ export function CitationPickerListPane({
 
         {!isSearchingServer && hasMoreServerResults && onLoadMoreServer && (
           <div className="pt-2 pb-1">
-            <button
+            <Button variant="outline"
               type="button"
               disabled={isLoadingMoreServer}
               onClick={onLoadMoreServer}
-              className="w-full h-8 px-3 rounded-md border border-border bg-muted/30 hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 whitespace-normal disabled:pointer-events-auto w-full h-8 px-3 rounded-md border border-border bg-muted/30 hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
             >
               {isLoadingMoreServer && (
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
@@ -309,7 +309,7 @@ export function CitationPickerListPane({
               <span>
                 {isLoadingMoreServer ? 'Loading...' : 'Load more references'}
               </span>
-            </button>
+            </Button>
           </div>
         )}
       </div>

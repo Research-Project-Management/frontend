@@ -35,6 +35,7 @@ import {
   type NewCommentFormProps,
   type ReplyFormProps,
 } from './CommentForms';
+import { Button } from '@/shared/components/ui/button';
 
 export { NewCommentForm, ReplyForm, type NewCommentFormProps, type ReplyFormProps };
 
@@ -84,16 +85,16 @@ const ReplyRow = React.memo(function ReplyRow({
           </span>
         </div>
         {isAuthor && onDeleteReply && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onDeleteReply(pageId, commentId, reply.id, projectId)}
             disabled={isPending}
-            className="opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm transition-opacity text-muted-foreground hover:text-destructive p-0.5 cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent whitespace-normal opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm transition-opacity text-muted-foreground hover:text-destructive p-0.5 cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
             title="Delete reply"
             aria-label="Delete reply"
           >
             <Trash2 className="size-3" />
-          </button>
+          </Button>
         )}
       </div>
       <div className="text-foreground text-xs mt-1 pl-3.5 whitespace-pre-wrap break-words">
@@ -210,30 +211,30 @@ export const CommentCard = React.memo(function CommentCard({
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={handleToggleStatus}
             disabled={isResolving}
             title={isResolved ? 'Reopen comment' : 'Resolve comment'}
             aria-label={isResolved ? 'Reopen comment' : 'Resolve comment'}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
           >
             {isResolving && (
               <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
             )}
             {!isResolving && isResolved && <RotateCcw className="size-3.5" />}
             {!isResolving && !isResolved && <Check className="size-3.5" />}
-          </button>
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="Comment options"
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
               >
                 <MoreVertical className="size-3.5" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
@@ -291,22 +292,22 @@ export const CommentCard = React.memo(function CommentCard({
       {hasReplies && (
         <div className="mt-2.5 pt-2 border-t border-border space-y-2">
           {hiddenRepliesCount > 0 && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setShowAllReplies(true)}
-              className="text-11 font-medium text-primary hover:underline cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal text-11 font-medium text-primary hover:underline cursor-pointer"
             >
               Show {hiddenRepliesCount} earlier {hiddenRepliesCount === 1 ? 'reply' : 'replies'}
-            </button>
+            </Button>
           )}
           {showAllReplies && replies.length > COLLAPSE_THRESHOLD && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setShowAllReplies(false)}
-              className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Hide earlier replies
-            </button>
+            </Button>
           )}
           {displayedReplies.map((reply: CommentReply) => (
             <ReplyRow
@@ -334,15 +335,15 @@ export const CommentCard = React.memo(function CommentCard({
             onCancel={() => setIsReplyOpen(false)}
           />
         ) : (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setIsReplyOpen(true)}
             onFocus={() => setIsReplyOpen(true)}
             aria-label="Reply to comment"
-            className="mt-2.5 flex w-full h-8 items-center px-2.5 rounded-md border border-input bg-background text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors cursor-text text-left"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 text-inherit justify-start whitespace-normal hover:bg-background mt-2.5 flex w-full h-8 items-center px-2.5 rounded-md border border-input bg-background text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors cursor-text text-left"
           >
             Reply...
-          </button>
+          </Button>
         ))}
     </div>
   );

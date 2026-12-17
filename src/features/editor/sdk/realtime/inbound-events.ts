@@ -387,7 +387,15 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
   socket.on('error', (err: unknown) => { if (!cb.isDestroyed()) cb.onSocketError?.(err); });
 
   socket.on('doc:sync:update', (payload: { spaceId?: string; docId: string; data: Uint8Array | ArrayLike<number> }) => {
-    if (cb.isDestroyed() || (payload.spaceId && payload.spaceId !== cb.spaceId) || payload.docId !== cb.pageId || !payload.data) return;
+    const isScopeAlias = cb.spaceId === 'personal' || cb.spaceId === cb.pageId;
+    if (
+      cb.isDestroyed() ||
+      (!isScopeAlias && payload.spaceId && payload.spaceId !== cb.spaceId) ||
+      payload.docId !== cb.pageId ||
+      !payload.data
+    ) {
+      return;
+    }
     cb.onSyncUpdate(payload);
   });
 
@@ -395,7 +403,9 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
     if (!cb.isDestroyed() && payload.docId === cb.pageId && payload.data) cb.onSyncStep2(payload);
   });
 
-  socket.on('doc:cursor', (data: RemoteCursorPayload) => { if (!cb.isDestroyed()) cb.onRemoteCursor(data); });
+  socket.on('doc:cursor', (data: RemoteCursorPayload) => {
+    if (!cb.isDestroyed() && (!data.docId || data.docId === cb.pageId)) cb.onRemoteCursor(data);
+  });
   socket.on('doc:user-joined', (data: RemoteUserJoinedPayload) => {
     if (!cb.isDestroyed() && data.socketId !== socket.id) cb.onUserJoined(data);
   });
@@ -439,6 +449,7 @@ export interface CrossTabBridgeHost {
   readonly collaboratorsMap: Map<string, CollaborationPresence>;
   readonly emitStatus: (status: ConnectionStatus) => void;
   readonly emitSynced: () => void;
+  readonly emitCollaborators?: (collaborators: CollaborationPresence[]) => void;
   readonly dispatchInboundServerEvent: (eventName: string, payload: unknown) => void;
 }
 
@@ -488,7 +499,9 @@ export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCr
           const collabKey = c.socketId || c.userId || c.id;
           if (collabKey) host.collaboratorsMap.set(collabKey, c);
         }
-        host.options.onCollaboratorsChange?.(Array.from(host.collaboratorsMap.values()));
+        (host.emitCollaborators ?? host.options.onCollaboratorsChange)?.(
+          Array.from(host.collaboratorsMap.values()),
+        );
       }
       if (statusChanged) host.emitStatus(nextStatus);
       if (syncedChanged) host.emitSynced();

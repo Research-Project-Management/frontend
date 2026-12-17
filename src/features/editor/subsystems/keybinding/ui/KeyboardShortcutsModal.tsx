@@ -10,6 +10,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 import { isMacPlatform } from '@/features/editor/domain/constants/editor.constants';
+import { Button } from '@/shared/components/ui/button';
 
 export type ShortcutCategory = 'Compilation' | 'Editing' | 'Navigation' | 'Layout';
 
@@ -118,14 +119,14 @@ export function KeyboardShortcutsModal({
             <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
               Keyboard Shortcuts
             </DialogTitle>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onOpenChange(false)}
               aria-label="Close"
-              className="size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
             >
               <X className="size-4" strokeWidth={1.5} />
-            </button>
+            </Button>
           </div>
           <DialogDescription className="sr-only">
             Keyboard shortcuts reference
@@ -133,19 +134,19 @@ export function KeyboardShortcutsModal({
 
           <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
             {(['All', ...CATEGORIES] as const).map((cat) => (
-              <button
+              <Button variant="ghost"
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
                 className={cn(
-                  'px-2.5 py-1 rounded-md text-11 font-medium transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'px-2.5 py-1 rounded-md text-11 font-medium transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   activeCategory === cat
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
                 )}
               >
                 {cat}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

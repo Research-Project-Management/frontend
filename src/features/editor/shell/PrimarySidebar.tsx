@@ -23,6 +23,7 @@ import { useSettingsStore } from '../core/store/settings.store';
 import { useWorkspaceStore } from '../core/store/workspace.store';
 import { PRIMARY_ACTIVITIES } from './ActivityBar';
 import { FilesTab } from '@/features/editor/subsystems/explorer';
+import { Button } from '@/shared/components/ui/button';
 
 const SIDEBAR_PANEL_SKELETON_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-20'];
 
@@ -111,14 +112,14 @@ export function PrimarySidebar() {
             const isActive = activeSidebarTab === item.id;
             const isAiTab = item.id === 'ai';
             return (
-              <button
+              <Button variant="ghost"
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveSidebarTab(item.id)}
                 className={cn(
-                  'flex-1 h-7 px-1.5 rounded-sm text-11 font-medium truncate cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-1.5', 'flex-1 h-7 px-1.5 rounded-sm text-11 font-medium truncate cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
                   isActive
                     ? 'bg-background text-foreground font-semibold border border-border/60'
                     : isAiTab
@@ -127,31 +128,31 @@ export function PrimarySidebar() {
                 )}
               >
                 {item.shortLabel}
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => {
             handleClose();
             toggleSettingsPanel();
           }}
           aria-label="Page settings"
-          className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Settings className="size-3.5 shrink-0" />
-        </button>
+        </Button>
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={handleClose}
           aria-label="Close sidebar"
-          className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <X className="size-3.5 shrink-0" />
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

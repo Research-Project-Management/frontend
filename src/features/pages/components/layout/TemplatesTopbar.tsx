@@ -117,7 +117,7 @@ export function TemplatesTopbar({
                 className="h-full border-none bg-transparent text-13 px-2 shadow-none focus-visible:ring-0"
               />
               {searchQuery && (
-                <button
+                <Button variant="ghost" size="icon"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -125,10 +125,10 @@ export function TemplatesTopbar({
                     inputRef.current?.focus();
                   }}
                   aria-label="Clear search"
-                  className="mr-1.5 p-0.5 rounded-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="size-auto mr-1.5 p-0.5 rounded-sm text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X className="size-3.5" strokeWidth={1.5} />
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -137,11 +137,11 @@ export function TemplatesTopbar({
         {/* Category Filter */}
         <Popover>
           <PopoverTrigger asChild>
-            <button
+            <Button variant="ghost" size="default"
               type="button"
               aria-label="Filter templates by category"
               className={cn(
-                'relative flex h-8 items-center justify-center gap-1 rounded-md px-2 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'has-[>svg]:px-2 relative flex h-8 items-center justify-center gap-1 rounded-md px-2 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 selectedCategories.length > 0
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted',
@@ -153,19 +153,19 @@ export function TemplatesTopbar({
                   {selectedCategories.length}
                 </span>
               )}
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-48 p-1.5 shadow-overlay">
             <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-border/60">
               <span className="text-11 font-medium text-muted-foreground">Category</span>
               {selectedCategories.length > 0 && (
-                <button
+                <Button variant="link" size="default"
                   type="button"
                   onClick={() => onSelectCategories([])}
-                  className="text-11 text-primary hover:underline cursor-pointer"
+                  className="h-auto p-0 text-11 text-primary hover:underline cursor-pointer"
                 >
                   Clear
-                </button>
+                </Button>
               )}
             </div>
             <div className="flex flex-col gap-0.5 max-h-56 overflow-y-auto">

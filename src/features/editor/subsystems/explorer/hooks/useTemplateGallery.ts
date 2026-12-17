@@ -65,12 +65,13 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
 
   const isControlled = opts.open !== undefined;
   const open = isControlled ? Boolean(opts.open) : storeOpen;
+  const onOpenChange = opts.onOpenChange;
   const setOpen = useCallback(
     (next: boolean) => {
-      if (opts.onOpenChange) opts.onOpenChange(next);
+      if (onOpenChange) onOpenChange(next);
       else setStoreOpen(next);
     },
-    [opts, setStoreOpen],
+    [onOpenChange, setStoreOpen],
   );
 
   const storeSpaceId = usePageStore((s) => resolveEditorScopeFromState(s).spaceId);

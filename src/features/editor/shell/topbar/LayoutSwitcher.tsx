@@ -23,6 +23,7 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
+import { Button } from '@/shared/components/ui/button';
 
 export function PenIcon({ className }: { className?: string }) {
   return (
@@ -146,17 +147,17 @@ function LayoutSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           aria-label="Layout options"
-          className="flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer select-none relative after:absolute after:-inset-1 after:content-['']"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer select-none relative after:absolute after:-inset-1 after:content-['']"
         >
           <Columns2 className="size-3.5 shrink-0" strokeWidth={1.8} />
           <span className="hidden sm:inline">Layout</span>
           {isPdfDetached && (
             <span className="size-1.5 rounded-full bg-primary shrink-0" title="PDF preview is detached" />
           )}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

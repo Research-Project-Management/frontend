@@ -111,7 +111,8 @@ export function useCollaborationPresence(
     }
 
     return storeCollaborators.map((c) => {
-      const member = memberMap.get(c.id);
+      const lookupId = c.userId || c.id;
+      const member = memberMap.get(lookupId);
       if (!member) return c;
       const userObj = member.user || {};
       return {
@@ -119,7 +120,7 @@ export function useCollaborationPresence(
         name: c.name || userObj.name || member.name || 'Collaborator',
         email: c.email || userObj.email || member.email,
         avatar: c.avatar || userObj.avatar || member.avatar,
-        color: c.color || getCollaboratorColor(c.id),
+        color: c.color || getCollaboratorColor(lookupId),
       };
     });
   }, [storeCollaborators, memberMap]);
@@ -200,6 +201,21 @@ export function useEditorCollaboration({
 
     let isEffectActive = true;
 
+    const dispatchCollaborators = (
+      collaborators: ReturnType<YjsSocketIOProvider['getCollaborators']>,
+    ) => {
+      if (!isEffectActive) return;
+      editorCommandBus.dispatch({
+        type: 'collab:presence-update',
+        collaborators: collaborators.map((c) => ({
+          ...c,
+          id: c.id || c.socketId || c.userId || '',
+          color: c.color || getCollaboratorColor(c.userId || c.id || ''),
+          isOnline: true,
+        })),
+      });
+    };
+
     const { provider: instance, release } = acquireYjsProvider(projectId, fileId, {
       user,
       initialContent: initialValueRef.current,
@@ -211,17 +227,6 @@ export function useEditorCollaboration({
           })
           .catch(() => {});
       },
-      onCollaboratorsChange: (collaborators) => {
-        editorCommandBus.dispatch({
-          type: 'collab:presence-update',
-          collaborators: collaborators.map((c) => ({
-            ...c,
-            id: c.id || c.socketId || c.userId || '',
-            color: c.color || '#6366f1',
-            isOnline: true,
-          })),
-        });
-      },
     });
 
     queueMicrotask(() => {
@@ -229,9 +234,11 @@ export function useEditorCollaboration({
       setProviderState({ fileId, poolEpoch, provider: instance });
       setIsSynced(instance.isSynced);
       setStatus(instance.status);
+      dispatchCollaborators(instance.getCollaborators());
     });
     // Pooled providers keep the first caller's options; subscribe explicitly with cleanup so this
-    // hook instance only reflects the active fileId's socket status and sync readiness.
+    // hook instance only reflects the active fileId's socket status, presence, and sync readiness.
+    const unsubscribeCollaborators = instance.subscribeCollaborators(dispatchCollaborators);
     const unsubscribeStatus = instance.subscribeStatus((s) => {
       if (!isEffectActive) return;
       setStatus(s);
@@ -248,6 +255,7 @@ export function useEditorCollaboration({
 
     return () => {
       isEffectActive = false;
+      unsubscribeCollaborators();
       unsubscribeStatus();
       unsubscribeSynced();
       unsubscribeReplaced();

@@ -89,14 +89,14 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
             Template gallery
           </DialogTitle>
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => handleOpenChange(false)}
             aria-label="Close template gallery"
-            className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
           >
             <X className="size-4" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
         <DialogDescription className="sr-only">
           Browse, preview, and instantiate LaTeX page templates
@@ -110,7 +110,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
           {CATEGORIES.map((cat) => {
             const active = g.category === cat.id;
             return (
-              <button
+              <Button variant="ghost"
                 key={cat.id}
                 type="button"
                 onClick={() => {
@@ -119,14 +119,14 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   setShowCodePreview(false);
                 }}
                 className={cn(
-                  'px-2.5 py-1 rounded-md text-12 font-medium shrink-0 transition-colors cursor-pointer',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'px-2.5 py-1 rounded-md text-12 font-medium shrink-0 transition-colors cursor-pointer',
                   active
                     ? 'bg-muted text-foreground'
                     : 'bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50',
                 )}
               >
                 {cat.label}
-              </button>
+              </Button>
             );
           })}
         </nav>
@@ -141,7 +141,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
             {CATEGORIES.map((cat) => {
               const active = g.category === cat.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={cat.id}
                   type="button"
                   onClick={() => {
@@ -150,14 +150,14 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                     setShowCodePreview(false);
                   }}
                   className={cn(
-                    'w-full flex items-center px-2.5 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2.5', 'w-full flex items-center px-2.5 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors',
                     active
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
                   )}
                 >
                   <span className="truncate">{cat.label}</span>
-                </button>
+                </Button>
               );
             })}
           </nav>
@@ -168,33 +168,33 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
               <>
                 <div className="px-4 py-2.5 border-b border-border bg-background flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 min-w-0 overflow-x-auto scrollbar-none">
-                    <button
+                    <Button variant="outline"
                       type="button"
                       onClick={() => setShowCodePreview(false)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-11 font-medium text-foreground hover:bg-muted shrink-0 cursor-pointer border border-border bg-background"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 whitespace-normal inline-flex items-center gap-1 px-2 py-1 rounded-md text-11 font-medium text-foreground hover:bg-muted shrink-0 cursor-pointer border border-border bg-background"
                     >
                       <ArrowLeft className="size-3 shrink-0" />
                       <span>Back</span>
-                    </button>
+                    </Button>
                     <span className="text-12 font-medium text-foreground truncate">
                       {g.selected.name}
                     </span>
                     <span className="text-border">·</span>
                     {g.files.length > 0 ? (
                       g.files.map((f) => (
-                        <button
+                        <Button variant="ghost"
                           key={f.path}
                           type="button"
                           onClick={() => g.setPreviewPath(f.path)}
                           className={cn(
-                            'px-2 py-0.5 rounded-sm text-11 font-mono transition-colors cursor-pointer shrink-0 border',
+                            'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'px-2 py-0.5 rounded-sm text-11 font-mono transition-colors cursor-pointer shrink-0 border',
                             g.activeFile?.path === f.path
                               ? 'bg-background text-foreground font-medium border-border'
                               : 'bg-transparent text-muted-foreground hover:text-foreground border-transparent',
                           )}
                         >
                           {f.path}
-                        </button>
+                        </Button>
                       ))
                     ) : (
                       <span className="text-11 font-mono text-muted-foreground">
@@ -301,7 +301,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                             <div className="text-13 font-medium text-foreground truncate">
                               {tpl.name}
                             </div>
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -310,15 +310,14 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                               }}
                               title="Preview source"
                               aria-label={`Preview ${tpl.name}`}
-                              className={cn(
-                                'size-6 -mr-1 -mt-0.5 rounded-md flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer',
+                              className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'size-6 -mr-1 -mt-0.5 rounded-md flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer',
                                 isSelected
                                   ? 'opacity-100'
                                   : 'opacity-0 group-hover:opacity-100 focus:opacity-100',
                               )}
                             >
                               <Code2 className="size-3.5" strokeWidth={1.75} />
-                            </button>
+                            </Button>
                           </div>
                           {tpl.description && (
                             <p className="text-11 text-muted-foreground line-clamp-2 leading-relaxed">

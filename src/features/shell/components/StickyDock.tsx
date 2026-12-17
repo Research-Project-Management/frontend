@@ -38,6 +38,8 @@ import {
   QuickToolsHubIcon,
   StickyRailIcon,
 } from './StickyDockParts';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export { QuickToolsHubIcon, StickyRailIcon, OPEN_STICKIES_MODAL_EVENT, emitOpenStickiesModal } from './StickyDockParts';
 
@@ -173,11 +175,12 @@ export default function StickyDock({
         {/* ── A. Trigger Button (Floating Bottom-Right or Sidebar Rail) ──── */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setIsPillOpen(true)}
               aria-label={isFloating ? 'Quick Tools' : 'Stickies'}
               className={cn(
+                'px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0',
                 isFloating
                   ? 'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-overlay transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-ring select-none cursor-pointer hover:bg-muted'
                   : 'relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors duration-200 outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
@@ -203,7 +206,7 @@ export default function StickyDock({
                   {totalBadgeCount > 99 ? '99+' : totalBadgeCount}
                 </span>
               )}
-            </button>
+            </Button>
           </TooltipTrigger>
           {!isPillOpen && (
             <TooltipContent side={tooltipSide} sideOffset={10}>
@@ -228,7 +231,7 @@ export default function StickyDock({
               {showAi && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost" size="icon"
                       type="button"
                       onClick={() => {
                         if (onAiClick) {
@@ -240,7 +243,7 @@ export default function StickyDock({
                       }}
                       aria-label="AI Assistant"
                       className={cn(
-                        'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'p-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         aiButtonActive && 'bg-muted'
                       )}
                     >
@@ -251,7 +254,7 @@ export default function StickyDock({
                         draggable={false}
                         className="size-5 rounded-full object-contain shrink-0 select-none"
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side={tooltipSide} sideOffset={12}>
                     {aiTooltip ?? 'AI Assistant (Ctrl+J)'}
@@ -261,7 +264,7 @@ export default function StickyDock({
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onClick={() => {
                       if (pathname === '/chat' || pathname.startsWith('/chat/')) {
@@ -273,7 +276,7 @@ export default function StickyDock({
                       }
                     }}
                     className={cn(
-                      'relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'p-0 relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       (isFloatingChatOpen || isChatActive) && 'bg-muted'
                     )}
                     aria-label="Chat"
@@ -284,7 +287,7 @@ export default function StickyDock({
                         {totalBadgeCount > 99 ? '99+' : totalBadgeCount}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side={tooltipSide} sideOffset={12}>
                   Chat
@@ -293,7 +296,7 @@ export default function StickyDock({
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onClick={() => {
                       if (isFloatingChatOpen) toggleFloatingChat();
@@ -301,13 +304,13 @@ export default function StickyDock({
                       setIsPillOpen(false);
                     }}
                     className={cn(
-                      'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'p-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       (isModalOpen || Boolean(activeStickyId)) && 'bg-muted'
                     )}
                     aria-label="Your stickies"
                   >
                     <StickyNote className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side={tooltipSide} sideOffset={12}>
                   Your stickies
@@ -316,14 +319,14 @@ export default function StickyDock({
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onClick={() => setIsPillOpen(false)}
-                    className="size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="p-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     aria-label="Close"
                   >
                     <X className="size-4" strokeWidth={2} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side={tooltipSide} sideOffset={12}>
                   Close
@@ -362,7 +365,7 @@ export default function StickyDock({
               {isSearchOpen ? (
                 <div className="relative flex items-center flex-1 min-w-0 sm:flex-none animate-in fade-in duration-150">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-                  <input
+                  <Input
                     type="text"
                     autoFocus
                     aria-label="Search stickies"
@@ -377,7 +380,7 @@ export default function StickyDock({
                     placeholder="Search stickies..."
                     className="h-8 w-full sm:w-48 rounded-md border border-border bg-background pl-8 pr-7 text-12 max-md:text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring transition-colors"
                   />
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
@@ -387,31 +390,31 @@ export default function StickyDock({
                         setIsSearchOpen(false);
                       }
                     }}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+                    className="p-0 absolute right-1.5 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                     title={searchQuery ? 'Clear search' : 'Close search'}
                     aria-label={searchQuery ? 'Clear search' : 'Close search'}
                   >
                     <X className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
+                <Button variant="ghost" size="icon"
                   type="button"
                   onClick={() => setIsSearchOpen(true)}
-                  className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  className="p-0 size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title="Search stickies"
                   aria-label="Search stickies"
                 >
                   <Search className="size-4" />
-                </button>
+                </Button>
               )}
 
-              <button
+              <Button variant="ghost" size="default"
                 type="button"
                 onClick={handleCreateSticky}
                 disabled={mutations.create.isPending}
                 aria-label="Add sticky"
-                className="h-8 px-2 sm:px-2.5 rounded-md text-13 font-medium text-primary hover:bg-primary/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 select-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="has-[>svg]:px-2 sm:has-[>svg]:px-2.5 h-8 px-2 sm:px-2.5 rounded-md text-13 font-medium text-primary hover:bg-primary/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 select-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {mutations.create.isPending ? (
                   <Loader2 className="size-3.5 animate-spin text-primary" />
@@ -421,17 +424,17 @@ export default function StickyDock({
                 <span className={cn(isSearchOpen ? 'max-sm:sr-only' : 'max-[380px]:sr-only')}>
                   Add sticky
                 </span>
-              </button>
+              </Button>
 
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                className="p-0 size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                 title="Close"
                 aria-label="Close stickies"
               >
                 <X className="size-4" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -502,15 +505,15 @@ export default function StickyDock({
             <span className="text-10 opacity-40 font-mono">
               {activeSticky.updatedAt ? new Date(activeSticky.updatedAt).toLocaleDateString() : ''}
             </span>
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               onClick={() => setActiveStickyId(null)}
-              className="size-5 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+              className="p-0 size-5 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               title="Close sticky"
               aria-label="Close sticky"
             >
               <X className="size-3.5" />
-            </button>
+            </Button>
           </div>
 
           <Content

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from "@/shared/lib/api";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/shared/lib/api";
 import type { AuthUser } from '@/features/auth/types/auth.types';
 import type { OnboardingPreferences } from '@/features/onboarding/types/onboarding.types';
 import type { UpdateProfilePayload } from '../types/profile.types';
@@ -58,6 +58,7 @@ export const updateProfile = async (
   return apiPut<{ user: AuthUser }>('/api/v1/users/profile', {
     name: data.name,
     avatar: data.avatar ?? null,
+    ...(data.institution !== undefined ? { institution: data.institution } : {}),
   });
 };
 
@@ -90,4 +91,22 @@ export const testAiByokConnection = async (payload: {
   model: string;
 }): Promise<TestAiByokResponse> => {
   return apiPost<TestAiByokResponse>('/api/v1/ai/byok/test', payload);
+};
+
+export const updateUserPreferences = async (payload: {
+  theme?: string;
+  timezone?: string;
+  preferences?: Record<string, unknown>;
+}): Promise<UserSettingsResponse> => {
+  return apiPut<UserSettingsResponse>('/api/v1/users/settings', {
+    ...(payload.timezone !== undefined ? { timezone: payload.timezone } : {}),
+    settings: {
+      ...(payload.theme !== undefined ? { theme: payload.theme } : {}),
+      ...(payload.preferences !== undefined ? { preferences: payload.preferences } : {}),
+    },
+  });
+};
+
+export const deactivateAccount = async (): Promise<void> => {
+  await apiDelete('/api/v1/users/me');
 };

@@ -348,14 +348,14 @@ export function AiByokTab() {
                       )}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button variant="ghost" size="icon"
                             type="button"
                             disabled={isSaving}
                             aria-label={`Actions for ${displayTitle}`}
-                            className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            className="p-0 size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           >
                             <MoreHorizontal className="size-4" />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
                           {!isDefault && (

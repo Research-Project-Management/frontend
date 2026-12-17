@@ -48,6 +48,7 @@ import type {
   SearchSpace,
 } from '../search/search.types';
 import { ChordBadge, PaletteSubViewList } from './PaletteSubViews';
+import { Button } from '@/shared/components/ui/button';
 
 const CATEGORY_ICON: Record<SearchCategory, React.ComponentType<{ className?: string }>> = {
   'work-items': WorkItemsIcon,
@@ -234,7 +235,7 @@ export function GlobalCommandPalette() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="overflow-hidden p-0 sm:max-w-[540px] gap-0 border border-border bg-popover shadow-overlay"
+        className="overflow-hidden p-0 w-[calc(100vw-2rem)] sm:max-w-[560px] gap-0 border border-border bg-popover shadow-overlay"
         showCloseButton={false}
         onEscapeKeyDown={(e) => {
           if (!isRoot) {
@@ -251,27 +252,20 @@ export function GlobalCommandPalette() {
         </DialogHeader>
 
         <Command shouldFilter={false}>
-          {!isRoot && (
-            <div className="flex items-center gap-1.5 border-b border-border bg-background px-3 h-9 select-none">
-              <button
+          <div className="relative flex items-center border-b border-border [&_[data-slot=command-input-wrapper]]:border-b-0 [&_[data-slot=command-input-wrapper]]:flex-1 [&_[data-slot=command-input-wrapper]]:min-w-0">
+            {!isRoot && (
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={handleBackToRoot}
                 aria-label="Back to commands"
-                className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-12 font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="ml-2.5 h-6 gap-1 rounded-sm bg-muted/70 px-2 text-12 font-medium text-foreground hover:bg-muted shrink-0"
               >
-                <ArrowLeft className="size-3.5 shrink-0" />
-                <span>Back</span>
-              </button>
-              <span className="text-12 text-muted-foreground/60" aria-hidden="true">
-                /
-              </span>
-              <span className="text-12 font-medium text-foreground truncate">
-                {SUBVIEW_META[subView].title}
-              </span>
-            </div>
-          )}
-
-          <div className="relative">
+                <ArrowLeft className="size-3 shrink-0" />
+                <span className="truncate max-w-[140px]">{SUBVIEW_META[subView].title}</span>
+              </Button>
+            )}
             <CommandInput
               value={inputValue}
               onValueChange={isRoot ? setQuery : setSubQuery}
@@ -293,7 +287,7 @@ export function GlobalCommandPalette() {
             )}
           </div>
 
-          <CommandList key={subView} className="max-h-[380px]">
+          <CommandList key={subView} className="h-[min(380px,60vh)] max-h-[min(380px,60vh)] overflow-y-auto">
             {!isRoot ? (
               <PaletteSubViewList
                 subView={subView}

@@ -96,7 +96,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
   const isProject = space.kind === 'project';
   const projectId = space.spaceId;
 
-  const pagesBasePath = isProject ? `/projects/${projectId}/pages` : '/pages';
+  const pagesBasePath = isProject ? `/projects/${projectId}/writing` : '/writing';
   const experimentsBasePath = buildExperimentsHref({ spaceId: projectId });
   const workItemsBasePath = isProject ? `/projects/${projectId}/work-items` : '/work-items';
   const messagesPath = isProject ? `/projects/${projectId}/chat` : '/chat';
@@ -234,7 +234,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
     {
       id: 'go-pages',
       group: 'Navigate',
-      label: 'Go to pages',
+      label: 'Go to writing',
       keywords: ['latex', 'docs', 'documents'],
       icon: PagesIcon,
       shortcut: ['G', 'D'],

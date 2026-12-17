@@ -6,6 +6,7 @@ export type UpdateProfileFormValues = z.infer<typeof updateProfileSchema>;
 export interface UpdateProfilePayload {
   name: string;
   avatar?: string | null;
+  institution?: string;
 }
 
 export interface TypeUser {
@@ -13,8 +14,6 @@ export interface TypeUser {
   name: string;
   email: string;
   avatar?: string;
-  githubId?: string;
-  googleId?: string;
   createdAt: string;
   updatedAt: string;
 }

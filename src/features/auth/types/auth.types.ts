@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 import type {
   loginSchema,
   registerSchema,
@@ -55,11 +56,12 @@ export type ChangePasswordPayload = {
   newPassword: string;
 };
 
+export type AuthnResponse = ApiSchema<'AuthnResponseDto'>;
+export type AuthMessageResponse = ApiSchema<'MessageResponseDto'>;
+
 export type RegisterResponse = {
   user: AuthUser;
-};
+} & Partial<Pick<AuthnResponse, 'accessToken' | 'refreshToken'>>;
 
-export type ChangePasswordResponse = {
-  message: string;
-};
+export type ChangePasswordResponse = AuthMessageResponse;
 

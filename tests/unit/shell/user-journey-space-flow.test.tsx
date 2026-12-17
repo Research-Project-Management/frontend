@@ -84,16 +84,16 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     useSpaceStore.getState().setPersonalSpace();
   });
 
-  it('recognizes /pages and other personal routes without matching project or shared routes (F3)', () => {
+  it('recognizes /writing and other personal routes without matching project or shared routes (F3)', () => {
     expect(isPersonalSpaceRoute('/home')).toBe(true);
-    expect(isPersonalSpaceRoute('/pages')).toBe(true);
+    expect(isPersonalSpaceRoute('/writing')).toBe(true);
     expect(isPersonalSpaceRoute('/drafts')).toBe(true);
     expect(isPersonalSpaceRoute('/work-items')).toBe(true);
     expect(isPersonalSpaceRoute('/milestones')).toBe(true);
     expect(isPersonalSpaceRoute('/experiments')).toBe(true);
     expect(isPersonalSpaceRoute('/settings/preferences')).toBe(true);
 
-    expect(isPersonalSpaceRoute('/projects/p1/pages')).toBe(false);
+    expect(isPersonalSpaceRoute('/projects/p1/writing')).toBe(false);
     expect(isPersonalSpaceRoute('/projects/p1/work-items')).toBe(false);
     expect(isPersonalSpaceRoute('/library')).toBe(false);
     expect(isPersonalSpaceRoute('/ai')).toBe(false);
@@ -106,8 +106,8 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(resolveProjectSwitchPath('/milestones', 'proj-1')).toBe('/projects/proj-1/milestones');
     expect(resolvePersonalSwitchPath('/projects/proj-1/milestones')).toBe('/milestones');
 
-    expect(resolveProjectSwitchPath('/pages', 'proj-1')).toBe('/projects/proj-1/pages');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/pages')).toBe('/pages');
+    expect(resolveProjectSwitchPath('/writing', 'proj-1')).toBe('/projects/proj-1/writing');
+    expect(resolvePersonalSwitchPath('/projects/proj-1/writing')).toBe('/writing');
 
     expect(resolveProjectSwitchPath('/experiments', 'proj-1')).toBe('/projects/proj-1/experiments');
     expect(resolvePersonalSwitchPath('/projects/proj-1/experiments')).toBe('/experiments');
@@ -125,7 +125,7 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(resolveProjectSwitchPath('/library', 'proj-1', undefined, '')).toBeNull();
   });
 
-  it('renders canonical Experiments naming and non-sparkle BrainCircuit AI icon in Shell Sidebar (F9)', () => {
+  it('renders Labs naming and non-sparkle BrainCircuit AI icon in Shell Sidebar (F9)', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const renderSidebar = () => (
       <QueryClientProvider client={client}>
@@ -138,8 +138,8 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     mockPathname = '/home';
     const { container, rerender } = render(renderSidebar());
 
-    expect(screen.getAllByText('Experiments').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Labs')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Labs').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Experiments')).not.toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-experiments"]')).toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-labs"]')).not.toBeInTheDocument();
     expect(container.querySelector('svg.lucide-sparkles')).not.toBeInTheDocument();

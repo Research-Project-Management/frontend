@@ -63,7 +63,12 @@ export const useAuth = (): UseAuthReturn => {
       useSpaceStore.getState().setPersonalSpace();
       setCachedUser(null);
       void memoryGovernor.reclaim('logout');
-      queryClient.clear();
+      queryClient.setQueryData(authKeys.session(), null);
+      queryClient.removeQueries({
+        predicate: (query) =>
+          query.queryKey[0] !== authKeys.session()[0] ||
+          query.queryKey[1] !== authKeys.session()[1],
+      });
       if (typeof window !== 'undefined') {
         const publicPaths = [
           '/login',
@@ -125,8 +130,11 @@ export const useAuth = (): UseAuthReturn => {
     staleTime: 5 * 60 * 1_000, // 5 minutes
     refetchOnWindowFocus: false,
     retry: (failureCount, err) => {
-      // Do not retry explicit 401/403 authorization rejections
-      if (isApiError(err) && (err.statusCode === 401 || err.statusCode === 403)) {
+      // Do not retry explicit 400/401/403 authorization rejections
+      if (
+        isApiError(err) &&
+        (err.statusCode === 400 || err.statusCode === 401 || err.statusCode === 403)
+      ) {
         return false;
       }
       return failureCount < 3;

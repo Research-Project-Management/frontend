@@ -183,7 +183,7 @@ export function PaletteSubViewList({
       typeof params?.projectId === 'string' ? params.projectId : undefined;
 
     return (
-      <CommandGroup heading="Projects">
+      <CommandGroup>
         {showPersonalOption && (
           <CommandItem
             value="sub:space:personal"
@@ -254,7 +254,7 @@ export function PaletteSubViewList({
     }
 
     return (
-      <CommandGroup heading="Milestones">
+      <CommandGroup>
         {filteredMilestones.map((ms) => (
           <CommandItem
             key={ms.id}
@@ -291,7 +291,7 @@ export function PaletteSubViewList({
     }
 
     return (
-      <CommandGroup heading="Theme">
+      <CommandGroup>
         {filteredThemes.map((opt) => {
           const Icon = opt.icon;
           const isSelected = theme === opt.value;
@@ -319,7 +319,7 @@ export function PaletteSubViewList({
   }
 
   return (
-    <CommandGroup heading="Timezone">
+    <CommandGroup>
       {filteredTimezones.map((tz) => {
         const isSelected = timezone === tz.value;
         return (

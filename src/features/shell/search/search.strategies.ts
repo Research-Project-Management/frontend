@@ -128,7 +128,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
 
 const PageSearchStrategy: SearchProviderStrategy = {
   category: 'pages',
-  label: 'Pages',
+  label: 'Writing',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
     const spaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : 'me';

@@ -82,7 +82,7 @@ export const formatBytes = (bytes: number, decimals = 1): string => {
 // ─── Encoding & Text Normalization ──────────────────────────────────────────
 
 /**
- * Detects and repairs UTF-8 mojibake (e.g. "Táº¥n ThÃ nh" → "Tấn Thành")
+ * Detects and repairs UTF-8 mojibake (e.g. "Táº¥n ThÃ nh" → "Tấn Thành")
  * caused by UTF-8 bytes being mistakenly interpreted as Windows-1252 / Latin-1.
  */
 export const fixMojibake = (str?: string | null): string => {

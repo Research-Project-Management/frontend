@@ -3,7 +3,6 @@
 import { useState, useCallback, useRef } from 'react';
 import {
   validateFile,
-  uploadFileXhr,
   uploadFileWithDetails,
   USER_ABORT_ERROR_MESSAGE,
 } from '@/shared/lib/file-client';

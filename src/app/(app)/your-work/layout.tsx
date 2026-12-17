@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { UserStar, ChevronDown, Check } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
 import NavigationBar from '@/features/projects/your-work/components/layout/NavigationBar';
 import { YourWorkProvider, useYourWorkContext } from '@/features/projects/your-work/context/your-work.context';
 import { ItemDetailModal } from '@/features/projects/your-work/components/shared/ItemDetailModal';
@@ -9,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
@@ -45,39 +47,49 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 aria-label="Filter by project"
-                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="py-0 shadow-none inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <span className="truncate max-w-[160px]">
                   {selectedProject?.projectName || 'All projects'}
                 </span>
                 <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-1 rounded-md border border-border bg-popover shadow-overlay">
+              <DropdownMenuLabel className="px-2 py-1 text-11 font-medium text-muted-foreground">
+                Filter by project
+              </DropdownMenuLabel>
               <DropdownMenuItem
                 onSelect={() => setSelectedProjectId(null)}
-                className="h-8 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
+                className="h-7 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
               >
                 <span className="truncate font-medium">All projects</span>
                 {!selectedProjectId && <Check className="size-3.5 shrink-0 text-foreground" />}
               </DropdownMenuItem>
-              {projectBreakdown.length > 0 && <DropdownMenuSeparator className="my-1" />}
-              {projectBreakdown.map((proj) => {
-                const isSelected = selectedProjectId === proj.projectId;
-                return (
-                  <DropdownMenuItem
-                    key={proj.projectId}
-                    onSelect={() => setSelectedProjectId(proj.projectId)}
-                    className="h-8 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
-                  >
-                    <span className="truncate">{proj.projectName}</span>
-                    {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
-                  </DropdownMenuItem>
-                );
-              })}
+              {projectBreakdown.length > 0 && (
+                <>
+                  <DropdownMenuSeparator className="my-1" />
+                  <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    {projectBreakdown.map((proj) => {
+                      const isSelected = selectedProjectId === proj.projectId;
+                      return (
+                        <DropdownMenuItem
+                          key={proj.projectId}
+                          onSelect={() => setSelectedProjectId(proj.projectId)}
+                          className="h-7 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
+                        >
+                          <span className="truncate">{proj.projectName}</span>
+                          {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

@@ -76,17 +76,34 @@ export const PageService = {
     spaceId: string,
   ): Promise<{ needsReviewPageIds: string[]; totalCount: number }> => {
     const res = await apiGet<{
+      files?: Array<{
+        id?: string;
+        pageId?: string;
+        unresolvedComments?: number;
+        unresolvedCount?: number;
+        openSuggestions?: number;
+        status?: string;
+      }>;
       pages?: Array<{ pageId?: string; id?: string; unresolvedCount?: number; status?: string }>;
       items?: Array<{ pageId?: string; id?: string; unresolvedCount?: number; status?: string }>;
     }>(`/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/review-overview`);
-    const rows = res?.pages ?? res?.items ?? [];
+    const rows = res?.files ?? res?.pages ?? res?.items ?? [];
     const ids = rows
-      .filter(
-        (r) =>
-          (typeof r.unresolvedCount === 'number' && r.unresolvedCount > 0) ||
+      .filter((r) => {
+        const unresolved =
+          ('unresolvedComments' in r && typeof r.unresolvedComments === 'number'
+            ? r.unresolvedComments
+            : undefined) ??
+          (typeof r.unresolvedCount === 'number' ? r.unresolvedCount : 0);
+        const suggestions =
+          'openSuggestions' in r && typeof r.openSuggestions === 'number' ? r.openSuggestions : 0;
+        return (
+          unresolved > 0 ||
+          suggestions > 0 ||
           r.status === 'in_review' ||
-          r.status === 'changes_requested',
-      )
+          r.status === 'changes_requested'
+        );
+      })
       .map((r) => r.pageId || r.id)
       .filter((id): id is string => Boolean(id));
     return { needsReviewPageIds: ids, totalCount: ids.length };

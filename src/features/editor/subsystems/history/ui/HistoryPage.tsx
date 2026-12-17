@@ -154,7 +154,7 @@ export function HistoryPage({
     router.push(
       !isPersonalSpace && editorScope.projectId
         ? `/projects/${encodeURIComponent(editorScope.projectId)}`
-        : '/pages',
+        : '/writing',
     );
   }, [editorScope.spaceKind, editorScope.projectId, isPersonalSpace, pageId, router]);
 
@@ -379,14 +379,13 @@ export function HistoryPage({
       {/* Compact Tablet/Mobile Toggle Bar (< lg: avoids stacking 460px of sidebars above DiffPane) */}
       <div className="flex lg:hidden items-center justify-between gap-2 px-3 h-9 border-b border-border bg-panel shrink-0 select-none">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <button
+          <Button variant="outline"
             type="button"
             aria-expanded={mobileDrawer === 'files'}
             onClick={() =>
               setMobileDrawer((prev) => (prev === 'files' ? null : 'files'))
             }
-            className={cn(
-              'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal hover:bg-background', 'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
               mobileDrawer === 'files'
                 ? 'bg-background text-foreground border-border'
                 : 'bg-surface text-foreground/85 border-border/70 hover:bg-muted',
@@ -394,7 +393,7 @@ export function HistoryPage({
           >
             <Files className="size-3.5 shrink-0" />
             <span>Files ({sidebarFiles.length})</span>
-          </button>
+          </Button>
           {state.activeFile && (
             <span className="font-mono text-11 text-muted-foreground truncate min-w-0">
               {state.activeFile.replace(/^\//, '')}
@@ -402,14 +401,13 @@ export function HistoryPage({
           )}
         </div>
 
-        <button
+        <Button variant="outline"
           type="button"
           aria-expanded={mobileDrawer === 'versions'}
           onClick={() =>
             setMobileDrawer((prev) => (prev === 'versions' ? null : 'versions'))
           }
-          className={cn(
-            'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal hover:bg-background', 'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
             mobileDrawer === 'versions'
               ? 'bg-background text-foreground border-border'
               : 'bg-surface text-foreground/85 border-border/70 hover:bg-muted',
@@ -417,7 +415,7 @@ export function HistoryPage({
         >
           <History className="size-3.5 shrink-0" />
           <span>Versions ({actions.versions.length})</span>
-        </button>
+        </Button>
       </div>
 
       {/* Main 3-Column Body (Desktop >= lg; Overlay Drawers on < lg) */}

@@ -25,6 +25,7 @@ import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.t
 import { CommentCard } from './Comments';
 import { SuggestionCard } from './Suggestions';
 import { EmptyReviewState } from './Nav';
+import { Button } from '@/shared/components/ui/button';
 
 const EMPTY_COMMENTS: readonly PageComment[] = Object.freeze([]);
 const EMPTY_SUGGESTIONS: readonly PageSuggestion[] = Object.freeze([]);
@@ -156,11 +157,11 @@ const OverviewFileGroup = React.memo(function OverviewFileGroup({
 
   return (
     <section className="py-1">
-      <button
+      <Button variant="ghost"
         type="button"
         aria-label={`Jump to file ${file.title}`}
         onClick={() => onNavigateToFile(file.id)}
-        className="group sticky top-0 z-10 w-full flex items-center gap-1.5 px-3 py-1.5 bg-background/95 backdrop-blur-xs hover:bg-muted/50 cursor-pointer transition-colors text-left outline-none focus-visible:ring-1 focus-visible:ring-border min-w-0"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-3 group sticky top-0 z-10 w-full flex items-center gap-1.5 px-3 py-1.5 bg-background/95 backdrop-blur-xs hover:bg-muted/50 cursor-pointer transition-colors text-left outline-none focus-visible:ring-1 focus-visible:ring-border min-w-0"
       >
         <FileText
           className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0 transition-colors"
@@ -169,7 +170,7 @@ const OverviewFileGroup = React.memo(function OverviewFileGroup({
         <span className="text-12 font-mono font-medium text-muted-foreground group-hover:text-foreground truncate transition-colors min-w-0 flex-1">
           {file.title}
         </span>
-      </button>
+      </Button>
 
       <div className="flex flex-col gap-2 px-3 pt-1 pb-2.5">
         {visibleSuggestions.map((s: PageSuggestion) => (

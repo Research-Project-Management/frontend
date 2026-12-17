@@ -45,6 +45,7 @@ import {
   type EditorTabDisplayLabel,
 } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
 import { navigationCoordinator } from '@/features/editor/core/navigation';
+import { Button } from '@/shared/components/ui/button';
 
 interface TabItemProps {
   tab: EditorTab;
@@ -185,7 +186,7 @@ const TabItem = React.memo(function TabItem({
           )}
 
           {canClose && (
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label={`Close file ${tab.title}`}
               onClick={(e) => {
@@ -193,8 +194,7 @@ const TabItem = React.memo(function TabItem({
                 handleClose();
               }}
               onAuxClick={(e) => e.preventDefault()}
-              className={cn(
-                "ml-auto shrink-0 relative flex items-center justify-center rounded-xs transition-opacity motion-reduce:transition-none outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer hover:bg-muted text-foreground",
+              className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal', "ml-auto shrink-0 relative flex items-center justify-center rounded-xs transition-opacity motion-reduce:transition-none outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer hover:bg-muted text-foreground",
                 "size-4 p-0.5 after:absolute after:-inset-2 after:content-['']",
                 isActive
                   ? 'opacity-70 hover:opacity-100'
@@ -202,7 +202,7 @@ const TabItem = React.memo(function TabItem({
               )}
             >
               <X className="size-3 shrink-0" />
-            </button>
+            </Button>
           )}
         </div>
       </ContextMenuTrigger>

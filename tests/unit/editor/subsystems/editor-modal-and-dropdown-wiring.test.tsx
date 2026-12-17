@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1', pageId: 'page-1' }),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/projects/proj-1/pages/page-1',
+  usePathname: () => '/projects/proj-1/writing/page-1',
 }));
 
 function makeWrapper(qc: QueryClient) {

@@ -88,14 +88,27 @@ export class OutboxBatcher {
     }
   }
 
+  private compactPendingIfNeeded(): void {
+    if (this.pendingUpdates.length > 256) {
+      this.pendingUpdates = [Y.mergeUpdates(this.pendingUpdates)];
+    }
+  }
+
+  private prependAndCompact(updates: Uint8Array[]): void {
+    if (updates.length === 0) return;
+    if (this.pendingUpdates.length === 0) {
+      this.pendingUpdates = updates.length === 1 ? [updates[0]] : [Y.mergeUpdates(updates)];
+      return;
+    }
+    this.pendingUpdates = [Y.mergeUpdates([...updates, ...this.pendingUpdates])];
+  }
+
   public enqueue(update: Uint8Array): boolean {
     if (this.halted || this.isInactive()) {
       return false;
     }
     this.pendingUpdates.push(update);
-    if (this.pendingUpdates.length > 256) {
-      this.pendingUpdates = [Y.mergeUpdates(this.pendingUpdates)];
-    }
+    this.compactPendingIfNeeded();
     if (!this.batchTimer && this.port.canFlush()) {
       this.batchTimer = setTimeout(() => {
         this.batchTimer = null;
@@ -125,7 +138,7 @@ export class OutboxBatcher {
     const requeueTransient = (error?: string) => {
       this.port.onTransientFailure?.(error);
       if (this.halted || this.isInactive()) return;
-      this.pendingUpdates = [mergedUpdate, ...this.pendingUpdates];
+      this.prependAndCompact([mergedUpdate]);
       this.scheduleRetry();
     };
 
@@ -186,7 +199,7 @@ export class OutboxBatcher {
     }
     this.inFlightBatches.clear();
     if (!this.halted && !this.isInactive() && restored.length > 0) {
-      this.pendingUpdates = [...restored, ...this.pendingUpdates];
+      this.prependAndCompact(restored);
     }
   }
 

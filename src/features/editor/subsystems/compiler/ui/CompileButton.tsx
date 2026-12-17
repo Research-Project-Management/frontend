@@ -25,6 +25,7 @@ import { cn } from '@/shared/lib/utils';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useSettingsStore } from '@/features/editor/core';
 import { compilerCoordinator } from '../coordinator/compiler.coordinator';
+import { Button } from '@/shared/components/ui/button';
 
 export interface CompileButtonProps {
   onCompile?: () => void;
@@ -87,18 +88,18 @@ export const CompileButton = React.memo(function CompileButton({
       <div className="inline-flex items-center h-7 rounded-md overflow-hidden select-none shrink-0">
       {/* ── Left: Main Action Button (stable width, zero hover flicker) ── */}
       {isRunning ? (
-        <button
+        <Button
           type="button"
           disabled
           aria-busy="true"
           aria-label="Compiling document"
-          className="flex items-center justify-center gap-1.5 h-7 px-2.5 text-12 font-medium bg-primary/85 text-primary-foreground cursor-wait outline-none select-none whitespace-nowrap"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 disabled:opacity-100 disabled:pointer-events-auto flex items-center justify-center gap-1.5 h-7 px-2.5 text-12 font-medium bg-primary/85 text-primary-foreground cursor-wait outline-none select-none whitespace-nowrap"
         >
           <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none shrink-0" />
           <span>Compiling...</span>
-        </button>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={handleCompile}
           aria-label="Recompile document (Ctrl+Enter)"
@@ -107,27 +108,26 @@ export const CompileButton = React.memo(function CompileButton({
               ? 'Recompile in Fast (draft) mode (Ctrl+Enter)'
               : 'Recompile (Ctrl+Enter)'
           }
-          className="flex items-center justify-center h-7 px-2.5 text-12 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring select-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer whitespace-nowrap"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 flex items-center justify-center h-7 px-2.5 text-12 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring select-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer whitespace-nowrap"
         >
           <span>{compileMode === 'draft' ? 'Recompile (Draft)' : 'Recompile'}</span>
-        </button>
+        </Button>
       )}
 
       {/* ── Right: Options Dropdown Trigger (no overlapping hit-box, matching tone) ── */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button
             type="button"
             aria-label="Compilation Options"
-            className={cn(
-              'flex items-center justify-center w-6 h-7 border-l border-primary-foreground/20 text-primary-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer shrink-0',
+            className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 whitespace-normal', 'flex items-center justify-center w-6 h-7 border-l border-primary-foreground/20 text-primary-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer shrink-0',
               isRunning
                 ? 'bg-primary/85 hover:bg-primary'
                 : 'bg-primary hover:bg-primary/90',
             )}
           >
             <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.75} />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"

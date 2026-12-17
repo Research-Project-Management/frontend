@@ -23,6 +23,8 @@ import { createReplySchema, createCommentSchema } from '@/features/editor/domain
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
 import { MentionTextarea } from './MentionInput';
 import { useDocumentCollaborationStore } from '@/features/editor/core/store/collaboration.store';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export interface ReplyFormProps {
   commentId: string;
@@ -77,7 +79,7 @@ export const ReplyForm = React.memo(function ReplyForm({
         name="content"
         control={control}
         render={({ field }) => (
-          <input
+          <Input
             {...field}
             type="text"
             autoFocus={autoFocus}
@@ -102,7 +104,7 @@ export const ReplyForm = React.memo(function ReplyForm({
                 void handleSubmit(onSubmit)();
               }
             }}
-            className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-border transition-colors disabled:opacity-50"
+            className="px-0 py-0 text-[length:inherit] w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-border transition-colors disabled:opacity-50"
           />
         )}
       />
@@ -148,14 +150,14 @@ export const CommentEditForm = React.memo(function CommentEditForm({
         autoFocus
       />
       <div className="flex items-center justify-end gap-1.5">
-        <button
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
-          className="h-6 min-h-[26px] px-2.5 text-11 rounded-sm border border-border text-muted-foreground hover:text-foreground cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal h-6 min-h-[26px] px-2.5 text-11 rounded-sm border border-border text-muted-foreground hover:text-foreground cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={updateMutation.isPending || !editContent.trim()}
           onClick={() => {
@@ -166,10 +168,10 @@ export const CommentEditForm = React.memo(function CommentEditForm({
               { onSuccess: onSaved },
             );
           }}
-          className="h-6 min-h-[26px] px-3 text-11 rounded-sm bg-primary text-primary-foreground font-medium hover:bg-primary/90 cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 whitespace-normal disabled:pointer-events-auto h-6 min-h-[26px] px-3 text-11 rounded-sm bg-primary text-primary-foreground font-medium hover:bg-primary/90 cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
         >
           {updateMutation.isPending ? 'Saving...' : 'Save'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -282,24 +284,24 @@ export function NewCommentForm({
         )}
 
         <div className="flex items-center justify-end gap-1.5 pt-0.5">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="h-7 px-2.5 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 text-inherit whitespace-normal h-7 px-2.5 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={isPending || !content.trim()}
-            className="flex items-center gap-1.5 h-7 rounded-md bg-primary px-3 text-11 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-45 cursor-pointer transition-colors"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 whitespace-normal disabled:pointer-events-auto flex items-center gap-1.5 h-7 rounded-md bg-primary px-3 text-11 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-45 cursor-pointer transition-colors"
           >
             {isPending && (
               <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
             )}
             Comment
-          </button>
+          </Button>
         </div>
       </form>
     </div>

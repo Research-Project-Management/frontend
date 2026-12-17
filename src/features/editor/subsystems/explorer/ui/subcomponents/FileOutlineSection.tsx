@@ -14,6 +14,7 @@ import {
 } from '@/features/editor/subsystems/compiler';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useWorkspaceStore } from '@/features/editor/core';
+import { Button } from '@/shared/components/ui/button';
 
 export interface FileOutlineSectionProps {
   isFileTreeOpen: boolean;
@@ -345,11 +346,11 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
         ))}
 
         {hasChildren ? (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={(e) => toggleSectionCollapse(collapseKey, e)}
             aria-label={isCollapsed ? 'Expand section' : 'Collapse section'}
-            className="size-4 flex items-center justify-center rounded-sm hover:bg-muted shrink-0 cursor-pointer"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-4 flex items-center justify-center rounded-sm hover:bg-muted shrink-0 cursor-pointer"
           >
             <ChevronRight
               className={cn(
@@ -359,7 +360,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
               )}
               strokeWidth={1.75}
             />
-          </button>
+          </Button>
         ) : hasAnyCollapsible ? (
           <span className="w-4 shrink-0" aria-hidden="true" />
         ) : null}
@@ -408,13 +409,12 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
       )}
 
       {/* Accordion header: matching File Tree styling */}
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={toggleFileOutline}
         aria-expanded={isOutlineOpen}
         aria-label={isOutlineOpen ? 'Collapse File Outline' : 'Expand File Outline'}
-        className={cn(
-          'flex h-9 w-full items-center justify-between px-3 text-left text-13 font-semibold tracking-tight text-foreground transition-colors hover:bg-muted/40 cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset',
+        className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 text-inherit whitespace-normal', 'flex h-9 w-full items-center justify-between px-3 text-left text-13 font-semibold tracking-tight text-foreground transition-colors hover:bg-muted/40 cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-inset',
           !isFileTreeOpen && 'border-t border-border',
         )}
       >
@@ -428,7 +428,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
           />
           <span className="truncate">File Outline</span>
         </div>
-      </button>
+      </Button>
 
       {/* Outline content list */}
       {isOutlineOpen && (

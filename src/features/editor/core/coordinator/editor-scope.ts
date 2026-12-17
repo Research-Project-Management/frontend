@@ -97,8 +97,8 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
 }
 
 /**
- * Builds the canonical URL for a Page in Personal Space (`/pages/:pageId`) or
- * Project Space (`/projects/:projectId/pages/:pageId`), supporting `history` & `preview` subpaths.
+ * Builds the canonical URL for a Page in Personal Space (`/writing/:pageId`) or
+ * Project Space (`/projects/:projectId/writing/:pageId`), supporting `history` & `preview` subpaths.
  */
 export function buildPageScopeHref(
   pageId: string,
@@ -114,16 +114,16 @@ export function buildPageScopeHref(
 
   if (options.subpath === 'preview') {
     if (scope.spaceKind === 'personal') {
-      return `/pages/${encodeURIComponent(cleanPageId)}/preview`;
+      return `/writing/${encodeURIComponent(cleanPageId)}/preview`;
     }
     const targetPageId = cleanPageId || scope.projectId;
-    return `/projects/${encodeURIComponent(scope.projectId)}/pages/${encodeURIComponent(targetPageId)}/preview`;
+    return `/projects/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(targetPageId)}/preview`;
   }
 
   const basePath =
     scope.spaceKind === 'personal'
-      ? `/pages/${encodeURIComponent(cleanPageId)}`
-      : `/projects/${encodeURIComponent(scope.projectId)}/pages/${encodeURIComponent(cleanPageId)}`;
+      ? `/writing/${encodeURIComponent(cleanPageId)}`
+      : `/projects/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(cleanPageId)}`;
 
   if (options.subpath === 'history') {
     return `${basePath}/history`;
@@ -134,15 +134,15 @@ export function buildPageScopeHref(
 }
 
 /**
- * Builds the canonical "Back to Pages" URL for Personal Space (`/pages`) or
- * Project Space (`/projects/:projectId/pages`).
+ * Builds the canonical "Back to Writing" URL for Personal Space (`/writing`) or
+ * Project Space (`/projects/:projectId/writing`).
  */
 export function buildBackToPagesHref(projectId?: string | null): string {
   const cleanProjectId = projectId?.trim();
   if (!cleanProjectId || cleanProjectId === 'personal') {
-    return '/pages';
+    return '/writing';
   }
-  return `/projects/${encodeURIComponent(cleanProjectId)}/pages`;
+  return `/projects/${encodeURIComponent(cleanProjectId)}/writing`;
 }
 
 export interface EditorScopeOverrides {

@@ -143,8 +143,7 @@ async function executeSyncLatexPrompt(params: {
     ...(imagePayload
       ? {
           context: {
-            image_data_url: imagePayload.dataUrl,
-            attachments,
+            images: [imagePayload],
           },
         }
       : {}),

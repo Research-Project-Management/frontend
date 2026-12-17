@@ -25,6 +25,7 @@ import {
   type BibFormEntry,
 } from '@/features/editor/domain/latex/bib-parser';
 import { BibEntryCardForm, type EntryDraftState } from './BibEntryCardForm';
+import { Button } from '@/shared/components/ui/button';
 
 const DRAFT_COMMIT_DEBOUNCE_MS = 400;
 
@@ -272,22 +273,22 @@ export function BibVisualEditor({
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
         {!readOnly && (
           <div className="flex items-center justify-end gap-1.5">
-            <button
+            <Button variant="outline"
               type="button"
               onClick={handleFormatAll}
-              className="inline-flex items-center h-7 px-2.5 rounded-md border border-border bg-surface hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal inline-flex items-center h-7 px-2.5 rounded-md border border-border bg-surface hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer"
               title="Format & Tidy BibTeX"
             >
               <span>Format</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handleAddEntry}
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-12 font-medium transition-colors cursor-pointer"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-12 font-medium transition-colors cursor-pointer"
             >
               <Plus className="size-3.5" />
               <span>Add entry</span>
-            </button>
+            </Button>
           </div>
         )}
 
@@ -297,14 +298,14 @@ export function BibVisualEditor({
               No BibTeX entries in this file yet.
             </p>
             {!readOnly && (
-              <button
+              <Button
                 type="button"
                 onClick={handleAddEntry}
-                className="mt-3 inline-flex items-center gap-1 h-7 px-3 rounded-md bg-primary text-primary-foreground text-12 font-medium cursor-pointer"
+                className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 whitespace-normal mt-3 inline-flex items-center gap-1 h-7 px-3 rounded-md bg-primary text-primary-foreground text-12 font-medium cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 <span>Add first entry</span>
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -356,14 +357,14 @@ export function BibVisualEditor({
                       </span>
                     )}
                     {!readOnly && (
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => handleDeleteEntry(rawEntry, e)}
                         aria-label={`Delete ${entry.key}`}
-                        className="p-1 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
                       >
                         <Trash2 className="size-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

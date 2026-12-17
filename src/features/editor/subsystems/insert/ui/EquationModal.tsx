@@ -22,6 +22,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 export interface EquationModalProps {
   open: boolean;
@@ -202,7 +203,7 @@ export function EquationModal({
         </DialogHeader>
 
         <div className="space-y-3 min-h-0 overflow-y-auto pr-0.5">
-          <textarea
+          <Textarea
             id="equation-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -215,7 +216,7 @@ export function EquationModal({
             aria-label="Describe equation"
             placeholder="Describe an equation... (Ctrl+Enter)"
             rows={3}
-            className="w-full p-2.5 text-xs rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
+            className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full p-2.5 text-xs rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
           />
 
           <input
@@ -289,12 +290,12 @@ export function EquationModal({
                 className="p-3 border border-border rounded-md bg-muted/20 overflow-x-auto"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
-              <textarea
+              <Textarea
                 value={latex}
                 onChange={(e) => setLatex(e.target.value)}
                 aria-label="Generated LaTeX source"
                 rows={3}
-                className="w-full p-2 text-xs font-mono rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ring"
+                className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full p-2 text-xs font-mono rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
           )}

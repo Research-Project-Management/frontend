@@ -13,6 +13,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Dialog,
@@ -251,24 +252,24 @@ export function ImportGithubModal({
           <>
             <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
               <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
-              <input
+              <Input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Import GitHub repository..."
                 aria-label="Filter GitHub repositories"
-                className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                className="rounded-none border-0 px-0 py-0 shadow-none focus-visible:ring-0 w-auto flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
               />
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 disabled={isImporting}
                 onClick={() => setIsOpen(false)}
                 aria-label="Close"
-                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="p-0 size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <X className="size-4 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
             <div
@@ -410,14 +411,14 @@ export function ImportGithubModal({
               <span className="text-14 font-semibold text-foreground tracking-tight">
                 Import GitHub repository
               </span>
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close"
-                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                className="p-0 size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
               >
                 <X className="size-4 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
             <div className="p-6">

@@ -176,7 +176,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
     const userUuid = '550e8400-e29b-41d4-a716-446655440000';
     const projectUuid = '990e8400-e29b-41d4-a716-446655440999';
 
-    it('resolves Personal Space to libraryScope="user" and /pages/:id even when spaceId is user.id UUID', () => {
+    it('resolves Personal Space to libraryScope="user" and /writing/:id even when spaceId is user.id UUID', () => {
       expect(
         resolvePageScope({
           spaceType: 'personal',
@@ -214,17 +214,17 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       });
 
       expect(buildPageEditorHref('page-personal-1', { spaceKind: 'personal' })).toBe(
-        '/pages/page-personal-1',
+        '/writing/page-personal-1',
       );
       expect(
         buildPageEditorHref('page-personal-1', { spaceKind: 'personal', subpath: 'history' }),
-      ).toBe('/pages/page-personal-1/history');
+      ).toBe('/writing/page-personal-1/history');
       expect(
         buildPageEditorHref('page-personal-1', { spaceKind: 'personal', subpath: 'preview' }),
-      ).toBe('/pages/page-personal-1/preview');
+      ).toBe('/writing/page-personal-1/preview');
     });
 
-    it('resolves Project Space to libraryScope=projectId and /projects/:projectId/pages/:id', () => {
+    it('resolves Project Space to libraryScope=projectId and /projects/:projectId/writing/:id', () => {
       expect(
         resolvePageScope({
           spaceKind: 'project',
@@ -242,21 +242,21 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       expect(
         buildPageScopeHref('page-proj-1', { spaceKind: 'project', projectId: projectUuid }),
-      ).toBe(`/projects/${projectUuid}/pages/page-proj-1`);
+      ).toBe(`/projects/${projectUuid}/writing/page-proj-1`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
           projectId: projectUuid,
           subpath: 'history',
         }),
-      ).toBe(`/projects/${projectUuid}/pages/page-proj-1/history`);
+      ).toBe(`/projects/${projectUuid}/writing/page-proj-1/history`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
           projectId: projectUuid,
           subpath: 'preview',
         }),
-      ).toBe(`/projects/${projectUuid}/pages/page-proj-1/preview`);
+      ).toBe(`/projects/${projectUuid}/writing/page-proj-1/preview`);
 
       const editorScope = resolveEditorScopeFromState({
         spaceType: 'personal',
@@ -295,7 +295,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       const fileId = 'doc-file-yjs-1';
 
       const provider = providerPool.getOrCreateYjsProvider(projectId, fileId);
-      provider.isSynced = true;
+      vi.spyOn(provider, 'isSynced', 'get').mockReturnValue(true);
 
       lruDocumentCache.registerModel(fileId, {
         content: '\\section{Live Yjs}',

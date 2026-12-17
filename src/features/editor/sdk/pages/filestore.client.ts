@@ -62,13 +62,16 @@ export const filestore = {
   },
 
   delete: async (projectIdOrPageId: string, fileId: string, pageId?: string): Promise<void> => {
-    const { basePath } = resolveFilestoreCollectionRoute(
+    const { basePath, pageQuery } = resolveFilestoreCollectionRoute(
       PAGES_API_BASE,
       projectIdOrPageId,
       pageId,
       getStoreContext(),
     );
-    return await apiDelete(`${basePath}/${encodeURIComponent(fileId)}`);
+    const url = pageQuery
+      ? `${basePath}/${encodeURIComponent(fileId)}?${pageQuery}`
+      : `${basePath}/${encodeURIComponent(fileId)}`;
+    return await apiDelete(url);
   },
 
   importFromProject: async (

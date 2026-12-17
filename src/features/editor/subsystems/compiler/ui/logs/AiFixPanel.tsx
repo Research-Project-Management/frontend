@@ -5,6 +5,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { editorCommandBus } from '@/features/editor/core';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
+import { Button } from '@/shared/components/ui/button';
 
 export interface LogAiFixPanelProps {
   entry: LogEntry;
@@ -83,34 +84,34 @@ export function LogAiFixPanel({
                     <span>Active in editor</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button
+                    <Button variant="outline"
                       type="button"
                       onClick={() => editorCommandBus.dispatch({ type: 'ai:reject-diff' })}
-                      className="h-7 px-2.5 rounded-md border border-border bg-canvas text-muted-foreground hover:text-foreground hover:bg-muted text-11 font-medium transition-colors cursor-pointer"
+                      className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal h-7 px-2.5 rounded-md border border-border bg-canvas text-muted-foreground hover:text-foreground hover:bg-muted text-11 font-medium transition-colors cursor-pointer"
                       title="Reject fix"
                     >
                       Reject
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ai"
                       type="button"
                       onClick={() => editorCommandBus.dispatch({ type: 'ai:accept-diff' })}
-                      className="h-7 px-2.5 rounded-md bg-ai text-ai-foreground hover:bg-ai/90 text-11 font-medium transition-colors cursor-pointer"
+                      className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal h-7 px-2.5 rounded-md bg-ai text-ai-foreground hover:bg-ai/90 text-11 font-medium transition-colors cursor-pointer"
                       title="Accept fix"
                     >
                       Accept
-                    </button>
+                    </Button>
                   </div>
                 </>
               ) : isFixApplied ? null : (
                 <div className="flex items-center justify-end w-full">
-                  <button
+                  <Button variant="ai"
                     type="button"
                     onClick={() => onApplyFix?.(entry, fixResult)}
-                    className="h-7 px-2.5 rounded-md bg-ai text-ai-foreground hover:bg-ai/90 text-11 font-medium transition-colors cursor-pointer"
+                    className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal h-7 px-2.5 rounded-md bg-ai text-ai-foreground hover:bg-ai/90 text-11 font-medium transition-colors cursor-pointer"
                     title="Propose fix to editor for review"
                   >
                     Review in editor
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

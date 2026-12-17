@@ -31,6 +31,7 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { Input } from '@/shared/components/ui/input';
 
 export interface PdfFindBarProps {
   isOpen: boolean;
@@ -117,7 +118,7 @@ export const PdfFindBar = React.memo(function PdfFindBar({
     >
       <Search className="size-3.5 text-muted-foreground shrink-0" />
 
-      <input
+      <Input
         ref={inputRef}
         type="text"
         value={query}
@@ -125,7 +126,7 @@ export const PdfFindBar = React.memo(function PdfFindBar({
         onKeyDown={handleKeyDown}
         aria-label="Find in PDF document"
         placeholder="Find in document…"
-        className="w-24 sm:w-44 min-w-0 flex-1 h-6 bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none border-none font-normal"
+        className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-24 sm:w-44 min-w-0 flex-1 h-6 bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none border-none font-normal"
       />
 
       {/* Filter Options: Case Sensitivity, Whole Word, Regex */}

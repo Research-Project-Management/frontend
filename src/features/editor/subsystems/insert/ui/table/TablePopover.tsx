@@ -130,23 +130,23 @@ export function TablePopover({ disabled = false, triggerClassName }: TablePopove
         </div>
 
         <div className="border-t border-border mt-2.5 pt-1.5 space-y-0.5">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => openTableModal('table')}
-            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit justify-start whitespace-normal w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
           >
             <Table2 className="size-3.5 text-muted-foreground shrink-0" />
             <span>Custom table</span>
-          </button>
+          </Button>
           {aiEnabled && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => openTableModal('ai')}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit justify-start whitespace-normal w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
             >
               <Bot className="size-3.5 text-ai shrink-0" />
               <span>Create with AI</span>
-            </button>
+            </Button>
           )}
         </div>
       </PopoverContent>

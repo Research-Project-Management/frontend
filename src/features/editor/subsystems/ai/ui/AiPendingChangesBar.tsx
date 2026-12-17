@@ -4,6 +4,7 @@ import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { EditorPatchItem } from '@/features/ai';
 import type { PendingPatchFileSummary } from '../hooks/useAiPatchReview';
+import { Button } from '@/shared/components/ui/button';
 
 export interface AiPendingChangesBarProps {
   uniqueFiles: PendingPatchFileSummary[];
@@ -30,11 +31,11 @@ export function AiPendingChangesBar({
         </span>
         <div className="flex items-center gap-1 shrink-0">
           {uniqueFiles.map((file) => (
-            <button
+            <Button variant="outline"
               key={file.filePath}
               type="button"
               onClick={() => onReviewPatch(file.firstPatch)}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-foreground hover:border-foreground/30 hover:bg-muted/60 transition-colors cursor-pointer font-mono text-11"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1.5 whitespace-normal inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-foreground hover:border-foreground/30 hover:bg-muted/60 transition-colors cursor-pointer font-mono text-11"
               title={`Review diff in ${file.filePath}`}
             >
               <span className="truncate max-w-[130px]">{file.filePath}</span>
@@ -43,31 +44,31 @@ export function AiPendingChangesBar({
                   ({file.count})
                 </span>
               )}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
       <div className="flex items-center gap-0.5 shrink-0">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={onDismiss}
-          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           title="Dismiss changes"
           aria-label="Dismiss changes"
         >
           <X className="size-3.5" aria-hidden="true" />
-        </button>
+        </Button>
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={onApplyAll}
-          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           title="Apply all changes"
           aria-label="Apply all changes"
         >
           <Check className="size-3.5" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </div>
   );

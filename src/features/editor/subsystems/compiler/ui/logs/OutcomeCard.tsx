@@ -26,6 +26,7 @@ import type {
   CompileValidationIssue,
   DiagnosticsSummary,
 } from '@/features/editor/domain/types/compiler.types';
+import { Button } from '@/shared/components/ui/button';
 
 export interface CompileOutcomeCardProps {
   outcome?: CompileOutcome | null;
@@ -204,14 +205,14 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {outcome === 'code-check-blocked' && onJumpToFirstError && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onJumpToFirstError}
-                className="inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
               >
                 <span>Jump to error</span>
                 <ArrowRight className="size-3" />
-              </button>
+              </Button>
             )}
             {onCompile &&
               (outcome === 'timedout' ||
@@ -220,26 +221,26 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
                 outcome === 'rate-limited' ||
                 outcome === 'code-check-blocked' ||
                 outcome === 'offline-queued') && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={onCompile}
-                  className="inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
                 >
                   <RefreshCw className="size-3" />
                   <span>
                     {outcome === 'code-check-blocked' ? 'Compile anyway' : 'Retry compile'}
                   </span>
-                </button>
+                </Button>
               )}
             {onClearCacheAndCompile && (outcome === 'timedout' || (outcome === 'failure' && errorCount === 0)) && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onClearCacheAndCompile}
-                className="inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
               >
                 <Trash2 className="size-3" />
                 <span>Clear cache &amp; retry</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>

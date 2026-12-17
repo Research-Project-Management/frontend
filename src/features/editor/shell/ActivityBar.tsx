@@ -28,6 +28,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useWorkspaceStore, type ActivityBarTab } from '../core/store/workspace.store';
 import { useSettingsStore } from '../core/store/settings.store';
+import { Button } from '@/shared/components/ui/button';
 
 export interface ActivityItem {
   id: ActivityBarTab;
@@ -79,14 +80,14 @@ export function ActivityBar() {
             return (
               <Tooltip key={item.id}>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     role="tab"
                     aria-selected={isActive}
                     aria-label={item.label}
                     onClick={handleClick}
                     className={cn(
-                      'group relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'group relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isActive
                         ? 'bg-muted text-foreground font-medium'
                         : 'text-foreground hover:bg-muted font-normal'
@@ -96,7 +97,7 @@ export function ActivityBar() {
                       className="size-4.5 shrink-0 text-foreground"
                       strokeWidth={1.8}
                     />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={6} className="text-xs">
                   {item.tooltip}
@@ -110,19 +111,18 @@ export function ActivityBar() {
         <div className="flex flex-col items-center gap-1.5 w-full mt-auto">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="Page settings"
                 onClick={toggleSettingsPanel}
-                className={cn(
-                  'relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   settingsPanelOpen
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-foreground hover:bg-muted font-normal'
                 )}
               >
                 <Settings className="size-4.5 shrink-0 text-foreground" strokeWidth={1.8} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={6} className="text-xs">
               Settings

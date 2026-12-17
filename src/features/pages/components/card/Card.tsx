@@ -34,6 +34,7 @@ import type { Page, PageStatus } from '@/features/pages/types/page.types';
 import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 interface CardProps {
   page: Page;
@@ -192,10 +193,10 @@ export const Card = React.memo(function Card({
         >
           <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 className={cn(
-                  "relative size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-2 md:before:hidden",
+                  "p-0 relative size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-2 md:before:hidden",
                   isMenuOpen
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -203,7 +204,7 @@ export const Card = React.memo(function Card({
                 aria-label={`Options for ${page.title}`}
               >
                 <MoreHorizontal className="size-3.5" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
@@ -281,7 +282,7 @@ export const Card = React.memo(function Card({
               {page.title}
             </h2>
             {onToggleStar && (
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 aria-pressed={isStarred}
                 onClick={(e) => {
@@ -291,7 +292,7 @@ export const Card = React.memo(function Card({
                 }}
                 aria-label={isStarred ? `Unstar ${page.title}` : `Star ${page.title}`}
                 className={cn(
-                  'relative shrink-0 p-1 -m-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden',
+                  'size-auto -m-1 relative shrink-0 p-1 -m-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden',
                   isStarred
                     ? 'text-warning opacity-100'
                     : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 hover:text-foreground',
@@ -301,7 +302,7 @@ export const Card = React.memo(function Card({
                   className={cn('size-3.5 shrink-0', isStarred && 'fill-current')}
                   strokeWidth={1.5}
                 />
-              </button>
+              </Button>
             )}
           </div>
 

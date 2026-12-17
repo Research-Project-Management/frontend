@@ -11,7 +11,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
   });
 
   describe('buildPageEditorHref', () => {
-    it('routes personal space pages to /pages/:pageId with optional fileId', () => {
+    it('routes personal writing to /writing/:pageId with optional fileId', () => {
       const href = buildPageEditorHref({
         id: 'page-personal-1',
         projectId: undefined,
@@ -19,12 +19,12 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         mainFile: undefined,
       });
 
-      expect(href).toContain('/pages/page-personal-1');
+      expect(href).toContain('/writing/page-personal-1');
       expect(href).toContain('doc-root-1');
       expect(href).not.toContain('/projects/');
     });
 
-    it('routes personal space pages to /pages/:pageId even when backend returns userId in page.projectId', () => {
+    it('routes personal writing to /writing/:pageId even when backend returns userId in page.projectId', () => {
       const href = buildPageEditorHref(
         {
           id: 'page-personal-user-uuid',
@@ -35,13 +35,13 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         null,
       );
 
-      expect(href).toContain('/pages/page-personal-user-uuid');
+      expect(href).toContain('/writing/page-personal-user-uuid');
       expect(href).toContain('doc-root-personal');
       expect(href).not.toContain('0195a8c0-user-uuid');
       expect(href).not.toContain('/projects/');
     });
 
-    it('routes project-scoped pages to /projects/:projectId/pages/:pageId and extracts mainFile object id', () => {
+    it('routes project-scoped writing to /projects/:projectId/writing/:pageId and extracts mainFile object id', () => {
       const href = buildPageEditorHref(
         {
           id: 'page-proj-1',
@@ -52,7 +52,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         'proj-alpha',
       );
 
-      expect(href).toContain('/projects/proj-alpha/pages/page-proj-1');
+      expect(href).toContain('/projects/proj-alpha/writing/page-proj-1');
       expect(href).toContain('doc-main-2');
     });
 
@@ -63,7 +63,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         fileId: 'file-1',
       });
 
-      expect(href).toContain('/projects/proj-xyz/pages/page-99');
+      expect(href).toContain('/projects/proj-xyz/writing/page-99');
       expect(href).toContain('file-1');
     });
   });

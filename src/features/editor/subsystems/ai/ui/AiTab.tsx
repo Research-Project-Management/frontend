@@ -380,9 +380,6 @@ export default function AiTab() {
         webSearchEnabled: turnCtx.webSearchEnabled,
         webSearchSites: turnCtx.webSearchSites,
         webSearchSitesOverride: overrides?.webSearchSites,
-        autonomyLevel: turnCtx.autonomyLevel,
-        ...(turnCtx.planMode ? { planMode: true } : {}),
-        ...(turnCtx.presetId ? { presetId: turnCtx.presetId } : {}),
         editor: {
           pageId: activePageId,
           activeFileId,

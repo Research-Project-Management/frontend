@@ -90,43 +90,43 @@ export function UploadConflictDialog({
                       {item.file.name}
                     </span>
                   </div>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => onRemoveItem(i)}
                     aria-label="Remove file"
-                    className="text-muted-foreground hover:bg-muted rounded-sm p-1 transition-colors shrink-0 cursor-pointer relative after:absolute after:-inset-2 after:content-['']"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal text-muted-foreground hover:bg-muted rounded-sm p-1 transition-colors shrink-0 cursor-pointer relative after:absolute after:-inset-2 after:content-['']"
                   >
                     <X className="size-3.5 shrink-0" />
-                  </button>
+                  </Button>
                 </div>
                 {/* ZIP archive options */}
                 {isZip && (
                   <div className="ml-5 mt-0.5 flex flex-wrap items-center gap-1.5">
                     <span className="text-11 text-muted-foreground">Archive:</span>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onToggleUnpackZip?.(i, true)}
                       className={cn(
-                        'min-h-[26px] h-6 px-2.5 rounded-sm text-11 font-medium border transition-colors cursor-pointer relative after:absolute after:-inset-1 after:content-[\'\']',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'min-h-[26px] h-6 px-2.5 rounded-sm text-11 font-medium border transition-colors cursor-pointer relative after:absolute after:-inset-1 after:content-[\'\']',
                         item.unpackZip !== false
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'border-border text-foreground hover:bg-muted',
                       )}
                     >
                       Unpack into project
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onToggleUnpackZip?.(i, false)}
                       className={cn(
-                        'min-h-[26px] h-6 px-2.5 rounded-sm text-11 font-medium border transition-colors cursor-pointer relative after:absolute after:-inset-1 after:content-[\'\']',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'min-h-[26px] h-6 px-2.5 rounded-sm text-11 font-medium border transition-colors cursor-pointer relative after:absolute after:-inset-1 after:content-[\'\']',
                         item.unpackZip === false
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'border-border text-foreground hover:bg-muted',
                       )}
                     >
                       Keep as .zip
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {/* Conflict resolution — only shown for duplicates */}

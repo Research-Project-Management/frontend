@@ -42,11 +42,11 @@ export function GitCloneCard(props: GitCloneCardProps) {
 
   return (
     <div className="pt-4 border-t border-border">
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal w-full flex items-center justify-between gap-2 text-left cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
       >
         <div>
           <span className="text-13 font-medium text-foreground">Direct Git access</span>
@@ -67,7 +67,7 @@ export function GitCloneCard(props: GitCloneCardProps) {
             aria-hidden="true"
           />
         </div>
-      </button>
+      </Button>
 
       {expanded && (
         <div className="mt-3.5 space-y-3.5">

@@ -27,6 +27,7 @@ import { cn } from '@/shared/lib/utils';
 import { CompileButton } from '../CompileButton';
 import { PdfPaginationControls } from './PdfPagination';
 import { PdfZoomControls } from './PdfZoom';
+import { Button } from '@/shared/components/ui/button';
 
 export interface PdfToolbarProps {
   onCompile: () => void;
@@ -153,7 +154,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
             {/* Logs and output files */}
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={onToggleLog}
                   aria-label={
@@ -163,8 +164,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                         ? `Logs and output files (${warningCount} warning${warningCount > 1 ? 's' : ''})`
                         : 'Logs and output files'
                   }
-                  className={cn(
-                    'size-7 relative flex items-center justify-center rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-[\'\']',
+                  className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'size-7 relative flex items-center justify-center rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-[\'\']',
                     showLog
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted',
@@ -186,7 +186,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                       {warningCount > 99 ? '99+' : warningCount}
                     </span>
                   ) : null}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6} className="text-xs">
                 {showLog
@@ -204,15 +204,15 @@ export const PdfToolbar = React.memo(function PdfToolbar({
         {/* Download PDF (Pure icon button with tooltip) */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onDownload}
               disabled={!pdfUrl}
               aria-label="Download PDF"
-              className="size-7 relative flex items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-['']"
+              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal disabled:pointer-events-auto size-7 relative flex items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-['']"
             >
               <Download className="size-3.5 shrink-0" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6} className="text-xs">
             Download PDF
@@ -251,14 +251,14 @@ export const PdfToolbar = React.memo(function PdfToolbar({
         ) : (
           <Popover>
             <PopoverTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="More PDF controls"
                 title="Zoom & fit controls"
-                className="size-7 relative flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-['']"
+                className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 relative flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-['']"
               >
                 <MoreHorizontal className="size-3.5 shrink-0" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="end" sideOffset={6} className="w-auto p-1.5 shadow-overlay">
               <PdfZoomControls

@@ -71,32 +71,32 @@ export function PagesEmptyState({
       case 'search':
         return {
           illustration: PagesSearchStackIllustration,
-          title: 'No matching pages',
+          title: 'No matching writing',
           description: searchQuery
-            ? `No pages found matching "${searchQuery}". Try adjusting your keywords.`
-            : 'No pages match the search criteria.',
+            ? `No writing found matching "${searchQuery}". Try adjusting your keywords.`
+            : 'No writing matches the search criteria.',
         };
       case 'label':
         return {
           illustration: PagesLabelStackIllustration,
-          title: 'No labeled pages',
+          title: 'No labeled writing',
           description: labelName
-            ? `No pages are assigned the "${labelName}" label.`
-            : 'No pages match the selected label filter.',
+            ? `No writing is assigned the "${labelName}" label.`
+            : 'No writing matches the selected label filter.',
         };
       case 'starred':
         return {
           illustration: PagesStarredStackIllustration,
-          title: 'No starred pages',
+          title: 'No starred writing',
           description:
-            'Star important pages to pin them to your sidebar for one-click access.',
+            'Star important documents to pin them to your sidebar for one-click access.',
         };
       case 'needs-review':
         return {
           illustration: PagesReviewStackIllustration,
           title: 'All caught up',
           description:
-            'No pages in this project have unresolved review comments or pending approvals.',
+            'No documents in this project have unresolved review comments or pending approvals.',
         };
       case 'templates':
         return {
@@ -111,21 +111,21 @@ export function PagesEmptyState({
       case 'archived':
         return {
           illustration: PagesArchivedStackIllustration,
-          title: 'No archived pages',
+          title: 'No archived writing',
           description:
-            'Archived pages stay here for reference without cluttering your active space.',
+            'Archived documents stay here for reference without cluttering your active space.',
         };
       case 'trash':
         return {
           illustration: PagesArchivedStackIllustration,
           title: 'Trash is empty',
-          description: 'Deleted pages will appear here so you can restore or permanently remove them.',
+          description: 'Deleted documents will appear here so you can restore or permanently remove them.',
         };
       case 'default':
       default:
         return {
           illustration: PagesStackIllustration,
-          title: 'No pages yet',
+          title: 'No writing yet',
           description: 'Create your first page to start writing and collaborating.',
         };
     }
@@ -137,7 +137,7 @@ export function PagesEmptyState({
   return (
     <div
       role="region"
-      aria-label="Empty pages state"
+      aria-label="Empty writing state"
       className={cn(
         'flex-1 w-full h-full min-h-[440px] flex flex-col items-center justify-center p-8 text-center select-none animate-in fade-in-50 duration-200 bg-transparent',
         className,

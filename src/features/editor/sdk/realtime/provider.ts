@@ -40,8 +40,8 @@ import {
   handleUserLeftHelper, type CursorPresenceHost,
 } from './cursor-presence';
 import {
-  canEnqueueLocalDocUpdate, canJoinDocRoom, shouldEmitDocLeaveOnDestroy,
-  SyncSessionMachine, type SyncSessionState,
+  canEnqueueLocalDocUpdate, canJoinDocRoom, deriveProviderConnectionStatus, shouldEmitDocLeaveOnDestroy,
+  SyncSessionMachine, type SyncSessionEvent, type SyncSessionState,
 } from './sync-session.machine';
 import { OutboxBatcher } from './outbox-batcher';
 import { buildYjsIdbName } from './yjs-idb-janitor';
@@ -54,8 +54,6 @@ export class YjsSocketIOProvider {
   public awareness: Awareness;
   public readonly spaceId: string;
   public readonly pageId: string;
-  public status: ConnectionStatus = 'connecting';
-  public isSynced = false;
 
   private socket: Socket | null = null;
   private options: YjsSocketIOProviderOptions;
@@ -64,6 +62,8 @@ export class YjsSocketIOProvider {
   private collaboratorsMap = new Map<string, CollaborationPresence>();
   private lastEmittedCoords: { row: number; col: number } | null = null;
   private readonly sessionMachine = new SyncSessionMachine();
+  private followerStatus: ConnectionStatus | null = null;
+  private followerSynced = false;
   private readonly outbox: OutboxBatcher;
   private readonly cursorThrottler = new CursorBroadcastThrottler();
   private networkUnsubscriber: (() => void) | null = null;
@@ -76,6 +76,7 @@ export class YjsSocketIOProvider {
 
   private statusListeners = new Set<(status: ConnectionStatus) => void>();
   private syncedListeners = new Set<(synced: boolean) => void>();
+  private collaboratorsListeners = new Set<(collaborators: CollaborationPresence[]) => void>();
   private syncRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private syncRetryAttempt = 0;
   private localDocUpdateHandler: ((update: Uint8Array, origin: unknown) => void) | null = null;
@@ -84,11 +85,41 @@ export class YjsSocketIOProvider {
     | null = null;
   private readonly docReplacedListeners = new Set<(provider: YjsSocketIOProvider) => void>();
 
+  public get status(): ConnectionStatus {
+    const { phase } = this.sessionMachine.state;
+    if (this.currentRole === 'follower' && phase !== 'evicted' && phase !== 'destroyed') {
+      return this.followerStatus ?? deriveProviderConnectionStatus(this.sessionMachine.state);
+    }
+    return deriveProviderConnectionStatus(this.sessionMachine.state);
+  }
+
+  public get isSynced(): boolean {
+    const { phase } = this.sessionMachine.state;
+    if (this.currentRole === 'follower' && phase !== 'evicted' && phase !== 'destroyed') {
+      return this.followerSynced;
+    }
+    return phase === 'synced';
+  }
+
   public get isDestroyed(): boolean { return this.sessionMachine.state.phase === 'destroyed'; }
   public get role(): CrossTabProviderRole { return this.currentRole; }
   public get pendingUpdateCount(): number { return this.outbox.pendingCount; }
   public get needsServerRebuild(): boolean { return this.sessionMachine.state.httpSavedWhileDisconnected; }
   public get syncState(): SyncSessionState { return this.sessionMachine.state; }
+
+  private dispatchSession(event: SyncSessionEvent): void {
+    const prevStatus = this.status;
+    const prevSynced = this.isSynced;
+    const nextState = this.sessionMachine.dispatch(event);
+    if (nextState.phase === 'evicted' || nextState.phase === 'destroyed') {
+      this.followerStatus = null;
+      this.followerSynced = false;
+    }
+    const nextStatus = this.status;
+    const nextSynced = this.isSynced;
+    if (nextSynced !== prevSynced) this.emitSynced(nextSynced);
+    if (nextStatus !== prevStatus) this.emitStatus(nextStatus);
+  }
 
   private clearSyncRetryTimer(): void {
     if (this.syncRetryTimer) {
@@ -172,9 +203,16 @@ export class YjsSocketIOProvider {
         this.crossTabBridge = createCrossTabBridgeForProvider({
           spaceId, pageId, options, locksApi: resolvedLocks, enableMultiplexing: useMultiplexing,
           isDestroyed: () => this.isDestroyed, getDoc: () => this.doc,
-          getRole: () => this.currentRole, setRole: (role) => { this.currentRole = role; },
-          getStatus: () => this.status, setStatus: (s) => { this.status = s; },
-          getIsSynced: () => this.isSynced, setIsSynced: (s) => { this.isSynced = s; },
+          getRole: () => this.currentRole,
+          setRole: (role) => {
+            this.currentRole = role;
+            if (role !== 'follower') {
+              this.followerStatus = null;
+              this.followerSynced = false;
+            }
+          },
+          getStatus: () => this.status, setStatus: (s) => { this.followerStatus = s; },
+          getIsSynced: () => this.isSynced, setIsSynced: (s) => { this.followerSynced = s; },
           getSocket: () => this.socket, connect: () => this.connect(),
           queueLeaderUpdate: (u) => this.queueLeaderUpdate(u),
           flushPendingUpdates: () => this.flushPendingUpdates(),
@@ -182,17 +220,14 @@ export class YjsSocketIOProvider {
           clearPendingUpdates: () => this.outbox.clear(),
           collaboratorsMap: this.collaboratorsMap,
           emitStatus: (s) => this.emitStatus(s), emitSynced: () => this.emitSynced(),
+          emitCollaborators: (collaborators) => this.emitCollaborators(collaborators),
           dispatchInboundServerEvent: (ev, p) => this.dispatchInboundServerEvent(ev, p),
         });
       } else {
         this.connect();
       }
     } else {
-      this.sessionMachine.dispatch({ type: 'SYNC_COMPLETED' });
-      this.status = 'connected';
-      this.isSynced = true;
-      this.emitStatus('connected');
-      options.onSynced?.();
+      this.dispatchSession({ type: 'SYNC_COMPLETED' });
     }
   }
 
@@ -206,6 +241,15 @@ export class YjsSocketIOProvider {
     if (this.currentRole === 'leader') {
       this.crossTabBridge?.broadcastLeaderStatus(this.status, this.isSynced, Array.from(this.collaboratorsMap.values()));
     }
+  }
+
+  public getCollaborators(): CollaborationPresence[] {
+    return Array.from(this.collaboratorsMap.values());
+  }
+
+  public subscribeCollaborators(listener: (collaborators: CollaborationPresence[]) => void): () => void {
+    this.collaboratorsListeners.add(listener);
+    return () => { this.collaboratorsListeners.delete(listener); };
   }
 
   public subscribeStatus(listener: (status: ConnectionStatus) => void): () => void {
@@ -224,6 +268,11 @@ export class YjsSocketIOProvider {
     if (this.isSynced && this.yText.length === 0) {
       this.doc.transact(() => { this.yText.insert(0, content); }, 'local-init');
     }
+  }
+
+  private emitCollaborators(collaborators: CollaborationPresence[]): void {
+    this.options.onCollaboratorsChange?.(collaborators);
+    notifyListenerSet(this.collaboratorsListeners, collaborators, 'Collaborators');
   }
 
   private emitSynced(synced = this.isSynced): void {
@@ -249,18 +298,14 @@ export class YjsSocketIOProvider {
       if (typeof window !== 'undefined' && !this.networkUnsubscriber) {
         this.networkUnsubscriber = subscribeNetworkStatus((online) => {
           if (online && !this.isDestroyed && this.socket && !this.socket.connected && canJoinDocRoom(this.sessionMachine.state)) {
-            this.sessionMachine.dispatch({ type: 'SOCKET_CONNECTING' });
-            this.status = 'connecting';
-            this.emitStatus('connecting');
+            this.dispatchSession({ type: 'SOCKET_CONNECTING' });
             this.socket.connect();
           }
         });
       }
     } catch (err) {
       logger.warn('[YjsSocketIOProvider] Failed to initialize Socket.IO client', { error: err });
-      this.sessionMachine.dispatch({ type: 'SOCKET_DISCONNECTED' });
-      this.status = 'disconnected';
-      this.emitStatus('disconnected');
+      this.dispatchSession({ type: 'SOCKET_DISCONNECTED' });
     }
   }
 
@@ -281,11 +326,7 @@ export class YjsSocketIOProvider {
       spaceId: this.spaceId, pageId: this.pageId,
       isDestroyed: () => this.isDestroyed,
       canJoinDocRoom: () => canJoinDocRoom(this.sessionMachine.state),
-      onConnected: () => {
-        this.sessionMachine.dispatch({ type: 'SOCKET_CONNECTED' });
-        this.status = 'connected';
-        this.emitStatus('connected');
-      },
+      onConnected: () => { this.dispatchSession({ type: 'SOCKET_CONNECTED' }); },
       onInitialDocPresence: (p) => this.handleInitialDocPresence(p),
       onInitiateYjsSync: () => this.initiateYjsSync(),
       onReadOnlyAccess: () => {
@@ -295,32 +336,22 @@ export class YjsSocketIOProvider {
       onSocketError: (err) => { if (isNonRetryableSyncRejection(err)) this.handlePermanentAuthRejection(err); },
       onJoinRejected: (res) => {
         this.handlePermanentAuthRejection(res);
-        this.status = 'disconnected';
-        this.emitStatus('disconnected');
+        this.dispatchSession({ type: 'SOCKET_DISCONNECTED' });
       },
       onDisconnect: () => {
         this.clearSyncRetryTimer();
         this.syncRetryAttempt = 0;
         this.outbox.requeueInFlightOnDisconnect();
-        this.sessionMachine.dispatch({ type: 'SOCKET_DISCONNECTED' });
-        this.status = 'disconnected';
-        if (this.isSynced) {
-          this.isSynced = false;
-          this.emitSynced(false);
-        }
         const remoteIds = Array.from(this.socketToClientIdMap.values());
         if (remoteIds.length > 0) {
           removeAwarenessStates(this.awareness, remoteIds, 'socket.io');
           this.socketToClientIdMap.clear();
         }
         this.collaboratorsMap.clear();
-        this.options.onCollaboratorsChange?.([]);
-        this.emitStatus('disconnected');
+        this.emitCollaborators([]);
+        this.dispatchSession({ type: 'SOCKET_DISCONNECTED' });
       },
-      onConnectError: () => {
-        this.sessionMachine.dispatch({ type: 'CONNECT_ERROR' });
-        if (this.status !== 'connecting') { this.status = 'connecting'; this.emitStatus('connecting'); }
-      },
+      onConnectError: () => { this.dispatchSession({ type: 'CONNECT_ERROR' }); },
       onSyncUpdate: (p) => applySyncUpdateWithRawFallback(p.data, this.doc, (d, t, r) => this.applySyncFrame(d, t, r)),
       onSyncStep2: (p) => applySyncStep2Safely(p.data, this.doc, (d, t, r) => this.applySyncFrame(d, t, r)),
       onRemoteCursor: (d) => this.handleRemoteCursor(d),
@@ -335,21 +366,12 @@ export class YjsSocketIOProvider {
 
   private dispatchInboundServerEvent(eventName: string, rawData: unknown): void {
     const haltAndNotifyEvicted = (reason: DocEvictionReason) => {
-      if (reason === 'access-revoked') {
-        this.sessionMachine.dispatch({ type: 'ACCESS_REVOKED' });
-        this.outbox.halt();
-      } else {
-        this.sessionMachine.dispatch({ type: 'DOC_EVICTED_IDLE' });
-        this.outbox.clear();
-      }
+      if (reason === 'access-revoked') this.outbox.halt();
+      else this.outbox.clear();
       this.clearSyncRetryTimer();
-      const wasSynced = this.isSynced;
-      this.isSynced = false;
-      this.status = 'disconnected';
+      this.dispatchSession({ type: reason === 'access-revoked' ? 'ACCESS_REVOKED' : 'DOC_EVICTED_IDLE' });
       notifyRealtimeDocEvicted(this.pageId, reason);
       this.options.onEvicted?.(this.pageId, reason);
-      if (wasSynced) this.emitSynced(false);
-      this.emitStatus('disconnected');
     };
     dispatchInboundServerEventHelper(
       {
@@ -428,7 +450,6 @@ export class YjsSocketIOProvider {
         this.attachIndexeddbPersistence();
       },
       notifyDocReplaced: () => {
-        this.isSynced = true;
         notifyListenerSet(this.docReplacedListeners, this, 'doc-replaced');
         this.emitSynced();
       },
@@ -441,8 +462,8 @@ export class YjsSocketIOProvider {
       spaceId: this.spaceId, pageId: this.pageId,
       getSocket: () => this.socket, isDestroyed: () => this.isDestroyed,
       isResyncInFlight: () => this.sessionMachine.state.phase === 'rebuilding',
-      onRebuildStarted: () => { this.sessionMachine.dispatch({ type: 'REBUILD_STARTED' }); },
-      onRebuildFailed: () => { this.sessionMachine.dispatch({ type: 'REBUILD_FAILED' }); },
+      onRebuildStarted: () => { this.dispatchSession({ type: 'REBUILD_STARTED' }); },
+      onRebuildFailed: () => { this.dispatchSession({ type: 'REBUILD_FAILED' }); },
       getDoc: () => this.doc, getYText: () => this.yText,
       getInitialContent: () => this.options.initialContent,
       hasUnsavedSessionEdits: () => this.sessionMachine.state.hasUnsavedSessionEdits,
@@ -468,9 +489,7 @@ export class YjsSocketIOProvider {
       markSynced: () => {
         this.clearSyncRetryTimer();
         this.syncRetryAttempt = 0;
-        this.sessionMachine.dispatch({ type: 'SYNC_COMPLETED' });
-        this.isSynced = true;
-        this.emitSynced(true);
+        this.dispatchSession({ type: 'SYNC_COMPLETED' });
       },
     };
   }
@@ -492,7 +511,7 @@ export class YjsSocketIOProvider {
       getDoc: () => this.doc, getYText: () => this.yText, getAwareness: () => this.awareness,
       socketToClientIdMap: this.socketToClientIdMap, collaboratorsMap: this.collaboratorsMap,
       getIndexedText: () => this.getIndexedText(), getCoordinateResolver: () => this.coordinateResolver,
-      onCollaboratorsChange: this.options.onCollaboratorsChange,
+      onCollaboratorsChange: (collaborators) => this.emitCollaborators(collaborators),
       getRole: () => this.currentRole, getStatus: () => this.status,
       getIsSynced: () => this.isSynced, getCrossTabBridge: () => this.crossTabBridge,
     };
@@ -556,6 +575,10 @@ export class YjsSocketIOProvider {
     this.localAwarenessHandler = null;
     this.localDocUpdateHandler = null;
     this.coordinateResolver = null;
+    this.statusListeners.clear();
+    this.syncedListeners.clear();
+    this.collaboratorsListeners.clear();
+    this.docReplacedListeners.clear();
     this.awareness.destroy();
     this.doc.destroy();
   }

@@ -28,6 +28,7 @@ import {
   useCompilerLogsState,
   type CompilerLogVisibleRow,
 } from '@/features/editor/subsystems/compiler/hooks/useLogsState';
+import { Button } from '@/shared/components/ui/button';
 
 export { parseLatexLog };
 export type { LogEntry, ParsedLog, CompilerLogsProps };
@@ -233,12 +234,12 @@ export function CompilerLogs({
 
           <div id="raw-latex-logs" className="shrink-0 border-t border-border/60 bg-background">
             <div className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-muted/60 transition-colors">
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-expanded={s.isRawLogsOpen}
                 aria-controls="raw-latex-logs-content"
                 onClick={() => s.setIsRawLogsOpen((prev) => !prev)}
-                className="flex items-center gap-2 text-left font-medium text-xs text-foreground cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border flex-1 min-w-0"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start whitespace-normal shrink flex items-center gap-2 text-left font-medium text-xs text-foreground cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border flex-1 min-w-0"
               >
                 <ChevronRight
                   className={cn('size-3.5 text-foreground transition-transform duration-150 shrink-0', s.isRawLogsOpen && 'rotate-90')}
@@ -249,17 +250,17 @@ export function CompilerLogs({
                     Truncated preview
                   </span>
                 )}
-              </button>
+              </Button>
 
               {isTruncatedLog && (
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={s.handleDownloadFullRawLog}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 whitespace-normal inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                 >
                   <Download className="size-3 text-foreground" />
                   <span>Download full output.log</span>
-                </button>
+                </Button>
               )}
             </div>
             {s.isRawLogsOpen && <RawLatexLogsViewer log={log} />}

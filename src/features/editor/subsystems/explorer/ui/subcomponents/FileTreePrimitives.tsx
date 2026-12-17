@@ -23,6 +23,8 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export function IndentGuides({ depth }: { depth: number }) {
   if (depth <= 0) return null;
@@ -91,7 +93,7 @@ export function InlineInput({
         )}
         strokeWidth={1.5}
       />
-      <input
+      <Input
         ref={inputRef}
         type="text"
         name="newItemName"
@@ -136,7 +138,7 @@ export function InlineInput({
         placeholder={placeholder}
         aria-label={placeholder || 'Item name'}
         disabled={isPending}
-        className="h-full flex-1 min-w-0 bg-transparent text-12 font-medium tracking-tight text-foreground placeholder:text-muted-foreground/60 outline-none border-0 focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none px-0.5 py-0"
+        className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] h-full flex-1 min-w-0 bg-transparent text-12 font-medium tracking-tight text-foreground placeholder:text-muted-foreground/60 outline-none border-0 focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none px-0.5 py-0"
       />
       {isPending && (
         <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-foreground shrink-0 ml-1.5" />
@@ -181,7 +183,7 @@ export function RenameInput({
 
   return (
     <div className="flex-1 min-w-0 flex items-center">
-      <input
+      <Input
         ref={inputRef}
         type="text"
         name="renameItemName"
@@ -227,7 +229,7 @@ export function RenameInput({
         }}
         aria-label="Rename file"
         disabled={isPending}
-        className="h-6 w-full bg-background/80 text-12 font-medium tracking-tight text-foreground border border-border/60 rounded px-1.5 py-0 outline-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none placeholder:text-muted-foreground/60"
+        className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] h-6 w-full bg-background/80 text-12 font-medium tracking-tight text-foreground border border-border/60 rounded px-1.5 py-0 outline-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none placeholder:text-muted-foreground/60"
       />
       {isPending && (
         <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-foreground shrink-0 ml-1.5" />
@@ -248,17 +250,16 @@ export function RowActions({
       <Tooltip delayDuration={300}>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Options"
               onClick={(e) => e.stopPropagation()}
-              className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-md text-foreground opacity-60 sm:opacity-0 group-hover/row:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 hover:bg-muted transition-opacity hover:transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground relative after:absolute after:-inset-1.5 after:content-[\'\']',
+              className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'flex size-6 shrink-0 items-center justify-center rounded-md text-foreground opacity-60 sm:opacity-0 group-hover/row:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 hover:bg-muted transition-opacity hover:transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-foreground relative after:absolute after:-inset-1.5 after:content-[\'\']',
                 className,
               )}
             >
               <MoreVertical className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent side="top" className="text-11">

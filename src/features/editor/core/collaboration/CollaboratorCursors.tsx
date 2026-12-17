@@ -78,7 +78,8 @@ export function buildCollaboratorCursorCss(): string {
       line-height: 1;
       padding: 2px 4px;
       border-radius: 3px;
-      color: var(--primary-foreground, #ffffff);
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
       white-space: nowrap;
       user-select: none;
       pointer-events: none;
@@ -87,6 +88,11 @@ export function buildCollaboratorCursorCss(): string {
       animation: cm-ycaret-in 0.2s cubic-bezier(0.16, 1, 0.3, 1), cm-ycaret-inactivity-fade 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       transition: opacity 0.2s ease-in-out, transform 0.15s ease-in-out;
       z-index: 10;
+    }
+
+    .cm-line:first-child .cm-ySelectionCaretInfo {
+      top: 100%;
+      margin-top: 2px;
     }
 
     .cm-ySelectionCaret:hover .cm-ySelectionCaretInfo {

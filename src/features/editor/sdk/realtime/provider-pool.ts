@@ -11,7 +11,7 @@
 import { applyTextDiff, type YjsSocketIOProviderOptions } from './awareness-sync';
 import { YjsSocketIOProvider } from './provider';
 import { registerActiveYjsDbChecker } from './server-rebuild';
-import { buildYjsIdbName } from './yjs-idb-janitor';
+import { YJS_IDB_PREFIX } from './yjs-idb-janitor';
 
 export const MAX_IDLE_PROVIDERS = 4;
 export const IDLE_GRACE_MS = 15_000;
@@ -69,11 +69,12 @@ class YjsProviderPool {
   }
 
   public hasDatabaseName(dbName: string): boolean {
-    for (const entry of this.byKey.values()) {
-      if (
-        !entry.provider.isDestroyed &&
-        buildYjsIdbName(entry.projectId, entry.pageId) === dbName
-      ) {
+    if (!dbName.startsWith(YJS_IDB_PREFIX)) return false;
+    const projectKey = dbName.slice(YJS_IDB_PREFIX.length);
+    const projSet = this.byProjectPage.get(projectKey);
+    if (!projSet) return false;
+    for (const entry of projSet) {
+      if (!entry.provider.isDestroyed) {
         return true;
       }
     }

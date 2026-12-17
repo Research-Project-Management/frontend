@@ -16,6 +16,7 @@ import type { AddFilesModalProps } from '../../model/add-files.types';
 import { UploadTabPane } from './UploadTabPane';
 import { UrlTabPane } from './UrlTabPane';
 import { ProjectImportTabPane } from './ProjectImportTabPane';
+import { Button } from '@/shared/components/ui/button';
 
 export function AddFilesModal({
   open,
@@ -51,14 +52,14 @@ export function AddFilesModal({
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {title}
           </DialogTitle>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={handleClose}
-            className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1.5 after:content-['']"
             aria-label="Close dialog"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col">

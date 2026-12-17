@@ -21,6 +21,7 @@ import {
 import { formatDate } from '@/shared/lib/utils';
 import { usePageActions } from '@/features/pages/hooks/use-page';
 import type { Page } from '@/features/pages/types/page.types';
+import { Button } from '@/shared/components/ui/button';
 
 interface TrashViewProps {
   pages: Page[];
@@ -77,13 +78,13 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
                   <div className="flex items-center justify-end">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost" size="icon"
                           type="button"
                           aria-label={`Actions for ${page.title}`}
-                          className="relative flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                          className="p-0 relative flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                         >
                           <MoreHorizontal className="size-4 shrink-0" />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44 bg-popover border-border shadow-overlay">
                         <DropdownMenuItem

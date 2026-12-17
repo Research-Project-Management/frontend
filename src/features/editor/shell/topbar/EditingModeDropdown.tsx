@@ -29,6 +29,7 @@ import {
   getSessionModeTooltip,
   isServerGrantEditable,
 } from '@/features/editor/domain/permissions/editing-capability.policy';
+import { Button } from '@/shared/components/ui/button';
 
 export function EditingModeDropdown() {
   const effectiveSession = useEffectiveSessionMode();
@@ -47,11 +48,11 @@ export function EditingModeDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           title={getSessionModeTooltip(currentMode)}
           aria-label={`Editing mode: ${getSessionModeLabel(currentMode)}`}
-          className="flex items-center gap-1 h-7 px-1.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
+          className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1.5 text-inherit whitespace-normal flex items-center gap-1 h-7 px-1.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
         >
           {currentMode === 'viewing' ? (
             <Eye className="size-3.5 shrink-0 text-foreground" />
@@ -62,7 +63,7 @@ export function EditingModeDropdown() {
           )}
 
           <ChevronDown className="size-3 opacity-60 shrink-0" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

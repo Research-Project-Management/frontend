@@ -15,6 +15,9 @@ import {
 } from '@/features/editor/domain/collaboration/mention';
 import { cn } from '@/shared/lib/utils';
 import { User } from 'lucide-react';
+import { Textarea } from '@/shared/components/ui/textarea';
+import { Input } from '@/shared/components/ui/input';
+import { Button } from '@/shared/components/ui/button';
 
 export interface MentionTextareaRef {
   focus: () => void;
@@ -271,7 +274,7 @@ export const MentionTextarea = React.forwardRef<
               filteredMembers.map((member, idx) => {
                 const isSelected = idx === safeSelectedIndex;
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={member.id}
                     type="button"
                     onMouseDown={(e) => {
@@ -281,7 +284,7 @@ export const MentionTextarea = React.forwardRef<
                     }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={cn(
-                      'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left cursor-pointer transition-colors select-none',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2', 'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left cursor-pointer transition-colors select-none',
                       isSelected
                         ? 'bg-primary text-primary-foreground font-medium'
                         : 'text-foreground hover:bg-muted/80',
@@ -315,7 +318,7 @@ export const MentionTextarea = React.forwardRef<
                         {member.role}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 );
               })
             )}
@@ -325,7 +328,7 @@ export const MentionTextarea = React.forwardRef<
 
       {/* ── Input or Textarea ── */}
       {singleLine ? (
-        <input
+        <Input
           ref={singleLineInputRef}
           type="text"
           value={value}
@@ -340,13 +343,12 @@ export const MentionTextarea = React.forwardRef<
           onClick={(e) => checkMentionTrigger(e.currentTarget)}
           onKeyUp={(e) => checkMentionTrigger(e.currentTarget)}
           onKeyDown={handleKeyDown}
-          className={cn(
-            'w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border/50 disabled:opacity-50',
+          className={cn('px-0 py-0 text-[length:inherit]', 'w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border/50 disabled:opacity-50',
             className,
           )}
         />
       ) : (
-        <textarea
+        <Textarea
           ref={textareaInputRef}
           value={value}
           rows={rows}
@@ -361,8 +363,7 @@ export const MentionTextarea = React.forwardRef<
           onClick={(e) => checkMentionTrigger(e.currentTarget)}
           onKeyUp={(e) => checkMentionTrigger(e.currentTarget)}
           onKeyDown={handleKeyDown}
-          className={cn(
-            'w-full resize-none rounded-md border border-input bg-background p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border/50 disabled:opacity-50 leading-relaxed',
+          className={cn('field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background', 'w-full resize-none rounded-md border border-input bg-background p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border/50 disabled:opacity-50 leading-relaxed',
             className,
           )}
         />

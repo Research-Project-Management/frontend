@@ -315,9 +315,19 @@ export const compiler = {
     }
   },
 
-  getStatus: async (): Promise<{ status: string; engines: string[]; offline?: boolean }> => {
+  getStatus: async (): Promise<{
+    status: string;
+    compilers?: Record<string, unknown>;
+    engines?: string[];
+    offline?: boolean;
+  }> => {
     try {
-      return await apiGet<{ status: string; engines: string[]; offline?: boolean }>(`${CLSI_API_BASE}/status`);
+      return await apiGet<{
+        status: string;
+        compilers?: Record<string, unknown>;
+        engines?: string[];
+        offline?: boolean;
+      }>(`${CLSI_API_BASE}/status`);
     } catch {
       return { status: 'degraded', engines: ['pdflatex', 'xelatex', 'lualatex', 'latex'], offline: true };
     }

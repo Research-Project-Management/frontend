@@ -47,6 +47,7 @@ import { buildBackToPagesHref } from '../core/coordinator/editor-scope';
 import { sessionCoordinator } from '../core/coordinator/session.coordinator';
 import { useSettingsStore } from '../core/store/settings.store';
 import { useWorkspaceStore } from '../core/store/workspace.store';
+import { Button } from '@/shared/components/ui/button';
 
 export function Topbar() {
   const params = useParams<{ projectId?: string; pageId?: string }>();
@@ -70,15 +71,15 @@ export function Topbar() {
         {/* ── Left: Back / Logo, Full Menubar ── */}
         <div className="col-start-1 flex items-center min-w-0 justify-self-start gap-1">
           {/* Mobile sidebar drawer trigger */}
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => editorCommandBus.dispatch({ type: 'sidebar:toggle-panel', panel: 'Files' })}
             title="Open Explorer & Tools"
             aria-label="Open Explorer & Tools"
-            className="md:hidden relative flex items-center justify-center p-1.5 rounded-md text-foreground hover:bg-sidebar-hover transition-colors mr-0.5 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring after:absolute after:-inset-1.5 after:content-['']"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1.5 text-inherit whitespace-normal md:hidden relative flex items-center justify-center p-1.5 rounded-md text-foreground hover:bg-sidebar-hover transition-colors mr-0.5 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring after:absolute after:-inset-1.5 after:content-['']"
           >
             <PanelLeft className="size-4 shrink-0" />
-          </button>
+          </Button>
 
           {/* Logo / Back to Pages */}
           <Tooltip>
@@ -128,12 +129,11 @@ export function Topbar() {
           <CollaboratorAvatarStack />
 
           {/* History Button (Top Right) */}
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={handleToggleHistory}
             aria-label="History (revisions)"
-            className={cn(
-              "relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none",
+            className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal hover:bg-background', "relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none",
               isHistoryOpen
                 ? "bg-background text-foreground font-semibold"
                 : "text-foreground/80 hover:text-foreground hover:bg-sidebar-hover"
@@ -141,21 +141,21 @@ export function Topbar() {
           >
             <History className="size-3.5 shrink-0" />
             <span className="hidden sm:inline">History</span>
-          </button>
+          </Button>
 
           {/* Re-attach PDF Button (Visible when preview is detached to separate tab) */}
           {isPdfDetached && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={() => editorCommandBus.dispatch({ type: 'preview:attach' })}
                   aria-label="Re-attach PDF to editor"
-                  className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
+                  className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
                 >
                   <Minimize2 className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="hidden md:inline">Re-attach PDF</span>
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6} className="text-xs">
                 Re-attach PDF preview

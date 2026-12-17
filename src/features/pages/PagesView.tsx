@@ -38,6 +38,7 @@ import {
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { useIsTablet } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 const CreateModal = dynamic(
   () => import('./components/modals/CreateModal').then((m) => m.CreateModal),
@@ -65,7 +66,7 @@ interface HeaderOffsetStyle extends React.CSSProperties {
 }
 
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
-  all: 'Project pages',
+  all: 'Project writing',
   recent: 'Recent',
   favorites: 'Starred',
   'needs-review': 'Needs review',
@@ -329,12 +330,12 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           <>
             <button
               type="button"
-              aria-label="Close pages sidebar"
+              aria-label="Close writing sidebar"
               className="fixed inset-0 z-40 bg-black/50 cursor-pointer animate-in fade-in duration-150"
               onClick={() => handleToggleSidebar(false)}
             />
             <aside
-              aria-label="Pages sidebar"
+              aria-label="Writing sidebar"
               className="fixed inset-y-0 left-0 z-50 h-full w-60 max-w-[calc(100vw-3rem)] border-r border-border bg-background shadow-raised-200 flex flex-col overflow-hidden animate-in slide-in-from-left duration-200 ease-out"
             >
               {sidebarElement}
@@ -346,7 +347,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       {/* Desktop Inline Collapsible Left Sidebar */}
       {!isTablet && (
         <aside
-          aria-label="Pages sidebar"
+          aria-label="Writing sidebar"
           className={cn(
             'relative h-full overflow-hidden transition-[width] duration-200 ease-out bg-transparent shrink-0',
             isSidebarVisible
@@ -365,15 +366,15 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       >
         {(!isSidebarVisible || isTablet) && (
           <div className="absolute top-2 left-2 z-20">
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               onClick={() => handleToggleSidebar(true)}
               aria-label="Open pages sidebar"
               title="Open pages sidebar"
-              className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+              className="p-0 relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
             >
               <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -420,25 +421,25 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                     style={{ backgroundColor: label.color || 'var(--primary)' }}
                   />
                   <span className="truncate max-w-40 font-medium">{label.name}</span>
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     onClick={() =>
                       setSelectedLabelIds((prev) => prev.filter((id) => id !== label.id))
                     }
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer rounded-md p-0.5 transition-colors"
+                    className="size-auto text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer rounded-md p-0.5 transition-colors"
                     aria-label={`Remove ${label.name} filter`}
                   >
                     <X className="size-3 shrink-0" />
-                  </button>
+                  </Button>
                 </span>
               ))}
-              <button
+              <Button variant="ghost" size="default"
                 type="button"
                 onClick={() => setSelectedLabelIds([])}
-                className="text-11 font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-md hover:bg-muted/60 cursor-pointer transition-colors"
+                className="h-auto text-11 font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-md hover:bg-muted/60 cursor-pointer transition-colors"
               >
                 Clear all
-              </button>
+              </Button>
             </div>
           )}
 

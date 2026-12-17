@@ -22,6 +22,7 @@ import {
 } from '@/shared/components/ui/select';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
+import { Input } from '@/shared/components/ui/input';
 
 export const ALL_EXPERIMENT_GROUPS = '__all__';
 
@@ -298,13 +299,13 @@ export function ExperimentRunsList({
             className="size-3.5 text-muted-foreground shrink-0"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             type="text"
             value={runSearch ?? ''}
             onChange={(e) => onRunSearchChange(e.target.value)}
             placeholder="Search runs by name..."
             aria-label="Search experiment runs"
-            className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
           {isSearching && (
             <Loader2
@@ -313,14 +314,14 @@ export function ExperimentRunsList({
             />
           )}
           {hasSearchQuery && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onRunSearchChange('')}
               aria-label="Clear run search"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
             >
               <X className="size-3 shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
       )}

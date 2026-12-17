@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/utils';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
 import { formatReviewDate, resolveAuthorDisplay } from '@/features/editor/domain/collaboration/author-display';
+import { Button } from '@/shared/components/ui/button';
 
 const REVIEW_CARD_CONTAINMENT_STYLE: React.CSSProperties = {
   contentVisibility: 'auto',
@@ -96,15 +97,15 @@ export const SuggestionCard = React.memo(function SuggestionCard({
             {suggestion.type}
           </span>
           {suggestion.fromLine != null && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onNavigate?.(suggestion.fromLine!)}
               aria-label={`Jump to line ${suggestion.fromLine}`}
-              className="px-2 py-0.5 rounded-sm bg-muted hover:bg-muted/80 text-11 font-mono text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal px-2 py-0.5 rounded-sm bg-muted hover:bg-muted/80 text-11 font-mono text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
               title={`Jump to line ${suggestion.fromLine}`}
             >
               L{suggestion.fromLine}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -133,22 +134,22 @@ export const SuggestionCard = React.memo(function SuggestionCard({
       {/* Accept / Reject Actions */}
       {isPending ? (
         <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-border">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onReject(suggestion.id)}
             disabled={isRejecting || isAccepting}
-            className="px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal disabled:pointer-events-auto px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
           >
             Reject
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => onAccept(suggestion.id)}
             disabled={isAccepting || isRejecting}
-            className="px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal disabled:pointer-events-auto px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
           >
             Accept
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="pt-1 text-11 text-muted-foreground text-right italic">
@@ -184,22 +185,22 @@ export function SuggestionBulkActions({
         {count} pending suggestion{count > 1 ? 's' : ''}
       </span>
       <div className="flex items-center gap-1.5">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={onRejectAll}
           disabled={isRejecting || isAccepting}
-          className="px-2.5 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 text-inherit whitespace-normal disabled:pointer-events-auto px-2.5 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
         >
           Reject all
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={onAcceptAll}
           disabled={isAccepting || isRejecting}
-          className="px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal disabled:pointer-events-auto px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
         >
           Accept all
-        </button>
+        </Button>
       </div>
     </div>
   );

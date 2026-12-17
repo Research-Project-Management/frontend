@@ -79,14 +79,14 @@ export function DeletedFilesModal({
               Restore removed documents or binary assets back to the file tree.
             </DialogDescription>
           </div>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={handleClose}
-            className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
             aria-label="Close dialog"
           >
             <X className="size-4" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
 
         <div className="max-h-[320px] min-h-[140px] overflow-y-auto rounded-md border border-border bg-surface/40 divide-y divide-border">

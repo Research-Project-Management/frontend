@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { getAuthorColor } from '@/features/editor/domain/collaboration/author-display';
 import type { CollaboratorPresenceInfo } from '@/features/editor/domain/collaboration/presence-aggregation';
+import type { ConnectionStatus } from '@/features/editor/sdk/realtime';
 
 export type { CollaboratorPresenceInfo };
 
@@ -24,6 +25,10 @@ export interface DocumentCollaborationState {
   activeDraftComment: { startLine: number; endLine: number } | null;
   setActiveDraftComment: (data: { startLine: number; endLine: number } | null) => void;
 
+  // Realtime Connection Status
+  realtimeStatus: ConnectionStatus | null;
+  setRealtimeStatus: (status: ConnectionStatus | null) => void;
+
   // Collaborator Presence
   collaborators: CollaboratorPresenceInfo[];
   setCollaborators: (collaborators: CollaboratorPresenceInfo[]) => void;
@@ -38,6 +43,9 @@ export const useDocumentCollaborationStore = create<DocumentCollaborationState>(
   clearPendingComment: () => set({ pendingComment: null }),
   activeDraftComment: null,
   setActiveDraftComment: (data) => set({ activeDraftComment: data }),
+
+  realtimeStatus: null,
+  setRealtimeStatus: (realtimeStatus) => set({ realtimeStatus }),
 
   collaborators: [],
   setCollaborators: (collaborators) => set({ collaborators }),

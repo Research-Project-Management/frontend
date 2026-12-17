@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/utils';
 import { LogAiFixPanel } from './AiFixPanel';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
+import { Button } from '@/shared/components/ui/button';
 
 function LogSeverityIcon({ type }: { type: 'error' | 'warning' | 'badbox' }) {
   if (type === 'error') {
@@ -149,7 +150,7 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
       )}
     >
       <div className="flex items-start gap-2">
-        <button
+        <Button variant="ghost"
           type="button"
           aria-label={
             hasExpandableContent
@@ -176,15 +177,14 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
             handleToggleDetails();
           }}
           disabled={!hasExpandableContent}
-          className={cn(
-            'size-5 -ml-0.5 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0',
+          className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal disabled:opacity-100 disabled:pointer-events-auto disabled:hover:bg-transparent', 'size-5 -ml-0.5 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0',
             hasExpandableContent
               ? 'cursor-pointer hover:bg-muted'
               : 'cursor-default',
           )}
         >
           <LogSeverityIcon type={type} />
-        </button>
+        </Button>
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">
@@ -192,14 +192,13 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
             </p>
             <div className="flex items-center flex-wrap gap-1.5 shrink-0">
               {type === 'error' && onSuggestFix ? (
-                <button
+                <Button variant="ai-subtle"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onSuggestFix(entry, categoryIndex);
                   }}
-                  className={cn(
-                    'min-h-[26px] flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-md font-medium shrink-0 transition-colors border cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai relative after:absolute after:-inset-1 after:content-[\'\']',
+                  className={cn('h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal', 'min-h-[26px] flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-md font-medium shrink-0 transition-colors border cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai relative after:absolute after:-inset-1 after:content-[\'\']',
                     fixResult || isFixLoading
                       ? 'bg-ai/15 text-ai border-ai/30 font-semibold'
                       : 'bg-ai/10 text-ai border-ai/25 hover:bg-ai/20'
@@ -210,7 +209,7 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
                     <Loader2 className="size-3 animate-spin motion-reduce:animate-none text-ai" />
                   )}
                   <span>{fixResult ? 'Hide fix' : 'Fix with AI'}</span>
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
@@ -219,19 +218,18 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
               {entry.file && <span className="text-foreground/80 font-medium">{entry.file}</span>}
               {entry.file && entry.line !== undefined && <span> · </span>}
               {entry.line !== undefined && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   aria-label={`Go to line ${entry.line}${entry.file ? ` in ${entry.file}` : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     onClick?.(entry);
                   }}
-                  className={cn(
-                    isClickable && 'underline underline-offset-2 decoration-primary/40 hover:text-primary cursor-pointer text-xs font-mono border-none bg-transparent p-0 text-left'
+                  className={cn('hover:bg-transparent h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit justify-start whitespace-normal', isClickable && 'underline underline-offset-2 decoration-primary/40 hover:text-primary cursor-pointer text-xs font-mono border-none bg-transparent p-0 text-left'
                   )}
                 >
                   Line {entry.line}
-                </button>
+                </Button>
               )}
             </p>
           )}

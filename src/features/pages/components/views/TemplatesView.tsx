@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 type TemplateScopeTab = 'custom' | 'system';
 
@@ -293,14 +294,14 @@ export function TemplatesView({
         ).map((tab) => {
           const isActive = activeTab === tab.key;
           return (
-            <button
+            <Button variant="ghost"
               key={tab.key}
               type="button"
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                'relative flex h-full items-center px-3.5 text-13 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 cursor-pointer',
+                'py-0 gap-0 rounded-none whitespace-normal hover:bg-transparent relative flex h-full items-center px-3.5 text-13 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 cursor-pointer',
                 isActive
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground',
@@ -310,7 +311,7 @@ export function TemplatesView({
               {isActive && (
                 <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary" />
               )}
-            </button>
+            </Button>
           );
         })}
       </nav>
@@ -363,7 +364,7 @@ export function TemplatesView({
                   {/* Edit & Delete buttons for custom templates */}
                   {tpl.isCustom && (
                     <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                      <button
+                      <Button variant="ghost" size="icon"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -371,11 +372,11 @@ export function TemplatesView({
                         }}
                         onKeyDown={(e) => e.stopPropagation()}
                         aria-label={`Edit ${tpl.name}`}
-                        className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="size-auto p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Pencil className="size-3.5" strokeWidth={1.5} />
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost" size="icon"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -384,10 +385,10 @@ export function TemplatesView({
                         onKeyDown={(e) => e.stopPropagation()}
                         disabled={deleteMutation.isPending && pendingDeleteTemplate?.id === tpl.id}
                         aria-label={`Delete ${tpl.name}`}
-                        className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="size-auto p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Trash2 className="size-3.5" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>

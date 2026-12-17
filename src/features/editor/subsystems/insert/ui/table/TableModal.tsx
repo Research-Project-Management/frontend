@@ -465,25 +465,25 @@ export function TableModal({
                             className="group/col h-7 px-2 min-w-[100px] font-normal border-r border-border/60"
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <button
+                              <Button variant="ghost"
                                 type="button"
                                 onClick={() => cycleAlignment(cIdx)}
-                                className="inline-flex items-center justify-center size-5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                                className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal inline-flex items-center justify-center size-5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                                 title={`Column ${cIdx + 1} alignment (click to cycle)`}
                                 aria-label={`Cycle alignment for column ${cIdx + 1}`}
                               >
                                 <AlignIcon className="size-3.5" />
-                              </button>
+                              </Button>
                               {cols > 1 && (
-                                <button
+                                <Button variant="ghost"
                                   type="button"
                                   onClick={() => removeColumn(cIdx)}
-                                  className="inline-flex items-center justify-center size-5 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/col:opacity-100 focus-visible:opacity-100 cursor-pointer transition-all"
+                                  className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal inline-flex items-center justify-center size-5 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/col:opacity-100 focus-visible:opacity-100 cursor-pointer transition-all"
                                   aria-label={`Remove Column ${cIdx + 1}`}
                                   title="Remove column"
                                 >
                                   <Trash2 className="size-3" />
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </th>
@@ -518,15 +518,15 @@ export function TableModal({
                         {renderRowCells(rIdx, cells[rIdx] || [], false)}
                         <td className="w-8 text-center">
                           {rows > 1 && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => removeRow(rIdx)}
-                              className="inline-flex items-center justify-center size-6 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer transition-all"
+                              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit hover:bg-transparent whitespace-normal inline-flex items-center justify-center size-6 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer transition-all"
                               aria-label={`Delete Row ${rIdx + 1}`}
                               title="Delete row"
                             >
                               <Trash2 className="size-3" />
-                            </button>
+                            </Button>
                           )}
                         </td>
                       </tr>

@@ -1,25 +1,19 @@
 'use client';
 
-import React, { useRef, useEffect, useMemo, useCallback, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   ArrowLeft,
   Hash,
-  Info,
-  MoreVertical,
   Loader2,
   PanelLeft,
   MessageSquare,
-  Link2,
-  Trash2,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useChatStore } from '../store/chat.store';
 import {
   useInfiniteMessages,
   useSendMessage,
   useAddReaction,
-  CHAT_QUERY_KEYS,
 } from '../hooks/use-chat-queries';
 import { useChatSocket } from '../realtime/useChatRealtime';
 import { MessageItem } from './MessageItem';
@@ -28,17 +22,9 @@ import { ConversationCallActions } from '@/features/call';
 import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.types';
 import { resolveChatSenderName } from '../domain/chat.domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
 import {
   Tooltip,
   TooltipContent,
@@ -57,7 +43,6 @@ interface ChatWindowProps {
 export function ChatWindow({
   conversation,
   showSidebarToggle = true,
-  canManageChannels = false,
   onMobileBack,
   mobileChannelSwitcher,
 }: ChatWindowProps) {
@@ -236,7 +221,7 @@ export function ChatWindow({
         >
           <div className="flex items-center gap-2 min-w-0">
             {onMobileBack && (
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={onMobileBack}
                 aria-label="Back to conversations"
@@ -244,7 +229,7 @@ export function ChatWindow({
               >
                 <ArrowLeft className="size-3.5 shrink-0" />
                 <span>Back</span>
-              </button>
+              </Button>
             )}
             {showSidebarToggle && !isSidebarOpen && (
               <div className="flex items-center gap-1.5 -ml-1 mr-0.5 shrink-0">
@@ -299,7 +284,7 @@ export function ChatWindow({
       >
         <div className="flex items-center gap-2 truncate min-w-0 mr-2">
           {onMobileBack && (
-            <button
+            <Button variant="ghost" size="sm"
               type="button"
               onClick={onMobileBack}
               aria-label="Back to conversations"
@@ -307,7 +292,7 @@ export function ChatWindow({
             >
               <ArrowLeft className="size-3.5 shrink-0" />
               <span>Back</span>
-            </button>
+            </Button>
           )}
 
           {/* Sidebar Toggle when collapsed */}
@@ -367,7 +352,6 @@ export function ChatWindow({
                         {(conversation.name || conversation.otherUser?.name || 'U').slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="absolute bottom-0 right-0 size-1.5 rounded-full bg-success ring-1 ring-background" />
                   </div>
                   <span className="truncate">{conversation.name || conversation.otherUser?.name || 'Direct message'}</span>
                 </>

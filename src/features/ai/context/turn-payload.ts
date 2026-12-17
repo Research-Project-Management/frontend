@@ -1,5 +1,4 @@
 import type {
-  AutonomyLevel,
   EditorTurnContext,
   ExperimentsTurnContext,
   PaperTurnContext,
@@ -36,9 +35,6 @@ export interface BuildTurnPayloadInput {
   readerContext?: ReaderTurnContext;
   intentHint?: string | null;
   modelId?: string | null;
-  autonomyLevel?: AutonomyLevel | null;
-  planMode?: boolean;
-  presetId?: string | null;
 }
 
 const SCHOLAR_MODE_MARKER = 'scholar';
@@ -144,8 +140,5 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
     ...(input.readerContext ? { readerContext: input.readerContext } : {}),
     ...(input.intentHint !== undefined ? { intentHint: input.intentHint } : {}),
     ...(input.modelId !== undefined ? { modelId: input.modelId } : {}),
-    ...(input.autonomyLevel ? { autonomyLevel: input.autonomyLevel } : {}),
-    ...(input.planMode !== undefined ? { planMode: input.planMode } : {}),
-    ...(input.presetId ? { presetId: input.presetId } : {}),
   };
 }

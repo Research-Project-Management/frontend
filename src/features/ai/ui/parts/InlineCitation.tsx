@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import {
@@ -74,13 +75,13 @@ export function InlineCitation({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
-          className="inline-flex items-center justify-center align-super ml-0.5 mr-0 min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10 data-[state=open]:text-foreground text-11 font-medium tabular-nums leading-none whitespace-nowrap cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="py-0 inline-flex items-center justify-center align-super ml-0.5 mr-0 min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10 data-[state=open]:text-foreground text-11 font-medium tabular-nums leading-none whitespace-nowrap cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
           aria-label={`View source: ${fullTitle}`}
         >
           {badgeNumber}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -135,15 +136,15 @@ export function InlineCitation({
               </div>
               {page !== undefined &&
                 (sourceId ? (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => requestCitationNavigate(sourceId, page)}
                     aria-label={`Jump to page ${page}`}
-                    className="inline-flex items-center gap-0.5 text-11 font-medium text-primary hover:underline shrink-0 tabular-nums cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
+                    className="h-auto px-0 py-0 hover:bg-transparent has-[>svg]:px-0 inline-flex items-center gap-0.5 text-11 font-medium text-primary hover:underline shrink-0 tabular-nums cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
                   >
                     <span>Page {page}</span>
                     <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : (
                   <span className="text-11 font-medium text-muted-foreground shrink-0 tabular-nums">
                     Page {page}

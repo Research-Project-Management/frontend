@@ -21,7 +21,6 @@ import {
   stripTrailingUuid,
   type AffectedItem,
 } from './hitl-meta';
-import { PlanReviewCard } from './PlanReviewCard';
 
 export type HitlPartData = Extract<MessagePart, { type: 'hitl' }>;
 
@@ -38,7 +37,7 @@ export function findActiveHitlApproval(
       const first = part.interrupts[0];
       if (
         part.interrupts.length === 1 &&
-        (first?.kind === 'clarification' || first?.kind === 'plan_review')
+        first?.kind === 'clarification'
       ) {
         continue;
       }
@@ -308,21 +307,6 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
   );
 
   const primaryInterrupt = part.interrupts[0];
-  if (
-    part.interrupts.length === 1 &&
-    primaryInterrupt?.kind === 'plan_review' &&
-    primaryInterrupt.plan
-  ) {
-    return (
-      <PlanReviewCard
-        interruptId={primaryInterrupt.id || part.interruptId}
-        plan={primaryInterrupt.plan}
-        status={part.status}
-        onResume={onResume}
-        compact={compact}
-      />
-    );
-  }
   if (
     part.interrupts.length === 1 &&
     primaryInterrupt?.kind === 'clarification' &&

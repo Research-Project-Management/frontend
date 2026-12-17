@@ -100,12 +100,12 @@ export function CreateGroupModal() {
                 friends.map((item) => {
                   const isSelected = selectedMemberIds.includes(item.friend.id);
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={item.friend.id}
                       type="button"
                       onClick={() => toggleSelectFriend(item.friend.id)}
                       className={cn(
-                        'w-full flex items-center justify-between p-1.5 rounded-md text-13 transition-colors cursor-pointer text-left outline-none',
+                        'h-auto font-normal whitespace-normal w-full flex items-center justify-between p-1.5 rounded-md text-13 transition-colors cursor-pointer text-left outline-none',
                         isSelected ? 'bg-muted text-foreground font-medium' : 'hover:bg-muted text-foreground',
                       )}
                     >
@@ -128,7 +128,7 @@ export function CreateGroupModal() {
                       >
                         {isSelected && <Check className="size-3" />}
                       </div>
-                    </button>
+                    </Button>
                   );
                 })
               )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Clock, Cpu, Loader2 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
@@ -105,7 +106,7 @@ export function TraceAuditDialog({
                     key={`${rec.role}-${idx}`}
                     className="rounded-md border border-border bg-card shadow-none overflow-hidden"
                   >
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() =>
                         setExpandedCalls((prev) => ({
@@ -113,7 +114,7 @@ export function TraceAuditDialog({
                           [idx]: !prev[idx],
                         }))
                       }
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/40 transition-colors cursor-pointer"
+                      className="h-auto rounded-none font-normal text-inherit text-[length:inherit] w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/40 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {isExpanded ? (
@@ -143,7 +144,7 @@ export function TraceAuditDialog({
                           {rec.latencyMs}ms
                         </span>
                       </div>
-                    </button>
+                    </Button>
 
                     {isExpanded && (
                       <div className="border-t border-border bg-muted/20 p-3 space-y-2.5 text-11">

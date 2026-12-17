@@ -159,11 +159,11 @@ export function ChatExperimentPickerPopover({
                 extractTopNumericMetrics(run.summaryMetrics),
               )[0];
               return (
-                <button
+                <Button variant="ghost"
                   key={run.id}
                   type="button"
                   onClick={() => handlePick(run)}
-                  className="w-full h-8 px-2 rounded-md hover:bg-muted transition-colors cursor-pointer flex items-center justify-between gap-2 text-left"
+                  className="py-0 text-[length:inherit] font-normal whitespace-normal text-inherit w-full h-8 px-2 rounded-md hover:bg-muted transition-colors cursor-pointer flex items-center justify-between gap-2 text-left"
                 >
                   <span className="truncate text-12 text-foreground">
                     {run.name}
@@ -173,7 +173,7 @@ export function ChatExperimentPickerPopover({
                       ? `${firstMetric[0]} ${Number.isInteger(firstMetric[1]) ? firstMetric[1] : firstMetric[1].toFixed(4)}`
                       : (run.experiment?.code ?? run.status)}
                   </span>
-                </button>
+                </Button>
               );
             })
           )}

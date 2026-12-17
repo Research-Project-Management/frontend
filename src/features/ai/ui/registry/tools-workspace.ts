@@ -16,7 +16,6 @@ import {
   MessageSquarePlus,
   Package,
   Pencil,
-  Plug,
   RefreshCw,
   Search,
   Shield,
@@ -26,31 +25,11 @@ import {
 import type { ToolMeta } from './tools.types';
 
 export const EXTENDED_TOOL_META: Record<string, ToolMeta> = {
-  // RAG & Web Search
-  search_documents: {
-    label: 'Searching documents',
-    doneLabel: 'Searched documents',
-    batchDoneLabel: (n) => `Searched documents (${n} queries)`,
-    icon: Search,
-    category: 'read',
-  },
-  web_search: {
-    label: 'Searching web',
-    doneLabel: 'Searched web',
-    batchDoneLabel: (n) => `Searched web (${n} queries)`,
-    icon: Search,
-    category: 'read',
-  },
+  // Interactive Clarification & Workspace
   ask_user_question: {
     label: 'Asking for clarification',
     doneLabel: 'Clarified',
     icon: MessageSquarePlus,
-    category: 'analyze',
-  },
-  exit_plan_mode: {
-    label: 'Submitting plan for review',
-    doneLabel: 'Plan reviewed',
-    icon: ListChecks,
     category: 'analyze',
   },
   todo_write: {
@@ -197,17 +176,5 @@ export const EXTENDED_TOOL_META: Record<string, ToolMeta> = {
     doneLabel: 'Loaded skill instructions',
     icon: Sparkles,
     category: 'read',
-  },
-  list_space_mcp_tools: {
-    label: 'Listing MCP tools',
-    doneLabel: 'Listed MCP tools',
-    icon: Plug,
-    category: 'read',
-  },
-  call_space_mcp_tool: {
-    label: 'Calling MCP tool',
-    doneLabel: 'Called MCP tool',
-    icon: Plug,
-    category: 'analyze',
   },
 };

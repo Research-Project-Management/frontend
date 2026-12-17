@@ -10,6 +10,7 @@ import {
   isExperimentRunAttachment,
 } from './ExperimentRunAttachmentCard';
 import { CallMessageCard } from '@/features/call';
+import { Button } from '@/shared/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import {
   Popover,
@@ -92,7 +93,7 @@ export const MessageItem = memo(function MessageItem({
 
         {/* Reply Quote Banner (Click to jump to quoted message) */}
         {message.replyTo && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => {
               const target = document.getElementById(`message-${message.replyTo?.id}`);
@@ -104,14 +105,14 @@ export const MessageItem = memo(function MessageItem({
                 }, 1500);
               }
             }}
-            className="text-11 px-2.5 py-1 rounded-md bg-muted/80 hover:bg-muted border border-border/80 text-muted-foreground truncate max-w-full text-left cursor-pointer transition-colors inline-flex items-center gap-1.5"
+            className="h-auto font-normal text-11 px-2.5 py-1 rounded-md bg-muted/80 hover:bg-muted border border-border/80 text-muted-foreground truncate max-w-full text-left cursor-pointer transition-colors inline-flex items-center gap-1.5"
             title="Jump to replied message"
           >
             <span className="font-medium text-foreground shrink-0">
               {resolveChatSenderName(message.replyTo.sender)}:
             </span>
             <span className="truncate">{message.replyTo.content}</span>
-          </button>
+          </Button>
         )}
 
         {/* Message Content Bubble + Adjacent Hover Actions */}
@@ -130,7 +131,7 @@ export const MessageItem = memo(function MessageItem({
 
             {/* Hover / Touch Actions right next to bubble */}
             <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0">
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={() => onReply(message)}
                 className="relative size-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
@@ -138,22 +139,22 @@ export const MessageItem = memo(function MessageItem({
                 aria-label="Reply"
               >
                 <Reply className="size-3.5" />
-              </button>
+              </Button>
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button
+                  <Button variant="ghost" size="icon-xs"
                     type="button"
                     className="relative size-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                     title="Add reaction"
                     aria-label="Add reaction"
                   >
                     <Smile className="size-3.5" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-1.5 flex gap-1 bg-popover border border-border shadow-overlay rounded-md">
                   {COMMON_EMOJIS.map((emoji) => (
-                    <button
+                    <Button variant="ghost" size="icon-sm"
                       key={emoji}
                       type="button"
                       aria-label={`React with ${emoji}`}
@@ -161,7 +162,7 @@ export const MessageItem = memo(function MessageItem({
                       className="size-7 flex items-center justify-center text-sm rounded-sm hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {emoji}
-                    </button>
+                    </Button>
                   ))}
                 </PopoverContent>
               </Popover>
@@ -248,14 +249,14 @@ export const MessageItem = memo(function MessageItem({
         {Object.entries(reactionGroups).length > 0 && (
           <div className="flex flex-wrap gap-1 pt-0.5">
             {Object.entries(reactionGroups).map(([emoji, data]) => (
-              <button
+              <Button variant="ghost"
                 key={emoji}
                 onClick={() => onReaction(message.id, emoji)}
-                className="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-11 bg-muted hover:bg-muted/80 border border-border transition-colors cursor-pointer"
+                className="h-auto font-normal whitespace-normal flex items-center gap-1 px-1.5 py-0.5 rounded-full text-11 bg-muted hover:bg-muted/80 border border-border transition-colors cursor-pointer"
               >
                 <span>{emoji}</span>
                 <span className="font-mono font-medium text-muted-foreground text-11 tabular-nums">{data.count}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}

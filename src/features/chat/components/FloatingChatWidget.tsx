@@ -11,8 +11,6 @@ import {
   Search,
   Send,
   Hash,
-  Users,
-  FolderGit2,
   Loader2,
   UserPlus,
 } from 'lucide-react';
@@ -23,6 +21,7 @@ import { useChatSocket } from '../realtime/useChatRealtime';
 import { ConversationItem, FilterTab } from '../types/chat.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -54,7 +53,6 @@ export default function FloatingChatWidget() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [messageInput, setMessageInput] = useState('');
 
   const expandSearch = () => {
     if (!isSearchExpanded) {
@@ -79,14 +77,6 @@ export default function FloatingChatWidget() {
     const projectChannels = conversationsData?.projectChannels || [];
     return { directs, groups, projectChannels };
   }, [conversationsData]);
-
-  // Total unread count
-  const totalUnread = useMemo(() => {
-    const dCount = allConversations.directs.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
-    const gCount = allConversations.groups.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
-    const pCount = allConversations.projectChannels.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
-    return dCount + gCount + pCount;
-  }, [allConversations]);
 
   // Filtered list
   const filteredList = useMemo(() => {
@@ -182,7 +172,7 @@ export default function FloatingChatWidget() {
                   className="absolute top-1/2 -translate-y-1/2 size-3.5 z-10 left-2.5 text-muted-foreground pointer-events-none shrink-0"
                   strokeWidth={1.5}
                 />
-                <input
+                <Input
                   ref={searchInputRef}
                   autoFocus
                   placeholder="Search conversations..."
@@ -200,11 +190,11 @@ export default function FloatingChatWidget() {
                       setIsSearchExpanded(false);
                     }
                   }}
-                  className="h-full text-12 font-normal py-0 leading-none border-none bg-transparent focus:outline-none outline-none shadow-none w-full placeholder:text-muted-foreground pl-8 pr-7 text-foreground"
+                  className="rounded-none border-0 focus-visible:ring-0 h-full text-12 font-normal py-0 leading-none border-none bg-transparent focus:outline-none outline-none shadow-none w-full placeholder:text-muted-foreground pl-8 pr-7 text-foreground"
                 />
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost" size="icon-xs"
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -215,7 +205,7 @@ export default function FloatingChatWidget() {
                       aria-label="Clear search"
                     >
                       <X className="size-3 shrink-0" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">Clear search</TooltipContent>
                 </Tooltip>
@@ -320,18 +310,18 @@ export default function FloatingChatWidget() {
               {/* Tabs */}
               <div className="px-2 shrink-0 grid grid-cols-4 border-b border-border bg-background">
                 {(['all', 'project', 'direct', 'group'] as const).map((tab) => (
-                  <button
+                  <Button variant="ghost"
                     key={tab}
                     onClick={() => setFilterTab(tab)}
                     className={cn(
-                      'py-1.5 text-center text-11 transition-colors cursor-pointer capitalize outline-none truncate',
+                      'h-auto px-0 gap-0 rounded-none hover:bg-transparent py-1.5 text-center text-11 transition-colors cursor-pointer capitalize outline-none truncate',
                       filterTab === tab
                         ? 'text-primary font-medium border-b-2 border-primary -mb-[1px]'
                         : 'text-muted-foreground hover:text-foreground font-normal border-b-2 border-transparent -mb-[1px]',
                     )}
                   >
                     {tab === 'project' ? 'Projects' : tab === 'direct' ? 'Direct' : tab === 'group' ? 'Groups' : 'All'}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
@@ -348,10 +338,10 @@ export default function FloatingChatWidget() {
                   </div>
                 ) : (
                   filteredList.map((conv) => (
-                    <button
+                    <Button variant="ghost"
                       key={conv.id}
                       onClick={() => setSelectedConversation(conv)}
-                      className="w-full px-2 py-1.5 rounded-md flex items-center gap-2 hover:bg-muted text-left transition-colors cursor-pointer outline-none group"
+                      className="h-auto justify-start text-[length:inherit] font-normal whitespace-normal text-inherit w-full px-2 py-1.5 rounded-md flex items-center gap-2 hover:bg-muted text-left transition-colors cursor-pointer outline-none group"
                     >
                       {conv.type === 'project_channel' ? (
                         <div className="size-7 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
@@ -386,7 +376,7 @@ export default function FloatingChatWidget() {
                           </p>
                         )}
                       </div>
-                    </button>
+                    </Button>
                   ))
                 )}
               </div>
@@ -545,7 +535,7 @@ function FloatingConversationView({
 
       {/* Input */}
       <div className="p-2 border-t border-border bg-background flex items-center gap-1.5 shrink-0">
-        <input
+        <Input
           type="text"
           aria-label="Type a message"
           value={content}

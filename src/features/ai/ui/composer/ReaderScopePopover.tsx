@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useState } from 'react';
 import { BookOpen, ChevronDown, FileText, Plus } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -79,9 +80,9 @@ export function ReaderScopePopover({
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
-              className="inline-flex h-6 max-w-[300px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
+              className="py-0 has-[>svg]:px-2 inline-flex h-6 max-w-[300px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
               aria-label="Select sources"
             >
               {selectedIds.length === 0 ? (
@@ -93,7 +94,7 @@ export function ReaderScopePopover({
               )}
               <span className="truncate font-medium">{triggerLabel}</span>
               <ChevronDown className="size-2.5 text-muted-foreground shrink-0 opacity-70" />
-            </button>
+            </Button>
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={4}>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import {
   CornerDownRight,
@@ -180,12 +181,12 @@ export const CompanionMessages = React.memo(function CompanionMessages({
 
             <div className="space-y-0.5">
               {activeSuggestions.map((item) => (
-                <button
+                <Button variant="ghost"
                   key={item.id}
                   type="button"
                   onClick={() => onSelectPrompt(item.prompt)}
                   className={cn(
-                    'w-full flex items-start gap-2 px-2.5 text-left text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto justify-start font-normal whitespace-normal has-[>svg]:px-2.5 w-full flex items-start gap-2 px-2.5 text-left text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isReaderContext
                       ? 'py-1.5 text-12'
                       : 'py-2 text-13 rounded-lg gap-2.5',
@@ -222,7 +223,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                       {item.text}
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

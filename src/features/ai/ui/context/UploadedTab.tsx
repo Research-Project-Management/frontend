@@ -1,9 +1,9 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Check,
-  Database,
   Eye,
   ListFilter,
   Loader2,
@@ -29,7 +29,6 @@ import {
 import { cn } from '@/shared/lib/utils';
 import {
   ACCEPTED_FILE_TYPES,
-  formatBytes,
   getFileCategoryMeta,
   type SourceEntry,
 } from '../../context/source.port';
@@ -37,10 +36,7 @@ import { useFileUpload } from '../../context/upload';
 import {
   useAiDocumentContent,
   useAiDocuments,
-  useAiKnowledgeQuota,
   useDeleteAiDocument,
-  useDemoteAiDocument,
-  usePromoteAiDocument,
 } from '../../engine/queries';
 
 export interface UploadedTabProps {
@@ -91,13 +87,7 @@ export function UploadedTab({
     previewTarget?.id ?? null,
     spaceId,
   );
-  const { data: quotaSummary, refetch: refetchQuota } = useAiKnowledgeQuota(
-    spaceId,
-    true,
-  );
   const deleteDocMutation = useDeleteAiDocument(spaceId);
-  const promoteKbMutation = usePromoteAiDocument(spaceId);
-  const demoteKbMutation = useDemoteAiDocument(spaceId);
   const { uploadingFiles, isUploading, uploadFiles } = useFileUpload(spaceId);
 
   const filteredUploaded = useMemo(() => {
@@ -134,7 +124,6 @@ export function UploadedTab({
     if (entries.length > 0) {
       onUploadedEntries(entries);
       void refetchUploaded();
-      void refetchQuota();
     }
   };
 
@@ -155,12 +144,12 @@ export function UploadedTab({
       <div className="px-5 pt-1 pb-2 flex items-center gap-2">
         <div className="flex items-center gap-1.5 border border-border rounded-md px-2.5 h-8 flex-1 bg-background focus-within:border-primary transition-colors">
           <Search className="size-3.5 text-muted-foreground shrink-0" />
-          <input
+          <Input
             aria-label="Search uploaded files"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search uploaded files…"
-            className="w-full bg-transparent text-12 outline-none"
+            className="h-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 w-full bg-transparent text-12 outline-none"
           />
         </div>
 
@@ -230,47 +219,6 @@ export function UploadedTab({
         </Tooltip>
       </div>
 
-      {quotaSummary && !previewTarget && (
-        <div className="mx-5 mb-2 rounded-md border border-border bg-muted/25 px-3 py-2 space-y-1.5">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-11 text-muted-foreground">
-              <span className="font-medium text-foreground">File Storage</span>
-              <span>
-                {formatBytes(quotaSummary.storageUsedBytes) || '0 B'} /{' '}
-                {formatBytes(quotaSummary.storageMaxBytes) || '500 MB'}
-              </span>
-            </div>
-            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{
-                  width: `${Math.min(100, quotaSummary.storageUsagePercent)}%`,
-                }}
-              />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-11 text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Knowledge Base Vectors
-              </span>
-              <span>
-                {quotaSummary.kbDocsUsed}/{quotaSummary.kbDocsMax} docs •{' '}
-                {quotaSummary.kbChunksUsed}/{quotaSummary.kbChunksMax} chunks
-              </span>
-            </div>
-            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-[#8250DF] transition-all"
-                style={{
-                  width: `${Math.min(100, quotaSummary.kbUsagePercent)}%`,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
       {previewTarget ? (
         <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2 overflow-hidden">
           <div className="flex items-center justify-between gap-2">
@@ -319,8 +267,8 @@ export function UploadedTab({
           ) : filteredUploaded.length === 0 ? (
             <WorkspaceEmptyState
               variant="document"
-              title="No uploaded documents"
-              description="Upload PDFs, Word docs, spreadsheets, or code files to index into this space."
+              title="No uploaded files"
+              description="Upload PDFs, Word docs, images, spreadsheets, or code files to attach in this chat."
               isCompact
             />
           ) : (
@@ -342,11 +290,6 @@ export function UploadedTab({
               const isChecked =
                 pending.has(entry.id) || Boolean(selectedIds?.has(entry.id));
               const isConfirming = confirmDeleteId === doc.id;
-              const isTogglingKb =
-                (promoteKbMutation.isPending &&
-                  promoteKbMutation.variables === doc.id) ||
-                (demoteKbMutation.isPending &&
-                  demoteKbMutation.variables === doc.id);
               return (
                 <div
                   key={doc.id}
@@ -373,16 +316,9 @@ export function UploadedTab({
                       <p className="text-12 font-medium text-foreground truncate">
                         {entry.name}
                       </p>
-                      {!isImage && (
-                        <span
-                          className={cn(
-                            'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium leading-none',
-                            isKbIndexed
-                              ? 'bg-[#8250DF]/10 text-[#8250DF]'
-                              : 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {isKbIndexed ? 'In KB' : 'Session RAM'}
+                      {!isImage && isKbIndexed && (
+                        <span className="shrink-0 rounded px-1.5 py-0.5 text-10 font-medium leading-none bg-ai/10 text-ai">
+                          Knowledge
                         </span>
                       )}
                     </div>
@@ -424,55 +360,18 @@ export function UploadedTab({
                       </>
                     ) : (
                       <>
-                        {!isImage && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                disabled={isTogglingKb}
-                                onClick={() =>
-                                  isKbIndexed
-                                    ? demoteKbMutation.mutate(doc.id)
-                                    : promoteKbMutation.mutate(doc.id)
-                                }
-                                className={cn(
-                                  'p-1.5 rounded hover:bg-muted cursor-pointer',
-                                  isKbIndexed
-                                    ? 'text-[#8250DF]'
-                                    : 'text-muted-foreground hover:text-foreground',
-                                )}
-                                aria-label={
-                                  isKbIndexed
-                                    ? `Remove ${entry.name} from Knowledge Base`
-                                    : `Add ${entry.name} to Knowledge Base`
-                                }
-                              >
-                                {isTogglingKb ? (
-                                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-                                ) : (
-                                  <Database className="size-3.5" />
-                                )}
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" sideOffset={4}>
-                              {isKbIndexed
-                                ? 'Remove from Knowledge Base (keep file)'
-                                : 'Add to Knowledge Base (index vectors)'}
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <button
+                            <Button variant="ghost" size="icon-xs"
                               type="button"
                               onClick={() =>
                                 setPreviewTarget({ id: doc.id, title: entry.name })
                               }
-                              className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                              className="size-auto p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                               aria-label={`Preview ${entry.name}`}
                             >
                               <Eye className="size-3.5" />
-                            </button>
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent side="top" sideOffset={4}>
                             Preview extracted text
@@ -480,15 +379,15 @@ export function UploadedTab({
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <button
+                            <Button variant="ghost" size="icon-xs"
                               type="button"
                               disabled={deleteDocMutation.isPending}
                               onClick={() => setConfirmDeleteId(doc.id)}
-                              className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer"
+                              className="size-auto p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer"
                               aria-label={`Delete ${entry.name}`}
                             >
                               <Trash2 className="size-3.5" />
-                            </button>
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent side="top" sideOffset={4}>
                             Delete document

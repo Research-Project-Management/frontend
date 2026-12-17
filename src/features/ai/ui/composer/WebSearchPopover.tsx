@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import { Globe } from 'lucide-react';
 import {
@@ -81,13 +82,14 @@ export function WebSearchPopover({
   };
 
   const triggerButton = (
-    <button
+    <Button variant="ghost"
       type="button"
       disabled={disabled}
       aria-label={tooltipLabel}
       aria-pressed={!onSitesChange ? enabled : undefined}
       onClick={!onSitesChange ? () => onEnabledChange(!enabled) : undefined}
       className={cn(
+        'p-0 has-[>svg]:p-0 disabled:opacity-40',
         buttonClass,
         enabled
           ? 'bg-ai/10 text-ai hover:bg-ai/15'
@@ -95,7 +97,7 @@ export function WebSearchPopover({
       )}
     >
       <Globe className="size-4 shrink-0" aria-hidden="true" />
-    </button>
+    </Button>
   );
 
   if (!onSitesChange) {
@@ -125,27 +127,27 @@ export function WebSearchPopover({
         sideOffset={8}
         className="z-[120] w-48 p-1.5 space-y-0.5"
       >
-        <button
+        <Button variant="ghost"
           type="button"
           role="switch"
           aria-checked={isWebOn}
           onClick={handleToggleWeb}
-          className="w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Web</span>
           <ToggleTrack checked={isWebOn} />
-        </button>
+        </Button>
 
-        <button
+        <Button variant="ghost"
           type="button"
           role="switch"
           aria-checked={isAcademicOn}
           onClick={handleToggleAcademic}
-          className="w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Academic</span>
           <ToggleTrack checked={isAcademicOn} />
-        </button>
+        </Button>
       </PopoverContent>
     </Popover>
   );

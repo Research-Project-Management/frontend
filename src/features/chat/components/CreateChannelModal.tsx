@@ -32,12 +32,17 @@ export function CreateChannelModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !selectedProjectIdForChannel) return;
+    const normalizedName = name
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9_-]/g, '');
+    if (!normalizedName || !selectedProjectIdForChannel) return;
 
     try {
       const channel = await createChannelMutation.mutateAsync({
         projectId: selectedProjectIdForChannel,
-        name: name.trim(),
+        name: normalizedName,
         topic: topic.trim() || undefined,
       });
 

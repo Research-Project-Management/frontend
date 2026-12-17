@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, Loader2, Undo2 } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -189,7 +190,7 @@ export function UserMessageBubble({
   const keepToolbarVisible = confirmOpen || isUndoing || copied;
 
   const undoTriggerButton = (
-    <button
+    <Button variant="ghost" size="icon-xs"
       type="button"
       disabled={isStreaming || isUndoing}
       onClick={
@@ -214,7 +215,7 @@ export function UserMessageBubble({
       ) : (
         <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
       )}
-    </button>
+    </Button>
   );
 
   return (
@@ -280,7 +281,7 @@ export function UserMessageBubble({
           {hasContent && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onClick={() => void handleCopy()}
                   aria-label={copied ? 'Copied message' : 'Copy message'}
@@ -294,7 +295,7 @@ export function UserMessageBubble({
                   ) : (
                     <Copy className="size-3.5 shrink-0" aria-hidden="true" />
                   )}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
                 {copied ? 'Copied' : 'Copy message'}
@@ -343,19 +344,19 @@ export function UserMessageBubble({
                   </label>
 
                   <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                    <button
+                    <Button variant="ghost" size="sm"
                       type="button"
                       disabled={isUndoing}
                       onClick={() => setConfirmOpen(false)}
-                      className="px-2.5 py-1 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="h-auto px-2.5 py-1 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button size="sm"
                       type="button"
                       disabled={isUndoing}
                       onClick={() => void runUndo(revertChanges)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-11 font-medium bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="h-auto has-[>svg]:px-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-11 font-medium bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {isUndoing && (
                         <Loader2
@@ -366,7 +367,7 @@ export function UserMessageBubble({
                       <span>
                         {revertChanges ? 'Undo & revert' : 'Rewind chat'}
                       </span>
-                    </button>
+                    </Button>
                   </div>
                 </PopoverContent>
               </Popover>

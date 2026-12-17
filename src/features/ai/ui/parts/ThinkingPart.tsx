@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -29,14 +30,14 @@ export function ThinkingPart({
         compact ? 'my-1.5' : 'my-2',
       )}
     >
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => setManualCollapsed(!collapsed)}
         aria-expanded={!collapsed}
         aria-controls={!collapsed ? contentId : undefined}
         aria-label={active ? 'AI is thinking' : 'Toggle thought process'}
         className={cn(
-          'inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none rounded py-0.5 px-1 -ml-1 group',
+          'h-auto font-normal hover:bg-transparent has-[>svg]:px-1 inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none rounded py-0.5 px-1 -ml-1 group',
           compact ? 'text-11' : 'text-xs',
         )}
       >
@@ -56,7 +57,7 @@ export function ThinkingPart({
           )}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       {!collapsed && (
         <div

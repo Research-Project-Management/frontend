@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { memo, useMemo } from 'react';
 import { cn } from '@/shared/lib/utils';
 
@@ -10,11 +11,6 @@ export interface SlashMenuCommand {
 }
 
 export const DEFAULT_SLASH_COMMANDS: readonly SlashMenuCommand[] = [
-  {
-    name: 'plan',
-    usage: '/plan [on|off|<task>]',
-    description: 'Toggle Plan Mode or draft a multi-step plan.',
-  },
   {
     name: 'compact',
     usage: '/compact',
@@ -28,7 +24,7 @@ export const DEFAULT_SLASH_COMMANDS: readonly SlashMenuCommand[] = [
   {
     name: 'review',
     usage: '/review [focus]',
-    description: 'Critique drafts using the Peer Reviewer preset.',
+    description: 'Critique drafts for arguments, structure, rigor, and evidence.',
   },
   {
     name: 'cite',
@@ -69,13 +65,13 @@ export const SlashMenu = memo(function SlashMenu({
       )}
     >
       {filtered.map((cmd) => (
-        <button
+        <Button variant="ghost"
           key={cmd.name}
           type="button"
           role="option"
           aria-selected={false}
           onClick={() => onSelect(cmd)}
-          className="w-full flex flex-col gap-0.5 px-2.5 py-1.5 rounded-md text-left hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-auto justify-start items-stretch font-normal whitespace-normal text-inherit text-[length:inherit] w-full flex flex-col gap-0.5 px-2.5 py-1.5 rounded-md text-left hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 w-full min-w-0">
             <span className="text-12 font-mono font-medium text-foreground shrink-0">
@@ -88,7 +84,7 @@ export const SlashMenu = memo(function SlashMenu({
           <span className="text-11 text-muted-foreground leading-snug break-words">
             {cmd.description}
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );

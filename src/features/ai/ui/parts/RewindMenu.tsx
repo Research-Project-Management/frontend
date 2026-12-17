@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useContext, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { History, Loader2 } from 'lucide-react';
@@ -121,15 +122,15 @@ export function RewindMenu({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost" size="sm"
           type="button"
           disabled={disabled}
           aria-label="Rewind conversation"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <History className="size-3.5 shrink-0" aria-hidden="true" />
           <span>Rewind</span>
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent
@@ -167,13 +168,13 @@ export function RewindMenu({
               const isBusy = rewindingId === ckpt.checkpoint_id;
               return (
                 <li key={ckpt.checkpoint_id}>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     disabled={Boolean(rewindingId)}
                     onClick={() => {
                       void handleRewind(ckpt);
                     }}
-                    className="w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="h-auto font-normal whitespace-normal text-inherit text-[length:inherit] w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs text-foreground">
@@ -194,7 +195,7 @@ export function RewindMenu({
                       )}
                       <span>Restore</span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}

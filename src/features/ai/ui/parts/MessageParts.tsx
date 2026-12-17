@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   Activity,
@@ -265,7 +266,7 @@ export const MessageParts = memo(function MessageParts({
             <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-1.5 text-11 select-none">
               <span className="font-mono text-11 text-muted-foreground">{lang}</span>
               <div className="flex items-center gap-1">
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onClick={() => handleCopyCodeBlock(codeString, blockId)}
                   className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
@@ -277,9 +278,9 @@ export const MessageParts = memo(function MessageParts({
                   ) : (
                     <Copy className="size-3" aria-hidden="true" />
                   )}
-                </button>
+                </Button>
                 {canReviewInEditor && (
-                  <button
+                  <Button variant="outline" size="sm"
                     type="button"
                     onClick={() => {
                       if (codeActions?.onProposeDiff) {
@@ -288,12 +289,12 @@ export const MessageParts = memo(function MessageParts({
                         codeActions?.onInsertAtCursor?.(codeString);
                       }
                     }}
-                    className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    className="h-auto inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
                     title="Preview edit in editor (Tab to accept, Esc to reject)"
                   >
                     <GitCompare className="size-3" aria-hidden="true" />
                     <span>{reviewActionLabel}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -499,15 +500,15 @@ export const MessageParts = memo(function MessageParts({
 
         {!isStreaming && resolvedTrace.traceId && (
           <div className="pt-0.5 flex items-center justify-start">
-            <button
+            <Button variant="ghost" size="sm"
               type="button"
               onClick={() => setIsAuditOpen(true)}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-auto has-[>svg]:px-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="Inspect model trace audit"
             >
               <Activity className="size-3 shrink-0" aria-hidden="true" />
               <span>Trace</span>
-            </button>
+            </Button>
           </div>
         )}
       </div>

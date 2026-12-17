@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
+import { Button } from '@/shared/components/ui/button';
 import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search, SquarePen, X } from 'lucide-react';
 import {
@@ -94,14 +96,14 @@ export function CompanionHistory({
           <>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="outline" size="icon-md"
                   type="button"
                   onClick={onNewChat}
                   className="size-8 relative before:absolute before:-inset-1.5 md:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="New chat"
                 >
                   <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
                 New chat
@@ -113,14 +115,14 @@ export function CompanionHistory({
                 className="size-4 text-muted-foreground shrink-0 pointer-events-none"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 ref={searchInputRef}
                 type="text"
                 aria-label="Search chats"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search"
-                className="w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none p-0 focus:ring-0"
+                className="h-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none p-0 focus:ring-0"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setIsSearchOpen(false);
@@ -128,41 +130,41 @@ export function CompanionHistory({
                   }
                 }}
               />
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={() => {
                   setIsSearchOpen(false);
                   setSearch('');
                 }}
-                className="size-4 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="size-4 p-0 hover:bg-transparent relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Close search"
               >
                 <X className="size-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </>
         ) : (
           <>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={onNewChat}
-              className="flex-1 flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex-1 flex items-center justify-start gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="New chat"
             >
               <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
               <span>New chat</span>
-            </button>
+            </Button>
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="outline" size="icon-md"
                   type="button"
                   onClick={handleOpenSearch}
                   className="size-8 relative before:absolute before:-inset-1.5 md:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="Search chats"
                 >
                   <Search className="size-4 shrink-0" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
                 Search chats
@@ -174,12 +176,12 @@ export function CompanionHistory({
 
       {/* Recents Collapsible List */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2 select-none">
-        <button
+        <Button variant="ghost"
           type="button"
           aria-expanded={isRecentsOpen}
           aria-controls={isRecentsOpen ? recentsId : undefined}
           onClick={() => setIsRecentsOpen((v) => !v)}
-          className="flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-auto gap-0 hover:bg-transparent has-[>svg]:px-1 flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Recents</span>
           <ChevronDown
@@ -189,7 +191,7 @@ export function CompanionHistory({
             )}
             aria-hidden="true"
           />
-        </button>
+        </Button>
 
         {isRecentsOpen && (
           <div id={recentsId} className="flex-1 overflow-y-auto mt-1.5 pb-3">

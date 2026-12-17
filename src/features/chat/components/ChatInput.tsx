@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, KeyboardEvent, DragEvent, ClipboardEvent } from 'react';
 import { Send, Paperclip, Smile, X, FileText, ImageIcon, Loader2, AlertCircle, FlaskConical } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Textarea } from '@/shared/components/ui/textarea';
 import { useChatStore } from '../store/chat.store';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
 import { chatService, CHAT_UPLOAD_LIMITS } from '../services/chat.service';
@@ -355,13 +356,13 @@ export function ChatInput({
             <AlertCircle className="size-3.5 shrink-0" />
             <span className="truncate">{errorMessage}</span>
           </div>
-          <button
+          <Button variant="link"
             type="button"
             onClick={() => setErrorMessage(null)}
             className="text-destructive/80 hover:text-destructive text-11 ml-2 underline cursor-pointer"
           >
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
 
@@ -414,7 +415,7 @@ export function ChatInput({
               )}
 
               {/* Remove button */}
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={() => handleRemoveAttachment(item.id)}
                 className="absolute top-1.5 right-1.5 size-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
@@ -422,7 +423,7 @@ export function ChatInput({
                 aria-label={`Remove ${item.file?.name || item.displayName || 'attachment'}`}
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             </div>
           ))}
         </div>
@@ -431,7 +432,7 @@ export function ChatInput({
       {/* 2-Tier Composer */}
       <div className="flex flex-col rounded-md border border-border bg-card focus-within:border-ring/70 transition-colors">
         {/* Top Tier: Textarea */}
-        <textarea
+        <Textarea
           ref={textareaRef}
           rows={1}
           aria-label="Write a message"
@@ -445,7 +446,7 @@ export function ChatInput({
               ? 'Drop files here to upload...'
               : 'Write a message...'
           }
-          className="w-full max-h-36 min-h-9 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none px-3 pt-2.5 pb-1.5 leading-relaxed"
+          className="field-sizing-fixed min-h-0 block rounded-none border-0 shadow-none focus-visible:ring-0 dark:bg-transparent w-full max-h-36 min-h-9 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none px-3 pt-2.5 pb-1.5 leading-relaxed"
         />
 
         {/* Bottom Tier: Actions + Send */}
@@ -496,7 +497,7 @@ export function ChatInput({
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto p-2 grid grid-cols-5 gap-1 bg-popover border border-border shadow-overlay rounded-md">
                 {COMMON_EMOJIS.map((emoji) => (
-                  <button
+                  <Button variant="ghost" size="icon-sm"
                     key={emoji}
                     type="button"
                     aria-label={`Insert emoji ${emoji}`}
@@ -504,7 +505,7 @@ export function ChatInput({
                     className="size-7 flex items-center justify-center text-sm rounded-sm hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {emoji}
-                  </button>
+                  </Button>
                 ))}
               </PopoverContent>
             </Popover>

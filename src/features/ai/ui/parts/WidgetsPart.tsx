@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import {
   AlertTriangle,
@@ -293,10 +294,10 @@ function EditorPatchesCard({
     <div className="rounded-lg border border-border/80 bg-background overflow-hidden text-xs my-2">
       {/* Golden Standard Summary Row */}
       <div className="flex items-center justify-between gap-3 px-3 py-2 select-none">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-2 min-w-0 flex-1 hover:opacity-85 transition-opacity cursor-pointer text-left"
+          className="h-auto justify-start px-0 py-0 rounded-none font-normal text-inherit text-[length:inherit] hover:bg-transparent has-[>svg]:px-0 flex items-center gap-2 min-w-0 flex-1 hover:opacity-85 transition-opacity cursor-pointer text-left"
           aria-expanded={expanded}
           title={expanded ? 'Collapse files' : 'Expand files'}
         >
@@ -333,17 +334,17 @@ function EditorPatchesCard({
               <span>Co-author editing</span>
             </span>
           )}
-        </button>
+        </Button>
 
         {onReviewEditorPatch && (
-          <button
+          <Button variant="outline" size="sm"
             type="button"
             onClick={() => onReviewEditorPatch(uniqueFiles[0]?.firstPatch || patches[0])}
-            className="inline-flex items-center rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            className="h-auto inline-flex items-center rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             title="Review changes in Code Editor"
           >
             <span>Review</span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -395,14 +396,14 @@ function EditorPatchesCard({
                   </div>
 
                   {onReviewEditorPatch && patches.length > 1 && (
-                    <button
+                    <Button variant="outline" size="sm"
                       type="button"
                       onClick={() => onReviewEditorPatch(patch)}
-                      className="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                      className="h-auto inline-flex items-center rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                       title="Review diff in Code Editor"
                     >
                       <span>Review</span>
-                    </button>
+                    </Button>
                   )}
                 </div>
 

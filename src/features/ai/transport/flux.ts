@@ -3,15 +3,9 @@ import { logger } from '@/shared/lib/logger';
 import type { AiStreamEvent } from '../types/event';
 import {
   AI_SELECTED_MODEL_KEY,
-  getStoredAutonomyLevel,
   getStoredModelId,
-  getStoredPresetId,
-  setStoredAutonomyLevel,
   setStoredModelId,
-  setStoredPresetId,
-  subscribeStoredAutonomyLevel,
   subscribeStoredModelId,
-  subscribeStoredPresetId,
 } from './preferences';
 import type {
   AiTransportPort,
@@ -71,16 +65,10 @@ export interface UserAiSettingsEnvelope {
 
 export {
   AI_SELECTED_MODEL_KEY,
-  getStoredAutonomyLevel,
   getStoredModelId,
-  getStoredPresetId,
   hasAuthToken,
-  setStoredAutonomyLevel,
   setStoredModelId,
-  setStoredPresetId,
-  subscribeStoredAutonomyLevel,
   subscribeStoredModelId,
-  subscribeStoredPresetId,
 };
 
 export function normalizeSpaceId(value?: string | null): string | undefined {
@@ -260,15 +248,6 @@ export class FluxHttpTransport implements AiTransportPort {
     if (context.readerContext) {
       contextPayload.reader_context = context.readerContext;
     }
-    if (context.autonomyLevel) {
-      contextPayload.autonomy_level = context.autonomyLevel;
-    }
-    if (context.planMode !== undefined) {
-      contextPayload.plan_mode = context.planMode;
-    }
-    if (context.presetId) {
-      contextPayload.preset_id = context.presetId;
-    }
     const selectedModelId = (context.modelId ?? getStoredModelId()).trim();
     const resolvedModelId =
       selectedModelId && selectedModelId !== 'auto'
@@ -379,11 +358,6 @@ export class FluxHttpTransport implements AiTransportPort {
         decision: request.decision,
         spaceId: spaceId ?? undefined,
         modelId: resolvedModelId,
-        ...(request.autonomyLevel
-          ? { autonomyLevel: request.autonomyLevel }
-          : getStoredAutonomyLevel() !== 'balanced'
-            ? { autonomyLevel: getStoredAutonomyLevel() }
-            : {}),
         documentIds:
           request.documentIds && request.documentIds.length > 0
             ? request.documentIds

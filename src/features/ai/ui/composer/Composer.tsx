@@ -1,5 +1,7 @@
 'use client';
 
+import { Textarea } from '@/shared/components/ui/textarea';
+import { Button } from '@/shared/components/ui/button';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
@@ -33,8 +35,6 @@ import {
 import type { QuotedPassageData } from '../../engine/shell';
 import { aiNotify } from '../../engine/notify';
 import { useAiCommandsQuery } from '../../engine/queries';
-import type { AutonomyLevel } from '../../types/context';
-import { AgentOptionsSelector } from './AgentOptionsSelector';
 import { AttachmentBar } from './AttachmentBar';
 import { ModelSelector } from './ModelSelector';
 import {
@@ -66,13 +66,6 @@ export interface ComposerProps {
   webSearchSites?: readonly string[];
   onWebSearchChange?: (enabled: boolean) => void;
   onWebSearchSitesChange?: (sites: string[]) => void;
-
-  planMode?: boolean;
-  onPlanModeChange?: (enabled: boolean) => void;
-  autonomyLevel?: AutonomyLevel | null;
-  onAutonomyLevelChange?: (level: AutonomyLevel) => void;
-  presetId?: string | null;
-  onPresetIdChange?: (presetId: string | null) => void;
 
   isReaderContext?: boolean;
   readerPaper?: { id: string; title: string } | null;
@@ -112,13 +105,6 @@ export function Composer({
   webSearchSites = [],
   onWebSearchChange,
   onWebSearchSitesChange,
-
-  planMode = false,
-  onPlanModeChange,
-  autonomyLevel = 'balanced',
-  onAutonomyLevelChange,
-  presetId = null,
-  onPresetIdChange,
 
   isReaderContext = false,
   readerPaper = null,
@@ -284,23 +270,23 @@ export function Composer({
           </span>
           <div className="flex items-center gap-1 shrink-0">
             {onAddDriftPaperToChat && (
-              <button
+              <Button variant="outline" size="sm"
                 type="button"
                 onClick={onAddDriftPaperToChat}
                 disabled={atDocLimit}
-                className="px-2 py-0.5 rounded-sm border border-border bg-background hover:bg-muted text-11 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="h-auto px-2 py-0.5 rounded-sm border border-border bg-background hover:bg-muted text-11 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 Add to chat
-              </button>
+              </Button>
             )}
             {onNewChatForDriftPaper && (
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={onNewChatForDriftPaper}
-                className="px-2 py-0.5 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                className="h-auto px-2 py-0.5 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
               >
                 New chat
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -377,14 +363,14 @@ export function Composer({
               </p>
             </div>
             {onClearQuotedPassage && (
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={onClearQuotedPassage}
-                className="size-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                className="size-5 p-0 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                 aria-label="Remove quoted passage"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -398,7 +384,7 @@ export function Composer({
             textareaRef.current?.focus();
           }}
         />
-        <textarea
+        <Textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -408,7 +394,7 @@ export function Composer({
           placeholder={placeholder}
           rows={compact ? 1 : 2}
           className={cn(
-            'w-full resize-none bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none leading-relaxed',
+            'field-sizing-fixed block rounded-none border-0 shadow-none focus-visible:ring-0 dark:bg-transparent w-full resize-none bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none leading-relaxed',
             compact ? 'min-h-[32px] max-h-[140px] px-0.5 py-1' : 'min-h-[52px] max-h-[220px] px-1 py-1',
           )}
         />
@@ -421,17 +407,17 @@ export function Composer({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
-                      <button
+                      <Button variant="ghost" size="icon-md"
                         type="button"
                         disabled={disabled}
                         className={cn(
                           toolButtonClass,
-                          'text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
+                          'disabled:opacity-100 disabled:pointer-events-auto text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
                         )}
                         aria-label="Attach sources"
                       >
                         <Plus className="size-4 shrink-0" aria-hidden="true" />
-                      </button>
+                      </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={4}>
@@ -490,17 +476,6 @@ export function Composer({
             )}
 
             <ModelSelector compact={compact} disabled={disabled} />
-
-            <AgentOptionsSelector
-              compact={compact}
-              disabled={disabled}
-              planMode={planMode}
-              onPlanModeChange={onPlanModeChange}
-              autonomyLevel={autonomyLevel}
-              onAutonomyLevelChange={onAutonomyLevelChange}
-              presetId={presetId}
-              onPresetIdChange={onPresetIdChange}
-            />
           </div>
 
           {/* Right tools: Send/Stop */}
@@ -508,7 +483,7 @@ export function Composer({
             {isStreaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ai" size="icon-md"
                     type="button"
                     onClick={() => onStop?.()}
                     className={cn(
@@ -518,7 +493,7 @@ export function Composer({
                     aria-label="Stop generating"
                   >
                     <Square className="size-3 fill-current" />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={4}>
                   Stop generating
@@ -527,12 +502,12 @@ export function Composer({
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ai" size="icon-md"
                     type="button"
                     onClick={handleSubmit}
                     disabled={!canSend}
                     className={cn(
-                      'relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md p-0 transition-colors select-none outline-none focus-visible:ring-1 focus-visible:ring-ai',
+                      'disabled:opacity-100 disabled:pointer-events-auto disabled:hover:bg-muted relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md p-0 transition-colors select-none outline-none focus-visible:ring-1 focus-visible:ring-ai',
                       compact ? 'size-7' : 'size-8',
                       uploadingActive
                         ? 'bg-muted text-muted-foreground cursor-not-allowed opacity-60'
@@ -553,7 +528,7 @@ export function Composer({
                     ) : (
                       <ArrowUp className="size-3.5 shrink-0 stroke-[2.5] translate-y-[1px]" />
                     )}
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={4}>
                   {uploadingActive

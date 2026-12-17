@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { patchRunInListResponse } from '../../domain/realtime.domain';
 import type { EvaluationKind } from '../../types/evaluation.types';
-import type { RunListResponse } from '../../types/run.types';
+import type { RunListCacheData } from '../../types/run.types';
 import { evaluationClient } from '../clients/evaluation.client';
 import { experimentKeys } from '../keys';
 import { sdkNotify, sdkNotifyError } from '../ports';
@@ -105,7 +105,7 @@ export function useFreezeRunMutation(spaceId: string | null) {
     },
     onSuccess: (frozenRun) => {
       if (spaceId) {
-        qc.setQueriesData<RunListResponse>(
+        qc.setQueriesData<RunListCacheData>(
           { queryKey: experimentKeys.runsPrefix(spaceId) },
           (old) => patchRunInListResponse(old, frozenRun.id, () => frozenRun),
         );

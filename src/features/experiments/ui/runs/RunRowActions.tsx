@@ -32,6 +32,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../types/run.types';
 
+import { Button } from '@/shared/components/ui/button';
 export interface RunActionHandlers {
   onInspect: (runId: string) => void;
   onCloneRun?: (runId: string) => void;
@@ -208,20 +209,20 @@ export function RunRowActions({
     >
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label={`Actions for ${run.name}`}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className={cn(
-              'relative size-6 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden',
+              'relative size-6 rounded-md p-0 flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden',
               isOpen
-                ? 'bg-background text-foreground border border-border'
+                ? 'bg-background text-foreground border border-border hover:bg-background'
                 : 'text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border',
             )}
           >
             <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="bottom"

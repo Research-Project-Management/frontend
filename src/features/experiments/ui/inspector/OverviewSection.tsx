@@ -17,6 +17,7 @@ import type { ExperimentRunItem, RunStatus, UpdateRunPayload } from '../../types
 import { RunStatusGlyph } from '../runs/RunStatusGlyph';
 import { OverviewGitAndBenchmarkFields } from './OverviewGitAndBenchmarkFields';
 import { WorkItemLinksBlock } from './WorkItemLinksBlock';
+import { Input } from '@/shared/components/ui/input';
 
 const NONE_VALUE = '__none__';
 
@@ -294,7 +295,7 @@ export function OverviewSection({
           <dt className={labelClass}>Device</dt>
           <dd className="min-w-0">
             {editable ? (
-              <input
+              <Input
                 type="text"
                 value={deviceDraft}
                 placeholder="—"
@@ -330,7 +331,7 @@ export function OverviewSection({
                     });
                   }
                 }}
-                className="w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 text-foreground placeholder:text-muted-foreground outline-none truncate transition-colors"
+                className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 text-foreground placeholder:text-muted-foreground outline-none truncate transition-colors"
               />
             ) : (
               <span className="block px-2 h-7 leading-7 truncate text-foreground">

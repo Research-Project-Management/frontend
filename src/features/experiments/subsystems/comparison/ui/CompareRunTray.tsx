@@ -134,14 +134,14 @@ export function CompareRunTray({
               {run?.isSota && (
                 <Award className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
               )}
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => removeCompareRun(id)}
                 aria-label={`Remove ${label} from comparison`}
-                className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:bg-background hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+                className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:bg-background hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 px-0 py-0 has-[>svg]:px-0 gap-0 font-normal text-[length:inherit] whitespace-normal"
               >
                 <X className="size-3 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </Badge>
           );
         })}
@@ -213,7 +213,7 @@ export function CompareRunTray({
                 displayedCandidates.map((run) => {
                   const checked = comparedSet.has(run.id);
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={run.id}
                       type="button"
                       role="checkbox"
@@ -228,7 +228,7 @@ export function CompareRunTray({
                         toggleCompareRun(run.id);
                       }}
                       className={cn(
-                        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2', 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
                         checked ? 'bg-muted font-medium' : 'hover:bg-muted',
                       )}
                     >
@@ -260,7 +260,7 @@ export function CompareRunTray({
                         )}
                       </div>
                       <RunStatusGlyph status={run.status} />
-                    </button>
+                    </Button>
                   );
                 })
               )}

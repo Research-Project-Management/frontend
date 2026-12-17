@@ -103,13 +103,13 @@ export function RunConditionFilterSection({
   return (
     <div className="border-t border-border pt-2">
       <div className="flex w-full items-center justify-between px-1 py-0.5">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={handleOpenAdd}
-          className="text-12 font-medium text-foreground cursor-pointer text-left"
+          className="text-12 font-medium text-foreground cursor-pointer text-left h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none whitespace-normal justify-start hover:bg-transparent"
         >
           Conditions
-        </button>
+        </Button>
         <Button
           type="button"
           variant="ghost"

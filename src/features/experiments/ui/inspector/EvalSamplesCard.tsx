@@ -110,7 +110,7 @@ export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
     const ok = isSampleCorrect(r);
     const isOpen = expandedSampleId === r.sampleId;
     return (
-      <button
+      <Button variant="ghost"
         key={r.sampleId}
         type="button"
         aria-expanded={isOpen}
@@ -119,7 +119,7 @@ export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
             prev === r.sampleId ? null : r.sampleId,
           )
         }
-        className="block w-full text-left py-2 px-1 rounded-sm hover:bg-muted/50 space-y-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-1 block w-full text-left py-2 px-1 rounded-sm hover:bg-muted/50 space-y-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <div className="flex items-center justify-between gap-1 font-mono text-10">
           <span className="text-muted-foreground truncate">
@@ -159,7 +159,7 @@ export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
             {`GT: ${r.target} · Pred: ${r.prediction}`}
           </div>
         )}
-      </button>
+      </Button>
     );
   };
 

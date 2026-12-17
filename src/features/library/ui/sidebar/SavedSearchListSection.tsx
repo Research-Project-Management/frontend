@@ -17,6 +17,8 @@ import {
 import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 import { parseEmojiPrefix } from '@/features/library/core/view-models/library.view-model';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 interface SavedSearchContextMenuProps {
   savedSearch: SavedSearch;
@@ -36,9 +38,9 @@ function SavedSearchContextMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover/item:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground focus-visible:opacity-100 border border-transparent hover:border-border/50 hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover/item:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground focus-visible:opacity-100 border border-transparent hover:border-border/50 hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -46,7 +48,7 @@ function SavedSearchContextMenu({
           aria-label={`Options for ${savedSearch.name}`}
         >
           <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
@@ -155,7 +157,7 @@ export function SavedSearchListSection({
               className="relative z-10 flex h-8 w-full items-center pr-2 min-w-0 gap-2.5 pl-6"
             >
               <Search className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <input
+              <Input
                 autoFocus
                 value={renameSavedSearchValue}
                 onChange={(e) => onRenameSavedSearchValueChange?.(e.target.value)}
@@ -164,7 +166,7 @@ export function SavedSearchListSection({
                   if (e.key === 'Enter') onSubmitRenameSavedSearch?.(ss.id);
                   if (e.key === 'Escape') onSubmitRenameSavedSearch?.('__cancel__');
                 }}
-                className="h-7 w-full min-w-0 rounded-md border border-border bg-background px-2 text-13 font-normal focus:outline-none focus:ring-1 focus:ring-ring shadow-none text-foreground"
+                className="py-0 h-7 w-full min-w-0 rounded-md border border-border bg-background px-2 text-13 font-normal focus:outline-none focus:ring-1 focus:ring-ring shadow-none text-foreground"
               />
             </div>
           );

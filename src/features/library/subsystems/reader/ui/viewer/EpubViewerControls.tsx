@@ -20,6 +20,7 @@ import {
   safeHttpUrl,
   type EpubChapter,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { Input } from '@/shared/components/ui/input';
 
 export interface EpubViewerTopBarProps {
   mode: 'epub' | 'snapshot';
@@ -133,39 +134,39 @@ export function EpubViewerTopBar({
               })}
             </div>
             {onAnnotate && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   void onAnnotate(selectedText, pageNum, activeColor);
                   onClearSelection();
                 }}
-                className="h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
               >
                 <Highlighter className="size-3 text-foreground" />
                 <span>Save Highlight</span>
-              </button>
+              </Button>
             )}
             {onAddToNote && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   onAddToNote(selectedText, pageNum);
                   onClearSelection();
                 }}
-                className="h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
               >
                 <StickyNote className="size-3 text-foreground" />
                 <span>Add to Note</span>
-              </button>
+              </Button>
             )}
             {onAskAi && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   onAskAi(selectedText, pageNum);
                   onClearSelection();
                 }}
-                className="h-6 px-2 rounded text-11 font-medium whitespace-nowrap shrink-0 text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted h-6 px-2 rounded text-11 font-medium whitespace-nowrap shrink-0 text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
               >
                 <img
                   src="/Chat.svg"
@@ -173,7 +174,7 @@ export function EpubViewerTopBar({
                   className="size-3 rounded-full object-cover shrink-0"
                 />
                 <span>Ask AI</span>
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -240,23 +241,23 @@ export function EpubSearchAndTocOverlay({
       {isSearchOpen && (
         <div className="absolute top-3 right-3 sm:right-5 z-30 flex items-center gap-1.5 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-raised-200">
           <Search className="size-3.5 text-muted-foreground shrink-0" />
-          <input
+          <Input
             type="text"
             autoFocus
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="Find in document..."
-            className="w-44 min-w-0 bg-transparent text-12 max-md:text-16 text-foreground placeholder:text-muted-foreground outline-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-44 min-w-0 bg-transparent text-12 max-md:text-16 text-foreground placeholder:text-muted-foreground outline-none"
           />
           {onCloseSearch && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={onCloseSearch}
               aria-label="Close search"
-              className="size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
             >
               <X className="size-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -272,19 +273,19 @@ export function EpubSearchAndTocOverlay({
               Table of Contents
             </div>
             {chapters.map((ch, idx) => (
-              <button
+              <Button variant="ghost"
                 key={ch.id}
                 type="button"
                 onClick={() => onSelectChapter(idx)}
                 className={cn(
-                  'px-2.5 py-1.5 rounded-md text-left text-xs truncate cursor-pointer transition-colors',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2.5', 'px-2.5 py-1.5 rounded-md text-left text-xs truncate cursor-pointer transition-colors',
                   idx === currentChapterIndex
                     ? 'bg-primary/15 text-primary font-medium'
                     : 'hover:bg-muted text-foreground',
                 )}
               >
                 {idx + 1}. {ch.title}
-              </button>
+              </Button>
             ))}
           </aside>
         </>

@@ -7,7 +7,7 @@ import {
   removeRunFromListResponse,
 } from '../../domain/realtime.domain';
 import { experimentKeys } from '../../sdk/keys';
-import type { ExperimentRunItem, RunListResponse } from '../../types/run.types';
+import type { ExperimentRunItem, RunListCacheData } from '../../types/run.types';
 import {
   EXPERIMENTS_SOCKET_EVENTS,
   acquireExperimentsSocket,
@@ -78,7 +78,7 @@ export function applyExperimentsSpaceEventToCache(
     const updatedRun = isExperimentRunItem(record.run) ? record.run : null;
 
     if (runId && updatedRun) {
-      queryClient.setQueriesData<RunListResponse>(
+      queryClient.setQueriesData<RunListCacheData>(
         { queryKey: experimentKeys.runsPrefix(spaceId) },
         (old) =>
           patchRunInListResponse(old, runId, (prev) => ({
@@ -104,7 +104,7 @@ export function applyExperimentsSpaceEventToCache(
   if (event === EXPERIMENTS_SOCKET_EVENTS.RUN_DELETED) {
     const runId = typeof record.runId === 'string' ? record.runId : null;
     if (runId) {
-      queryClient.setQueriesData<RunListResponse>(
+      queryClient.setQueriesData<RunListCacheData>(
         { queryKey: experimentKeys.runsPrefix(spaceId) },
         (old) => removeRunFromListResponse(old, runId),
       );
@@ -123,7 +123,7 @@ export function applyExperimentsSpaceEventToCache(
         : new Date().toISOString();
     if (!runId) return;
 
-    queryClient.setQueriesData<RunListResponse>(
+    queryClient.setQueriesData<RunListCacheData>(
       { queryKey: experimentKeys.runsPrefix(spaceId) },
       (old) =>
         patchRunInListResponse(old, runId, (prev) => ({

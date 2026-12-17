@@ -151,17 +151,17 @@ export default function ProcessModal({
         {(isCompletedPhase || isErroredPhase) && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onClose();
                 }}
-                className="size-4 p-0.5 rounded-xs hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-0.5 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted size-4 p-0.5 rounded-xs hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-0.5 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Dismiss"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6} className="text-11">
               Dismiss

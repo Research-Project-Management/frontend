@@ -2,6 +2,7 @@
 
 import React from "react";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/components/ui/button";
 
 export interface ParsedAnnotationDeepLink {
   pageNumber: number;
@@ -212,7 +213,7 @@ export function renderInlineMarkdown(
         const deepLink = parseAnnotationDeepLinkUrl(linkUrl);
         if (deepLink && onNavigateToAnnotation) {
           return (
-            <button
+            <Button variant="ghost"
               key={idx}
               type="button"
               onClick={(e) => {
@@ -222,10 +223,10 @@ export function renderInlineMarkdown(
                   deepLink.annotationId,
                 );
               }}
-              className="text-primary hover:underline font-medium inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-primary/10 hover:bg-primary/15 cursor-pointer border-0 text-left transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent hover:bg-primary/10 text-primary hover:underline font-medium inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-primary/10 hover:bg-primary/15 cursor-pointer border-0 text-left transition-colors"
             >
               {renderInlineMarkdown(linkText, onNavigateToAnnotation)}
-            </button>
+            </Button>
           );
         }
         const normalizedHref = normalizeCitationLinkHref(linkUrl);

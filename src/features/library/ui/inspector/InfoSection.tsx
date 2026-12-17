@@ -11,6 +11,7 @@ import { CreatorFields } from './CreatorFields';
 import { GeneralFields, ExtraAuditFields } from './GeneralFields';
 import { DynamicInspectorField } from './DynamicInspectorField';
 import { INSPECTOR_FIELD_DESCRIPTORS, prepareInspectorFieldContext, resolveInspectorFieldValue, buildInspectorFieldPatch } from '@/features/library/core/view-models/library.view-model';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 interface InfoSectionProps {
   item?: Item;
@@ -325,7 +326,7 @@ export function AbstractSection({
             "focus-within:border-primary focus-within:ring-1 focus-within:ring-ring",
         )}
       >
-        <textarea
+        <Textarea
           ref={textareaRef}
           rows={2}
           value={draft}
@@ -349,7 +350,7 @@ export function AbstractSection({
             }
           }}
           className={cn(
-            "w-full text-13 leading-normal text-foreground font-sans font-normal resize-none overflow-hidden outline-none break-words select-text rounded-md",
+            'field-sizing-fixed min-h-0 block rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit]', "w-full text-13 leading-normal text-foreground font-sans font-normal resize-none overflow-hidden outline-none break-words select-text rounded-md",
             "p-2 bg-transparent border-0 focus:outline-none focus:ring-0",
             canEdit && "cursor-text",
             !canEdit && "cursor-default",

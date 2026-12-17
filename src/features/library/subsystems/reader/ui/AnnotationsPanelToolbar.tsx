@@ -25,6 +25,8 @@ import {
   DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export interface AnnotationsPanelToolbarProps {
   paperId: string;
@@ -75,33 +77,33 @@ export function AnnotationsPanelToolbar({
             className="absolute left-2.5 size-3.5 text-foreground pointer-events-none shrink-0"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="Search highlights..."
-            className="h-7 w-full rounded-md border border-border bg-background pl-8 pr-7 text-11 text-foreground placeholder:text-muted-foreground outline-none focus:border-primary transition-colors font-sans"
+            className="py-0 h-7 w-full rounded-md border border-border bg-background pl-8 pr-7 text-11 text-foreground placeholder:text-muted-foreground outline-none focus:border-primary transition-colors font-sans"
           />
           {searchQuery && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onSearchQueryChange('')}
-              className="absolute right-1.5 flex size-4 items-center justify-center text-foreground hover:bg-muted rounded cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted absolute right-1.5 flex size-4 items-center justify-center text-foreground hover:bg-muted rounded cursor-pointer transition-colors"
               aria-label="Clear search"
             >
               <X className="size-3 text-foreground" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
 
         {onImportExternal && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => void onImportExternal()}
                 disabled={isImporting}
-                className="size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
                 aria-label="Import embedded annotations"
               >
                 {isImporting ? (
@@ -112,7 +114,7 @@ export function AnnotationsPanelToolbar({
                 ) : (
                   <Download className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                 )}
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={4} className="text-11">
               Import embedded annotations from PDF
@@ -122,7 +124,7 @@ export function AnnotationsPanelToolbar({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 if (selectedIds.size > 0 && onBatchAddToNote) {
@@ -132,7 +134,7 @@ export function AnnotationsPanelToolbar({
                 }
               }}
               disabled={isExtracting || annotationsCount === 0}
-              className="size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
               aria-label={
                 selectedIds.size > 0
                   ? `Add ${selectedIds.size} selected highlights to Note`
@@ -147,7 +149,7 @@ export function AnnotationsPanelToolbar({
               ) : (
                 <FileText className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
               )}
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4} className="text-11">
             {selectedIds.size > 0
@@ -167,16 +169,16 @@ export function AnnotationsPanelToolbar({
           {availableAuthors.length > 1 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   className={cn(
-                    'h-5 px-1.5 flex items-center gap-1 rounded text-10 font-sans border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-background', 'h-5 px-1.5 flex items-center gap-1 rounded text-10 font-sans border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
                     authorFilter !== 'all' && 'bg-muted font-medium',
                   )}
                 >
                   <User className="size-2.5 text-foreground shrink-0" strokeWidth={1.5} />
                   <span>{authorFilter === 'all' ? 'All' : 'Author'}</span>
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
@@ -211,16 +213,16 @@ export function AnnotationsPanelToolbar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <DropdownMenuTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     className={cn(
-                      'size-5 flex items-center justify-center rounded text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted', 'size-5 flex items-center justify-center rounded text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
                       typeFilter !== 'all' && 'bg-muted font-medium',
                     )}
                     aria-label="Filter by annotation type"
                   >
                     <Filter className="size-3 text-foreground shrink-0" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={6} className="text-11">
@@ -260,13 +262,13 @@ export function AnnotationsPanelToolbar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <DropdownMenuTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
-                    className="size-5 flex items-center justify-center text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
                     aria-label="Sort annotations"
                   >
                     <ArrowUpDown className="size-3 text-foreground shrink-0" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={6} className="text-11">
@@ -328,34 +330,34 @@ export function AnnotationsSelectionBar({
 
       <div className="flex items-center gap-1.5 flex-wrap justify-end">
         {onBatchAddToNote && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onBatchAddToNote(Array.from(selectedIds))}
-            className="h-6 px-1.5 rounded text-10 font-medium text-foreground hover:bg-background border border-border transition-colors flex items-center gap-1 cursor-pointer"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-background h-6 px-1.5 rounded text-10 font-medium text-foreground hover:bg-background border border-border transition-colors flex items-center gap-1 cursor-pointer"
           >
             <FileText className="size-3 shrink-0" strokeWidth={1.5} />
             <span>Add to Note</span>
-          </button>
+          </Button>
         )}
 
         {onBatchDelete && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => void onBatchDelete(Array.from(selectedIds))}
-            className="h-6 px-1.5 rounded text-10 font-medium text-destructive hover:bg-destructive/10 border border-destructive/20 transition-colors flex items-center gap-1 cursor-pointer"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-destructive/10 h-6 px-1.5 rounded text-10 font-medium text-destructive hover:bg-destructive/10 border border-destructive/20 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="size-3 shrink-0 text-destructive" strokeWidth={1.5} />
             <span>Delete</span>
-          </button>
+          </Button>
         )}
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={onClearSelection}
-          className="text-10 text-muted-foreground hover:text-foreground hover:underline cursor-pointer ml-0.5"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-10 text-muted-foreground hover:text-foreground hover:underline cursor-pointer ml-0.5"
         >
           Clear
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import type { SchemaFieldDefinition } from '@/features/library/types/core.types';
 import { isValidValue } from '@/features/library/core/view-models/library.view-model';
 import { InlineField } from '@/features/library/ui/inspector/GeneralFields';
+import { Button } from '@/shared/components/ui/button';
 
 interface DynamicInspectorFieldProps {
   fieldDef: SchemaFieldDefinition;
@@ -253,12 +254,12 @@ export function DynamicInspectorField({
                     />
                   </a>
                 ) : (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() =>
                       action.copyText && onCopy(action.copyText, action.label)
                     }
-                    className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-none transition-colors relative before:absolute before:-inset-2 md:before:hidden"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-none transition-colors relative before:absolute before:-inset-2 md:before:hidden"
                     aria-label={action.title}
                   >
                     {copiedKey === action.label ? (
@@ -274,7 +275,7 @@ export function DynamicInspectorField({
                         strokeWidth={1.5}
                       />
                     )}
-                  </button>
+                  </Button>
                 )}
               </TooltipTrigger>
               <TooltipContent

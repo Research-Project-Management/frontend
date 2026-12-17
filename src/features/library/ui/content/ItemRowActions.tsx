@@ -29,6 +29,7 @@ import {
   ItemActionMenuItems,
   type MenuPrimitiveSet,
 } from './ItemActionMenuItems';
+import { Button } from '@/shared/components/ui/button';
 
 const DROPDOWN_PRIMITIVES: MenuPrimitiveSet = {
   Item: DropdownMenuItem,
@@ -122,20 +123,20 @@ export const ItemRowActions = React.memo(function ItemRowActions({
     >
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button variant="ghost"
             type="button"
             aria-label="More actions"
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className={cn(
-              'size-6 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background', 'size-6 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
               isOpen
                 ? 'bg-background text-foreground border border-border'
                 : 'text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border',
             )}
           >
             <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent

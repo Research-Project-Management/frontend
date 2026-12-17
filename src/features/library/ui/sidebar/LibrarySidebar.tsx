@@ -62,6 +62,7 @@ import {
 import { CollectionTree } from '@/features/library/ui/primitives/CollectionTree';
 import { SidebarHeader, SidebarSystemNav, SidebarResizer } from './SidebarSystemNav';
 import { FeedsListSection } from '@/features/library/subsystems/feeds/ui/FeedsListSection';
+import { Button } from '@/shared/components/ui/button';
 
 const emptySubscribe = () => () => {};
 
@@ -617,7 +618,7 @@ export function LibrarySidebar() {
 
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={(e) => {
                         e.preventDefault();
@@ -625,7 +626,7 @@ export function LibrarySidebar() {
                         setIsLibraryExpanded((v) => !v);
                       }}
                       aria-label={isLibraryExpanded ? 'Collapse Library' : 'Expand Library'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-2 md:before:hidden"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-2 md:before:hidden"
                     >
                       <ChevronRight
                         className={cn(
@@ -634,7 +635,7 @@ export function LibrarySidebar() {
                         )}
                         strokeWidth={1.5}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent
                     side="bottom"

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 interface NotesSectionProps {
   notes: string | null;
@@ -86,7 +87,7 @@ export function NotesSection({
         'focus-within:border-primary focus-within:ring-1 focus-within:ring-ring',
       )}
     >
-      <textarea
+      <Textarea
         ref={textareaRef}
         rows={2}
         value={draft}
@@ -129,7 +130,7 @@ export function NotesSection({
             });
           }
         }}
-        className="w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-y-auto outline-none focus:outline-none focus:ring-0 break-words select-text"
+        className="field-sizing-fixed min-h-0 block rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-y-auto outline-none focus:outline-none focus:ring-0 break-words select-text"
       />
     </div>
   );

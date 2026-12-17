@@ -6,6 +6,7 @@ import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 
+import { Button } from '@/shared/components/ui/button';
 interface TopbarSearchProps {
   placeholder?: string;
 }
@@ -109,15 +110,15 @@ export function TopbarSearch({
       />
 
       {hasDraft && (
-        <button
+        <Button variant="ghost" size="icon-xs"
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
           aria-label="Clear search"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
         >
           <X className="size-3 shrink-0" strokeWidth={1.5} />
-        </button>
+        </Button>
       )}
     </div>
   );

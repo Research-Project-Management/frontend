@@ -26,6 +26,7 @@ import {
 import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import { SavedSearchListSection } from './SavedSearchListSection';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
+import { Button } from '@/shared/components/ui/button';
 
 export { SidebarNavItem };
 
@@ -97,18 +98,18 @@ export function SidebarHeader({
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                 }}
                 onClick={handleClearSearch}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                 aria-label="Clear search"
               >
                 <X className="size-3 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
               Clear search
@@ -124,14 +125,14 @@ export function SidebarHeader({
           <div className="flex items-center gap-0.5 shrink-0">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={expandSearch}
-                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                   aria-label="Search collections"
                 >
                   <Search className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                 Search collections
@@ -141,14 +142,14 @@ export function SidebarHeader({
             {canManageCollections && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={onOpenCreateRoot}
-                    className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                     aria-label="New collection"
                   >
                     <FolderPlus className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                   New collection
@@ -159,17 +160,17 @@ export function SidebarHeader({
             {canManageCollections && onOpenCreateSavedSearch && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={onOpenCreateSavedSearch}
-                    className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                     aria-label="New saved search"
                   >
                     <SlidersHorizontal
                       className="size-4 shrink-0 text-foreground"
                       strokeWidth={1.5}
                     />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                   New saved search
@@ -179,14 +180,14 @@ export function SidebarHeader({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={onToggleCollapse}
                   aria-label="Toggle sidebar"
-                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                 >
                   <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                 Collapse sidebar

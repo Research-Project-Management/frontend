@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { Button } from '@/shared/components/ui/button';
 
 export interface OutlineNodeItemProps {
   section: FlattenedOutlineSection;
@@ -40,14 +41,14 @@ export const OutlineNodeItem = React.memo(function OutlineNodeItem({
     >
       {showChevronSlot && (
         section.hasChildren && !isSearchingOutline ? (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={(e) => onToggleCollapse(section.id, e)}
             aria-label={
               isCollapsed ? `Expand ${section.title}` : `Collapse ${section.title}`
             }
             aria-expanded={!isCollapsed}
-            className="size-3.5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 shrink-0 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background/80 size-3.5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 shrink-0 cursor-pointer transition-colors"
           >
             <ChevronRight
               className={cn(
@@ -56,21 +57,21 @@ export const OutlineNodeItem = React.memo(function OutlineNodeItem({
               )}
               strokeWidth={1.5}
             />
-          </button>
+          </Button>
         ) : (
           <span className="size-3.5 shrink-0" aria-hidden="true" />
         )
       )}
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => onSelect(section)}
-        className="flex-1 min-w-0 flex items-center text-left cursor-pointer outline-none py-0.5"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-0 hover:bg-transparent flex-1 min-w-0 flex items-center text-left cursor-pointer outline-none py-0.5"
       >
         <span className="truncate flex-1">
           {section.num ? `${section.num} ` : ""}
           {section.title}
         </span>
-      </button>
+      </Button>
     </div>
   );
 });

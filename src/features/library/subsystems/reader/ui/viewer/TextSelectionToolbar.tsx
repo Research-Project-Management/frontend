@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/shared/components/ui/tooltip';
+import { Button } from '@/shared/components/ui/button';
 
 interface TextSelectionToolbarProps {
   selectedText: string;
@@ -188,7 +189,7 @@ export function TextSelectionToolbar({
       {onAnnotate && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Underline selected text"
               onClick={async () => {
@@ -196,14 +197,14 @@ export function TextSelectionToolbar({
                 await commitTextAnnotation(effectiveColor, 'underline');
               }}
               className={cn(
-                'size-6 rounded-md flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-primary/15', 'size-6 rounded-md flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 activeTypeState === 'underline'
                   ? 'bg-primary/15 text-primary'
                   : 'text-foreground hover:bg-muted',
               )}
             >
               <Underline className="size-3.5" strokeWidth={1.5} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={6} className="text-11">
             Underline
@@ -215,7 +216,7 @@ export function TextSelectionToolbar({
       {onAskAi && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Ask AI about selected text"
               onClick={() => {
@@ -223,14 +224,14 @@ export function TextSelectionToolbar({
                 onClose();
                 window.getSelection()?.removeAllRanges();
               }}
-              className="size-6 rounded-md flex items-center justify-center cursor-pointer transition-colors text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 rounded-md flex items-center justify-center cursor-pointer transition-colors text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <img
                 src="/Chat.svg"
                 alt="AI Assistant"
                 className="size-3.5 rounded-full object-cover shrink-0"
               />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={6} className="text-11">
             Ask AI

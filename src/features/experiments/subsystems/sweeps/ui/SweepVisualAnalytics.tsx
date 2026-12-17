@@ -314,8 +314,8 @@ export function SweepVisualAnalytics({
                     textAnchor={anchor}
                     className={
                       ax.isObj
-                        ? 'fill-primary font-mono text-[11px] font-semibold'
-                        : 'fill-foreground font-mono text-[11px] font-medium'
+                        ? 'fill-primary font-mono text-11 font-semibold'
+                        : 'fill-foreground font-mono text-11 font-medium'
                     }
                   >
                     {ax.key.length > 16 ? `${ax.key.slice(0, 15)}…` : ax.key}
@@ -324,7 +324,7 @@ export function SweepVisualAnalytics({
                     x={x}
                     y={31}
                     textAnchor="middle"
-                    className="fill-muted-foreground font-mono text-[10px]"
+                    className="fill-muted-foreground font-mono text-10"
                   >
                     {formatCompactMetric(topBound)}
                   </text>
@@ -332,7 +332,7 @@ export function SweepVisualAnalytics({
                     x={x}
                     y={196}
                     textAnchor="middle"
-                    className="fill-muted-foreground font-mono text-[10px]"
+                    className="fill-muted-foreground font-mono text-10"
                   >
                     {formatCompactMetric(bottomBound)}
                   </text>

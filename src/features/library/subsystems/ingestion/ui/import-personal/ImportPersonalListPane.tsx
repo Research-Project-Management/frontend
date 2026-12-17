@@ -101,40 +101,40 @@ export function ImportPersonalListPane({
             className="pl-8 pr-7 h-8 text-xs bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-border focus:outline-none shadow-none rounded-md"
           />
           {search && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 onSearchChange('');
                 searchInputRef.current?.focus();
               }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
               aria-label="Clear search"
             >
               <X className="size-3" />
-            </button>
+            </Button>
           )}
         </div>
 
         {selectableCount > 1 && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onToggleSelectAll}
-            className="h-8 px-2.5 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border whitespace-nowrap"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent hover:bg-background h-8 px-2.5 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border whitespace-nowrap"
           >
             {isAllSelectableSelected ? 'Clear' : 'Select all'}
-          </button>
+          </Button>
         )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
-              className="size-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
               title="Sort references"
               aria-label="Sort references"
             >
               <ListFilter className="size-3.5" />
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 text-xs">
             <DropdownMenuLabel className="text-11 font-medium text-muted-foreground px-2 py-1">

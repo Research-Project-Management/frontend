@@ -14,6 +14,7 @@ import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState'
 import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
 import type { Collection, Item } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
+import { Input } from '@/shared/components/ui/input';
 
 interface RelatedSelectItemsDialogProps {
   open: boolean;
@@ -96,23 +97,23 @@ export function RelatedSelectItemsDialog({
               <div className="px-2 pt-2 pb-1 hidden sm:block">
                 <div className="flex items-center gap-1.5 px-2 h-7 rounded-md border border-border bg-background">
                   <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                  <input
+                  <Input
                     type="text"
                     value={collectionSearch}
                     onChange={(e) => setCollectionSearch(e.target.value)}
                     placeholder="Filter collections..."
                     aria-label="Filter collections"
-                    className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                    className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
                   />
                   {collectionSearch && (
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => setCollectionSearch('')}
                       aria-label="Clear collection filter"
-                      className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       <X className="size-3" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -123,12 +124,12 @@ export function RelatedSelectItemsDialog({
               aria-label="Collections filter"
               className="flex-1 overflow-x-auto sm:overflow-y-auto p-2 gap-0.5 flex flex-row sm:flex-col thin-scrollbar shrink-0"
             >
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-pressed={selectedCollectionFilter === 'all'}
                 onClick={() => onSelectCollectionFilter('all')}
                 className={cn(
-                  'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
                   selectedCollectionFilter === 'all'
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-normal',
@@ -143,21 +144,21 @@ export function RelatedSelectItemsDialog({
                     {collectionCounts.all}
                   </span>
                 )}
-              </button>
+              </Button>
 
               {filteredCollections.map((col) => {
                 const isSelected = selectedCollectionFilter === col.id;
                 const count = collectionCounts[col.id] || 0;
 
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={col.id}
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => onSelectCollectionFilter(col.id)}
                     aria-label={`${col.name} (${count} items)`}
                     className={cn(
-                      'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'text-left px-2.5 py-1.5 rounded-md text-12 flex items-center justify-between gap-2 cursor-pointer transition-colors select-none shrink-0 sm:shrink sm:w-full',
                       isSelected
                         ? 'bg-muted text-foreground font-medium'
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-normal',
@@ -172,7 +173,7 @@ export function RelatedSelectItemsDialog({
                         {count}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -185,23 +186,23 @@ export function RelatedSelectItemsDialog({
                 className="size-3.5 text-muted-foreground shrink-0 pointer-events-none"
                 strokeWidth={1.5}
               />
-              <input
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder="Search items by title, author, year..."
                 aria-label="Search references"
-                className="flex-1 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none h-full"
+                className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none h-full"
               />
               {searchQuery && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => onSearchQueryChange('')}
-                  className="size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors rounded"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors rounded"
                   aria-label="Clear search"
                 >
                   <X className="size-3" strokeWidth={1.5} />
-                </button>
+                </Button>
               )}
             </div>
 

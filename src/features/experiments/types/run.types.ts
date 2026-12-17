@@ -49,7 +49,16 @@ export interface ExperimentRunItem {
 export interface RunListResponse {
   items: ExperimentRunItem[];
   total: number;
+  nextCursor?: string | null;
+  hasNextPage?: boolean;
 }
+
+export interface InfiniteRunListData {
+  pages: RunListResponse[];
+  pageParams: readonly unknown[];
+}
+
+export type RunListCacheData = RunListResponse | InfiniteRunListData;
 
 export interface RunFacetsResponse {
   counts: {
@@ -93,6 +102,7 @@ export interface ListRunsParams {
   sortDir?: SortDirection;
   limit?: number;
   offset?: number;
+  cursor?: string;
 }
 
 export interface ListLogsParams {

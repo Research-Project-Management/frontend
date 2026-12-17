@@ -33,6 +33,7 @@ import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import { cn } from "@/shared/lib/utils";
 import { setupPdfWorker, getSharedPdfDocumentOptions, isPdfDocumentValid } from "@/shared/lib/pdfjs-worker";
+import { Button } from "@/shared/components/ui/button";
 
 export { ANNOTATION_PALETTE_COLORS, DocumentPageSkeleton };
 
@@ -499,16 +500,16 @@ export default function Viewer({
               error={error || docError || "An error occurred while loading this document."}
               action={
                 onRetry ? (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => {
                       setDocError(null);
                       onRetry();
                     }}
-                    className="mt-2 inline-flex items-center rounded-md border border-border bg-card px-3 py-1.5 text-12 font-medium text-foreground hover:bg-muted transition-colors"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent hover:bg-card mt-2 inline-flex items-center rounded-md border border-border bg-card px-3 py-1.5 text-12 font-medium text-foreground hover:bg-muted transition-colors"
                   >
                     Try again
-                  </button>
+                  </Button>
                 ) : undefined
               }
             />

@@ -187,7 +187,7 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
                 <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Suggested arXiv feeds">
                   <span className="text-11 text-muted-foreground">Suggested:</span>
                   {arxivSuggestions.map((s) => (
-                    <button
+                    <Button variant="ghost"
                       key={s.code}
                       type="button"
                       onClick={() => {
@@ -195,10 +195,10 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
                         setValue('name', s.title, { shouldValidate: true, shouldDirty: true });
                       }}
                       title={s.title}
-                      className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-2 py-0.5 font-mono text-11 text-foreground transition-colors hover:bg-muted cursor-pointer"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted/40 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-2 py-0.5 font-mono text-11 text-foreground transition-colors hover:bg-muted cursor-pointer"
                     >
                       arXiv {s.code}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}

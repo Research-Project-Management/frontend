@@ -22,6 +22,7 @@ import {
   useIsTablet,
 } from '@/shared/hooks/use-media-query';
 import { InspectorHeader, InspectorTabs, INSPECTOR_LEVELS, InspectorSection, type InspectorSectionProps } from './InspectorHeader';
+import { Button } from '@/shared/components/ui/button';
 
 export { INSPECTOR_LEVELS, InspectorSection, type InspectorSectionProps };
 
@@ -373,13 +374,13 @@ function LibraryInspectorContent({
                       effectiveCanEdit ? (
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
-                            <button
+                            <Button variant="ghost"
                               type="button"
-                              className="size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
+                              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
                               aria-label="Add attachment"
                             >
                               <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                            </button>
+                            </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-56 text-12">
                             <DropdownMenuItem
@@ -461,9 +462,9 @@ function LibraryInspectorContent({
                       isReader && effectiveCanEdit ? (
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
-                            <button
+                            <Button variant="ghost"
                               type="button"
-                              className="size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
+                              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
                               aria-label="Add note"
                             >
                               {extractNotesState.isExtracting ? (
@@ -474,7 +475,7 @@ function LibraryInspectorContent({
                                   strokeWidth={1.5}
                                 />
                               )}
-                            </button>
+                            </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-60 text-12">
                             <DropdownMenuItem
@@ -540,13 +541,13 @@ function LibraryInspectorContent({
                           align="end"
                           onUpdateItem={handleUpdateItem}
                         >
-                          <button
+                          <Button variant="ghost"
                             type="button"
-                            className="size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
                             aria-label="Add or remove from collections"
                           >
                             <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         </CollectionPickerPopover>
                       ) : null
                     }
@@ -648,14 +649,14 @@ function LibraryInspectorContent({
                   {isTablet && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={handleClose}
-                          className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer shrink-0"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer shrink-0"
                           aria-label="Close inspector"
                         >
                           <X className="size-4 shrink-0 text-foreground" />
-                        </button>
+                        </Button>
                       </TooltipTrigger>
                       <TooltipContent side="bottom" sideOffset={6}>
                         Close inspector

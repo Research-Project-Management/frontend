@@ -160,7 +160,7 @@ export function SweepSearchSpaceSection({
                   ? spec.choices.join('|')
                   : `[${spec.min}, ${spec.max}]${spec.type === 'float' && spec.log ? ' log' : ''}`}
               </span>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label={`Remove parameter ${k}`}
                 onClick={() =>
@@ -170,10 +170,10 @@ export function SweepSearchSpaceSection({
                     return next;
                   })
                 }
-                className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer px-0 py-0 has-[>svg]:px-0 gap-0 font-normal text-[length:inherit] whitespace-normal"
               >
                 <X className="size-2.5" strokeWidth={1.5} />
-              </button>
+              </Button>
             </Badge>
           ))}
         </div>
@@ -247,7 +247,7 @@ export function SweepSearchSpaceSection({
                 <span>
                   {obj.key} ({obj.direction === 'minimize' ? '↓' : '↑'})
                 </span>
-                <button
+                <Button variant="ghost"
                   type="button"
                   aria-label={`Remove secondary objective ${obj.key}`}
                   onClick={() =>
@@ -255,10 +255,10 @@ export function SweepSearchSpaceSection({
                       prev.filter((o) => o.key !== obj.key),
                     )
                   }
-                  className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                  className="inline-flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer px-0 py-0 has-[>svg]:px-0 gap-0 font-normal text-[length:inherit] whitespace-normal"
                 >
                   <X className="size-2.5" strokeWidth={1.5} />
-                </button>
+                </Button>
               </Badge>
             ))}
           </div>

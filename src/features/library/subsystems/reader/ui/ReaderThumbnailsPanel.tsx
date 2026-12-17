@@ -15,6 +15,7 @@ import {
   ContextMenuItem,
 } from '@/shared/components/ui/context-menu';
 import { useLibraryVirtualizer } from '@/features/library/core/useLibraryVirtualizer';
+import { Button } from '@/shared/components/ui/button';
 
 type ReactPdfProp = NonNullable<PageProps['pdf']>;
 function isReactPdfProp(doc: unknown): doc is ReactPdfProp {
@@ -69,10 +70,10 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
               : "border-border hover:border-border/80 bg-card",
           )}
         >
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onJumpToPage(pageNum)}
-            className="w-full flex flex-col items-center cursor-pointer outline-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 hover:bg-transparent w-full flex flex-col items-center cursor-pointer outline-none"
           >
             <div className="w-full aspect-[1/1.4] rounded-sm bg-background border border-border overflow-hidden flex items-center justify-center">
               {showPdfCanvas && isReactPdfProp(pdfDocument) ? (
@@ -106,7 +107,7 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
             >
               Page {pageNum}
             </span>
-          </button>
+          </Button>
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-48 text-12">

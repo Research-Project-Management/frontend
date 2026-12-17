@@ -27,6 +27,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { Input } from "@/shared/components/ui/input";
 import type { ReaderSidebarTab } from "./ReaderLeftRail";
+import { Button } from "@/shared/components/ui/button";
 
 const HeaderIconButton = ({
   onClick,
@@ -41,15 +42,15 @@ const HeaderIconButton = ({
 }) => (
   <Tooltip>
     <TooltipTrigger asChild>
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className="size-7 flex items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
         aria-label={label}
       >
         {children}
-      </button>
+      </Button>
     </TooltipTrigger>
     <TooltipContent side="bottom" align="end" sideOffset={6} className="text-11">
       {label}
@@ -96,18 +97,18 @@ const HeaderSearchBar = ({
     />
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
           }}
           onClick={onClear}
-          className="size-5 absolute right-1 flex items-center justify-center text-foreground hover:bg-muted rounded-sm cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 absolute right-1 flex items-center justify-center text-foreground hover:bg-muted rounded-sm cursor-pointer"
           aria-label={clearLabel}
         >
           <X className="size-3 text-foreground" strokeWidth={1.5} />
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={4} className="text-11">
         {clearLabel}
@@ -243,16 +244,16 @@ export function ReaderSidebarHeader({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           className={cn(
-                            "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted", "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
                             annotationsTypeFilter !== "all" && "bg-muted font-medium text-primary",
                           )}
                           aria-label="Filter by type"
                         >
                           <Filter className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={6} className="text-11">
@@ -293,16 +294,16 @@ export function ReaderSidebarHeader({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             className={cn(
-                              "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                              "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted", "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
                               annotationsAuthorFilter !== "all" && "bg-muted font-medium text-primary",
                             )}
                             aria-label="Filter by author"
                           >
                             <Users className="size-3.5 shrink-0" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                       </TooltipTrigger>
                       <TooltipContent side="top" sideOffset={6} className="text-11">
@@ -342,13 +343,13 @@ export function ReaderSidebarHeader({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button"
-                          className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
                           aria-label="Sort annotations"
                         >
                           <ArrowUpDown className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={6} className="text-11">
@@ -383,13 +384,13 @@ export function ReaderSidebarHeader({
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
-                      className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
                       aria-label="More options"
                     >
                       <MoreHorizontal className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"

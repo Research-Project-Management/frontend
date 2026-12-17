@@ -316,10 +316,18 @@ export function normalizeTitleCase(title?: string | null): string {
     .join(' ');
 }
 
+const NON_PROJECT_SPACE_IDS: ReadonlySet<string> = new Set([
+  'user',
+  'personal',
+  'me',
+  'global',
+  'default',
+]);
+
 export function isProjectSpace(spaceId?: string): spaceId is string {
   if (!spaceId) return false;
   const s = spaceId.trim().toLowerCase();
-  return s !== 'user' && s !== 'personal';
+  return s.length > 0 && !NON_PROJECT_SPACE_IDS.has(s);
 }
 
 type ItemFileSource = {

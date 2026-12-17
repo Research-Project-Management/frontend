@@ -26,7 +26,7 @@ import {
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
 import { deriveGroupCode } from '../../core/view-models/group.vm';
-import { useDomainSpecsQuery } from '../../sdk/queries/group.queries';
+import { useExperimentDomainSpecsCoordinator } from '../../core/coordinator/group.coordinator';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
 import type { AcmDomainId } from '../../types/run.types';
@@ -75,7 +75,7 @@ export function GroupModal({
   editPayload,
 }: GroupModalProps) {
   const isEdit = Boolean(editPayload);
-  const { data: domainSpecs = [] } = useDomainSpecsQuery(spaceId, open);
+  const { data: domainSpecs = [] } = useExperimentDomainSpecsCoordinator(spaceId, open);
   const { createGroup, isCreating, updateGroup, isUpdating } =
     useGroupMutationsCoordinator(spaceId);
   const isPending = isCreating || isUpdating;

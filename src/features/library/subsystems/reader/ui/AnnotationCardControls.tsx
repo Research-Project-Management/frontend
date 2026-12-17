@@ -19,6 +19,9 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import type { ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 export function AnnotationCardCommentEditor({
   initialComment = '',
@@ -97,7 +100,7 @@ export function AnnotationCardCommentEditor({
       onClick={(e) => e.stopPropagation()}
       className="space-y-1.5 mt-1 font-sans"
     >
-      <textarea
+      <Textarea
         ref={textareaRef}
         value={comment}
         onChange={(e) => setComment(e.target.value)}
@@ -105,7 +108,7 @@ export function AnnotationCardCommentEditor({
         onBlur={handleTextareaBlur}
         placeholder="Add comment..."
         rows={2}
-        className="w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-colors placeholder:text-muted-foreground"
+        className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-colors placeholder:text-muted-foreground"
       />
 
       <div className="flex flex-wrap items-center gap-1">
@@ -115,20 +118,20 @@ export function AnnotationCardCommentEditor({
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-10 font-mono bg-muted/50 text-foreground border border-border/60"
           >
             <span>#{tag}</span>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => handleRemoveTag(tag)}
-              className="text-muted-foreground hover:text-destructive cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-muted-foreground hover:text-destructive cursor-pointer"
               aria-label={`Remove tag ${tag}`}
             >
               <X className="size-2.5" />
-            </button>
+            </Button>
           </span>
         ))}
 
         {isAddingTag ? (
           <div className="inline-flex items-center gap-1">
-            <input
+            <Input
               type="text"
               autoFocus
               value={newTagText}
@@ -145,18 +148,18 @@ export function AnnotationCardCommentEditor({
               }}
               onBlur={handleAddTag}
               placeholder="Tag name..."
-              className="w-20 bg-background text-10 font-mono px-1.5 py-0.5 rounded border border-border/80 outline-none focus:border-primary/80 focus:ring-1 focus:ring-primary/20"
+              className="h-auto w-20 bg-background text-10 font-mono px-1.5 py-0.5 rounded border border-border/80 outline-none focus:border-primary/80 focus:ring-1 focus:ring-primary/20"
             />
           </div>
         ) : (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setIsAddingTag(true)}
-            className="inline-flex items-center gap-0.5 text-10 text-muted-foreground hover:text-foreground cursor-pointer transition-colors py-0.5 px-1 rounded hover:bg-muted/50"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent hover:bg-muted/50 inline-flex items-center gap-0.5 text-10 text-muted-foreground hover:text-foreground cursor-pointer transition-colors py-0.5 px-1 rounded hover:bg-muted/50"
           >
             <Plus className="size-2.5" />
             <span>Add tag</span>
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -233,13 +236,13 @@ export const AnnotationsBottomSelectorDock = React.memo(function AnnotationsBott
               );
             })}
             {selectedColor !== 'all' && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onSelectColor('all')}
-                className="text-10 text-muted-foreground hover:text-foreground cursor-pointer underline ml-1"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-10 text-muted-foreground hover:text-foreground cursor-pointer underline ml-1"
               >
                 Clear
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -252,29 +255,29 @@ export const AnnotationsBottomSelectorDock = React.memo(function AnnotationsBott
             {existingTags.map((tag) => {
               const active = selectedTag === tag;
               return (
-                <button
+                <Button variant="ghost"
                   key={tag}
                   type="button"
                   onClick={() => onSelectTag(active ? null : tag)}
                   className={cn(
-                    'px-1.5 py-0.5 rounded text-10 font-mono transition-colors cursor-pointer border',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-1.5', 'px-1.5 py-0.5 rounded text-10 font-mono transition-colors cursor-pointer border',
                     active
                       ? 'bg-primary text-primary-foreground border-primary font-medium'
                       : 'bg-background border-border text-foreground hover:bg-muted',
                   )}
                 >
                   #{tag}
-                </button>
+                </Button>
               );
             })}
             {selectedTag && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onSelectTag(null)}
-                className="text-10 text-muted-foreground hover:text-foreground cursor-pointer underline ml-1"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-10 text-muted-foreground hover:text-foreground cursor-pointer underline ml-1"
               >
                 Clear
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -311,14 +311,14 @@ export default function FeedsManagerModal({
                 Subscribed Feeds ({feeds.length})
               </span>
               {canEdit && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setIsAddingFeed((v) => !v)}
-                  className="h-6 px-1.5 rounded text-11 font-medium text-primary hover:bg-primary/10 flex items-center gap-1 cursor-pointer transition-colors"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-primary/10 h-6 px-1.5 rounded text-11 font-medium text-primary hover:bg-primary/10 flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Plus className="size-3" />
                   <span>New Feed</span>
-                </button>
+                </Button>
               )}
             </div>
 
@@ -415,17 +415,17 @@ export default function FeedsManagerModal({
                       <span className="truncate">{f.name}</span>
                     </div>
                     {canEdit && (
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           void handleRemoveFeed(f.id);
                         }}
-                        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-6 sm:size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-destructive/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-6 sm:size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                         aria-label={`Remove feed ${f.name}`}
                       >
                         <Trash2 className="size-3" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 );

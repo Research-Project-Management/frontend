@@ -9,6 +9,9 @@ import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { cleanValue, getItemDisplayTitle, buildExtraMetadataPatch, formatAndSanitizeExtraMetadata, isValidValue } from '@/features/library/core/view-models/library.view-model';
 import { buildInspectorFieldPatch } from '@/features/library/core/view-models/library.view-model';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 interface GeneralFieldsProps {
   item?: Item;
@@ -72,9 +75,9 @@ export function GeneralFields({
           {canEdit ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
-                  className="w-full h-7 text-left px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring data-[state=open]:border-primary data-[state=open]:bg-muted text-13 leading-normal font-normal text-foreground bg-transparent cursor-pointer outline-none select-none flex items-center justify-between"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2 w-full h-7 text-left px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring data-[state=open]:border-primary data-[state=open]:bg-muted text-13 leading-normal font-normal text-foreground bg-transparent cursor-pointer outline-none select-none flex items-center justify-between"
                   aria-label="Item Type"
                 >
                   <div className="flex items-center gap-1.5 min-w-0 truncate">
@@ -86,7 +89,7 @@ export function GeneralFields({
                         currentItemType}
                     </span>
                   </div>
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
@@ -371,7 +374,7 @@ export function InlineField({
   }
 
   return (
-    <input
+    <Input
       ref={inputRef}
       type="text"
       aria-label={ariaLabel || 'Metadata field'}
@@ -381,7 +384,7 @@ export function InlineField({
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       className={cn(
-        'w-full flex-1 min-w-0 h-7 bg-transparent text-foreground px-2 py-1 rounded-md border border-transparent outline-none text-13 leading-normal font-normal truncate transition-colors font-sans',
+        'h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit]', 'w-full flex-1 min-w-0 h-7 bg-transparent text-foreground px-2 py-1 rounded-md border border-transparent outline-none text-13 leading-normal font-normal truncate transition-colors font-sans',
         'hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring focus:hover:bg-background',
         mono && 'tabular-nums',
         className,
@@ -507,7 +510,7 @@ function InlineTextarea({
   };
 
   return (
-    <textarea
+    <Textarea
       ref={textareaRef}
       rows={rows}
       value={draft}
@@ -532,7 +535,7 @@ function InlineTextarea({
         }
       }}
       className={cn(
-        'w-full min-h-7 bg-transparent text-foreground px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-ring focus:bg-background outline-none text-13 leading-normal font-normal resize-none overflow-hidden break-words [overflow-wrap:anywhere] select-text focus:outline-none focus-visible:outline-none font-sans',
+        'field-sizing-fixed min-h-0 block rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit]', 'w-full min-h-7 bg-transparent text-foreground px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-ring focus:bg-background outline-none text-13 leading-normal font-normal resize-none overflow-hidden break-words [overflow-wrap:anywhere] select-text focus:outline-none focus-visible:outline-none font-sans',
         className,
       )}
     />

@@ -48,6 +48,7 @@ import {
 } from '@/features/library/core/view-models/library.view-model';
 import { toLibraryOrderBy } from '@/features/library/types/ingestion.types';
 import type { LibraryOrderBy } from '@/features/library/ui/topbar/LibraryDisplayPopover';
+import { Button } from '@/shared/components/ui/button';
 
 export { ContentSkeleton };
 
@@ -661,15 +662,15 @@ export function LibraryContent({
         error={error || new Error('Internal Server Error')}
         action={
           isAccessDenied ? (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 useSpaceStore.getState().setPersonalSpace();
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer select-none"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent hover:bg-foreground inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer select-none"
             >
               Switch to My Library
-            </button>
+            </Button>
           ) : undefined
         }
       />

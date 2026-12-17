@@ -41,6 +41,16 @@ export const experimentKeys = {
         ? filterKey
         : serializeCanonicalKeyObject(filterKey) || '{}',
     ] as const,
+  infiniteRuns: (spaceId: string, filterKey: string | object = 'default') =>
+    [
+      'experiments',
+      spaceId,
+      'runs-list',
+      'infinite',
+      typeof filterKey === 'string'
+        ? filterKey
+        : serializeCanonicalKeyObject(filterKey) || '{}',
+    ] as const,
   runFacetsPrefix: (spaceId: string) => ['experiments', spaceId, 'run-facets'] as const,
   runFacets: (spaceId: string, experimentId = 'all') =>
     ['experiments', spaceId, 'run-facets', experimentId] as const,

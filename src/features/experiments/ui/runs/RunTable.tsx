@@ -36,10 +36,9 @@ interface RunTableProps {
   allKnownRuns?: readonly ExperimentRunItem[];
   deletedGroups?: ExperimentItem[];
   totalRuns?: number;
-  pageIndex?: number;
-  pageSize?: number;
-  onPageIndexChange?: (idx: number) => void;
-  onPageSizeChange?: (size: number) => void;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  onLoadMore?: () => void;
   metricColumns: string[];
   isLoading: boolean;
   isError: boolean;
@@ -56,10 +55,9 @@ export function RunTable({
   allKnownRuns,
   deletedGroups = [],
   totalRuns,
-  pageIndex = 0,
-  pageSize = 100,
-  onPageIndexChange,
-  onPageSizeChange,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  onLoadMore,
   metricColumns,
   isLoading,
   isError,
@@ -255,11 +253,6 @@ export function RunTable({
         canEdit={canEdit}
         hasActiveFilters={hasActiveFilters}
         emptyAction={emptyAction}
-        totalRuns={totalRuns}
-        pageIndex={pageIndex}
-        pageSize={pageSize}
-        onPageIndexChange={onPageIndexChange}
-        onPageSizeChange={onPageSizeChange}
       />
     );
   }
@@ -397,14 +390,13 @@ export function RunTable({
           </tbody>
         </table>
 
-        {onPageIndexChange && onPageSizeChange && (
+        {onLoadMore && (
           <RunPaginationBar
+            loadedCount={runs.length}
             totalRuns={totalRuns ?? runs.length}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
-            currentCount={runs.length}
-            onPageIndexChange={onPageIndexChange}
-            onPageSizeChange={onPageSizeChange}
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            onLoadMore={onLoadMore}
           />
         )}
       </div>

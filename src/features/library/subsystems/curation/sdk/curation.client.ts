@@ -384,7 +384,12 @@ export const RetractionService = {
     libraryClient.post<{
       scanned: number;
       newlyRetracted: number;
-      checkedCount?: number;
+      stillClean?: number;
+      skippedManual?: number;
+      skippedUnverified?: number;
+      failed?: number;
+      durationMs?: number;
+      totalEligible?: number;
       [key: string]: unknown;
     }>(
       getRetractionUrl(spaceId, 'sync'),

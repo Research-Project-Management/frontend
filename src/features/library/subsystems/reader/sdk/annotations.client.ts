@@ -113,7 +113,10 @@ export const AnnotationsService = {
       `/attachments/${encodeURIComponent(attachmentId)}/annotations/${encodeURIComponent(annotationId)}`,
       spaceId,
     );
-    const res = await libraryClient.patch<ReaderAnnotation>(url, { ...dto, expectedVersion });
+    const res = await libraryClient.patch<ReaderAnnotation>(url, {
+      ...dto,
+      expectedVersion: expectedVersion ?? 1,
+    });
     return normalizeAnnotationEntity(res);
   },
 

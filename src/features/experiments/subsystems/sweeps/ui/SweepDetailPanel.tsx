@@ -235,15 +235,15 @@ export function SweepDetailPanel({
           {analysis.bestRun && (
             <span className="inline-flex items-center gap-1.5 text-11 text-muted-foreground min-w-0">
               <span className="shrink-0">Best:</span>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   if (analysis.bestRun?.id) openRunInInspector(analysis.bestRun.id);
                 }}
-                className="font-medium text-foreground hover:underline underline-offset-2 truncate max-w-[150px] cursor-pointer"
+                className="font-medium text-foreground hover:underline underline-offset-2 truncate max-w-[150px] cursor-pointer h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none text-[length:inherit] hover:bg-transparent"
               >
                 {analysis.bestRun.name}
-              </button>
+              </Button>
               <span className="font-mono text-11 text-foreground tabular-nums shrink-0">
                 ({formatMetricValue(analysis.bestRun.objectiveValue)})
               </span>

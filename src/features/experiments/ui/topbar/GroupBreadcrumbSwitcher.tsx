@@ -10,6 +10,8 @@ import {
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentItem } from '../../types/group.types';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 interface GroupBreadcrumbSwitcherProps {
   groups: ExperimentItem[];
   activeGroupId: string;
@@ -37,7 +39,7 @@ export function GroupBreadcrumbSwitcher({
       }}
     >
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost" size="icon-xs"
           type="button"
           className="group/chevron relative flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-2 md:before:hidden"
           aria-label="Switch experiment group"
@@ -46,7 +48,7 @@ export function GroupBreadcrumbSwitcher({
             className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/chevron:rotate-90"
             strokeWidth={1.5}
           />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
@@ -65,14 +67,14 @@ export function GroupBreadcrumbSwitcher({
           }}
         >
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find group..."
             aria-label="Find experiment group"
-            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
         </div>
 
@@ -85,7 +87,7 @@ export function GroupBreadcrumbSwitcher({
             filtered.map((grp) => {
               const isActive = grp.id === activeGroupId;
               return (
-                <button
+                <Button variant="ghost"
                   key={grp.id}
                   type="button"
                   onClick={() => {
@@ -93,7 +95,7 @@ export function GroupBreadcrumbSwitcher({
                     setOpen(false);
                   }}
                   className={cn(
-                    'w-full h-8 gap-2 px-2.5 text-13 cursor-pointer rounded-md hover:bg-muted focus-visible:bg-muted outline-none flex items-center justify-between text-left',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'w-full h-8 gap-2 px-2.5 text-13 cursor-pointer rounded-md hover:bg-muted focus-visible:bg-muted outline-none flex items-center justify-between text-left',
                     isActive
                       ? 'font-medium bg-muted/60 text-foreground'
                       : 'font-normal text-foreground',
@@ -106,7 +108,7 @@ export function GroupBreadcrumbSwitcher({
                   {isActive && (
                     <Check className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
                   )}
-                </button>
+                </Button>
               );
             })
           )}

@@ -155,23 +155,23 @@ export function RunFilterPopover({
             <span className="text-muted-foreground font-normal tabular-nums">
               {activeCount} {activeCount === 1 ? 'filter' : 'filters'} active
             </span>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={clearAllFilters}
-              className="text-11 font-medium text-primary hover:underline cursor-pointer"
+              className="text-11 font-medium text-primary hover:underline cursor-pointer h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none whitespace-normal hover:bg-transparent"
             >
               Clear all
-            </button>
+            </Button>
           </div>
         )}
 
         <div className="space-y-2.5 overflow-y-auto pr-0.5">
           {(visibleStatuses.length > 0 || showStalled) && (
             <div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setStatusOpen((v) => !v)}
-                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer h-auto has-[>svg]:px-1 gap-0 rounded-none whitespace-normal hover:bg-transparent"
               >
                 <span>Status & Health</span>
                 <ChevronDown
@@ -180,7 +180,7 @@ export function RunFilterPopover({
                     !statusOpen && '-rotate-90',
                   )}
                 />
-              </button>
+              </Button>
               {statusOpen && (
                 <div className="space-y-0.5 pt-1">
                   {visibleStatuses.map((st) => {
@@ -233,10 +233,10 @@ export function RunFilterPopover({
 
           {visibleMarkers.length > 0 && (
             <div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setMarkersOpen((v) => !v)}
-                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer h-auto has-[>svg]:px-1 gap-0 rounded-none whitespace-normal hover:bg-transparent"
               >
                 <span>Markers</span>
                 <ChevronDown
@@ -245,7 +245,7 @@ export function RunFilterPopover({
                     !markersOpen && '-rotate-90',
                   )}
                 />
-              </button>
+              </Button>
               {markersOpen && (
                 <div className="space-y-0.5 pt-1">
                   {visibleMarkers.map((mk) => {
@@ -274,10 +274,10 @@ export function RunFilterPopover({
 
           {visibleTags.length > 0 && (
             <div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setTagsOpen((v) => !v)}
-                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer h-auto has-[>svg]:px-1 gap-0 rounded-none whitespace-normal hover:bg-transparent"
               >
                 <span>Tags</span>
                 <ChevronDown
@@ -286,7 +286,7 @@ export function RunFilterPopover({
                     !(tagsOpen || Boolean(q) || Boolean(tagFilter)) && '-rotate-90',
                   )}
                 />
-              </button>
+              </Button>
               {(tagsOpen || Boolean(q) || Boolean(tagFilter)) && (
                 <div className="space-y-0.5 pt-1 max-h-48 overflow-y-auto">
                   {visibleTags.map((tag) => {
@@ -315,10 +315,10 @@ export function RunFilterPopover({
 
           {visibleDevices.length > 0 && (
             <div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setDeviceOpen((v) => !v)}
-                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer h-auto has-[>svg]:px-1 gap-0 rounded-none whitespace-normal hover:bg-transparent"
               >
                 <span>Device</span>
                 <ChevronDown
@@ -327,7 +327,7 @@ export function RunFilterPopover({
                     !(deviceOpen || Boolean(q) || Boolean(deviceFilter)) && '-rotate-90',
                   )}
                 />
-              </button>
+              </Button>
               {(deviceOpen || Boolean(q) || Boolean(deviceFilter)) && (
                 <div className="space-y-0.5 pt-1 max-h-48 overflow-y-auto">
                   {visibleDevices.map((dev) => {

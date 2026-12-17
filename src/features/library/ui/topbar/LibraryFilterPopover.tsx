@@ -14,6 +14,7 @@ import type { Item, TagWithCount } from "@/features/library/types/core.types";
 import { useLibraryFacetCounts } from "@/features/library/core/coordinator/facet-filter.coordinator";
 import { useLibraryPermissions } from "@/features/library/core/coordinator/navigation.coordinator";
 import { FilterTagsSection } from "./FilterTagsSection";
+import { Input } from "@/shared/components/ui/input";
 
 function FilterCheckbox({ checked }: { checked: boolean }) {
   return (
@@ -152,22 +153,22 @@ function FilterFacetSections({
           <p className="text-12 text-muted-foreground mt-0.5">
             No options match &ldquo;{searchQuery}&rdquo;
           </p>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onClearSearchQuery}
-            className="mt-2 text-12 text-foreground underline cursor-pointer font-medium"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent mt-2 text-12 text-foreground underline cursor-pointer font-medium"
           >
             Clear search
-          </button>
+          </Button>
         </div>
       ) : null}
 
       {matchingTypeItems.length > 0 && (
         <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setTypesOpen(!typesOpen)}
-            className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
           >
             <span>Type</span>
             {typesOpen ? (
@@ -175,7 +176,7 @@ function FilterFacetSections({
             ) : (
               <ChevronDown className="size-3.5 text-foreground shrink-0" />
             )}
-          </button>
+          </Button>
 
           {typesOpen && (
             <div className="pt-1 select-none">
@@ -225,10 +226,10 @@ function FilterFacetSections({
 
       {matchingReadingItems.length > 0 && (
         <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setReadingOpen(!readingOpen)}
-            className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
           >
             <span>Reading Status</span>
             {readingOpen ? (
@@ -236,7 +237,7 @@ function FilterFacetSections({
             ) : (
               <ChevronDown className="size-3.5 text-foreground shrink-0" />
             )}
-          </button>
+          </Button>
 
           {readingOpen && (
             <div className="space-y-0.5 pt-1 select-none">
@@ -274,10 +275,10 @@ function FilterFacetSections({
 
       {matchingFileItems.length > 0 && (
         <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setFilesOpen(!filesOpen)}
-            className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground cursor-pointer select-none"
           >
             <span>Files</span>
             {filesOpen ? (
@@ -285,7 +286,7 @@ function FilterFacetSections({
             ) : (
               <ChevronDown className="size-3.5 text-foreground shrink-0" />
             )}
-          </button>
+          </Button>
 
           {filesOpen && (
             <div className="space-y-0.5 pt-1 select-none">
@@ -324,16 +325,16 @@ function FilterFacetSections({
       {showYearSection && (
         <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
           <div className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground select-none">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setYearOpen(!yearOpen)}
-              className="flex items-center gap-1.5 flex-1 text-left cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center gap-1.5 flex-1 text-left cursor-pointer"
             >
               <span>Year</span>
-            </button>
+            </Button>
             <div className="flex items-center gap-1">
               {(fromYear !== null || toYear !== null) && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -341,15 +342,15 @@ function FilterFacetSections({
                     setToDraft("");
                     onClearYear();
                   }}
-                  className="text-11 text-muted-foreground hover:text-foreground cursor-pointer px-1 rounded"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent text-11 text-muted-foreground hover:text-foreground cursor-pointer px-1 rounded"
                 >
                   Clear
-                </button>
+                </Button>
               )}
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setYearOpen(!yearOpen)}
-                className="size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer"
                 aria-label={yearOpen ? "Collapse year" : "Expand year"}
               >
                 {yearOpen ? (
@@ -357,13 +358,13 @@ function FilterFacetSections({
                 ) : (
                   <ChevronDown className="size-3.5 text-foreground shrink-0" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
 
           {yearOpen && (
             <div className="pt-1 px-1 flex items-center gap-1.5 select-none">
-              <input
+              <Input
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
@@ -381,10 +382,10 @@ function FilterFacetSections({
                     commitYearInputs(fromDraft, toDraft);
                   }
                 }}
-                className="w-full h-7 px-2 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/40 tabular-nums"
+                className="py-0 w-full h-7 px-2 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/40 tabular-nums"
               />
               <span className="text-muted-foreground text-12 shrink-0">–</span>
-              <input
+              <Input
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
@@ -402,7 +403,7 @@ function FilterFacetSections({
                     commitYearInputs(fromDraft, toDraft);
                   }
                 }}
-                className="w-full h-7 px-2 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/40 tabular-nums"
+                className="py-0 w-full h-7 px-2 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/40 tabular-nums"
               />
             </div>
           )}
@@ -468,27 +469,27 @@ export function LibraryFilterPopover({
             className="size-3.5 text-muted-foreground pointer-events-none shrink-0"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             ref={searchInputRef}
             type="text"
             placeholder="Search..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 min-w-0 h-full bg-transparent border-none outline-none ring-0 text-12 text-foreground placeholder:text-muted-foreground"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent border-none outline-none ring-0 text-12 text-foreground placeholder:text-muted-foreground"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key !== "Escape") e.stopPropagation();
             }}
           />
           {searchQuery && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setSearchQuery("")}
-              className="size-4 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded"
               aria-label="Clear filter search"
             >
               <X className="size-3 shrink-0" />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -497,13 +498,13 @@ export function LibraryFilterPopover({
             <span className="text-muted-foreground font-normal">
               {facets.activeCount} {facets.activeCount === 1 ? "filter" : "filters"} active
             </span>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={facets.handleClearAllFilters}
-              className="text-11 font-medium text-primary hover:underline cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-11 font-medium text-primary hover:underline cursor-pointer"
             >
               Clear all
-            </button>
+            </Button>
           </div>
         )}
 

@@ -24,6 +24,7 @@ import { GroupInspectorPanel } from './GroupInspectorPanel';
 import { InspectorRail } from './InspectorRail';
 import { RunInspectorSections } from './RunInspectorSections';
 
+import { Button } from '@/shared/components/ui/button';
 interface RunInspectorProps {
   spaceId: string | null;
   isProject?: boolean;
@@ -165,14 +166,14 @@ function RunInspectorContent({
       <div className="sticky top-0 z-10 h-11 px-2.5 flex items-center justify-between border-b border-border bg-background shrink-0 select-none">
         <span className="text-12 font-semibold text-foreground px-1">Inspector</span>
         {isTablet && (
-          <button
+          <Button variant="ghost" size="icon-sm"
             type="button"
             onClick={() => setInspectorOpen(false)}
             aria-label="Close inspector"
             className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
           >
             <X className="size-4 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center p-6 text-center gap-1.5 select-none">

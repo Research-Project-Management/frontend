@@ -23,6 +23,7 @@ import {
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import type { ExperimentsViewId } from '../../types/common.types';
 
+import { Button } from '@/shared/components/ui/button';
 interface SystemNavSectionProps {
   onItemSelected?: () => void;
 }
@@ -89,12 +90,12 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
     const isActive = activeView === item.id;
 
     return (
-      <button
+      <Button variant="ghost"
         key={item.id}
         type="button"
         onClick={() => navigate(item.id)}
         className={cn(
-          'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
+          'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2.5', 'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
           isActive
             ? 'bg-muted text-foreground font-medium'
             : 'text-foreground hover:bg-muted font-normal',
@@ -104,7 +105,7 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
         <span className="min-w-0 flex-1 truncate tracking-tight text-foreground">
           {item.label}
         </span>
-      </button>
+      </Button>
     );
   };
 
@@ -113,11 +114,11 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
       {CORE_RUNS_ITEMS.map(renderNavRow)}
 
       <div className="flex flex-col gap-0.5 w-full">
-        <button
+        <Button variant="ghost"
           type="button"
           aria-expanded={isAdvancedOpen}
           onClick={toggleAdvanced}
-          className="flex h-7 w-full items-center justify-between rounded-md px-2.5 text-11 font-medium text-muted-foreground hover:bg-muted hover:text-foreground outline-none select-none cursor-pointer focus-visible:ring-1 focus-visible:ring-primary"
+          className="flex h-7 w-full items-center justify-between rounded-md px-2.5 text-11 font-medium text-muted-foreground hover:bg-muted hover:text-foreground outline-none select-none cursor-pointer focus-visible:ring-1 focus-visible:ring-primary py-0 has-[>svg]:px-2.5 gap-0 whitespace-normal"
         >
           <span>Advanced</span>
           {isAdvancedOpen ? (
@@ -125,7 +126,7 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
           ) : (
             <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
           )}
-        </button>
+        </Button>
         {isAdvancedOpen && ADVANCED_ITEMS.map(renderNavRow)}
       </div>
 

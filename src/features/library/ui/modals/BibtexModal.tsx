@@ -92,34 +92,34 @@ export function PaperBibtexDialog({
               aria-label="Citation format"
               className="flex items-center gap-1 bg-muted p-0.5 rounded-md border border-border"
             >
-              <button
+              <Button variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={format === 'bibtex'}
                 onClick={() => setFormat('bibtex')}
                 className={cn(
-                  'px-2.5 py-1 text-12 font-medium rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'px-2.5 py-1 text-12 font-medium rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   format === 'bibtex'
                     ? 'bg-background text-foreground font-medium border border-border-subtle'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                 )}
               >
                 BibTeX
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={format === 'ris'}
                 onClick={() => setFormat('ris')}
                 className={cn(
-                  'px-2.5 py-1 text-12 font-medium rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'px-2.5 py-1 text-12 font-medium rounded-sm transition-colors cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   format === 'ris'
                     ? 'bg-background text-foreground font-medium border border-border-subtle'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                 )}
               >
                 RIS
-              </button>
+              </Button>
             </div>
           </div>
         </DialogHeader>
@@ -139,16 +139,16 @@ export function PaperBibtexDialog({
             </span>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={async () => {
                     await copy(`@${citationKey}`, `@${citationKey}`);
                   }}
                   aria-label="Copy citation key"
-                  className="text-muted-foreground hover:text-foreground hover:bg-muted p-1 rounded-sm cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hover:bg-muted p-1 rounded-sm cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <Copy className="size-3" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={6} className="text-11">
                 Copy Citation Key

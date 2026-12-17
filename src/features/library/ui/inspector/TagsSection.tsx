@@ -18,6 +18,8 @@ import {
   type StructuredItemTag,
 } from "@/features/library/core/view-models/library.view-model";
 import { useTags } from "@/features/library/core/coordinator/item-action.coordinator";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 export { buildCanonicalTagsPatch };
 
@@ -83,7 +85,7 @@ function TagItemInput({
       </div>
 
       {isEditing && canEdit ? (
-        <input
+        <Input
           ref={inputRef}
           type="text"
           aria-label={`Edit label ${tag}`}
@@ -100,7 +102,7 @@ function TagItemInput({
               setIsEditing(false);
             }
           }}
-          className="flex-1 min-w-0 bg-transparent text-foreground px-1 py-0.5 border-none outline-none ring-0 text-xs font-normal leading-snug font-sans"
+          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-foreground px-1 py-0.5 border-none outline-none ring-0 text-xs font-normal leading-snug font-sans"
         />
       ) : (
         <span
@@ -122,7 +124,7 @@ function TagItemInput({
       {canEdit && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -131,11 +133,11 @@ function TagItemInput({
                 e.stopPropagation();
                 onRemove(tag);
               }}
-              className="size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer invisible group-hover:visible max-md:visible focus-visible:visible relative before:absolute before:-inset-2.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors mt-0.5"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer invisible group-hover:visible max-md:visible focus-visible:visible relative before:absolute before:-inset-2.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors mt-0.5"
               aria-label={`Remove label "${tag}"`}
             >
               <MinusCircle className="size-3.5 shrink-0" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Remove label</TooltipContent>
         </Tooltip>
@@ -311,17 +313,17 @@ export default function TagsSection({
           {canEdit && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setIsAdding(true)}
-                  className="size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
                   aria-label="Add label"
                 >
                   <Plus
                     className="size-3.5 text-foreground shrink-0"
                     strokeWidth={1.5}
                   />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top">Add label</TooltipContent>
             </Tooltip>
@@ -347,7 +349,7 @@ export default function TagsSection({
             <div className="size-4 shrink-0 flex items-center justify-center mt-0.5">
               <Tag className="size-3.5 text-foreground shrink-0" />
             </div>
-            <input
+            <Input
               ref={newTagInputRef}
               autoFocus
               type="text"
@@ -393,11 +395,11 @@ export default function TagsSection({
                   onCancelAdding?.();
                 }
               }}
-              className="flex-1 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground px-1 py-0.5 border-none outline-none ring-0 text-xs font-normal leading-snug font-sans"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground px-1 py-0.5 border-none outline-none ring-0 text-xs font-normal leading-snug font-sans"
             />
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onMouseDown={(e) => {
                     e.preventDefault();
@@ -408,11 +410,11 @@ export default function TagsSection({
                     setActiveSuggestionIdx(-1);
                     onCancelAdding?.();
                   }}
-                  className="size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer relative before:absolute before:-inset-2.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors mt-0.5"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer relative before:absolute before:-inset-2.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors mt-0.5"
                   aria-label="Cancel adding label"
                 >
                   <MinusCircle className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top">Cancel</TooltipContent>
             </Tooltip>
@@ -425,7 +427,7 @@ export default function TagsSection({
               className="mt-1 ml-6 mr-1 p-1 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 z-20 max-h-40 overflow-y-auto scrollbar-thin"
             >
               {autocompleteSuggestions.map((sug, idx) => (
-                <button
+                <Button variant="ghost"
                   key={sug.id || sug.name}
                   type="button"
                   role="option"
@@ -435,7 +437,7 @@ export default function TagsSection({
                     commitNewTagValue(sug.name);
                   }}
                   className={cn(
-                    "w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs text-foreground hover:bg-muted cursor-pointer transition-colors",
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs text-foreground hover:bg-muted cursor-pointer transition-colors",
                     idx === activeSuggestionIdx && "bg-muted font-medium",
                   )}
                 >
@@ -448,7 +450,7 @@ export default function TagsSection({
                       {sug.itemCount}
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
             </div>
           )}

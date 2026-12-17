@@ -168,7 +168,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                     className="px-3 text-12 text-foreground truncate max-w-[190px]"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       title={linkedRun?.name ?? cap.manifest?.run?.name ?? undefined}
                       onClick={() => {
@@ -176,10 +176,10 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                         setInspectorOpen(true);
                         setActiveView('all-runs');
                       }}
-                      className="block max-w-full truncate text-left text-foreground hover:underline underline-offset-2 cursor-pointer"
+                      className="block max-w-full truncate text-left text-foreground hover:underline underline-offset-2 cursor-pointer h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none font-normal text-[length:inherit] justify-start hover:bg-transparent"
                     >
                       {linkedRun?.name ?? cap.manifest?.run?.name ?? '—'}
-                    </button>
+                    </Button>
                   </td>
                   <td className="px-3 font-mono text-11 text-muted-foreground truncate max-w-[260px]">
                     {[
@@ -235,13 +235,13 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                   <td className="w-11 px-1.5 text-right" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost" size="icon-xs"
                           type="button"
                           aria-label={`Actions for ${cap.name}`}
                           className="relative inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                         >
                           <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"
@@ -311,7 +311,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                   variant="outline"
                   className="hidden md:inline-flex h-5 bg-muted/40 text-11 font-normal text-muted-foreground hover:text-foreground hover:bg-muted max-w-[180px] cursor-pointer"
                 >
-                  <button
+                  <Button variant="ghost" className="h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none font-[weight:inherit] text-[length:inherit] whitespace-normal text-inherit hover:bg-transparent"
                     type="button"
                     onClick={() => {
                       setActiveRunId(selectedCapsule.runId);
@@ -320,7 +320,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                     }}
                   >
                     <span className="truncate">Run: {selectedRunLabel}</span>
-                  </button>
+                  </Button>
                 </Badge>
               )}
               {selectedCapsule.gitCommit && (

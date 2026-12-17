@@ -34,6 +34,7 @@ import {
   useActiveLibrarySpace,
 } from "@/features/library/core/coordinator/navigation.coordinator";
 import type { Item } from "@/features/library/types/core.types";
+import { Input } from "@/shared/components/ui/input";
 
 interface BreadcrumbSwitcherOption {
   id: string;
@@ -82,16 +83,16 @@ function BreadcrumbChevronSwitcher({
       }}
     >
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
-          className="group/chevron flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors cursor-pointer outline-none shrink-0"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted group/chevron flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors cursor-pointer outline-none shrink-0"
           aria-label="Switch item"
         >
           <ChevronRight
             className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/chevron:rotate-90"
             strokeWidth={1.5}
           />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
@@ -110,12 +111,12 @@ function BreadcrumbChevronSwitcher({
           }}
         >
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
-            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
         </div>
 
@@ -451,9 +452,9 @@ export function LibraryTopbar({
                   {isCrumbClickable ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button"
-                          className="flex items-center gap-1.5 h-7 px-1.5 rounded-md text-13 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0 select-none text-left relative before:absolute before:-inset-1.5 md:before:hidden"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted flex items-center gap-1.5 h-7 px-1.5 rounded-md text-13 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0 select-none text-left relative before:absolute before:-inset-1.5 md:before:hidden"
                           onClick={() => onNavigateCrumb(crumb.id)}
                         >
                           {crumb.icon ? (
@@ -470,7 +471,7 @@ export function LibraryTopbar({
                           <span className="text-13 tracking-tight truncate max-w-[120px] sm:max-w-[180px] font-medium text-foreground">
                             {crumb.name}
                           </span>
-                        </button>
+                        </Button>
                       </TooltipTrigger>
                       <TooltipContent side="bottom" sideOffset={6}>
                         {crumb.name}

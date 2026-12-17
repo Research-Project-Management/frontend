@@ -5,6 +5,7 @@ import {
   useCreateGroupMutation,
   useDeletedGroupsQuery,
   useDeleteGroupMutation,
+  useDomainSpecsQuery,
   useExperimentLibraryPapersQuery,
   useExperimentWorkItemLinksQuery,
   useExperimentWorkItemsQuery,
@@ -25,6 +26,13 @@ import { useExperimentsUIStore } from '../store/ui.store';
 import { ensureExperimentsPortsRegistered } from './ports.bootstrap';
 
 ensureExperimentsPortsRegistered();
+
+export function useExperimentDomainSpecsCoordinator(
+  spaceId: string | null,
+  enabled = true,
+) {
+  return useDomainSpecsQuery(spaceId, enabled);
+}
 
 export function useExperimentGroupsCoordinator(
   spaceId: string | null,

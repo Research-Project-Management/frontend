@@ -17,6 +17,7 @@ import {
 } from './RunRowActions';
 import { RunStatusGlyph } from './RunStatusGlyph';
 
+import { Button } from '@/shared/components/ui/button';
 interface RunTableRowProps extends RunActionHandlers {
   run: ExperimentRunItem;
   index: number;
@@ -146,7 +147,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                 {run.isStarred && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost" size="icon-xs"
                         type="button"
                         disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
@@ -154,10 +155,10 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleStar?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Remove star' : 'Starred'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
                       >
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>
                       {canEdit && !isTrash && !run.isFrozen
@@ -170,7 +171,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                 {run.isBaseline && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost" size="icon-xs"
                         type="button"
                         disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
@@ -178,10 +179,10 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleBaseline?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark Baseline' : 'Baseline reference'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
                       >
                         <Flag className="size-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>Baseline reference</TooltipContent>
                   </Tooltip>
@@ -190,7 +191,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                 {run.isSota && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost" size="icon-xs"
                         type="button"
                         disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
@@ -198,10 +199,10 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleSota?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark SOTA' : 'SOTA benchmark'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
                       >
                         <Award className="size-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>SOTA benchmark</TooltipContent>
                   </Tooltip>

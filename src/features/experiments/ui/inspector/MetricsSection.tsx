@@ -15,6 +15,8 @@ import type { MetricMap } from '../../types/common.types';
 import type { MetricPointItem } from '../../types/run.types';
 import { MetricCurveChart } from './MetricCurveChart';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 interface MetricsSectionProps {
   summaryMetrics: MetricMap;
   editedMetricKeys?: Record<string, string>;
@@ -123,7 +125,7 @@ function MetricRow({
       )}
     >
       {isEditingKey && editable ? (
-        <input
+        <Input
           autoFocus
           type="text"
           value={keyDraft}
@@ -144,17 +146,17 @@ function MetricRow({
           className="h-6 w-full min-w-0 rounded-sm border border-primary bg-background px-1.5 font-sans text-12 text-foreground outline-none ring-1 ring-ring"
         />
       ) : editable ? (
-        <button
+        <Button variant="ghost"
           type="button"
           title={metricKey}
           onClick={() => {
             setKeyDraft(metricKey);
             setIsEditingKey(true);
           }}
-          className="w-full min-w-0 text-left font-sans truncate text-muted-foreground hover:text-foreground cursor-text rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+          className="w-full min-w-0 text-left font-sans truncate text-muted-foreground hover:text-foreground cursor-text rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors h-auto has-[>svg]:px-1 gap-0 font-normal text-[length:inherit] justify-start hover:bg-transparent"
         >
           {metricKey}
-        </button>
+        </Button>
       ) : (
         <span title={metricKey} className="font-sans truncate text-muted-foreground cursor-default">
           {metricKey}
@@ -179,7 +181,7 @@ function MetricRow({
         )}
 
         {isEditing && editable ? (
-          <input
+          <Input
             autoFocus
             type="text"
             inputMode="decimal"
@@ -201,17 +203,17 @@ function MetricRow({
             className="h-6 w-28 rounded-sm border border-primary bg-background px-1.5 text-right font-mono tabular-nums font-medium text-12 text-foreground outline-none ring-1 ring-ring"
           />
         ) : editable ? (
-          <button
+          <Button variant="ghost"
             type="button"
             title={rawString}
             onClick={() => {
               setDraft(rawString);
               setIsEditing(true);
             }}
-            className="font-mono tabular-nums font-medium text-foreground cursor-text hover:bg-muted/70 rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+            className="font-mono tabular-nums font-medium text-foreground cursor-text hover:bg-muted/70 rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors h-auto has-[>svg]:px-1 gap-0 text-[length:inherit] whitespace-normal"
           >
             {formatted}
-          </button>
+          </Button>
         ) : (
           <span title={rawString} className="font-mono tabular-nums font-medium text-foreground cursor-default">
             {formatted}
@@ -219,14 +221,14 @@ function MetricRow({
         )}
 
         {editable && !(isEditing || isEditingKey) && (
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label={`Remove metric ${metricKey}`}
             onClick={() => onRemove(metricKey)}
-            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -361,7 +363,7 @@ export function MetricsSection({
           }}
           className="flex items-center gap-1.5 px-1.5 py-1 rounded-md"
         >
-          <input
+          <Input
             autoFocus
             type="text"
             value={newKey}
@@ -383,7 +385,7 @@ export function MetricsSection({
             aria-label="New metric name"
             className="h-7 flex-1 min-w-0 rounded-md border border-border bg-background px-2 font-sans text-12 text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <input
+          <Input
             ref={newValueInputRef}
             type="text"
             inputMode="decimal"
@@ -402,7 +404,7 @@ export function MetricsSection({
             aria-label="New metric value"
             className="h-7 w-24 rounded-md border border-border bg-background px-2 text-right font-mono tabular-nums text-12 text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label="Cancel adding metric"
             onMouseDown={(e) => {
@@ -412,7 +414,7 @@ export function MetricsSection({
             className="size-6 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
       )}
 

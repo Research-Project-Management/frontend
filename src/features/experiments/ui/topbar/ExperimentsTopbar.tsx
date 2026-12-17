@@ -126,17 +126,17 @@ export function ExperimentsTopbar({
 
         {activeGroup && activeView === 'all-runs' ? (
           <nav aria-label="Breadcrumbs" className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setSelectedGroupId(null);
                 setActiveView('all-runs');
               }}
-              className="flex items-center gap-1.5 h-7 px-1.5 rounded-md text-13 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+              className="flex items-center gap-1.5 h-7 px-1.5 rounded-md text-13 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0 py-0 has-[>svg]:px-1.5 whitespace-normal"
             >
               <FlaskConical className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
               <span className="truncate max-w-[140px] sm:max-w-[180px]">{spaceName}</span>
-            </button>
+            </Button>
 
             <GroupBreadcrumbSwitcher
               groups={groups}

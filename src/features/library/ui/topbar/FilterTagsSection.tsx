@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { TagWithCount } from "@/features/library/types/core.types";
+import { Button } from "@/shared/components/ui/button";
 
 interface FilterTagsSectionProps {
   matchingTags: Array<{ tag: TagWithCount; score: number }>;
@@ -68,26 +69,26 @@ export function FilterTagsSection({
   return (
     <div className="-mx-2 px-2 border-t border-border pt-1.5 mt-0.5 first:border-t-0 first:pt-0.5 first:mt-0 shrink-0">
       <div className="flex w-full items-center justify-between py-1 px-1 text-12 font-medium text-foreground select-none">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setTagsOpen(!tagsOpen)}
-          className="flex items-center gap-1.5 flex-1 text-left cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center gap-1.5 flex-1 text-left cursor-pointer"
         >
           <span>Labels</span>
-        </button>
+        </Button>
 
         <div className="flex items-center gap-0.5">
           {(onToggleShowAutomaticTags || onDeleteAutomaticTags) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={(e) => e.stopPropagation()}
-                  className="size-5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   aria-label="Label filter options"
                 >
                   <MoreHorizontal className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52 text-xs">
                 {onToggleShowAutomaticTags && (
@@ -127,10 +128,10 @@ export function FilterTagsSection({
             </DropdownMenu>
           )}
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setTagsOpen(!tagsOpen)}
-            className="size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer"
             aria-label={tagsOpen ? "Collapse labels" : "Expand labels"}
           >
             {tagsOpen ? (
@@ -138,7 +139,7 @@ export function FilterTagsSection({
             ) : (
               <ChevronDown className="size-3.5 text-foreground shrink-0" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 

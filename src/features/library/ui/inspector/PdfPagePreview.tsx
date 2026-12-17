@@ -12,6 +12,7 @@ import {
 } from '@/shared/lib/pdfjs-worker';
 import { usePdf } from '@/features/library/subsystems/reader/core/use-reader';
 import type { Item } from '@/features/library/types/core.types';
+import { Button } from '@/shared/components/ui/button';
 
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
@@ -170,16 +171,16 @@ export function PdfPageCanvas({
       ) : (
         <div className="h-60 flex flex-col items-center justify-center gap-2 px-4 text-center text-12 text-foreground">
           <span>{pdfError || "Preview unavailable"}</span>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={(event) => {
               event.stopPropagation();
               retryPdf();
             }}
-            className="h-7 px-2.5 rounded-md border border-border text-foreground hover:bg-muted cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent hover:bg-muted h-7 px-2.5 rounded-md border border-border text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
             Retry preview
-          </button>
+          </Button>
         </div>
       )}
 
@@ -188,7 +189,7 @@ export function PdfPageCanvas({
           className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10"
           onClick={(e) => e.stopPropagation()}
         >
-          <button
+          <Button variant="ghost"
             type="button"
             disabled={currentPage <= 1}
             onClick={(e) => {
@@ -196,11 +197,11 @@ export function PdfPageCanvas({
               setCurrentPage((p) => Math.max(1, p - 1));
             }}
             aria-label="Previous page"
-            className="size-7 rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-7 rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center cursor-pointer transition-colors"
           >
             <ChevronLeft className="size-4 shrink-0" />
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             disabled={currentPage >= numPages}
             onClick={(e) => {
@@ -208,10 +209,10 @@ export function PdfPageCanvas({
               setCurrentPage((p) => Math.min(numPages, p + 1));
             }}
             aria-label="Next page"
-            className="size-7 rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-7 rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center cursor-pointer transition-colors"
           >
             <ChevronRight className="size-4 shrink-0" />
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -259,17 +260,17 @@ export function PdfPagePreview({
               Click to open in Reader or load page preview
             </p>
           </div>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={(event) => {
               event.stopPropagation();
               setPreviewRequested(true);
             }}
-            className="h-7 px-2.5 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent hover:bg-background h-7 px-2.5 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Eye className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
             <span>Load Preview</span>
-          </button>
+          </Button>
         </div>
       ) : (
         <PdfPageCanvas

@@ -14,6 +14,7 @@ import {
   useIsTablet,
 } from '@/shared/hooks/use-media-query';
 import { PanelLeft } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
 
 export default function ChatAiLayout({
   children,
@@ -65,14 +66,15 @@ function ChatAiContent({ children }: { children?: React.ReactNode }) {
         {(!isSidebarOpen || isTablet) && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={toggleSidebar}
-                className="absolute top-2.5 left-3.5 z-20 size-8 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                className="px-0 py-0 gap-0 font-normal absolute top-2.5 left-3.5 z-20 size-8 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                 aria-label="Open sidebar"
               >
                 <PanelLeft className="size-4 shrink-0" aria-hidden="true" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="right" className="text-12">
               Open sidebar

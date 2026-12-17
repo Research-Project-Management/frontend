@@ -9,11 +9,11 @@
 
 export type PaginationMeta = {
   page: number;
-  limit: number;
-  total: number;
+  pageSize: number;
+  totalItems: number;
   totalPages: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
 };
 
 export type ApiResponse<T> = {
@@ -22,6 +22,7 @@ export type ApiResponse<T> = {
   success: boolean;
   pagination?: PaginationMeta;
   timestamp?: string;
+  requestId?: string;
 };
 
 export type PaginatedResponse<T> = ApiResponse<T[]> & {

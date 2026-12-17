@@ -8,6 +8,7 @@ import {
   Users,
   CircleDot,
   Tag,
+  ShieldCheck,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/shared/lib/utils';
@@ -31,6 +32,12 @@ const PROJECT_SETTINGS_NAV = [
     label: 'States',
     icon: CircleDot,
     href: '/states',
+  },
+  {
+    key: 'approvals' as const,
+    label: 'Approvals',
+    icon: ShieldCheck,
+    href: '/approvals',
   },
   {
     key: 'labels' as const,

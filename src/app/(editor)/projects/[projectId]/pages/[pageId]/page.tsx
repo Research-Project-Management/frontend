@@ -1,8 +1,11 @@
-import type { Metadata } from 'next';
-import ClientEditor from '@/features/editor/shell/ClientEditor';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Editor' };
-
-export default function ProjectPageDetail() {
-  return <ClientEditor />;
+/** Compatibility alias. Writing is the canonical user-facing route. */
+export default async function LegacyProjectPageDetail({
+  params,
+}: {
+  params: Promise<{ projectId: string; pageId: string }>;
+}) {
+  const { projectId, pageId } = await params;
+  redirect(`/projects/${encodeURIComponent(projectId)}/writing/${encodeURIComponent(pageId)}`);
 }

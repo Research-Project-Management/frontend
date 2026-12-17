@@ -95,10 +95,11 @@ export function CoverModal({
 
         {/* ── Top Tabs Segment Control ── */}
         <div className="grid grid-cols-3 p-1 rounded-md bg-muted border border-border">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setTab('unsplash')}
             className={cn(
+              'px-0 py-0 gap-0 whitespace-normal',
               'relative h-8 text-12 font-medium rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
               tab === 'unsplash'
                 ? 'bg-background text-foreground font-semibold shadow-xs'
@@ -106,12 +107,13 @@ export function CoverModal({
             )}
           >
             Unsplash
-          </button>
+          </Button>
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setTab('images')}
             className={cn(
+              'px-0 py-0 gap-0 whitespace-normal',
               'relative h-8 text-12 font-medium rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
               tab === 'images'
                 ? 'bg-background text-foreground font-semibold shadow-xs'
@@ -119,12 +121,13 @@ export function CoverModal({
             )}
           >
             Images
-          </button>
+          </Button>
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setTab('upload')}
             className={cn(
+              'px-0 py-0 gap-0 whitespace-normal',
               'relative h-8 text-12 font-medium rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
               tab === 'upload'
                 ? 'bg-background text-foreground font-semibold shadow-xs'
@@ -132,7 +135,7 @@ export function CoverModal({
             )}
           >
             Upload
-          </button>
+          </Button>
         </div>
 
         {/* ── Tab 1: Unsplash ── */}
@@ -157,11 +160,11 @@ export function CoverModal({
             {/* 4-Col Grid of Photos */}
             <div className="max-h-72 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-0.5">
               {filteredUnsplashPhotos.map((url, i) => (
-                <button
+                <Button variant="ghost"
                   key={`unsplash-${i}`}
                   type="button"
                   onClick={() => handlePick(url)}
-                  className="group relative aspect-video rounded-lg overflow-hidden border border-border hover:border-border transition-all cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal text-inherit hover:bg-transparent group relative aspect-video rounded-lg overflow-hidden border border-border hover:border-border transition-all cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
                 >
                   <img
                     src={url}
@@ -171,7 +174,7 @@ export function CoverModal({
                   {currentCover === url && (
                     <div className="absolute inset-0 bg-primary/20 ring-1 ring-primary ring-inset rounded-lg" />
                   )}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -181,11 +184,11 @@ export function CoverModal({
         {tab === 'images' && (
           <div className="max-h-80 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-0.5">
             {CURATED_COVER_IMAGES.map((url, i) => (
-              <button
+              <Button variant="ghost"
                 key={`curated-${i}`}
                 type="button"
                 onClick={() => handlePick(url)}
-                className="group relative aspect-video rounded-lg overflow-hidden border border-border hover:border-border transition-all cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal text-inherit hover:bg-transparent group relative aspect-video rounded-lg overflow-hidden border border-border hover:border-border transition-all cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
               >
                 <img
                   src={url}
@@ -195,7 +198,7 @@ export function CoverModal({
                 {currentCover === url && (
                   <div className="absolute inset-0 bg-primary/20 ring-1 ring-primary ring-inset rounded-lg" />
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         )}

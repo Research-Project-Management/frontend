@@ -200,10 +200,11 @@ async function silentRefresh(staleTokenAt401?: string | null): Promise<RefreshTo
             };
           }
 
+          const hasValidAccessToken = isTokenValid(getAuthToken(), 5);
           const isSessionInvalid =
             refreshResponse.status === 401 ||
             refreshResponse.status === 403 ||
-            refreshResponse.status === 400;
+            (refreshResponse.status === 400 && !hasValidAccessToken);
           return {
             success: false,
             accessToken: null,

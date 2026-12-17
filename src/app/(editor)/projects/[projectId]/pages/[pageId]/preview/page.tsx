@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
-import { DetachedPdfViewer } from '@/features/editor/subsystems/compiler';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'PDF Preview' };
-
-export default function DetachedPdfPreviewPage() {
-  return <DetachedPdfViewer />;
+export default async function LegacyProjectPdfPreview({
+  params,
+}: { params: Promise<{ projectId: string; pageId: string }> }) {
+  const { projectId, pageId } = await params;
+  redirect(`/projects/${encodeURIComponent(projectId)}/writing/${encodeURIComponent(pageId)}/preview`);
 }

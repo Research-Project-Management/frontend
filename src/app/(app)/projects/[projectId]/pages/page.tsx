@@ -1,11 +1,11 @@
-import '@/shared/lib/dom-polyfill';
-import type { Metadata } from 'next';
-import PagesView from '@/features/pages/PagesView';
+import { redirect } from 'next/navigation';
 
-export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = { title: 'Pages' };
-
-export default function ProjectPagesRoute() {
-  return <PagesView />;
+/** Compatibility alias. Writing is the canonical user-facing route. */
+export default async function LegacyProjectPagesRoute({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = await params;
+  redirect(`/projects/${encodeURIComponent(projectId)}/writing`);
 }

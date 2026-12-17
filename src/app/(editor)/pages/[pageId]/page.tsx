@@ -1,8 +1,11 @@
-import type { Metadata } from 'next';
-import ClientEditor from '@/features/editor/shell/ClientEditor';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Editor' };
-
-export default function PersonalPageEditor() {
-  return <ClientEditor />;
+/** Compatibility alias. Writing is the canonical user-facing route. */
+export default async function LegacyPersonalPageEditor({
+  params,
+}: {
+  params: Promise<{ pageId: string }>;
+}) {
+  const { pageId } = await params;
+  redirect(`/writing/${encodeURIComponent(pageId)}`);
 }

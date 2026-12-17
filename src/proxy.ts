@@ -15,6 +15,7 @@ const PROTECTED_PREFIXES = [
   '/ai',
   '/your-work',
   '/stickies',
+  '/writing',
   '/pages',
   '/chat',
 ];

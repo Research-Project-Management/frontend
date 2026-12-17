@@ -6,6 +6,7 @@ import {
   X,
 } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { EMOJI_CATEGORIES, SKIN_TONES, type EmojiItem } from './emoji-data';
 import { ICONS, ICON_PALETTE, ICON_MAP, type IconItem } from './icon-data';
@@ -118,10 +119,11 @@ export default function IconPickerBody({
     <>
       {/* ── Top Tabs Segmented Control ───────────────────────── */}
       <div className="grid grid-cols-2 p-0.5 rounded-md bg-muted border border-border/50 gap-0.5">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setTab('emoji')}
           className={cn(
+            'px-0 py-0 whitespace-normal hover:bg-background',
             'h-7 text-xs rounded-md transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5',
             tab === 'emoji'
               ? 'bg-background text-foreground font-semibold'
@@ -129,11 +131,12 @@ export default function IconPickerBody({
           )}
         >
           Emoji
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           onClick={() => setTab('icon')}
           className={cn(
+            'px-0 py-0 whitespace-normal hover:bg-background',
             'h-7 text-xs rounded-md transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5',
             tab === 'icon'
               ? 'bg-background text-foreground font-semibold'
@@ -141,7 +144,7 @@ export default function IconPickerBody({
           )}
         >
           Icon
-        </button>
+        </Button>
       </div>
 
       {/* ── Search Input Row ─────────────────────────────────── */}
@@ -155,34 +158,36 @@ export default function IconPickerBody({
             className="h-8.5 text-xs rounded-md border-border pl-2.5 pr-7 bg-background text-foreground focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary placeholder:text-muted-foreground"
           />
           {search && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none font-normal hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer"
               title="Clear search"
             >
               <X className="size-3 shrink-0" />
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Right Action: Skin tone selector (Emoji tab) OR Selected Icon Preview (Icon tab) */}
         {tab === 'emoji' ? (
           <div className="relative shrink-0">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setShowSkinToneMenu(!showSkinToneMenu)}
-              className="size-8 rounded-md hover:bg-muted flex items-center justify-center text-lg border border-border/60 transition-transform active:scale-95 cursor-pointer"
+              className="px-0 py-0 gap-0 font-normal size-8 rounded-md hover:bg-muted flex items-center justify-center text-lg border border-border/60 transition-transform active:scale-95 cursor-pointer"
               title={`Skin tone: ${activeSkinTone.label}`}
               aria-label="Select skin tone"
             >
               {activeSkinTone.symbol}
-            </button>
+            </Button>
 
             {showSkinToneMenu && (
               <div className="absolute right-0 top-9.5 z-50 p-1 bg-popover border border-border rounded-md flex items-center gap-1 animate-in fade-in zoom-in-95">
                 {SKIN_TONES.map((st, idx) => (
-                  <button
+                  <Button variant="ghost"
                     key={st.id}
                     type="button"
                     onClick={() => {
@@ -190,13 +195,14 @@ export default function IconPickerBody({
                       setShowSkinToneMenu(false);
                     }}
                     className={cn(
+                      'px-0 py-0 gap-0 font-normal whitespace-normal text-inherit',
                       'size-7 rounded-md text-base flex items-center justify-center hover:bg-muted transition-transform cursor-pointer',
                       currentSkinToneIndex === idx && 'bg-muted ring-1 ring-primary'
                     )}
                     title={st.label}
                   >
                     {st.symbol}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -238,15 +244,15 @@ export default function IconPickerBody({
                   {searchFilteredEmojis.map(({ emojiItem }, idx) => {
                     const renderedEmoji = applySkinTone(emojiItem);
                     return (
-                      <button
+                      <Button variant="ghost"
                         key={`${emojiItem.name}-${idx}`}
                         type="button"
                         onClick={() => handleEmojiClick(emojiItem)}
-                        className="w-full h-8 flex items-center justify-center rounded-md text-lg hover:bg-muted active:scale-95 transition-transform cursor-pointer select-none"
+                        className="px-0 py-0 gap-0 font-normal whitespace-normal text-inherit w-full h-8 flex items-center justify-center rounded-md text-lg hover:bg-muted active:scale-95 transition-transform cursor-pointer select-none"
                         title={emojiItem.name}
                       >
                         {renderedEmoji}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -263,15 +269,15 @@ export default function IconPickerBody({
                     {category.emojis.map((emojiItem, idx) => {
                       const renderedEmoji = applySkinTone(emojiItem);
                       return (
-                        <button
+                        <Button variant="ghost"
                           key={`${emojiItem.name}-${idx}`}
                           type="button"
                           onClick={() => handleEmojiClick(emojiItem)}
-                          className="w-full h-8 flex items-center justify-center rounded-md text-lg hover:bg-muted active:scale-95 transition-transform cursor-pointer select-none"
+                          className="px-0 py-0 gap-0 font-normal whitespace-normal text-inherit w-full h-8 flex items-center justify-center rounded-md text-lg hover:bg-muted active:scale-95 transition-transform cursor-pointer select-none"
                           title={emojiItem.name}
                         >
                           {renderedEmoji}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -287,11 +293,12 @@ export default function IconPickerBody({
         <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between px-0.5 pt-0.5">
             {ICON_PALETTE.map((c) => (
-              <button
+              <Button variant="ghost"
                 key={c.id}
                 type="button"
                 onClick={() => handleColorSelect(c.hex)}
                 className={cn(
+                  'px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal text-inherit hover:bg-transparent has-[>svg]:px-0',
                   'size-5.5 rounded-full transition-transform cursor-pointer relative flex items-center justify-center',
                   selectedColor === c.hex && 'scale-110 ring-2 ring-primary ring-offset-2 ring-offset-background'
                 )}
@@ -302,7 +309,7 @@ export default function IconPickerBody({
                 {selectedColor === c.hex && (
                   <Check className="size-3 text-white shrink-0" />
                 )}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -316,18 +323,18 @@ export default function IconPickerBody({
                 {filteredIcons.map((item) => {
                   const IconComp = item.icon;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={item.id}
                       type="button"
                       onClick={() => handleIconClick(item)}
-                      className="w-full h-8 flex items-center justify-center rounded-md hover:bg-muted active:scale-95 transition-transform cursor-pointer"
+                      className="px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 w-full h-8 flex items-center justify-center rounded-md hover:bg-muted active:scale-95 transition-transform cursor-pointer"
                       title={item.name}
                     >
                       <IconComp
                         className="size-4.5 transition-colors"
                         style={{ color: selectedColor }}
                       />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
-import { HistoryPage } from '@/features/editor/subsystems/history';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'History' };
-
-export default function PersonalPageHistoryRoute() {
-  return <HistoryPage />;
+export default async function LegacyPersonalPageHistory({
+  params,
+}: { params: Promise<{ pageId: string }> }) {
+  const { pageId } = await params;
+  redirect(`/writing/${encodeURIComponent(pageId)}/history`);
 }

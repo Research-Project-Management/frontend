@@ -79,7 +79,11 @@ export function getQueryClient(): QueryClient {
       reclaim: ({ level }) => {
         if (level === 'logout') {
           const count = client.getQueryCache().getAll().length;
-          client.clear();
+          client.setQueryData(['auth', 'session'], null);
+          client.removeQueries({
+            predicate: (query) =>
+              query.queryKey[0] !== 'auth' || query.queryKey[1] !== 'session',
+          });
           return count;
         }
         if (level === 'pressure' || level === 'tab-hidden') {

@@ -59,7 +59,7 @@ const PROJECT_SHELL_PREFIXES = [
 
 function usesProjectShell(pathname: string): boolean {
   if (
-    /^\/projects\/[^/]+\/pages(\/|$)/.test(pathname) ||
+    /^\/projects\/[^/]+\/writing(\/|$)/.test(pathname) ||
     /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname) ||
     /^\/projects\/[^/]+\/settings(\/|$)/.test(pathname)
   ) {

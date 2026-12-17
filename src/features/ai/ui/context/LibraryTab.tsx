@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
+import { Button } from '@/shared/components/ui/button';
 import React, { useId, useState } from 'react';
 import {
   ChevronRight,
@@ -86,10 +88,10 @@ export function LibraryTab({
                 : 'hover:bg-muted/60 text-muted-foreground hover:text-foreground',
             )}
           >
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setSelectedCollectionId(node.id)}
-              className="flex-1 min-w-0 flex items-center gap-2 text-12 text-left cursor-pointer outline-none"
+              className="h-auto justify-start px-0 py-0 rounded-none font-normal text-inherit hover:bg-transparent has-[>svg]:px-0 flex-1 min-w-0 flex items-center gap-2 text-12 text-left cursor-pointer outline-none"
             >
               {isExp ? (
                 <FolderOpen
@@ -103,10 +105,10 @@ export function LibraryTab({
                 />
               )}
               <span className="truncate flex-1">{node.name}</span>
-            </button>
+            </Button>
 
             {hasChildren && (
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 aria-expanded={isExp}
                 aria-label={`${isExp ? 'Collapse' : 'Expand'} ${node.name}`}
@@ -119,7 +121,7 @@ export function LibraryTab({
                     return next;
                   });
                 }}
-                className="size-5 flex items-center justify-center hover:bg-foreground/10 rounded cursor-pointer outline-none shrink-0"
+                className="size-5 p-0 flex items-center justify-center hover:bg-foreground/10 rounded cursor-pointer outline-none shrink-0"
               >
                 <ChevronRight
                   className={cn(
@@ -128,7 +130,7 @@ export function LibraryTab({
                   )}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             )}
           </div>
           {hasChildren && isExp && (
@@ -141,19 +143,19 @@ export function LibraryTab({
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
       <div className="w-full md:w-56 max-h-36 md:max-h-none border-b md:border-b-0 md:border-r border-border p-3 overflow-y-auto space-y-0.5 shrink-0 bg-background">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setSelectedCollectionId(undefined)}
           className={cn(
-            'w-full h-8 flex items-center gap-2 px-2.5 rounded-md text-12 text-left cursor-pointer transition-colors outline-none',
+            'justify-start py-0 font-normal has-[>svg]:px-2.5 w-full h-8 flex items-center gap-2 px-2.5 rounded-md text-12 text-left cursor-pointer transition-colors outline-none',
             !selectedCollectionId
-              ? 'bg-muted text-foreground font-medium'
+              ? 'bg-muted text-foreground font-medium hover:bg-muted'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
           )}
         >
           <Library className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{spaceId ? 'Project library' : 'My library'}</span>
-        </button>
+        </Button>
         {renderCollectionTree(tree)}
       </div>
 
@@ -164,12 +166,12 @@ export function LibraryTab({
               className="size-3.5 text-muted-foreground shrink-0"
               aria-hidden="true"
             />
-            <input
+            <Input
               aria-label="Search library"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+              className="h-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
             />
           </div>
         </div>
@@ -206,16 +208,16 @@ export function LibraryTab({
               const rowId = `${listId}-${itemId}`;
               const badge = READINESS_META[readiness];
               return (
-                <button
+                <Button variant="ghost"
                   key={itemId}
                   type="button"
                   role="checkbox"
                   aria-checked={isChecked}
                   onClick={() => onToggle(entry)}
                   className={cn(
-                    'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto justify-start font-normal whitespace-normal text-inherit text-[length:inherit] w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isChecked
-                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30'
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 hover:bg-primary/10'
                       : 'hover:bg-muted/60',
                   )}
                 >
@@ -249,7 +251,7 @@ export function LibraryTab({
                       </p>
                     )}
                   </div>
-                </button>
+                </Button>
               );
             })
           )}

@@ -82,6 +82,7 @@ export function useFileUpload(spaceId?: string | null) {
     async (
       files: File[],
       overrideSpaceId?: string | null,
+      options?: { promoteToKb?: boolean },
     ): Promise<SourceEntry[]> => {
       if (!files.length) return [];
 
@@ -130,19 +131,24 @@ export function useFileUpload(spaceId?: string | null) {
             }
             continue;
           }
-          const res = await uploadDocument(targetSpaceId, file, (progress) => {
-            setUploadingFiles((prev) =>
-              prev.map((item) =>
-                item.id === tempId
-                  ? {
-                      ...item,
-                      progress: progress.percent,
-                      stage: progress.stage,
-                    }
-                  : item,
-              ),
-            );
-          });
+          const res = await uploadDocument(
+            targetSpaceId,
+            file,
+            (progress) => {
+              setUploadingFiles((prev) =>
+                prev.map((item) =>
+                  item.id === tempId
+                    ? {
+                        ...item,
+                        progress: progress.percent,
+                        stage: progress.stage,
+                      }
+                    : item,
+                ),
+              );
+            },
+            options,
+          );
           if (res.id && !cancelledIdsRef.current.has(tempId)) {
             uploaded.push({
               id: res.id,

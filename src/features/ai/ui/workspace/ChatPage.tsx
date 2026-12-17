@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, {
   useCallback,
   useEffect,
@@ -9,11 +10,11 @@ import React, {
 } from 'react';
 import {
   ArrowDown,
+  BookOpen,
   Loader2,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
-import { cn } from '@/shared/lib/utils';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
@@ -44,6 +45,7 @@ import {
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
 import { ChatLandingView } from './ChatLandingView';
+import { KnowledgeDrawer } from './KnowledgeDrawer';
 import { EmptyConversation } from './chat-page.constants';
 
 export function ChatPage() {
@@ -81,6 +83,7 @@ export function ChatPage() {
   const workspaceSpaceKey = toCompanionSpaceKey(workspaceSpaceId);
   const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [promptToFill, setPromptToFill] = useState(initialQ ?? '');
   const [draftRevision, setDraftRevision] = useState(0);
@@ -224,9 +227,6 @@ export function ChatPage() {
         attachmentSources: turnCtx.sources,
         webSearchEnabled: turnCtx.webSearchEnabled,
         webSearchSites: turnCtx.webSearchSites,
-        autonomyLevel: turnCtx.autonomyLevel,
-        ...(turnCtx.planMode ? { planMode: true } : {}),
-        ...(turnCtx.presetId ? { presetId: turnCtx.presetId } : {}),
       });
 
       turnCtx.clearSources();
@@ -341,171 +341,182 @@ export function ChatPage() {
     !thread.isLoadingHistory &&
     thread.messages.length === 0;
 
-  if (showWelcome) {
-    return (
-      <ChatLandingView
-        isSidebarOpen={isSidebarOpen}
-        workspaceSpaceId={workspaceSpaceId}
-        effectiveSpaceId={effectiveSpaceId}
-        promptToFill={promptToFill}
-        draftRevision={draftRevision}
-        sources={turnCtx.sources}
-        uploadingFiles={turnCtx.uploadingFiles}
-        isUploading={turnCtx.isUploading}
-        onUploadFiles={turnCtx.uploadFiles}
-        onRemoveSource={turnCtx.removeSource}
-        onToggleSource={turnCtx.toggleSource}
-        pickerTab={pickerTab}
-        onOpenPicker={setPickerTab}
-        selectedIds={selectedIdSet}
-        onSelectSources={(entries) => turnCtx.addSources(entries)}
-        webSearchEnabled={turnCtx.webSearchEnabled}
-        webSearchSites={turnCtx.webSearchSites}
-        onWebSearchChange={turnCtx.setWebSearchEnabled}
-        onWebSearchSitesChange={turnCtx.setWebSearchSites}
-        planMode={turnCtx.planMode}
-        onPlanModeChange={turnCtx.setPlanMode}
-        autonomyLevel={turnCtx.autonomyLevel}
-        onAutonomyLevelChange={turnCtx.setAutonomyLevel}
-        presetId={turnCtx.presetId}
-        onPresetIdChange={turnCtx.setPresetId}
-        isStreaming={thread.isStreaming}
-        onSend={sendMessage}
-        onStop={() => void thread.stop()}
-      />
-    );
-  }
-
   return (
-    <div className="h-full flex flex-col relative">
-      <div
-        ref={scrollContainerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto"
-      >
-        {thread.isLoadingHistory ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="flex gap-1">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="size-2 rounded-full bg-muted-foreground/40 animate-typing-dot motion-reduce:animate-none"
-                  style={{ animationDelay: `${i * 0.2}s` }}
-                />
-              ))}
-            </div>
-          </div>
-        ) : thread.messages.length === 0 && !thread.isStreaming ? (
-          <EmptyConversation />
-        ) : (
-          <div
-            className={cn(
-              'max-w-3xl mx-auto px-4 sm:px-6 pb-6 space-y-6',
-              !isSidebarOpen ? 'pt-11 lg:pt-6' : 'pt-6',
-            )}
-          >
-            {thread.messages.map((msg, i) => {
-              const isLast = i === thread.messages.length - 1;
-              const affectedMutationCount =
-                msg.role === 'user'
-                  ? collectRevertSpanFromIndex(thread.messages, i).mutationCount
-                  : 0;
-              return (
-                <MessageParts
-                  key={msg.id || i}
-                  message={msg}
-                  isStreaming={isLast && thread.isStreaming && msg.role === 'assistant'}
-                  affectedMutationCount={affectedMutationCount}
-                  onUndoMessage={
-                    msg.role === 'user'
-                      ? (revertWorkspaceChanges) =>
-                          handleUndoMessage(i, revertWorkspaceChanges)
-                      : undefined
-                  }
-                  onResumeHitl={handleResumeHitl}
-                  dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
-                />
-              );
-            })}
-
-            {isWaitingFirstChunk && (
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-panel/70 border border-border">
-                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
-                  <span className="text-xs text-muted-foreground">
-                    Thinking…
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {thread.error && (
-              <StreamErrorCard
-                error={thread.error}
-                disabled={thread.isStreaming}
-                onRetry={handleRetry}
-              />
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-        )}
+    <div className="h-full relative">
+      <div className="absolute top-2.5 right-3.5 z-20 flex items-center">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setKnowledgeOpen(true)}
+          aria-label="Open space knowledge"
+          className="h-8 gap-1.5 px-2.5 text-12 font-medium bg-background/85 backdrop-blur-sm border-border/80 shadow-none text-foreground hover:bg-muted cursor-pointer"
+        >
+          <BookOpen className="size-3.5 text-ai shrink-0" aria-hidden="true" />
+          <span>Knowledge</span>
+        </Button>
       </div>
 
-      {/* Input Bar */}
-      <div className="shrink-0 bg-background/80 backdrop-blur-sm p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] relative">
-        {showScrollButton && (
-          <button
-            type="button"
-            onClick={handleScrollToBottom}
-            className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
-            title="Scroll to bottom"
-            aria-label="Scroll to bottom"
-          >
-            <ArrowDown className="size-4 shrink-0" />
-          </button>
-        )}
-
-        {activeClarification && (
-          <div className="max-w-3xl mx-auto mb-2.5">
-            <ClarificationCard
-              interruptId={activeClarification.interruptId}
-              questions={activeClarification.questions}
-              status={activeClarification.status}
-              onResume={handleResumeHitl}
-            />
-          </div>
-        )}
-
-        {!activeClarification && activeHitlApproval && (
-          <div className="max-w-3xl mx-auto mb-2.5">
-            <HitlApprovalPart
-              part={activeHitlApproval}
-              onResume={handleResumeHitl}
-            />
-          </div>
-        )}
-
-        <Composer
-          variant="workspace"
-          placeholder="Ask about your project, library papers, or drafts…"
-          initialValue={promptToFill}
+      {showWelcome ? (
+        <ChatLandingView
+          isSidebarOpen={isSidebarOpen}
+          workspaceSpaceId={workspaceSpaceId}
+          effectiveSpaceId={effectiveSpaceId}
+          promptToFill={promptToFill}
           draftRevision={draftRevision}
-          {...turnCtx.composerContextProps}
+          sources={turnCtx.sources}
+          uploadingFiles={turnCtx.uploadingFiles}
+          isUploading={turnCtx.isUploading}
+          onUploadFiles={turnCtx.uploadFiles}
+          onRemoveSource={turnCtx.removeSource}
+          onToggleSource={turnCtx.toggleSource}
+          pickerTab={pickerTab}
           onOpenPicker={setPickerTab}
+          selectedIds={selectedIdSet}
+          onSelectSources={(entries) => turnCtx.addSources(entries)}
+          webSearchEnabled={turnCtx.webSearchEnabled}
+          webSearchSites={turnCtx.webSearchSites}
+          onWebSearchChange={turnCtx.setWebSearchEnabled}
+          onWebSearchSitesChange={turnCtx.setWebSearchSites}
           isStreaming={thread.isStreaming}
           onSend={sendMessage}
           onStop={() => void thread.stop()}
         />
-      </div>
+      ) : (
+        <div className="h-full flex flex-col relative">
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+            className="flex-1 overflow-y-auto"
+          >
+            {thread.isLoadingHistory ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="flex gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="size-2 rounded-full bg-muted-foreground/40 animate-typing-dot motion-reduce:animate-none"
+                      style={{ animationDelay: `${i * 0.2}s` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : thread.messages.length === 0 && !thread.isStreaming ? (
+              <EmptyConversation />
+            ) : (
+              <div
+                className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-6 space-y-6"
+              >
+                {thread.messages.map((msg, i) => {
+                  const isLast = i === thread.messages.length - 1;
+                  const affectedMutationCount =
+                    msg.role === 'user'
+                      ? collectRevertSpanFromIndex(thread.messages, i).mutationCount
+                      : 0;
+                  return (
+                    <MessageParts
+                      key={msg.id || i}
+                      message={msg}
+                      isStreaming={isLast && thread.isStreaming && msg.role === 'assistant'}
+                      affectedMutationCount={affectedMutationCount}
+                      onUndoMessage={
+                        msg.role === 'user'
+                          ? (revertWorkspaceChanges) =>
+                              handleUndoMessage(i, revertWorkspaceChanges)
+                          : undefined
+                      }
+                      onResumeHitl={handleResumeHitl}
+                      dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
+                    />
+                  );
+                })}
 
-      <ContextPicker
-        open={Boolean(pickerTab)}
-        onOpenChange={(open) => !open && setPickerTab(null)}
-        initialTab={pickerTab ?? 'library'}
+                {isWaitingFirstChunk && (
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-panel/70 border border-border">
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
+                      <span className="text-xs text-muted-foreground">
+                        Thinking…
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {thread.error && (
+                  <StreamErrorCard
+                    error={thread.error}
+                    disabled={thread.isStreaming}
+                    onRetry={handleRetry}
+                  />
+                )}
+
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Input Bar */}
+          <div className="shrink-0 bg-background/80 backdrop-blur-sm p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] relative">
+            {showScrollButton && (
+              <Button variant="outline" size="icon-lg"
+                type="button"
+                onClick={handleScrollToBottom}
+                className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                title="Scroll to bottom"
+                aria-label="Scroll to bottom"
+              >
+                <ArrowDown className="size-4 shrink-0" />
+              </Button>
+            )}
+
+            {activeClarification && (
+              <div className="max-w-3xl mx-auto mb-2.5">
+                <ClarificationCard
+                  interruptId={activeClarification.interruptId}
+                  questions={activeClarification.questions}
+                  status={activeClarification.status}
+                  onResume={handleResumeHitl}
+                />
+              </div>
+            )}
+
+            {!activeClarification && activeHitlApproval && (
+              <div className="max-w-3xl mx-auto mb-2.5">
+                <HitlApprovalPart
+                  part={activeHitlApproval}
+                  onResume={handleResumeHitl}
+                />
+              </div>
+            )}
+
+            <Composer
+              variant="workspace"
+              placeholder="Ask about your project, library papers, or drafts…"
+              initialValue={promptToFill}
+              draftRevision={draftRevision}
+              {...turnCtx.composerContextProps}
+              onOpenPicker={setPickerTab}
+              isStreaming={thread.isStreaming}
+              onSend={sendMessage}
+              onStop={() => void thread.stop()}
+            />
+          </div>
+
+          <ContextPicker
+            open={Boolean(pickerTab)}
+            onOpenChange={(open) => !open && setPickerTab(null)}
+            initialTab={pickerTab ?? 'library'}
+            spaceId={effectiveSpaceId}
+            selectedIds={selectedIdSet}
+            onSelect={(entries) => turnCtx.addSources(entries)}
+          />
+        </div>
+      )}
+
+      <KnowledgeDrawer
+        open={knowledgeOpen}
+        onOpenChange={setKnowledgeOpen}
         spaceId={effectiveSpaceId}
-        selectedIds={selectedIdSet}
-        onSelect={(entries) => turnCtx.addSources(entries)}
       />
     </div>
   );

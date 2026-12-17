@@ -1,5 +1,6 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
 import React, { memo, useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -248,7 +249,7 @@ export const ClarificationCard = memo(function ClarificationCard({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-            <button
+            <Button variant="ghost" size="icon-xs"
               type="button"
               onClick={() => setCollapsed((prev) => !prev)}
               aria-expanded={!collapsed}
@@ -260,10 +261,10 @@ export const ClarificationCard = memo(function ClarificationCard({
               ) : (
                 <ChevronDown className="size-3.5" aria-hidden="true" />
               )}
-            </button>
+            </Button>
 
             {canAct && (
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleSkip}
@@ -271,7 +272,7 @@ export const ClarificationCard = memo(function ClarificationCard({
                 className="size-6 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <X className="size-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -283,16 +284,16 @@ export const ClarificationCard = memo(function ClarificationCard({
             const { isRecommended, cleanLabel, cleanDescription } =
               parseOptionDisplay(opt.label, opt.description);
             return (
-              <button
+              <Button variant="ghost"
                 key={opt.label}
                 type="button"
                 disabled={!canAct || isSubmitting}
                 aria-pressed={active}
                 onClick={() => toggleOption(currentQuestion, opt.label)}
                 className={cn(
-                  'w-full flex items-start gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'h-auto justify-start font-normal whitespace-normal text-[length:inherit] w-full flex items-start gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   active
-                    ? 'bg-ai/10 text-foreground'
+                    ? 'bg-ai/10 text-foreground hover:bg-ai/10'
                     : 'bg-transparent text-foreground hover:bg-muted/60',
                 )}
               >
@@ -318,7 +319,7 @@ export const ClarificationCard = memo(function ClarificationCard({
                     </span>
                   )}
                 </span>
-              </button>
+              </Button>
             );
           })}
 
@@ -346,7 +347,7 @@ export const ClarificationCard = memo(function ClarificationCard({
                   {otherIndex}
                 </span>
               )}
-              <input
+              <Input
                 ref={customInputRef}
                 type="text"
                 aria-label={`Custom answer for ${currentQuestion.question}`}
@@ -377,7 +378,7 @@ export const ClarificationCard = memo(function ClarificationCard({
                     ? 'Other (write your answer)'
                     : 'Type your answer…'
                 }
-                className="w-full h-7 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none"
+                className="rounded-none border-0 px-0 py-0 shadow-none focus-visible:ring-0 w-full h-7 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none"
               />
             </div>
           )}
@@ -395,29 +396,29 @@ export const ClarificationCard = memo(function ClarificationCard({
           <div className="flex items-center gap-2">
             {totalSteps > 1 && (
               <div className="flex items-center gap-1 text-11 text-muted-foreground">
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   disabled={safeStep === 0 || isSubmitting}
                   onClick={() => setStepIndex((idx) => Math.max(0, idx - 1))}
                   aria-label="Previous question"
-                  className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="size-5 p-0 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <ChevronLeft className="size-3.5" aria-hidden="true" />
-                </button>
+                </Button>
                 <span className="font-mono tabular-nums px-0.5">
                   {safeStep + 1} / {totalSteps}
                 </span>
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   disabled={isLastStep || isSubmitting}
                   onClick={() =>
                     setStepIndex((idx) => Math.min(totalSteps - 1, idx + 1))
                   }
                   aria-label="Next question"
-                  className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="size-5 p-0 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <ChevronRight className="size-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             )}
             {currentQuestion.multiSelect && (

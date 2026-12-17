@@ -1,5 +1,6 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
@@ -133,7 +134,7 @@ export function SessionHistoryList({
           >
             {isEditing ? (
               <>
-                <input
+                <Input
                   ref={editInputRef}
                   type="text"
                   aria-label="Rename conversation"
@@ -149,9 +150,9 @@ export function SessionHistoryList({
                     }
                   }}
                   onBlur={() => void handleSaveRename(chat.id)}
-                  className="h-6 flex-1 min-w-0 bg-background px-1.5 text-12 rounded border border-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-ring text-foreground"
+                  className="py-0 focus-visible:border-primary h-6 flex-1 min-w-0 bg-background px-1.5 text-12 rounded border border-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-ring text-foreground"
                 />
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void handleSaveRename(chat.id)}
@@ -160,8 +161,8 @@ export function SessionHistoryList({
                   title="Save rename"
                 >
                   <Check className="size-3.5 text-success" aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setEditingId(null)}
@@ -170,31 +171,31 @@ export function SessionHistoryList({
                   title="Cancel"
                 >
                   <X className="size-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               </>
             ) : (
               <>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => onSelect(chat.id)}
                   aria-current={isActive ? 'page' : undefined}
                   title={displayTitle}
-                  className="flex-1 min-w-0 h-full pl-1.5 pr-7 md:pr-1.5 md:group-hover:pr-7 md:group-focus-within:pr-7 md:group-has-[[data-state=open]]:pr-7 text-left truncate rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  className="block py-0 font-normal text-inherit text-[length:inherit] hover:bg-transparent flex-1 min-w-0 h-full pl-1.5 pr-7 md:pr-1.5 md:group-hover:pr-7 md:group-focus-within:pr-7 md:group-has-[[data-state=open]]:pr-7 text-left truncate rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   {displayTitle}
-                </button>
+                </Button>
 
                 <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center shrink-0 opacity-100 md:opacity-0 md:pointer-events-none md:group-hover:opacity-100 md:group-hover:pointer-events-auto md:group-focus-within:opacity-100 md:group-focus-within:pointer-events-auto has-[[data-state=open]]:opacity-100 has-[[data-state=open]]:pointer-events-auto transition-opacity motion-reduce:transition-none">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button
+                      <Button variant="ghost" size="icon-xs"
                         type="button"
                         className="size-6 relative before:absolute before:-inset-2 md:before:hidden rounded-md hover:bg-background/80 hover:text-foreground text-muted-foreground flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         title={`More actions for ${displayTitle}`}
                         aria-label={`More actions for ${displayTitle}`}
                       >
                         <MoreVertical className="size-3.5 shrink-0" aria-hidden="true" />
-                      </button>
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"

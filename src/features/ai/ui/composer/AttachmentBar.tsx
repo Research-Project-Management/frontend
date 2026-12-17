@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import { BookOpen, Loader2, X } from 'lucide-react';
 import {
@@ -57,17 +58,17 @@ export function AttachmentBar({
                     {up.progress}%
                   </span>
                 )}
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onRemoveSource(up.id);
                   }}
-                  className="size-5 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="size-5 p-0 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={`Cancel uploading ${up.name}`}
                 >
                   <X className="size-2.5" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={4} className="max-w-xs text-11">
@@ -94,17 +95,17 @@ export function AttachmentBar({
                 alt={src.name}
                 className="size-full object-cover"
               />
-              <button
+              <Button variant="outline" size="icon-xs"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onRemoveSource(src.id);
                 }}
-                className="absolute top-0.5 right-0.5 size-4 rounded-full bg-background/90 border border-border text-foreground hover:bg-background flex items-center justify-center cursor-pointer shadow-xs"
+                className="absolute top-0.5 right-0.5 size-4 p-0 rounded-full bg-background/90 border border-border text-foreground hover:bg-background flex items-center justify-center cursor-pointer shadow-xs"
                 aria-label={`Remove ${src.name}`}
               >
                 <X className="size-2.5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           );
         }
@@ -137,12 +138,12 @@ export function AttachmentBar({
           >
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   aria-pressed={canToggle ? src.enabled : undefined}
                   onClick={() => canToggle && onToggleSource?.(src.id)}
                   className={cn(
-                    'flex items-center gap-1.5 min-w-0 text-left rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto px-0 py-0 text-[length:inherit] font-normal text-inherit hover:bg-transparent has-[>svg]:px-0 flex items-center gap-1.5 min-w-0 text-left rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     canToggle ? 'cursor-pointer' : 'cursor-default',
                   )}
                 >
@@ -163,7 +164,7 @@ export function AttachmentBar({
                       {meta.sizeText}
                     </span>
                   )}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4} className="max-w-xs text-11">
                 <p className="font-medium truncate">{src.name}</p>
@@ -181,17 +182,17 @@ export function AttachmentBar({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onRemoveSource(src.id);
                   }}
-                  className="size-5 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="size-5 p-0 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={`Remove ${src.name}`}
                 >
                   <X className="size-2.5" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
                 Remove source

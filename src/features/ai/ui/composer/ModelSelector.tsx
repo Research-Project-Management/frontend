@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import {
@@ -56,22 +57,22 @@ export function ModelSelector({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           disabled={disabled}
           aria-label="Select AI model"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[160px]',
+            'py-0 inline-flex items-center gap-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[160px]',
             isCustomModel
               ? 'bg-ai/10 text-ai hover:bg-ai/15'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
-            compact ? 'h-7 px-2 text-11' : 'h-8 px-2.5 text-12',
-            disabled && 'opacity-40 cursor-not-allowed',
+            compact ? 'h-7 px-2 text-11 has-[>svg]:px-2' : 'h-8 px-2.5 text-12 has-[>svg]:px-2.5',
+            disabled && 'opacity-40 cursor-not-allowed disabled:opacity-40',
           )}
         >
           <span className="truncate font-medium">{triggerLabel}</span>
           <ChevronDown className="size-3 shrink-0 opacity-70" aria-hidden="true" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

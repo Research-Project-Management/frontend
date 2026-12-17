@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useMemo, useState } from 'react';
 import {
   Check,
@@ -66,19 +67,19 @@ function ToolInspectorPanel({
             <span className="font-medium text-foreground/85">
               {inspectorLabel}
             </span>
-            <button
+            <Button variant="ghost" size="icon-xs"
               type="button"
               onClick={() => handleCopy(part, idx)}
               aria-label={copiedIdx === idx ? 'Copied' : 'Copy JSON'}
               title={copiedIdx === idx ? 'Copied' : 'Copy JSON'}
-              className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded p-0.5"
+              className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded p-0.5 size-auto hover:bg-transparent"
             >
               {copiedIdx === idx ? (
                 <Check className="size-3 text-success" aria-hidden="true" />
               ) : (
                 <Copy className="size-3" aria-hidden="true" />
               )}
-            </button>
+            </Button>
           </div>
 
           {part.advisory && (
@@ -195,20 +196,20 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
           )}
 
           {hasInspectorData && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               className={cn(
-                'text-11 px-1.5 py-0.5 rounded-sm transition-opacity cursor-pointer shrink-0 font-medium outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring',
+                'h-auto text-11 px-1.5 py-0.5 rounded-sm transition-opacity cursor-pointer shrink-0 font-medium outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring',
                 open
-                  ? 'opacity-100 bg-muted text-foreground'
+                  ? 'opacity-100 bg-muted text-foreground hover:bg-muted'
                   : 'opacity-0 group-hover/tool:opacity-100 [@media(hover:none)]:opacity-100 text-muted-foreground hover:text-foreground hover:bg-muted/70',
               )}
               title={open ? 'Hide details' : 'Inspect tool input and output'}
             >
               {open ? 'Hide' : 'Details'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -252,20 +253,20 @@ function GroupedInlineListRow({
         </span>
 
         {hasInspectorData && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             className={cn(
-              'text-11 px-1.5 py-0.5 rounded-sm transition-opacity cursor-pointer shrink-0 font-medium outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring',
+              'h-auto text-11 px-1.5 py-0.5 rounded-sm transition-opacity cursor-pointer shrink-0 font-medium outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring',
               open
-                ? 'opacity-100 bg-muted text-foreground'
+                ? 'opacity-100 bg-muted text-foreground hover:bg-muted'
                 : 'opacity-0 group-hover/tool:opacity-100 [@media(hover:none)]:opacity-100 text-muted-foreground hover:text-foreground hover:bg-muted/70',
             )}
             title={open ? 'Hide details' : 'Inspect batched tool calls'}
           >
             {open ? 'Hide' : 'Details'}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -377,7 +378,7 @@ export function ToolTraceGroup({
 
   return (
     <div className="my-1.5">
-      <button
+      <Button variant="ghost"
         type="button"
         aria-expanded={!collapsed}
         onClick={() =>
@@ -386,7 +387,7 @@ export function ToolTraceGroup({
             collapsed: !collapsed,
           })
         }
-        className="inline-flex items-center gap-1.5 max-w-full text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary rounded py-0.5"
+        className="h-auto px-0 font-normal hover:bg-transparent has-[>svg]:px-0 inline-flex items-center gap-1.5 max-w-full text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary rounded py-0.5"
       >
         {runningTool ? (
           <Loader2 className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0" />
@@ -418,7 +419,7 @@ export function ToolTraceGroup({
           )}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       {!collapsed && (
         <div className="ml-2 mt-1 pl-3 border-l border-border space-y-1">

@@ -39,7 +39,7 @@ export function ConversationCallActions({
           compact ? 'h-7 px-2 text-11' : 'h-8 px-2.5 text-12',
         )}
       >
-        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+        <span className="size-1.5 rounded-full bg-success animate-pulse shrink-0" />
         <span>{isAlreadyInThisCall ? `In call (${count})` : `Join (${count})`}</span>
       </Button>
     );

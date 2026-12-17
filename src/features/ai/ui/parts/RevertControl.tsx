@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useContext, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
@@ -183,7 +184,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
   return (
     <div className="py-0.5 text-12">
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
+        <Button variant="ghost" size="sm"
           type="button"
           disabled={status === 'reverting'}
           onClick={() => {
@@ -202,15 +203,15 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
             <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
           )}
           <span className="tabular-nums">Undo ({remainingCount})</span>
-        </button>
+        </Button>
 
         {pending.length > 0 && (
-          <button
+          <Button variant="ghost" size="sm"
             type="button"
             aria-expanded={expanded}
             aria-label={expanded ? 'Hide changes' : 'Preview changes'}
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 h-7 text-11 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-md px-1.5 hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="has-[>svg]:px-1.5 inline-flex items-center gap-1 h-7 text-11 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-md px-1.5 hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <span>{expanded ? 'Hide' : 'Preview'}</span>
             {expanded ? (
@@ -218,7 +219,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
             ) : (
               <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
             )}
-          </button>
+          </Button>
         )}
 
         {revertedTotal > 0 && (
@@ -277,7 +278,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
             <span className="text-11 text-muted-foreground tabular-nums">
               {selectedTargetIds.length} of {pending.length} selected
             </span>
-            <button
+            <Button variant="outline" size="sm"
               type="button"
               disabled={selectedTargetIds.length === 0 || status === 'reverting'}
               onClick={() => {
@@ -288,7 +289,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
               <span className="tabular-nums">
                 Undo selected ({selectedTargetIds.length})
               </span>
-            </button>
+            </Button>
           </div>
         </div>
       )}

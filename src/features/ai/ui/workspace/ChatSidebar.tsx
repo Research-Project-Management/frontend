@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/shared/components/ui/input';
+import { Button } from '@/shared/components/ui/button';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, PanelLeft, Search, SquarePen, X } from 'lucide-react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
@@ -102,14 +104,14 @@ export function ChatSidebar() {
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost" size="icon-md"
               type="button"
               onClick={toggleSidebar}
               className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="Collapse sidebar"
             >
               <PanelLeft className="size-4 shrink-0" aria-hidden="true" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="right" className="text-12">
             Collapse sidebar
@@ -121,25 +123,25 @@ export function ChatSidebar() {
       <div className="px-3 py-1.5 flex items-center gap-2">
         {!isSearchVisible ? (
           <>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={handleNewChat}
-              className="flex-1 flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex-1 flex items-center justify-start gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
               <span>New chat</span>
-            </button>
+            </Button>
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="outline" size="icon-md"
                   type="button"
                   onClick={handleOpenSearch}
                   className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="Search conversations"
                 >
                   <Search className="size-4 shrink-0" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-12">
                 Search
@@ -150,14 +152,14 @@ export function ChatSidebar() {
           <>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="outline" size="icon-md"
                   type="button"
                   onClick={handleNewChat}
                   className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="New chat"
                 >
                   <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-12">
                 New chat
@@ -169,7 +171,7 @@ export function ChatSidebar() {
                 className="size-4 text-muted-foreground shrink-0 pointer-events-none"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 ref={searchInputRef}
                 type="text"
                 aria-label="Search conversations"
@@ -182,19 +184,19 @@ export function ChatSidebar() {
                   }
                 }}
                 placeholder="Search"
-                className="w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none p-0 focus:ring-0"
+                className="h-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none p-0 focus:ring-0"
               />
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
                   setSearchVisible(false);
                 }}
-                className="size-4 relative before:absolute before:-inset-2.5 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="size-4 p-0 hover:bg-transparent relative before:absolute before:-inset-2.5 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Close search"
               >
                 <X className="size-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -202,12 +204,12 @@ export function ChatSidebar() {
 
       {/* Recents Section */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2">
-        <button
+        <Button variant="ghost"
           type="button"
           aria-expanded={!isRecentsCollapsed}
           aria-controls={!isRecentsCollapsed ? recentsId : undefined}
           onClick={() => setIsRecentsCollapsed((prev) => !prev)}
-          className="flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-auto gap-0 hover:bg-transparent has-[>svg]:px-1 flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Recents</span>
           <ChevronDown
@@ -217,7 +219,7 @@ export function ChatSidebar() {
             )}
             aria-hidden="true"
           />
-        </button>
+        </Button>
 
         {!isRecentsCollapsed && (
           <div id={recentsId} className="flex-1 overflow-y-auto mt-1.5 pb-3">

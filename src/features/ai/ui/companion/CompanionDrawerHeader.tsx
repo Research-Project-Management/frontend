@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React from 'react';
 import {
   ArrowLeft,
@@ -46,14 +47,14 @@ export function CompanionDrawerHeader({
         <div className="flex items-center gap-1.5 min-w-0">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon-sm"
                 type="button"
                 onClick={onBackFromHistory}
                 className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Back to chat"
               >
                 <ArrowLeft className="size-4 shrink-0 text-foreground" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={4}>
               Back to chat
@@ -94,14 +95,14 @@ export function CompanionDrawerHeader({
       <div className="flex items-center gap-1 shrink-0">
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               onClick={onStartNewChat}
               className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="New chat"
             >
               <SquarePen className="size-3.5 shrink-0 text-foreground" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>
             New chat
@@ -110,14 +111,14 @@ export function CompanionDrawerHeader({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               onClick={onToggleHistoryView}
               className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="Chat history"
             >
               <History className="size-3.5 shrink-0 text-foreground" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>
             Chat history
@@ -142,14 +143,14 @@ export function CompanionDrawerHeader({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               onClick={onClose}
               className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="Close (Ctrl+J)"
             >
               <X className="size-3.5 shrink-0 text-foreground" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>
             Close (Ctrl+J)

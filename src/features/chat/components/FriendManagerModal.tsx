@@ -10,7 +10,6 @@ import {
   MessageSquare,
   Clock,
   Loader2,
-  Users,
 } from 'lucide-react';
 import {
   Dialog,
@@ -183,39 +182,39 @@ export function FriendManagerModal() {
 
           {/* Navigation Tabs (segmented control) */}
           <div className="flex items-center gap-1 pt-2">
-            <button
+            <Button variant="ghost"
               onClick={() => setActiveTab('search')}
               className={cn(
-                'h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
+                'py-0 gap-0 whitespace-normal h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
                 activeTab === 'search'
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 font-normal',
               )}
             >
               Search
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => setActiveTab('requests')}
               className={cn(
-                'h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
+                'py-0 gap-0 whitespace-normal h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
                 activeTab === 'requests'
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 font-normal',
               )}
             >
               Requests {incomingCount > 0 && `(${incomingCount})`}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => setActiveTab('friends')}
               className={cn(
-                'h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
+                'py-0 gap-0 whitespace-normal h-7 px-2.5 rounded-md text-13 transition-colors cursor-pointer outline-none',
                 activeTab === 'friends'
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 font-normal',
               )}
             >
               Friends ({friends.length})
-            </button>
+            </Button>
           </div>
         </DialogHeader>
 
@@ -239,14 +238,14 @@ export function FriendManagerModal() {
               ) : searchQuery ? (
                 <Tooltip delayDuration={150}>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost" size="icon-xs"
                       type="button"
                       onClick={handleClearSearch}
                       className="absolute right-2.5 size-4 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none"
                       aria-label="Clear search"
                     >
                       <X className="size-3.5" />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top">Clear search</TooltipContent>
                 </Tooltip>
@@ -497,7 +496,6 @@ export function FriendManagerModal() {
                           {item.friend.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="absolute bottom-0 right-0 size-2 rounded-full bg-success ring-2 ring-background" />
                     </div>
                     <div className="truncate">
                       <p className="text-13 font-medium text-foreground">{item.friend.name}</p>

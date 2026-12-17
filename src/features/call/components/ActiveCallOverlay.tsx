@@ -160,9 +160,9 @@ export function ActiveCallOverlay() {
 
   const networkBadgeColor =
     networkQuality === 'good'
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-success'
       : networkQuality === 'fair'
-      ? 'text-amber-600 dark:text-amber-400'
+      ? 'text-warning'
       : networkQuality === 'poor'
       ? 'text-destructive'
       : 'text-muted-foreground';
@@ -481,7 +481,7 @@ export function ActiveCallOverlay() {
           type="button"
           onClick={() => void callController.leaveOrEndCall(false)}
           aria-label="End call"
-          className="h-9 px-4 rounded-md bg-destructive text-white hover:bg-destructive/90 cursor-pointer ml-1"
+          className="h-9 px-4 rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer ml-1"
         >
           <PhoneOff className="size-4 mr-1.5 shrink-0" strokeWidth={1.75} />
           <span className="text-13 font-medium">

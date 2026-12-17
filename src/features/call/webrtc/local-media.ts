@@ -227,7 +227,6 @@ export class LocalMediaManager {
     deviceId: string,
     peerManager: WebRtcPeerManager | null,
   ): Promise<void> {
-    const store = useCallStore.getState();
     try {
       const audioStream = await navigator.mediaDevices.getUserMedia({
         audio: { deviceId: { exact: deviceId } },

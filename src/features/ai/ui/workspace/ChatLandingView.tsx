@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useState } from 'react';
 import { CornerDownRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -8,7 +9,6 @@ import type {
   SourceEntry,
   UploadingFile,
 } from '../../context/source.port';
-import type { AutonomyLevel } from '../../types/context';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
 import { CompanionHero } from '../parts/CompanionHero';
@@ -37,12 +37,6 @@ export interface ChatLandingViewProps {
   webSearchSites: readonly string[];
   onWebSearchChange: (enabled: boolean) => void;
   onWebSearchSitesChange: (sites: string[]) => void;
-  planMode?: boolean;
-  onPlanModeChange?: (enabled: boolean) => void;
-  autonomyLevel?: AutonomyLevel | null;
-  onAutonomyLevelChange?: (level: AutonomyLevel) => void;
-  presetId?: string | null;
-  onPresetIdChange?: (presetId: string | null) => void;
   isStreaming: boolean;
   onSend: (text: string) => void | Promise<void>;
   onStop: () => void;
@@ -68,12 +62,6 @@ export function ChatLandingView({
   webSearchSites,
   onWebSearchChange,
   onWebSearchSitesChange,
-  planMode,
-  onPlanModeChange,
-  autonomyLevel,
-  onAutonomyLevelChange,
-  presetId,
-  onPresetIdChange,
   isStreaming,
   onSend,
   onStop,
@@ -121,12 +109,6 @@ export function ChatLandingView({
               webSearchSites={webSearchSites}
               onWebSearchChange={onWebSearchChange}
               onWebSearchSitesChange={onWebSearchSitesChange}
-              planMode={planMode}
-              onPlanModeChange={onPlanModeChange}
-              autonomyLevel={autonomyLevel}
-              onAutonomyLevelChange={onAutonomyLevelChange}
-              presetId={presetId}
-              onPresetIdChange={onPresetIdChange}
               isStreaming={isStreaming}
               onSend={onSend}
               onStop={onStop}
@@ -143,12 +125,12 @@ export function ChatLandingView({
                 ? WORKSPACE_SUGGESTIONS
                 : PERSONAL_SUGGESTIONS
               ).map((item, idx, list) => (
-                <button
+                <Button variant="ghost"
                   key={item.id}
                   type="button"
                   onClick={() => void onSend(item.text)}
                   className={cn(
-                    'group w-full flex items-start gap-3 px-4 py-2.5 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto justify-start font-normal whitespace-normal has-[>svg]:px-4 group w-full flex items-start gap-3 px-4 py-2.5 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     idx !== list.length - 1 &&
                       'border-b border-border/40 rounded-b-none hover:rounded-b-md',
                   )}
@@ -158,7 +140,7 @@ export function ChatLandingView({
                     aria-hidden="true"
                   />
                   <span className="leading-5">{item.text}</span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>

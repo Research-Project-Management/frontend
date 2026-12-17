@@ -260,7 +260,7 @@ export function useAddReaction(
   });
 }
 
-export function useRemoveReaction(conversationId: string | null) {
+export function useRemoveReaction() {
   return useMutation({
     mutationFn: ({ messageId, emoji }: { messageId: string; emoji: string }) =>
       chatService.removeReaction(messageId, emoji),

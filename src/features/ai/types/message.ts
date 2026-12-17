@@ -50,7 +50,7 @@ export interface SourceItem {
   sourceType?: string;
 }
 
-export type HitlInterruptKind = 'approval' | 'clarification' | 'plan_review';
+export type HitlInterruptKind = 'approval' | 'clarification';
 
 export interface TodoItem {
   content: string;
@@ -77,7 +77,6 @@ export interface HitlInterrupt {
   description?: string;
   args?: Record<string, unknown>;
   questions?: ClarificationQuestion[];
-  plan?: string;
   allowedDecisions?: Array<'approve' | 'reject' | 'edit'>;
   raw?: unknown;
 }

@@ -175,6 +175,13 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: BookOpen,
     category: 'read',
   },
+  restore_items: {
+    label: 'Restoring papers',
+    doneLabel: 'Restored papers',
+    batchDoneLabel: (n) => `Restored ${n} papers`,
+    icon: BookOpen,
+    category: 'update',
+  },
   audit_library: {
     label: 'Auditing library',
     doneLabel: 'Audited library',
@@ -344,12 +351,6 @@ export const TOOL_META: Record<string, ToolMeta> = {
     doneLabel: 'Updated member role',
     icon: Shield,
     category: 'update',
-  },
-  get_workspace_activity: {
-    label: 'Reading activity feed',
-    doneLabel: 'Read activity feed',
-    icon: Clock,
-    category: 'read',
   },
   get_project_activity: {
     label: 'Reading project activity',

@@ -6,7 +6,6 @@ import {
   reduceStreamEvent,
 } from '@/features/ai/engine/stream-reducer';
 import { FluxHttpTransport } from '@/features/ai/transport/flux';
-import { refreshMcpServer } from '@/features/ai/transport/mcp';
 import { getToolMeta, TOOL_META } from '@/features/ai/ui/registry/tools';
 
 describe('AI Cross-Repo Connectivity Extensions', () => {
@@ -20,18 +19,14 @@ describe('AI Cross-Repo Connectivity Extensions', () => {
     global.fetch = originalFetch;
   });
 
-  it('includes planMode, autonomyLevel, and presetId in buildTurnPayload and FluxHttpTransport.stream', async () => {
+  it('sends mode and spaceId in buildTurnPayload and FluxHttpTransport.stream without agent options', async () => {
     const turn = buildTurnPayload({
       mode: 'chat',
       spaceId: 'sp-1',
-      planMode: true,
-      autonomyLevel: 'autonomous',
-      presetId: 'peer-reviewer',
     });
 
-    expect(turn.planMode).toBe(true);
-    expect(turn.autonomyLevel).toBe('autonomous');
-    expect(turn.presetId).toBe('peer-reviewer');
+    expect(turn.mode).toBe('chat');
+    expect(turn.spaceId).toBe('sp-1');
 
     const streamBody = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -53,10 +48,11 @@ describe('AI Cross-Repo Connectivity Extensions', () => {
       '/api/v1/ai/chat',
       'POST',
       expect.objectContaining({
-        context: expect.objectContaining({
-          plan_mode: true,
-          autonomy_level: 'autonomous',
-          preset_id: 'peer-reviewer',
+        spaceId: 'sp-1',
+        context: expect.not.objectContaining({
+          plan_mode: expect.anything(),
+          autonomy_level: expect.anything(),
+          preset_id: expect.anything(),
         }),
       }),
       expect.any(Object),
@@ -96,8 +92,6 @@ describe('AI Cross-Repo Connectivity Extensions', () => {
       'read_spill',
       'remember_preference',
       'load_skill',
-      'list_space_mcp_tools',
-      'call_space_mcp_tool',
     ];
 
     for (const name of expectedTools) {
@@ -105,28 +99,5 @@ describe('AI Cross-Repo Connectivity Extensions', () => {
       const meta = getToolMeta(name);
       expect(meta.doneLabel).not.toBe('Space action');
     }
-  });
-
-  it('calls POST /api/v1/ai/mcp/:slug/refresh and normalizes McpServerInfo', async () => {
-    const postSpy = vi.spyOn(sharedApi, 'apiPost').mockResolvedValueOnce({
-      slug: 'zotero',
-      url: 'https://mcp.example.com',
-      tool_loading: 'on_demand',
-      enabled: true,
-      tool_count: 5,
-    });
-
-    const server = await refreshMcpServer('zotero', 'sp-proj');
-    expect(postSpy).toHaveBeenCalledWith(
-      '/api/v1/ai/mcp/zotero/refresh?spaceId=sp-proj',
-      {},
-    );
-    expect(server).toEqual({
-      slug: 'zotero',
-      url: 'https://mcp.example.com',
-      toolLoading: 'on_demand',
-      enabled: true,
-      toolCount: 5,
-    });
   });
 });

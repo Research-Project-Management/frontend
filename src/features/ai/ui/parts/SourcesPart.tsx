@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import React, { useId, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
@@ -71,13 +72,13 @@ export function SourcesPart({
 
   return (
     <div className={cn('select-none', open ? 'mt-1 mb-2.5' : compact ? 'my-1' : 'my-1.5')}>
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         className={cn(
-          'inline-flex items-center gap-1.5 max-w-full text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md py-0.5 px-1.5 -ml-1.5 hover:bg-muted/50 group',
+          'h-auto font-normal has-[>svg]:px-1.5 inline-flex items-center gap-1.5 max-w-full text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md py-0.5 px-1.5 -ml-1.5 hover:bg-muted/50 group',
           compact ? 'text-11' : 'text-xs',
         )}
       >
@@ -104,7 +105,7 @@ export function SourcesPart({
           )}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       {open && (
         <div
@@ -149,9 +150,9 @@ export function SourcesPart({
             return entry.excerpts.length > 0 ? (
               <Popover key={entry.key}>
                 <PopoverTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
-                    className="w-full flex items-center justify-between gap-3 px-2 py-1.5 rounded-md text-xs text-left text-foreground/85 hover:text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/60 data-[state=open]:text-foreground transition-colors min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
+                    className="h-auto font-normal w-full flex items-center justify-between gap-3 px-2 py-1.5 rounded-md text-xs text-left text-foreground/85 hover:text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/60 data-[state=open]:text-foreground transition-colors min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
                   >
                     <span className="flex items-center gap-2 min-w-0 flex-1">
                       <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground group-hover/src:bg-foreground/10 group-hover/src:text-foreground text-11 font-medium tabular-nums leading-none shrink-0 transition-colors">
@@ -166,7 +167,7 @@ export function SourcesPart({
                         {pageSuffix}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent
                   side="bottom"

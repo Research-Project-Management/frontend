@@ -1,5 +1,4 @@
 'use client';
-import { Skeleton } from '@/shared/components/ui/skeleton';
 
 import React, { useMemo } from 'react';
 import { PanelLeft, Search, Plus, Users, FolderGit2, UserPlus, X } from 'lucide-react';
@@ -204,7 +203,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
               />
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost" size="icon-xs"
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -215,7 +214,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                     aria-label="Clear search"
                   >
                     <X className="size-3 shrink-0" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                   Clear search
@@ -231,14 +230,14 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                 {/* Search toggle button */}
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost" size="icon-sm"
                       type="button"
                       onClick={expandSearch}
                       className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                       aria-label="Search conversations"
                     >
                       <Search className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
                     Search conversations
@@ -326,19 +325,19 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
       {/* 3. Filter Tabs (Equally distributed flat underline tabs, no nested card background) */}
       <div className="px-2 shrink-0 grid grid-cols-4 border-b border-border/60">
         {tabs.map((tab) => (
-          <button
+          <Button variant="ghost"
             key={tab.id}
             type="button"
             onClick={() => setFilterTab(tab.id)}
             className={cn(
-              'w-full py-2 text-center text-12 transition-colors cursor-pointer relative outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset rounded-t-sm truncate',
+              'h-auto px-0 gap-0 rounded-none hover:bg-transparent w-full py-2 text-center text-12 transition-colors cursor-pointer relative outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset rounded-t-sm truncate',
               filterTab === tab.id
                 ? 'text-primary font-medium border-b-2 border-primary -mb-[1px]'
                 : 'text-muted-foreground hover:text-foreground font-normal border-b-2 border-transparent -mb-[1px]',
             )}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -373,12 +372,12 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                   {pg.channels.map((ch) => {
                     const isSelected = activeConversationId === ch.id;
                     return (
-                      <button
+                      <Button variant="ghost"
                         key={ch.id}
                         type="button"
                         onClick={() => setActiveConversation(ch)}
                         className={cn(
-                          'w-full h-8 px-2 rounded-md flex items-center justify-between text-13 leading-5 transition-colors group cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          'py-0 gap-0 whitespace-normal w-full h-8 px-2 rounded-md flex items-center justify-between text-13 leading-5 transition-colors group cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
                             ? 'bg-muted text-foreground font-medium'
                             : 'text-foreground hover:bg-muted font-normal',
@@ -407,7 +406,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                             {ch.unreadCount > 99 ? '99+' : ch.unreadCount}
                           </span>
                         )}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -442,12 +441,12 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
             {filteredGroups.map((g) => {
               const isSelected = activeConversationId === g.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={g.id}
                   type="button"
                   onClick={() => setActiveConversation(g)}
                   className={cn(
-                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto justify-start text-[length:inherit] whitespace-normal w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted font-normal',
@@ -477,7 +476,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                       </p>
                     )}
                   </div>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -509,12 +508,12 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
             {filteredDirects.map((d) => {
               const isSelected = activeConversationId === d.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={d.id}
                   type="button"
                   onClick={() => setActiveConversation(d)}
                   className={cn(
-                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto justify-start text-[length:inherit] whitespace-normal w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted font-normal',
@@ -527,7 +526,6 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                         {d.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="absolute bottom-0 right-0 size-2 rounded-full bg-success ring-2 ring-background" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
@@ -546,7 +544,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
                       </p>
                     )}
                   </div>
-                </button>
+                </Button>
               );
             })}
           </div>

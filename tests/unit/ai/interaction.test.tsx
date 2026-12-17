@@ -9,7 +9,7 @@ import { HitlApprovalPart } from '@/features/ai/ui/parts/HitlApprovalPart';
 import { TodoPart } from '@/features/ai/ui/parts/TodoPart';
 import { SlashMenu } from '@/features/ai/ui/composer/SlashMenu';
 
-describe('L3 Interaction: Todo, Plan Review, and Clarification', () => {
+describe('L3 Interaction: Todo and Clarification', () => {
   it('upserts live todo list in stream reducer and resets cleanly on new turn', () => {
     let state = createStreamTurnState('m1');
     state = reduceStreamEvent(state, {
@@ -59,36 +59,6 @@ describe('L3 Interaction: Todo, Plan Review, and Clarification', () => {
     expect(screen.getByText('Step 2')).toBeTruthy();
   });
 
-  it('routes plan_review interrupt to PlanReviewCard and dispatches approval', () => {
-    const onResume = vi.fn();
-    render(
-      <HitlApprovalPart
-        part={{
-          type: 'hitl',
-          interruptId: 'int-plan',
-          status: 'pending',
-          interrupts: [
-            {
-              id: 'int-plan',
-              kind: 'plan_review',
-              plan: '# Literature Review Plan\n1. Search arXiv\n2. Summarize findings',
-            },
-          ],
-        }}
-        onResume={onResume}
-      />,
-    );
-    expect(screen.getByText('Proposed Plan')).toBeTruthy();
-    fireEvent.click(screen.getByText('Approve plan'));
-    expect(onResume).toHaveBeenCalledWith([
-      {
-        interruptId: 'int-plan',
-        decision: 'approve',
-        editedArgs: { approved: true },
-      },
-    ]);
-  });
-
   it('routes clarification interrupt to ClarificationCard and submits selected options', () => {
     const onResume = vi.fn();
     render(
@@ -129,12 +99,12 @@ describe('L3 Interaction: Todo, Plan Review, and Clarification', () => {
 
   it('filters and selects slash commands in SlashMenu', () => {
     const onSelect = vi.fn();
-    render(<SlashMenu query="/pl" onSelect={onSelect} />);
-    expect(screen.getByText('/plan')).toBeTruthy();
+    render(<SlashMenu query="/rem" onSelect={onSelect} />);
+    expect(screen.getByText('/remember')).toBeTruthy();
     expect(screen.queryByText('/compact')).toBeNull();
-    fireEvent.click(screen.getByText('/plan'));
+    fireEvent.click(screen.getByText('/remember'));
     expect(onSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'plan' }),
+      expect.objectContaining({ name: 'remember' }),
     );
   });
 });

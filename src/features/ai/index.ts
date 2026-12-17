@@ -12,20 +12,8 @@ export {
 } from './transport/audit';
 export {
   listCommands,
-  listPresets,
-  listSkills,
-  type AgentPresetInfo,
-  type SkillInfo,
   type SlashCommandInfo,
 } from './transport/extensions';
-export {
-  deleteMcpServer,
-  listMcpServers,
-  refreshMcpServer,
-  upsertMcpServer,
-  type McpServerInfo,
-  type McpServerUpsertInput,
-} from './transport/mcp';
 export {
   clearSpaceMemory,
   deleteSpaceMemory,
@@ -40,16 +28,10 @@ export {
 } from './transport/runs';
 export {
   useAiCommandsQuery,
-  useAiMcpServersQuery,
-  useAiPresetsQuery,
-  useAiSkillsQuery,
   useAiSpaceMemoryQuery,
   useAiTraceAuditQuery,
   useClearAiSpaceMemory,
-  useDeleteAiMcpServer,
   useDeleteAiSpaceMemory,
-  useRefreshAiMcpServer,
-  useUpsertAiMcpServer,
   useUpsertAiSpaceMemory,
 } from './engine/queries';
 

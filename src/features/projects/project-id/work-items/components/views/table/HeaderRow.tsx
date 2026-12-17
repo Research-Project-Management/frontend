@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import { type TablePropertyKey, type TableSortField, type TableSortOrder, type ColumnPropertiesPopoverProps } from '@/features/projects/project-id/work-items/types/item.types';
 import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
+import { Button } from "@/shared/components/ui/button";
 
 export type { ColumnPropertiesPopoverProps };
 
@@ -32,25 +33,25 @@ export function ColumnPropertiesPopover({
     <Popover>
       <PopoverTrigger asChild>
         {compact ? (
-          <button
+          <Button
             type="button"
             aria-label="Display properties"
             title="Display properties"
-            className="relative inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
           >
             <SlidersHorizontal className="size-3.5 shrink-0" />
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <SlidersHorizontal className="size-3.5 shrink-0" />
             <span>Display</span>
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-11 font-mono font-medium text-foreground tabular-nums">
               {activeCount}
             </span>
-          </button>
+          </Button>
         )}
       </PopoverTrigger>
       <PopoverContent
@@ -135,7 +136,7 @@ export function GroupHeader({
         ) : (
           <span
             className="size-2 rounded-full shrink-0"
-            style={{ backgroundColor: color || '#6B7280' }}
+            style={{ backgroundColor: color || 'var(--state-backlog)' }}
           />
         )}
 

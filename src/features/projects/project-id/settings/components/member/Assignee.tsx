@@ -14,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import type { ProjectMemberItem } from '../../types/member.types';
+import { Button } from "@/shared/components/ui/button";
 
 interface AssigneeProps {
   members: ProjectMemberItem[];
@@ -43,11 +44,11 @@ export function Assignee({
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button
+          <Button
             type="button"
             disabled={disabled}
-            className={cn(
-              'relative w-full sm:w-72 h-8 flex items-center justify-between px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
+            variant="ghost" className={cn(
+              "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent", 'relative w-full sm:w-72 h-8 flex items-center justify-between px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
               disabled && 'opacity-60 cursor-not-allowed'
             )}
           >
@@ -74,7 +75,7 @@ export function Assignee({
               )}
             </div>
             <ChevronDown className="size-3.5 text-muted-foreground shrink-0 ml-2" />
-          </button>
+          </Button>
         </PopoverTrigger>
 
         <PopoverContent

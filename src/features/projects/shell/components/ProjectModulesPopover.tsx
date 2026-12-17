@@ -5,6 +5,10 @@ import {
   Flag,
   MessageSquare,
   SlidersHorizontal,
+  ShieldCheck,
+  ClipboardCheck,
+  Archive,
+  Trash2,
 } from 'lucide-react';
 import { WorkItemsIcon } from '@/shared/components/icons';
 import {
@@ -18,7 +22,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { useModules } from '@/features/projects/project-id/settings/hooks/use-module';
+import { useProjectModules } from '../hooks/use-project-modules';
+import { Button } from "@/shared/components/ui/button";
 
 type ModuleOption = {
   id: string;
@@ -44,23 +49,43 @@ const MODULE_OPTIONS: ModuleOption[] = [
     label: 'Chat',
     icon: MessageSquare,
   },
+  {
+    id: 'review',
+    label: 'Review',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'closeout',
+    label: 'Closeout',
+    icon: ClipboardCheck,
+  },
+  {
+    id: 'archives',
+    label: 'Archived work items',
+    icon: Archive,
+  },
+  {
+    id: 'trash',
+    label: 'Work item trash',
+    icon: Trash2,
+  },
 ];
 
 export function ProjectModulesPopover({ projectId }: { projectId: string }) {
-  const { active, toggle, isSaving } = useModules(projectId);
+  const { active, toggle, isSaving } = useProjectModules(projectId);
 
   return (
     <Popover>
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            <button
+            <Button
               type="button"
               aria-label="Customize modules"
-              className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
             >
               <SlidersHorizontal className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-            </button>
+            </Button>
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>

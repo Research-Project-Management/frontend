@@ -1,5 +1,6 @@
 import React from "react";
 import { Home, Shapes } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
 
 interface TopbarProps {
   onManageWidgetsClick: () => void;
@@ -18,14 +19,14 @@ export function Topbar({ onManageWidgetsClick }: TopbarProps) {
         </h1>
       </div>
 
-      <button
+      <Button
         type="button"
-        className="relative flex items-center h-8 gap-2 rounded-md border border-border bg-background hover:bg-muted px-3 text-13 font-medium text-foreground cursor-pointer shadow-none transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent justify-start relative flex items-center h-8 gap-2 rounded-md border border-border bg-background hover:bg-muted px-3 text-13 font-medium text-foreground cursor-pointer shadow-none transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
         onClick={onManageWidgetsClick}
       >
         <Shapes className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
         <span>Manage widgets</span>
-      </button>
+      </Button>
     </header>
   );
 }

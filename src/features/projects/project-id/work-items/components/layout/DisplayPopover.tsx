@@ -4,17 +4,9 @@ import React from 'react';
 import {
   ArrowUpNarrowWide,
   ArrowDownNarrowWide,
-  Check,
-  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Separator } from '@/shared/components/ui/separator';
 import { cn } from '@/shared/lib/utils';
@@ -71,11 +63,6 @@ export function DisplayPopover({
   } = displayOptions;
   const isChildWorkItemsShown = displayOptions.showChildWorkItems ?? true;
 
-  const activeGroupLabel =
-    GROUP_BY_OPTIONS.find((o) => o.value === groupBy)?.label ?? 'States';
-  const activeOrderLabel =
-    ORDER_BY_OPTIONS.find((o) => o.value === orderBy)?.label ?? 'Manual';
-
   const handleGroupByChange = (value: GroupByOption) => {
     onDisplayOptionsChange({ ...displayOptions, groupBy: value });
   };
@@ -119,20 +106,20 @@ export function DisplayPopover({
             {DISPLAY_PROPERTY_ITEMS.map((item) => {
               const isSelected = Boolean(properties[item.key]);
               return (
-                <button
+                <Button variant="ghost"
                   key={item.key}
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onPropertyToggle(item.key, !isSelected)}
                   className={cn(
-                    'h-6 px-2 text-11 font-medium rounded-md border transition-colors cursor-pointer select-none outline-none',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'h-6 px-2 text-11 font-medium rounded-md border transition-colors cursor-pointer select-none outline-none',
                     isSelected
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50',
                   )}
                 >
                   {item.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -171,19 +158,19 @@ export function DisplayPopover({
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-11 font-medium text-muted-foreground">Order by</span>
-              <button
+              <Button
                 type="button"
                 onClick={toggleOrderDirection}
                 title={orderDirection === 'asc' ? 'Ascending' : 'Descending'}
                 aria-label="Toggle sort direction"
-                className="size-7 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center transition-colors cursor-pointer outline-none shrink-0"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-7 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center transition-colors cursor-pointer outline-none shrink-0"
               >
                 {orderDirection === 'asc' ? (
                   <ArrowUpNarrowWide className="size-3.5 shrink-0" />
                 ) : (
                   <ArrowDownNarrowWide className="size-3.5 shrink-0" />
                 )}
-              </button>
+              </Button>
             </div>
             <div className="flex flex-col gap-0.5">
               {ORDER_BY_OPTIONS.map((opt) => {

@@ -15,6 +15,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
+import { Input } from '@/shared/components/ui/input';
 
 const DEFAULT_VISIBLE_COUNT = 5;
 
@@ -217,15 +218,15 @@ export function LinkedExperimentsSection({
             </div>
 
             {!isReadOnly && (
-              <button
+              <Button
                 type="button"
                 onClick={() => setEffectivePickerOpen(true)}
                 aria-label="Link experiment run"
                 title="Link experiment run"
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -258,29 +259,29 @@ export function LinkedExperimentsSection({
                   </Link>
 
                   {!isReadOnly && (
-                    <button
+                    <Button
                       type="button"
                       disabled={unlinkMutation.isPending}
                       onClick={() => void unlinkMutation.mutateAsync(link.entityId)}
                       aria-label={`Unlink ${label}`}
                       title={`Unlink ${label}`}
-                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:text-destructive transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent inline-flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:text-destructive transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <X className="size-3.5" aria-hidden="true" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               );
             })}
 
             {hiddenCount > 0 && (
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsExpanded((prev) => !prev)}
-                className="px-2 h-7 text-11 font-medium text-muted-foreground hover:text-foreground text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start px-2 h-7 text-11 font-medium text-muted-foreground hover:text-foreground text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {isExpanded ? 'Show less' : `Show ${hiddenCount} more`}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -306,24 +307,24 @@ export function LinkedExperimentsSection({
 
             <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
               <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
-              <input
+              <Input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Type to search experiment runs..."
                 aria-label="Search experiment runs"
-                className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
               />
-              <button
+              <Button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setEffectivePickerOpen(false)}
                 aria-label="Close"
-                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <X className="size-4 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
             <div
@@ -384,14 +385,14 @@ export function LinkedExperimentsSection({
               {selectedRunIds.length > 0 ? (
                 <div className="flex items-center gap-2 text-12 text-muted-foreground">
                   <span className="tabular-nums">{selectedRunIds.length} selected</span>
-                  <button
+                  <Button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setSelectedRunIds([])}
-                    className="text-foreground hover:underline cursor-pointer disabled:opacity-50"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-foreground hover:underline cursor-pointer disabled:opacity-50"
                   >
                     Clear
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div />

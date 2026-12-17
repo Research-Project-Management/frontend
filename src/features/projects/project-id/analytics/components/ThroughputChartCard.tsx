@@ -14,6 +14,7 @@ import type {
   ProjectThroughputSeries,
   ThroughputRange,
 } from '../types/analytics.types';
+import { Button } from "@/shared/components/ui/button";
 
 const RANGES: readonly { value: ThroughputRange; label: string }[] = [
   { value: '14d', label: '14d' },
@@ -77,19 +78,19 @@ export function ThroughputChartCard({
           className="inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5"
         >
           {RANGES.map((opt) => (
-            <button
+            <Button
               key={opt.value}
               type="button"
               onClick={() => onRangeChange(opt.value)}
-              className={cn(
-                'px-2 py-0.5 text-11 font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
+              variant="ghost" className={cn(
+                "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-background", 'px-2 py-0.5 text-11 font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
                 range === opt.value
                   ? 'bg-background text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {opt.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

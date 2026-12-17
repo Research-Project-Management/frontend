@@ -30,6 +30,7 @@ import {
 import type { Milestone } from '../types/milestone.types';
 import { AddMilestoneWorkItemsModal } from './AddMilestoneWorkItemsModal';
 import { MilestoneExperimentsSummary } from './MilestoneExperimentsSummary';
+import { Button } from "@/shared/components/ui/button";
 
 interface MilestoneRowProps {
   projectId: string;
@@ -104,7 +105,7 @@ export function MilestoneRow({
     Boolean(milestone.targetDate) &&
     !isCompleted &&
     !isCancelled &&
-    new Date(milestone.targetDate!) < new Date(new Date().toDateString());
+    new Date(milestone.targetDate!) < getTodayStart();
 
   return (
     <div className="border-b border-border last:border-b-0 bg-background">
@@ -114,7 +115,7 @@ export function MilestoneRow({
         className="group flex items-center gap-3 px-4 py-2.5 hover:bg-muted/35 transition-colors cursor-pointer"
       >
         {/* Status Indicator */}
-        <button
+        <Button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -122,14 +123,14 @@ export function MilestoneRow({
           }}
           title={isCompleted ? 'Reopen milestone' : 'Mark as completed'}
           aria-label={isCompleted ? 'Reopen milestone' : 'Mark as completed'}
-          className="relative shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors outline-none rounded-full focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative shrink-0 cursor-pointer text-muted-foreground hover:text-foreground transition-colors outline-none rounded-full focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
         >
           {isCompleted ? (
             <CheckCircle2 className="size-4 text-success" />
           ) : (
             <Circle className="size-4 text-muted-foreground" />
           )}
-        </button>
+        </Button>
 
         {/* Title */}
         <div className="flex-1 min-w-0 text-left">
@@ -188,14 +189,14 @@ export function MilestoneRow({
         {/* Row Actions */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button
               type="button"
               onClick={(e) => e.stopPropagation()}
               aria-label="Milestone actions"
-              className="relative size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
             >
               <MoreHorizontal className="size-4" />
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 p-1">
             <DropdownMenuItem
@@ -254,14 +255,14 @@ export function MilestoneRow({
           ) : !detail || detail.workItems.length === 0 ? (
             <div className="py-2 flex items-center justify-between text-12 text-muted-foreground">
               <span>No work items yet.</span>
-              <button
+              <Button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
-                className="inline-flex items-center gap-1 text-12 text-foreground hover:underline font-medium cursor-pointer"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1 text-12 text-foreground hover:underline font-medium cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 Add work items
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -301,13 +302,13 @@ export function MilestoneRow({
                       </span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button
                             type="button"
                             aria-label="Work item actions"
-                            className="relative size-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                           >
                             <MoreHorizontal className="size-3.5" />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 p-1">
                           <DropdownMenuItem asChild className="text-12 cursor-pointer rounded-md">
@@ -333,14 +334,14 @@ export function MilestoneRow({
                 ))}
               </div>
               <div className="pt-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => setAddModalOpen(true)}
-                  className="inline-flex items-center gap-1 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   <Plus className="size-3.5" />
                   Add work items
-                </button>
+                </Button>
               </div>
               <MilestoneExperimentsSummary
                 projectId={projectId}
@@ -361,4 +362,8 @@ export function MilestoneRow({
       />
     </div>
   );
+}
+
+function getTodayStart(): Date {
+  return new Date(new Date().toDateString());
 }

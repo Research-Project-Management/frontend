@@ -22,17 +22,14 @@ import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
-import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { cn } from "@/shared/lib/utils";
 import { getFilterArrayValue } from '@/features/projects/project-id/work-items/domain/work-item.domain';
 import type {
-  Column,
   Item,
   Priority,
   StateGroup,
   DueDateFilterOption,
   Filters,
-  ProjectMember,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   resolveStateId,
@@ -116,7 +113,6 @@ function SubmenuSearchBar({
 function MemberFilterSubmenu({
   icon: Icon,
   label,
-  hasActive,
   searchValue,
   onSearchChange,
   searchPlaceholder = 'Search...',
@@ -216,9 +212,7 @@ function MemberFilterSubmenu({
 function DateFilterSubmenu({
   icon: Icon,
   label,
-  hasActive,
   searchValue,
-  onSearchChange,
   options,
   isSelected,
   onSelectOption,
@@ -310,7 +304,6 @@ export function FilterDropdown({
   onTogglePriority,
   dueDateFilter,
   onDueDateFilterChange,
-  totalActiveFilters = 0,
   filters,
   onToggleFilter,
 }: FilterDropdownProps) {
@@ -349,8 +342,6 @@ export function FilterDropdown({
 
     return Array.from(map.values()).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'));
   }, [members, assignees]);
-
-  const hasActiveFilters = totalActiveFilters > 0;
 
   const supportedItems = useMemo(() => {
     const hasUnified = Boolean(onToggleFilter);
@@ -473,13 +464,13 @@ export function FilterDropdown({
         <div className="p-1 pb-1.5 border-b border-border mb-1" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-background border border-border text-12 text-foreground focus-within:ring-1 focus-within:ring-ring">
             <Search className="size-3.5 text-foreground shrink-0" />
-            <input
+            <Input
               type="text"
               aria-label="Search filters"
               placeholder="Search filters..."
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
-              className="w-full bg-transparent text-12 text-foreground placeholder:text-foreground/70 outline-none"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-12 text-foreground placeholder:text-foreground/70 outline-none"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             />

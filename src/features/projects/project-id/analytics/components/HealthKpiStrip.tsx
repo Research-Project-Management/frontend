@@ -59,7 +59,7 @@ export function HealthKpiStrip({
     },
     {
       label: 'Pages',
-      href: `/projects/${projectId}/pages`,
+      href: `/projects/${projectId}/writing`,
       value: String(assets?.pagesCount ?? 0),
       meta:
         (assets?.openReviewComments ?? 0) > 0

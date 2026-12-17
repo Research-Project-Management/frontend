@@ -32,22 +32,29 @@ export const ProjectArchiveService = {
     if (query.search && query.search.trim()) params.search = query.search.trim();
     if (query.cursor) params.cursor = query.cursor;
 
+    const endpoint = projectId === 'personal'
+      ? '/api/v1/spaces/personal/work-items/archives'
+      : `/api/v1/projects/${projectId}/archives`;
     return apiGet<ProjectScopedArchivesResponse>(
-      `/api/v1/projects/${projectId}/archives`,
+      endpoint,
       { params, signal },
     );
   },
 
   archiveItems: (
     projectId: string,
-    payload: { workItemIds?: string[]; pageIds?: string[] },
+    payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     archivedWorkItems: number;
-    archivedPages: number;
     message: string;
   }> =>
-    apiPost(`/api/v1/projects/${projectId}/archives`, payload),
+    apiPost(
+      projectId === 'personal'
+        ? '/api/v1/spaces/personal/work-items/archives'
+        : `/api/v1/projects/${projectId}/archives`,
+      payload,
+    ),
 
   archiveWorkItems: (
     projectId: string,
@@ -57,27 +64,53 @@ export const ProjectArchiveService = {
     archivedWorkItems: number;
     message: string;
   }> =>
-    apiPost(`/api/v1/projects/${projectId}/archives`, { workItemIds }),
+    apiPost(
+      projectId === 'personal'
+        ? '/api/v1/spaces/personal/work-items/archives'
+        : `/api/v1/projects/${projectId}/archives`,
+      { workItemIds },
+    ),
 
   restoreItems: (
     projectId: string,
-    payload: { workItemIds?: string[]; pageIds?: string[] },
+    payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     restoredWorkItems: number;
-    restoredPages: number;
     message: string;
   }> =>
-    apiPost(`/api/v1/projects/${projectId}/archives/restore`, payload),
+    apiPost(
+      projectId === 'personal'
+        ? '/api/v1/spaces/personal/work-items/archives/restore'
+        : `/api/v1/projects/${projectId}/archives/restore`,
+      payload,
+    ),
 
   deleteItems: (
     projectId: string,
-    payload: { workItemIds?: string[]; pageIds?: string[] },
+    payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     deletedWorkItems: number;
-    deletedPages: number;
     message: string;
   }> =>
-    apiFetch(`/api/v1/projects/${projectId}/archives`, 'DELETE', payload),
+    apiFetch(
+      projectId === 'personal'
+        ? '/api/v1/spaces/personal/work-items/archives'
+        : `/api/v1/projects/${projectId}/archives`,
+      'DELETE',
+      payload,
+    ),
+
+  getTrash: (spaceId: string, search?: string) =>
+    apiGet<{ workItems: import('../types/archive.types').ArchivedWorkItem[] }>(
+      `/api/v1/spaces/${spaceId}/work-items/trash`,
+      { params: search ? { search } : undefined },
+    ),
+
+  restoreTrash: (spaceId: string, workItemIds: string[]) =>
+    apiPost<{ restoredWorkItems: number; message: string }>(
+      `/api/v1/spaces/${spaceId}/work-items/trash/restore`,
+      { workItemIds },
+    ),
 };

@@ -9,8 +9,13 @@ import {
   UserStar,
   Compass,
   Flag,
+  BarChart3,
   MessageSquare,
   PanelLeft,
+  ShieldCheck,
+  ClipboardCheck,
+  Archive,
+  Trash2,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -84,10 +89,10 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   );
 
   useEffect(() => {
-    if (!isProjectsLoading && projects.length > 0 && activeSpace.type === 'project') {
+    if (!routeProjectId && !isProjectsLoading && projects.length > 0 && activeSpace.type === 'project') {
       validateOrHealSpace(projects.filter((p) => !p.isArchived));
     }
-  }, [isProjectsLoading, projects, activeSpace.type, validateOrHealSpace]);
+  }, [routeProjectId, isProjectsLoading, projects, activeSpace.type, validateOrHealSpace]);
 
   // ── 1. Personal Space (Private) Navigation ─────────────────────────────────
   const personalNavItems: NavItem[] = useMemo(
@@ -104,7 +109,8 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     () => [
       { label: 'Work items', icon: WorkItemsIcon, to: '/work-items', exact: false },
       { label: 'Milestones', icon: Flag, to: '/milestones', exact: false },
-      { label: 'Messages', icon: MessageSquare, to: '/chat', exact: false },
+      { label: 'Archives', icon: Archive, to: '/work-items/archives', exact: false },
+      { label: 'Trash', icon: Trash2, to: '/work-items/trash', exact: false },
     ],
     []
   );
@@ -121,10 +127,28 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         moduleKey: 'overview',
       },
       {
+        label: 'Analytics',
+        icon: BarChart3,
+        to: `/projects/${resolvedProjectId}/analytics`,
+        moduleKey: 'analytics',
+      },
+      {
         label: 'Work items',
         icon: WorkItemsIcon,
         to: `/projects/${resolvedProjectId}/work-items`,
         moduleKey: 'work-items',
+      },
+      {
+        label: 'Archives',
+        icon: Archive,
+        to: `/projects/${resolvedProjectId}/archives`,
+        moduleKey: 'archives',
+      },
+      {
+        label: 'Trash',
+        icon: Trash2,
+        to: `/projects/${resolvedProjectId}/work-items/trash`,
+        moduleKey: 'trash',
       },
       {
         label: 'Milestones',
@@ -138,11 +162,28 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         to: `/projects/${resolvedProjectId}/chat`,
         moduleKey: 'messages',
       },
+      {
+        label: 'Review',
+        icon: ShieldCheck,
+        to: `/projects/${resolvedProjectId}/review`,
+        moduleKey: 'review',
+      },
+      {
+        label: 'Closeout',
+        icon: ClipboardCheck,
+        to: `/projects/${resolvedProjectId}/closeout`,
+        moduleKey: 'closeout',
+      },
     ];
 
     const rawModules = activeProject?.modules;
     if (!rawModules || rawModules.length === 0) {
-      return allItems;
+      return allItems.filter(
+        (item) =>
+          item.moduleKey !== 'archives' &&
+          item.moduleKey !== 'trash' &&
+          item.moduleKey !== 'closeout',
+      );
     }
 
     const enabledSet = new Set(
@@ -155,7 +196,8 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     return allItems.filter((item) => {
       if (
         item.moduleKey === 'overview' ||
-        item.moduleKey === 'work-items'
+        item.moduleKey === 'work-items' ||
+        item.moduleKey === 'analytics'
       ) {
         return true;
       }
@@ -248,7 +290,11 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                     >
                       <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
                       <span className="relative z-10 min-w-0 truncate tracking-tight">
-                        {item.label}
+                        {item.label === 'Archives'
+                          ? 'Work item archives'
+                          : item.label === 'Trash'
+                            ? 'Work item trash'
+                            : item.label}
                       </span>
                     </Link>
                     {item.moduleKey === 'messages' && active && resolvedProjectId && (
@@ -344,15 +390,6 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                 </nav>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-13 font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
-            >
-              <span aria-hidden="true" className="size-4 shrink-0 text-center text-base leading-4">+</span>
-              <span className="truncate">Create project</span>
-            </button>
 
           </>
         )}

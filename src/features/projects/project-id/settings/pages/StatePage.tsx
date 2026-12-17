@@ -7,6 +7,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Input } from '@/shared/components/ui/input';
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/components/ui/popover';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import {
@@ -175,8 +176,9 @@ function StateInlineForm({
   );
 }
 
-export default function StatePage() {
-  const { projectId } = useParams<{ projectId: string }>();
+export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
+  const params = useParams<{ projectId?: string }>();
+  const projectId = spaceId || params?.projectId || '';
 
   const {
     states,
@@ -379,10 +381,10 @@ export default function StatePage() {
                 >
                   {/* Group Header: Arrow toggle + Icon + Name on left; ONLY Plus button on right */}
                   <div className="flex items-center justify-between">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => toggleGroup(groupKey)}
-                      className="flex items-center gap-2 group/title select-none text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 -ml-1"
+                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent justify-start flex items-center gap-2 group/title select-none text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 -ml-1"
                     >
                       <span className="text-muted-foreground/80 group-hover/title:text-foreground transition-colors">
                         {isCollapsed ? (
@@ -395,7 +397,7 @@ export default function StatePage() {
                       <span className="text-13 font-semibold text-foreground tracking-tight">
                         {groupConfig.label}
                       </span>
-                    </button>
+                    </Button>
 
                     <Button
                       variant="ghost"
@@ -487,31 +489,31 @@ export default function StatePage() {
                               {/* Right: Actions on hover (neutral gray icons, no orange or red) */}
                               <div className="flex items-center gap-1.5 opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 max-md:opacity-100 transition-opacity">
                                 {!s.isDefault && (
-                                  <button
+                                  <Button
                                     type="button"
                                     onClick={() => handleSetDefault(s)}
-                                    className="relative text-12 text-muted-foreground hover:text-foreground mr-1.5 font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 before:absolute before:-inset-1 md:before:hidden"
+                                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent relative text-12 text-muted-foreground hover:text-foreground mr-1.5 font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 before:absolute before:-inset-1 md:before:hidden"
                                   >
                                     Mark as default
-                                  </button>
+                                  </Button>
                                 )}
-                                <button
+                                <Button
                                   type="button"
                                   onClick={() => handleStartEdit(s)}
-                                  className="relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                                   aria-label="Edit state"
                                 >
                                   <Pencil className="size-3.5" />
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
                                   disabled={s.isDefault || states.length <= 1}
                                   onClick={() => handleOpenDeleteModal(s)}
-                                  className="relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                                   aria-label="Delete state"
                                 >
                                   <X className="size-3.5" />
-                                </button>
+                                </Button>
                               </div>
                             </div>
                           );
@@ -554,20 +556,26 @@ export default function StatePage() {
                   This state contains <strong className="text-destructive font-semibold">{itemCounts[deletingState.id]}</strong> active work item(s).
                   Please choose a destination state to safely move them to:
                 </p>
-                <select
-                  aria-label="Destination workflow state"
+                <Select
                   value={fallbackStateId}
-                  onChange={(e) => setFallbackStateId(e.target.value)}
-                  className="w-full h-8 px-2.5 text-13 font-medium rounded-md border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  onValueChange={setFallbackStateId}
                 >
-                  {states
-                    .filter((s) => s.id !== deletingState.id)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {resolveStateTitle(s)} ({STATE_GROUP_CONFIG[s.group]?.label || s.group})
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger
+                    aria-label="Destination workflow state"
+                    className="w-full h-8 px-2.5 text-13 font-medium rounded-md border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {states
+                      .filter((s) => s.id !== deletingState.id)
+                      .map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {resolveStateTitle(s)} ({STATE_GROUP_CONFIG[s.group]?.label || s.group})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
           </div>

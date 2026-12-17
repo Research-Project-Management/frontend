@@ -187,30 +187,30 @@ export function FavoritesPage() {
 
             {/* View Mode Toggle */}
             <div className="flex items-center rounded-md border border-border bg-background p-0.5">
-              <button
+              <Button
                 type="button"
                 aria-label="Grid view"
                 onClick={() => handleViewModeChange('grid')}
-                className={cn(
-                  'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-muted justify-start items-stretch", 'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
                   viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
                 title="Grid view"
               >
                 <LayoutGrid className="size-3.5" />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 aria-label="List view"
                 onClick={() => handleViewModeChange('list')}
-                className={cn(
-                  'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-muted", 'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
                   viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
                 title="List view"
               >
                 <List className="size-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>

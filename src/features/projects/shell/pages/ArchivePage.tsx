@@ -17,6 +17,7 @@ import { ArchiveCard } from '../components/archived/ArchiveCard';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { Project } from '../types/project.types';
+import { Input } from "@/shared/components/ui/input";
 
 export function ArchivePage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,7 +95,7 @@ export function ArchivePage() {
         <div className="flex items-center gap-2 shrink-0">
           <div className="relative flex items-center">
             <Search className="size-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" />
-            <input
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

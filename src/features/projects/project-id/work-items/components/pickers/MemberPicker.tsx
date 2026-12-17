@@ -11,6 +11,7 @@ import type {
   ProjectMember,
   MemberPickerProps,
 } from '@/features/projects/project-id/work-items/types/item.types';
+import { Input } from '@/shared/components/ui/input';
 
 export type { MemberPickerProps };
 
@@ -33,13 +34,13 @@ export function AvatarStack({
 
   const sizeClass =
     size === 'xs'
-      ? 'size-[18px] text-[9px]'
+      ? 'size-[18px] text-9'
       : size === 'md'
         ? 'size-6 text-11'
         : 'size-5 text-10';
   const counterSizeClass =
     size === 'xs'
-      ? 'h-[18px] min-w-[18px] px-1 text-[9px]'
+      ? 'h-[18px] min-w-[18px] px-1 text-9'
       : size === 'md'
         ? 'h-6 min-w-6 px-1.5 text-11'
         : 'h-5 min-w-5 px-1 text-10';
@@ -237,13 +238,13 @@ export function MemberPicker({
       >
         <div className="flex items-center gap-1.5 px-2.5 h-8 border-b border-border">
           <Search className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search..."
             aria-label="Search members"
-            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
           />
         </div>
         <div className="max-h-56 overflow-y-auto p-1 space-y-0.5">

@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import type {
-  Item,
   Project,
   ProjectMember,
   Priority,

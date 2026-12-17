@@ -348,14 +348,14 @@ export function CreateProjectModal({
                     />
 
                     {/* Close 'X' Button on Cover */}
-                    <button
+                    <Button
                       type="button"
                       onClick={handleClose}
-                      className="absolute top-3 right-3 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer z-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent absolute top-3 right-3 size-7 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer z-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       aria-label="Close dialog"
                     >
                       <X className="size-4 shrink-0" />
-                    </button>
+                    </Button>
 
                     {/* Change Cover Button */}
                     <div className="absolute bottom-3 right-3 z-10">
@@ -386,13 +386,13 @@ export function CreateProjectModal({
                       side="bottom"
                       sideOffset={8}
                     >
-                      <button
+                      <Button
                         type="button"
                         title="Change project icon or emoji"
-                        className="size-12 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors active:scale-95 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-12 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors active:scale-95 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
                       >
                         <ProjectAvatar avatar={avatar} name={name} size="xl" className="size-full" />
-                      </button>
+                      </Button>
                     </IconPicker>
                   </div>
                 </div>
@@ -442,13 +442,13 @@ export function CreateProjectModal({
                         />
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <button
+                            <Button
                               type="button"
                               aria-label="Project ID help"
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-default p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+                              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-default p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
                             >
                               <Info className="size-4 shrink-0" />
-                            </button>
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent
                             side="top"
@@ -495,17 +495,17 @@ export function CreateProjectModal({
                     {/* Priority Popover */}
                     <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
                       <PopoverTrigger asChild>
-                        <button
+                        <Button
                           type="button"
                           aria-label="Project priority"
-                          className={cn(
-                            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          variant="ghost" className={cn(
+                            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start", 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                             priority !== 'none' && 'font-medium',
                           )}
                         >
                           <ActivePriorityIcon className="size-3.5 shrink-0" />
                           <span>{priority === 'none' ? 'Priority' : activePriorityOption.label}</span>
-                        </button>
+                        </Button>
                       </PopoverTrigger>
                       <PopoverContent
                         align="start"
@@ -515,7 +515,7 @@ export function CreateProjectModal({
                           const OptIcon = opt.icon;
                           const isSelected = opt.value === priority;
                           return (
-                            <button
+                            <Button variant="ghost"
                               key={opt.value}
                               type="button"
                               onClick={() => {
@@ -523,7 +523,7 @@ export function CreateProjectModal({
                                 setOpenPriorityPopover(false);
                               }}
                               className={cn(
-                                'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
+                                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
                                 isSelected
                                   ? 'bg-muted font-medium text-foreground'
                                   : 'hover:bg-muted text-foreground',
@@ -534,7 +534,7 @@ export function CreateProjectModal({
                                 <span className="truncate">{opt.label}</span>
                               </span>
                               {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                            </button>
+                            </Button>
                           );
                         })}
                       </PopoverContent>
@@ -543,10 +543,10 @@ export function CreateProjectModal({
                     {/* Start Date Popover */}
                     <Popover open={openStartDatePopover} onOpenChange={setOpenStartDatePopover}>
                       <PopoverTrigger asChild>
-                        <button
+                        <Button
                           type="button"
-                          className={cn(
-                            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          variant="ghost" className={cn(
+                            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start", 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                             startDate && 'font-medium',
                           )}
                         >
@@ -565,7 +565,7 @@ export function CreateProjectModal({
                               <X className="size-2.5" />
                             </span>
                           )}
-                        </button>
+                        </Button>
                       </PopoverTrigger>
                       <PopoverContent
                         align="start"
@@ -590,10 +590,10 @@ export function CreateProjectModal({
                     {/* 4. Target Date Popover */}
                     <Popover open={openTargetDatePopover} onOpenChange={setOpenTargetDatePopover}>
                       <PopoverTrigger asChild>
-                        <button
+                        <Button
                           type="button"
-                          className={cn(
-                            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          variant="ghost" className={cn(
+                            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start", 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                             targetDate && 'font-medium',
                           )}
                         >
@@ -612,7 +612,7 @@ export function CreateProjectModal({
                               <X className="size-2.5" />
                             </span>
                           )}
-                        </button>
+                        </Button>
                       </PopoverTrigger>
                       <PopoverContent
                         align="start"

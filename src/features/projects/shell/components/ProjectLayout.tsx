@@ -14,6 +14,7 @@ import {
 } from '@/shared/hooks/use-media-query';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
+import { Button } from "@/shared/components/ui/button";
 
 function readSavedSidebarPreference(): boolean | null {
   let saved: string | null = null;
@@ -138,15 +139,15 @@ export default function ProjectsLayout({ children }: { children?: React.ReactNod
       >
         {!isSidebarVisible && (
           <div className="absolute top-2 left-2.5 z-30">
-            <button
+            <Button
               type="button"
               onClick={() => handleToggleSidebar(true)}
               aria-label="Open project sidebar"
               title="Open project sidebar"
-              className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             >
               <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-            </button>
+            </Button>
           </div>
         )}
         <div className="relative flex-1 min-h-0 min-w-0 flex flex-col">

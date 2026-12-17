@@ -33,7 +33,6 @@ import {
   VALID_MODES,
   getDisplayOptionsStorageKey,
   getInitialDisplayOptions,
-  PRIORITY_WEIGHT,
   countActiveFilters,
 } from '@/features/projects/project-id/work-items/utils/item';
 import {

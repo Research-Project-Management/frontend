@@ -27,6 +27,7 @@ import type {
 import { EMPTY_ARRAY, MemberHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import { ItemRow } from './ItemRow';
 import { ChildItemRow, ChildItemQuickAdd } from './ChildItemRow';
+import { Button } from "@/shared/components/ui/button";
 
 export interface GroupCheckboxProps {
   checked: boolean;
@@ -234,7 +235,7 @@ export const GroupRow = ({
       return (
         <span
           className="size-2.5 rounded-full shrink-0"
-          style={{ backgroundColor: group.color || '#0969DA' }}
+          style={{ backgroundColor: group.color || 'var(--primary)' }}
         />
       );
     }
@@ -345,17 +346,17 @@ export const GroupRow = ({
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <button
+            <Button
               type="button"
               onClick={() => {
                 if (!isExpanded) onToggleExpand(group.key);
                 setQuickAddKey(group.key);
               }}
-              className="size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
               aria-label={`Add work item to ${group.label}`}
             >
               <Plus className="size-3.5 shrink-0" />
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -443,14 +444,14 @@ export const GroupRow = ({
                   </div>
                 </div>
               ) : (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setQuickAddKey(group.key)}
-                  className="h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-6 has-[>svg]:pr-2 sm:has-[>svg]:pr-2.5 h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
                 >
                   <Plus className="size-3.5 shrink-0" />
                   <span>New work item</span>
-                </button>
+                </Button>
               )}
             </div>
           )}

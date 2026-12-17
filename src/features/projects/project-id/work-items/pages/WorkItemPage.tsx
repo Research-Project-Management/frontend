@@ -18,7 +18,6 @@ import {
 } from '@/features/projects/project-id/work-items/hooks/use-work-item';
 import { useGrouping } from '@/features/projects/project-id/work-items/hooks/use-grouping';
 import {
-  ItemHelpers,
   resolveStateId,
   buildGroupMoveUpdates,
   getItemBucketKeys,
@@ -37,7 +36,6 @@ import {
   WorkspaceBoardSkeleton,
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { Archive } from 'lucide-react';
 import { WorkItemsIcon } from '@/shared/components/icons';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 

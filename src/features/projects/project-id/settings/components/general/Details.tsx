@@ -195,13 +195,13 @@ export function GeneralDetails({
             />
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded transition-colors before:absolute before:-inset-2 md:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded transition-colors before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Identifier info"
                 >
                   <Info className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent className="text-12 max-w-xs shadow-overlay">
                 Prefix for work items in this project (e.g. {identifier || 'PRJ'}-1).
@@ -218,17 +218,17 @@ export function GeneralDetails({
             <Label className="text-12 font-medium text-foreground">Priority</Label>
             <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
               <PopoverTrigger asChild>
-                <button
+                <Button
                   type="button"
                   aria-label="Project priority"
-                  className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <span className="flex items-center gap-2 truncate">
                     <ActivePriorityIcon className="size-3.5 shrink-0" />
                     <span className="truncate">{activePriorityOption.label}</span>
                   </span>
                   <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="start"
@@ -238,7 +238,7 @@ export function GeneralDetails({
                   const OptIcon = opt.icon;
                   const isSelected = opt.value === priority;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={opt.value}
                       type="button"
                       onClick={() => {
@@ -246,7 +246,7 @@ export function GeneralDetails({
                         setOpenPriorityPopover(false);
                       }}
                       className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
                         isSelected
                           ? 'bg-muted font-medium text-foreground'
                           : 'hover:bg-muted text-foreground',
@@ -257,7 +257,7 @@ export function GeneralDetails({
                         <span className="truncate">{opt.label}</span>
                       </span>
                       {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                    </button>
+                    </Button>
                   );
                 })}
               </PopoverContent>
@@ -286,10 +286,10 @@ export function GeneralDetails({
           </Label>
           <Popover open={openResearchDomainsPopover} onOpenChange={setOpenResearchDomainsPopover}>
             <PopoverTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="Research domains"
-                className="w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background hover:bg-muted text-13 text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background hover:bg-muted text-13 text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <span className={cn('truncate', researchDomains.length === 0 && 'text-muted-foreground')}>
                   {researchDomains.length === 0
@@ -301,13 +301,13 @@ export function GeneralDetails({
                         .join(', ')}
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-1 rounded-md border border-border bg-popover z-100 shadow-overlay">
               {researchDomainOptions.map((option) => {
                 const checked = researchDomains.includes(option.id);
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={option.id}
                     type="button"
                     onClick={() => {
@@ -316,13 +316,13 @@ export function GeneralDetails({
                         : [...researchDomains, option.id];
                       onResearchDomainsChange?.(next);
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2.5 w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
                   >
                     <span className={cn('size-3.5 rounded-sm border flex items-center justify-center', checked ? 'bg-primary border-primary' : 'border-border')}>
                       {checked && <Check className="size-3 text-primary-foreground" />}
                     </span>
                     <span className="truncate">{option.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </PopoverContent>
@@ -336,12 +336,12 @@ export function GeneralDetails({
           </Label>
           <Popover open={openResearchSubfieldsPopover} onOpenChange={setOpenResearchSubfieldsPopover}>
             <PopoverTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="Research subfields"
                 disabled={researchDomains.length === 0}
                 className={cn(
-                  'w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background text-13 text-left transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3', 'w-full min-h-9 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border border-border bg-background text-13 text-left transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   researchDomains.length === 0
                     ? 'cursor-not-allowed opacity-60'
                     : 'hover:bg-muted cursor-pointer',
@@ -355,7 +355,7 @@ export function GeneralDetails({
                     : researchSubfields.map((subfield) => subfield.label).join(', ')}
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-64 max-h-72 overflow-y-auto p-1 rounded-md border border-border bg-popover z-100 shadow-overlay">
               {researchDomainOptions
@@ -370,7 +370,7 @@ export function GeneralDetails({
                         (selected) => selected.scheme === 'acm' && selected.code === subfield.code,
                       );
                       return (
-                        <button
+                        <Button variant="ghost"
                           key={subfield.code}
                           type="button"
                           onClick={() => {
@@ -387,13 +387,13 @@ export function GeneralDetails({
                                 ];
                             onResearchSubfieldsChange?.(next);
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2.5 w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left hover:bg-muted cursor-pointer"
                         >
                           <span className={cn('size-3.5 rounded-sm border flex items-center justify-center', checked ? 'bg-primary border-primary' : 'border-border')}>
                             {checked && <Check className="size-3 text-primary-foreground" />}
                           </span>
                           <span className="truncate">{subfield.label}</span>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -407,10 +407,10 @@ export function GeneralDetails({
           <Label className="text-12 font-medium text-foreground">Start date</Label>
           <Popover open={openStartDatePopover} onOpenChange={setOpenStartDatePopover}>
             <PopoverTrigger asChild>
-              <button
+              <Button
                 type="button"
-                className={cn(
-                  'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent", 'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   startDate ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -419,7 +419,7 @@ export function GeneralDetails({
                   <span className="truncate">{formatDateLabel(startDate, 'Select date')}</span>
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
@@ -444,10 +444,10 @@ export function GeneralDetails({
           <Label className="text-12 font-medium text-foreground">Target date</Label>
           <Popover open={openTargetDatePopover} onOpenChange={setOpenTargetDatePopover}>
             <PopoverTrigger asChild>
-              <button
+              <Button
                 type="button"
-                className={cn(
-                  'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent", 'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   targetDate ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -456,7 +456,7 @@ export function GeneralDetails({
                   <span className="truncate">{formatDateLabel(targetDate, 'Select date')}</span>
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent
               align="start"

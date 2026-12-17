@@ -19,6 +19,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { apiGet } from '@/shared/lib/api';
 import { cn } from '@/shared/lib/utils';
+import { Input } from "@/shared/components/ui/input";
 
 interface ProjectWorkItemOption {
   id: string;
@@ -156,7 +157,7 @@ export function AddMilestoneWorkItemsModal({
         <div className="px-5 pb-3 flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <Input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -167,12 +168,12 @@ export function AddMilestoneWorkItemsModal({
           {stateOptions.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
                   aria-label="Filter by state"
                   title="Filter by state"
-                  className={cn(
-                    'relative size-9 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 outline-none',
+                  variant="ghost" className={cn(
+                    "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", 'relative size-9 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 outline-none',
                     selectedStates.length > 0 && 'bg-muted',
                   )}
                 >
@@ -180,7 +181,7 @@ export function AddMilestoneWorkItemsModal({
                   {selectedStates.length > 0 && (
                     <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
                   )}
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 p-1">
                 {stateOptions.map((st) => {
@@ -226,12 +227,12 @@ export function AddMilestoneWorkItemsModal({
               {availableItems.map((item) => {
                 const checked = selectedIds.includes(item.id);
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={item.id}
                     type="button"
                     onClick={() => toggleId(item.id)}
                     className={cn(
-                      'w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer',
                       checked ? 'bg-primary/5' : 'hover:bg-muted/60',
                     )}
                   >
@@ -260,13 +261,13 @@ export function AddMilestoneWorkItemsModal({
                         <span
                           className="size-1.5 rounded-full shrink-0"
                           style={{
-                            backgroundColor: item.state.color ?? '#94a3b8',
+                            backgroundColor: item.state.color ?? 'var(--state-unstarted)',
                           }}
                         />
                         {item.state.name}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

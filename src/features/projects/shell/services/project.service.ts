@@ -120,8 +120,8 @@ export const transferOwnershipApi = (projectId: string, newOwnerId: string) =>
 // ── Project State API ─────────────────────────────────────────────────────────
 
 export interface ProjectCurrentStateResponse {
-  stateId: string | null;
-  state: ProjectState | null;
+  stateId: string;
+  state: ProjectState;
   stateLabel: string;
 }
 
@@ -149,7 +149,7 @@ export const fetchProjectStates = (projectId: string) =>
 export const fetchProjectCurrentState = (projectId: string) =>
   apiGet<ProjectCurrentStateResponse>(`/api/v1/projects/${projectId}/settings/state`);
 
-export const transitionProjectStateApi = (projectId: string, stateId: string | null) =>
+export const transitionProjectStateApi = (projectId: string, stateId: string) =>
   apiPatch<ProjectCurrentStateResponse>(`/api/v1/projects/${projectId}/settings/state`, { stateId });
 
 export const createProjectStateApi = (projectId: string, data: CreateProjectStateInput) =>
@@ -200,7 +200,7 @@ export const checkProjectIdentifierApi = (identifier?: string, name?: string) =>
 // ── Trash & Permanent Delete ────────────────────────────────────────
 
 export const fetchTrashedProjects = (signal?: AbortSignal) =>
-  apiGet<ProjectListResponse>(`/api/v1/projects/trash`, { signal });
+  apiGet<Project[]>(`/api/v1/projects/trash`, { signal });
 
 export const restoreTrashedProjectApi = (projectId: string) =>
   apiPost<{ message: string }>(`/api/v1/projects/${projectId}/restore`, {});

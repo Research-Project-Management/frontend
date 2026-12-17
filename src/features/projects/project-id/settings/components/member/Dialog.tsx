@@ -170,14 +170,14 @@ export function AddMemberDialog({
                 className="pl-8 pr-7 h-8 text-12 border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
               {search && (
-                <button
+                <Button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
 
@@ -218,12 +218,12 @@ export function AddMemberDialog({
                   const isSelected = Boolean(selectedUsersMap[u.id]);
 
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={u.id}
                       type="button"
                       onClick={() => toggleUser(u)}
                       className={cn(
-                        'relative w-full flex items-center justify-between px-2.5 py-2 rounded-md transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'relative w-full flex items-center justify-between px-2.5 py-2 rounded-md transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
                         isSelected ? 'bg-muted/70 font-medium' : 'hover:bg-muted/40'
                       )}
                     >
@@ -257,7 +257,7 @@ export function AddMemberDialog({
                           </p>
                         </div>
                       </div>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

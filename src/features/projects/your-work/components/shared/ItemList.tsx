@@ -3,7 +3,6 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import {
   ChevronRight,
-  CheckSquare,
   Clock3,
   MessageSquare,
   AlertCircle,
@@ -32,6 +31,7 @@ import {
 } from '../../utils/your-work.utils';
 import type { YourWorkItem } from '../../schemas/your-work.schema';
 import { EmptyState } from './EmptyState';
+import { Button } from "@/shared/components/ui/button";
 
 /** Parse a date-only (YYYY-MM-DD / ISO) string as a local calendar date. */
 function parseLocalDueDate(value: string): Date {
@@ -107,13 +107,11 @@ export function ItemList({
   onWorkItemClick,
   workItemProjectMap = {},
   emptyMessage: propEmptyMessage,
-  emptyIcon: propEmptyIcon,
   className,
 }: ItemListProps) {
   const variantConfig = variant ? VARIANT_DEFAULTS[variant] : undefined;
   const title = propTitle ?? variantConfig?.title ?? 'Work items';
   const emptyMessage = propEmptyMessage ?? variantConfig?.emptyMessage ?? 'No work items found.';
-  const EmptyIcon = propEmptyIcon ?? variantConfig?.emptyIcon ?? CheckSquare;
   const actualOnClick = onWorkItemClick ?? (() => {});
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -239,24 +237,24 @@ export function ItemList({
                 className="h-8 pl-8 pr-7 text-13 rounded-md bg-muted/40 border-0 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-ring"
               />
               {searchQuery && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground flex items-center justify-center rounded-sm before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground flex items-center justify-center rounded-sm before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <X className="size-3 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
 
             {/* Group By Segmented Toggle */}
             <div className="flex items-center rounded-md p-0.5 bg-muted/40">
-              <button
+              <Button
                 type="button"
                 onClick={() => setGroupBy('state')}
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", 'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   groupBy === 'state'
                     ? 'bg-background text-foreground shadow-none font-semibold'
                     : 'text-muted-foreground hover:text-foreground',
@@ -265,12 +263,12 @@ export function ItemList({
               >
                 <Layers className="size-3 shrink-0" />
                 <span>State</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setGroupBy('project')}
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", 'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   groupBy === 'project'
                     ? 'bg-background text-foreground shadow-none font-semibold'
                     : 'text-muted-foreground hover:text-foreground',
@@ -279,7 +277,7 @@ export function ItemList({
               >
                 <FolderGit2 className="size-3 shrink-0" />
                 <span>Project</span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -468,8 +466,7 @@ const ItemRow = React.memo(function ItemRow({
   const dueDateValue = item.dueDate
     ? parseLocalDueDate(item.dueDate)
     : null;
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = getTodayStart();
   const isOverdue =
     dueDateValue && dueDateValue < todayStart && !isDone && !isCancelled;
   const priorityKey = item.priority || 'none';
@@ -642,3 +639,9 @@ const ItemRow = React.memo(function ItemRow({
 
 export default ItemList;
 
+
+function getTodayStart(): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}

@@ -184,16 +184,16 @@ export function DetailModalChecklist({
                   )}
 
                   {canOpenSub ? (
-                    <button
+                    <Button
                       type="button"
                       onClick={handleOpenSub}
-                      className={cn(
-                        'text-13 truncate text-left hover:underline decoration-border underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
+                      variant="ghost" className={cn(
+                        "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start", 'text-13 truncate text-left hover:underline decoration-border underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
                         isSubCancelled || isSubDone ? 'text-muted-foreground' : 'text-foreground',
                       )}
                     >
                       {sub.title}
-                    </button>
+                    </Button>
                   ) : (
                     <span
                       className={cn(
@@ -208,7 +208,7 @@ export function DetailModalChecklist({
 
                 {!isContentReadOnly && (
                   <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         setSubItems((prev) => prev.filter((_, i) => i !== sIdx));
@@ -216,11 +216,11 @@ export function DetailModalChecklist({
                           onDeleteSubItem({ id: sub.id, projectId: currentProjectId });
                         }
                       }}
-                      className="relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-destructive cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-destructive cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                       aria-label={`Delete sub-item ${sub.title}`}
                     >
                       <X className="size-3.5 shrink-0" />
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

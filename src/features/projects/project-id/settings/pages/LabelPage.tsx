@@ -311,17 +311,17 @@ function LabelInlineForm({
           {/* Color Picker Popover */}
           <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
             <PopoverTrigger asChild>
-              <button
+              <Button
                 type="button"
                 aria-label="Choose label color"
-                className="relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                 title="Choose color"
               >
                 <span
                   className="size-3.5 rounded-full ring-1 ring-border/30 shrink-0"
                   style={{ backgroundColor: color }}
                 />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-2.5 bg-popover border-border shadow-overlay">
               <div className="grid grid-cols-6 gap-2">
@@ -637,20 +637,20 @@ export default function LabelPage() {
                 const config = TAB_CONFIGS[tabKey];
                 const isActive = activeTab === tabKey;
                 return (
-                  <button
+                  <Button
                     key={tabKey}
                     type="button"
                     onClick={() => handleTabChange(tabKey)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex h-8 items-center gap-2 rounded-md px-3 text-13 font-medium transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0',
+                    variant="ghost" className={cn(
+                      "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent justify-start", 'inline-flex h-8 items-center gap-2 rounded-md px-3 text-13 font-medium transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0',
                       isActive
                         ? 'bg-muted text-foreground'
                         : 'bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                     )}
                   >
                     <span>{config.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -707,7 +707,7 @@ export default function LabelPage() {
                   )}
                 />
                 {isSearching && (
-                  <button
+                  <Button
                     type="button"
                     aria-label="Clear search"
                     onClick={(e) => {
@@ -715,10 +715,10 @@ export default function LabelPage() {
                       setSearchQuery('');
                       setIsSearchExpanded(false);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
                   >
                     <X className="size-3.5 shrink-0" />
-                  </button>
+                  </Button>
                 )}
               </div>
 

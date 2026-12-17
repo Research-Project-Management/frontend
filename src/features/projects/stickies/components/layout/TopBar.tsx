@@ -83,7 +83,7 @@ export default function TopBar({
             autoFocus={isSearchExpanded}
           />
           {(isSearchExpanded || searchQuery) && (
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Clear search"
               onMouseDown={(e) => e.preventDefault()}
@@ -92,10 +92,10 @@ export default function TopBar({
                 onSearchChange("");
                 setIsSearchExpanded(false);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground transition-colors cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 hover:bg-transparent absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground transition-colors cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="size-3.5 text-foreground shrink-0" />
-            </button>
+            </Button>
           )}
         </div>
 

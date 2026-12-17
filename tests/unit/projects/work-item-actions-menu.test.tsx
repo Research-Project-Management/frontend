@@ -328,6 +328,6 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     expect(onOpenItem).toHaveBeenCalledWith(archivedItem);
 
     const pageLink = screen.getByRole('link', { name: /Ablation Appendix/i });
-    expect(pageLink).toHaveAttribute('href', '/projects/proj-1/pages/pg-9');
+    expect(pageLink).toHaveAttribute('href', '/projects/proj-1/writing/pg-9');
   });
 });

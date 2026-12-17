@@ -63,14 +63,14 @@ export function DetailModalHeader({
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={isReadOnly || isArchived || columns.length === 0}>
-            <button
+            <Button
               type="button"
               aria-label="Change column"
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer shrink-0 outline-none disabled:opacity-60 disabled:cursor-default"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer shrink-0 outline-none disabled:opacity-60 disabled:cursor-default"
             >
               <span
                 className="size-2 rounded-full shrink-0"
-                style={{ backgroundColor: activeColumn?.color || '#94a3b8' }}
+                style={{ backgroundColor: activeColumn?.color || 'var(--state-unstarted)' }}
               />
               <span className="truncate max-w-[160px]">
                 {activeColumn?.title || activeColumn?.name || 'Backlog'}
@@ -78,7 +78,7 @@ export function DetailModalHeader({
               {!isArchived && !isReadOnly && (
                 <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
               )}
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 p-1">
             {columns.map((col) => {
@@ -92,7 +92,7 @@ export function DetailModalHeader({
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <span
                       className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: col.color || '#94a3b8' }}
+                      style={{ backgroundColor: col.color || 'var(--state-unstarted)' }}
                     />
                     <span className="truncate">{col.title || col.name}</span>
                   </span>

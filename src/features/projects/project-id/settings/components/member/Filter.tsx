@@ -4,6 +4,7 @@ import React from 'react';
 import { Check, ListFilter } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/components/ui/button";
 
 interface FilterProps {
   currentRole: string | null;
@@ -22,12 +23,12 @@ export function Filter({ currentRole, onSelectRole }: FilterProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
           aria-label={currentRole ? `Filter by role: ${currentRole}` : 'Filter members'}
           title={currentRole ? `Role: ${currentRole}` : 'Filter'}
-          className={cn(
-            'relative size-8 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
+          variant="ghost" className={cn(
+            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", 'relative size-8 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
             currentRole && 'border-foreground/40 text-foreground bg-muted/60',
           )}
         >
@@ -35,7 +36,7 @@ export function Filter({ currentRole, onSelectRole }: FilterProps) {
           {currentRole && (
             <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary" />
           )}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-36 p-1 rounded-md shadow-overlay">

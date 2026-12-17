@@ -101,10 +101,10 @@ export function ProjectAnalyticsPage() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button
               type="button"
               disabled={isExporting || !projectId}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-12 font-medium text-foreground hover:bg-muted disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-12 font-medium text-foreground hover:bg-muted disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
             >
               {isExporting ? (
                 <Loader2
@@ -115,7 +115,7 @@ export function ProjectAnalyticsPage() {
                 <FileText className="size-3.5 shrink-0" aria-hidden="true" />
               )}
               <span>Export report</span>
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <div className="px-2 py-1.5 space-y-1.5">
@@ -124,19 +124,19 @@ export function ProjectAnalyticsPage() {
               </span>
               <div className="grid grid-cols-4 gap-1">
                 {REPORT_DAY_OPTIONS.map((days) => (
-                  <button
+                  <Button
                     key={days}
                     type="button"
                     onClick={() => setReportDays(days)}
-                    className={cn(
-                      'h-6 rounded-sm text-11 font-medium transition-colors cursor-pointer tabular-nums',
+                    variant="ghost" className={cn(
+                      "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", 'h-6 rounded-sm text-11 font-medium transition-colors cursor-pointer tabular-nums',
                       reportDays === days
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
                     {days}d
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

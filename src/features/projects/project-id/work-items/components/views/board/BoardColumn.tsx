@@ -27,6 +27,7 @@ import {
   useScrollActivityAttribute,
 } from './board.helpers';
 import { Card } from './BoardCard';
+import { Input } from '@/shared/components/ui/input';
 
 export const Column = React.memo(function Column({
   column,
@@ -320,7 +321,7 @@ export const Column = React.memo(function Column({
             onSubmit={handleQuickAddSubmit}
             className="p-3 bg-card rounded-md border border-border shadow-none space-y-2.5 mt-2.5"
           >
-            <input
+            <Input
               ref={inputRef}
               value={quickTitle}
               onChange={(e) => setQuickTitle(e.target.value)}
@@ -332,7 +333,7 @@ export const Column = React.memo(function Column({
               }}
               placeholder="What needs to be done?"
               aria-label="What needs to be done?"
-              className="w-full text-13 bg-transparent border-none p-0 outline-none placeholder:text-muted-foreground text-foreground"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full text-13 bg-transparent border-none p-0 outline-none placeholder:text-muted-foreground text-foreground"
             />
             <div className="flex items-center justify-end gap-1.5 pt-1">
               <Button
@@ -357,14 +358,14 @@ export const Column = React.memo(function Column({
         ) : (
           !isReadOnly &&
           onAddItem && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setIsQuickAdding(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-13 text-foreground hover:bg-muted/60 cursor-pointer rounded-md transition-colors w-full text-left font-normal"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-3 flex items-center gap-1.5 px-3 py-2 text-13 text-foreground hover:bg-muted/60 cursor-pointer rounded-md transition-colors w-full text-left font-normal"
             >
               <Plus className="size-3.5 shrink-0" />
               <span>New work item</span>
-            </button>
+            </Button>
           )
         )}
       </div>

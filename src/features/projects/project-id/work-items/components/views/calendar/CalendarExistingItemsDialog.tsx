@@ -80,18 +80,18 @@ export function CalendarExistingItemsDialog({
                 const selectedItem = existingItemCandidates.find((item) => item.id === itemId);
                 if (!selectedItem) return null;
                 return (
-                  <button
+                  <Button
                     key={itemId}
                     type="button"
                     onClick={() => onToggleItem(itemId)}
-                    className="group inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start group inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
                     title={selectedItem.title || 'Untitled'}
                   >
                     <span className="max-w-45 truncate">
                       {selectedItem.title || 'Untitled'}
                     </span>
                     <X className="size-3 text-foreground shrink-0" />
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -133,17 +133,17 @@ export function CalendarExistingItemsDialog({
                           {item.title}
                         </span>
                       </div>
-                      <button
+                      <Button
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
                           onOpenItemDetail(item);
                         }}
-                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 md:before:hidden cursor-pointer"
+                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 md:before:hidden cursor-pointer"
                         aria-label="Open item detail"
                       >
                         <ChevronRight className="size-3.5 shrink-0" />
-                      </button>
+                      </Button>
                     </CommandItem>
                   );
                 })}

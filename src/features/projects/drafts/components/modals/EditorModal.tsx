@@ -224,14 +224,14 @@ export const EditorModal: React.FC<EditorModalProps> = ({
           <div className="mt-3">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer relative before:absolute before:-inset-1 md:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer relative before:absolute before:-inset-1 md:before:hidden"
                 >
                   <Folder className="size-3.5 text-muted-foreground shrink-0" />
                   <span className="truncate max-w-44">{currentProject?.name || 'Select project'}</span>
                   <ChevronDown className="size-3 text-muted-foreground shrink-0 ml-0.5" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56 bg-background border border-border shadow-overlay">
                 {projects.map((proj) => (
@@ -256,7 +256,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
 
           {/* Title Input */}
           <div className="mt-3.5">
-            <input
+            <Input
               type="text"
               aria-label="Draft title"
               autoFocus
@@ -294,13 +294,13 @@ export const EditorModal: React.FC<EditorModalProps> = ({
             {/* Column / State Pill */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   <StatusIcon title={columnName} id={columnId} className="size-3.5 shrink-0" />
                   <span>{columnName}</span>
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-40 bg-background border border-border shadow-overlay">
                 {availableStates.map((col) => (
@@ -322,13 +322,13 @@ export const EditorModal: React.FC<EditorModalProps> = ({
             {/* Priority Pill with PriorityBoxIcon */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   <CurrentPriorityIcon className="size-3.5 shrink-0" />
                   <span className="capitalize">{priority}</span>
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-36 bg-background border border-border shadow-overlay">
                 {PRIORITY_OPTIONS.map((p) => {
@@ -350,13 +350,13 @@ export const EditorModal: React.FC<EditorModalProps> = ({
             {/* Labels Pill */}
             <Popover>
               <PopoverTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   <Tag className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>{labels.length > 0 ? labels.join(', ') : 'Labels'}</span>
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-60 p-2.5 bg-background border border-border shadow-overlay">
                 <div className="flex flex-col gap-2">
@@ -375,14 +375,14 @@ export const EditorModal: React.FC<EditorModalProps> = ({
                           className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-muted text-foreground text-11"
                         >
                           {lbl}
-                          <button
+                          <Button
                             type="button"
                             aria-label={`Remove label ${lbl}`}
                             onClick={() => handleRemoveLabel(lbl)}
-                            className="hover:text-destructive text-11 cursor-pointer"
+                            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:text-destructive text-11 cursor-pointer"
                           >
                             ×
-                          </button>
+                          </Button>
                         </span>
                       ))}
                     </div>
@@ -394,21 +394,21 @@ export const EditorModal: React.FC<EditorModalProps> = ({
             {/* Start Date Pill */}
             <Popover>
               <PopoverTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>{startDate || 'Start date'}</span>
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto p-2 bg-background border border-border shadow-overlay">
-                <input
+                <Input
                   type="date"
                   aria-label="Start date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="text-12 bg-background border border-border rounded-sm p-1 text-foreground"
+                  className="h-auto w-auto text-12 bg-background border border-border rounded-sm p-1 text-foreground"
                 />
               </PopoverContent>
             </Popover>
@@ -416,21 +416,21 @@ export const EditorModal: React.FC<EditorModalProps> = ({
             {/* Due Date Pill */}
             <Popover>
               <PopoverTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>{dueDate || 'Due date'}</span>
-                </button>
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto p-2 bg-background border border-border shadow-overlay">
-                <input
+                <Input
                   type="date"
                   aria-label="Due date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="text-12 bg-background border border-border rounded-sm p-1 text-foreground"
+                  className="h-auto w-auto text-12 bg-background border border-border rounded-sm p-1 text-foreground"
                 />
               </PopoverContent>
             </Popover>

@@ -456,8 +456,9 @@ export const useTrashedProjects = () => {
     staleTime: 30_000,
   });
 
-  const queryData = query.data as { projects?: Project[] } | undefined;
-  const projects = queryData?.projects ?? [];
+  const projects = Array.isArray(query.data)
+    ? query.data
+    : ((query.data as { projects?: Project[] } | undefined)?.projects ?? []);
   return {
     projects,
     isLoading: query.isLoading,

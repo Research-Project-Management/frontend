@@ -29,11 +29,11 @@ interface PriorityItem {
 }
 
 const PRIORITY_DEFINITIONS = [
-  { key: 'urgent', label: 'Urgent', hex: '#EF4444' },
-  { key: 'high', label: 'High', hex: '#F97316' },
-  { key: 'medium', label: 'Medium', hex: '#F59E0B' },
-  { key: 'low', label: 'Low', hex: '#22C55E' },
-  { key: 'none', label: 'None', hex: '#94A3B8' },
+  { key: 'urgent', label: 'Urgent', hex: 'var(--destructive)' },
+  { key: 'high', label: 'High', hex: 'var(--state-started)' },
+  { key: 'medium', label: 'Medium', hex: 'var(--warning)' },
+  { key: 'low', label: 'Low', hex: 'var(--success)' },
+  { key: 'none', label: 'None', hex: 'var(--state-unstarted)' },
 ];
 
 export const PriorityBreakdown = React.memo<PriorityBreakdownProps>(function PriorityBreakdown({

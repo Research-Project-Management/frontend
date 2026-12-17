@@ -39,7 +39,7 @@ export const PROJECT_MODULE_OPTIONS: ProjectModuleOption[] = [
   },
   {
     id: 'pages',
-    title: 'Enable pages',
+    title: 'Enable writing',
     desc: 'Create and edit research notes, collaborative LaTeX documents, and live PDF previews.',
     defaultOn: true,
   },

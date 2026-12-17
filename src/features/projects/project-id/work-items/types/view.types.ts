@@ -1,12 +1,10 @@
 import type React from "react";
 import type { LucideIcon } from "lucide-react";
 import type {
-  Item, Column, State, StateGroup, Priority, Relation, RelationType, Filters,
-  Project, ProjectMember, ActivityLog, ViewMode, ItemDetailDisplayMode, ModalState,
-  CreateItemInput, UpdateItemInput, ItemMutationInput, SubItem, SubItemMinimalData,
-  Attachment, Attachments, AttachPageItem, AttachPaperItem, AttachFileItem, AttachLinkItem,
-  AttachPageInput, AttachPaperInput, AttachFileInput, AttachLinkInput, UserMinimal,
-  ItemHandlers, BaseViewProps, ProjectItemsData,
+  Item, Column, Filters,
+  Project, ProjectMember, ModalState,
+  ItemMutationInput, SubItem, Attachment, AttachPageItem, AttachPaperItem, AttachLinkItem,
+  ItemHandlers, BaseViewProps,
 } from "./domain.types";
 import type { DisplayOptions, DisplayPropertyKey, OrderByOption } from "./constants";
 

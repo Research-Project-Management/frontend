@@ -24,10 +24,8 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
-import { parseDateOnly } from '../../../utils/cpm';
 import {
   ItemHelpers,
-  PRIORITY_THEME_CLASSES,
   formatDateDisplay,
   EMPTY_ARRAY,
 } from '@/features/projects/project-id/work-items/utils/item';
@@ -63,7 +61,6 @@ export const ItemRow = memo(function ItemRow({
   const [stateOpen, setStateOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [assigneeOpen, setAssigneeOpen] = useState(false);
-  const [startDateOpen, setStartDateOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
 
@@ -128,18 +125,6 @@ export const ItemRow = memo(function ItemRow({
   const isOverdue = useMemo(() => {
     if (!item.dueDate || isCompleted || isCancelled) return false;
     return ItemHelpers.checkOverdue(item.dueDate);
-  }, [item.dueDate, isCompleted, isCancelled]);
-
-  const isDueToday = useMemo(() => {
-    if (!item.dueDate || isCompleted || isCancelled) return false;
-    const due = parseDateOnly(item.dueDate) || new Date(item.dueDate);
-    if (Number.isNaN(due.getTime())) return false;
-    const today = new Date();
-    return (
-      due.getFullYear() === today.getFullYear() &&
-      due.getMonth() === today.getMonth() &&
-      due.getDate() === today.getDate()
-    );
   }, [item.dueDate, isCompleted, isCancelled]);
 
   // Attachments label resolved from both item.attachments and legacy item.attach
@@ -230,14 +215,14 @@ export const ItemRow = memo(function ItemRow({
           return (
             <div className="flex items-center gap-1 shrink-0">
               {showChildWorkItems && (
-                <button
+                <Button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleExpandChildren?.(item.id);
                   }}
                   aria-label={isChildrenExpanded ? 'Collapse sub-items' : 'Expand sub-items'}
-                  className="size-4.5 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer -ml-0.5"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4.5 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer -ml-0.5"
                 >
                   <ChevronRight
                     className={cn(
@@ -245,7 +230,7 @@ export const ItemRow = memo(function ItemRow({
                       isChildrenExpanded && 'rotate-90'
                     )}
                   />
-                </button>
+                </Button>
               )}
               {showSubIssues && (
                 <span
@@ -318,10 +303,10 @@ export const ItemRow = memo(function ItemRow({
               }
             }}
           >
-            <button
+            <Button
               type="button"
               disabled={isReadOnly}
-              className="relative h-6 px-2 text-11 font-medium rounded-sm border border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start relative h-6 px-2 text-11 font-medium rounded-sm border border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
               aria-label={`State: ${colTitle}`}
             >
               <StatusIcon
@@ -332,7 +317,7 @@ export const ItemRow = memo(function ItemRow({
                 className="size-3.5 shrink-0"
               />
               <span className="truncate max-w-[96px]">{colTitle}</span>
-            </button>
+            </Button>
           </StatePicker>
         )}
 
@@ -403,21 +388,21 @@ export const ItemRow = memo(function ItemRow({
               isReadOnly={isReadOnly}
             >
               {resolvedAssignees.length > 1 ? (
-                <button
+                <Button
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignees (${resolvedAssignees.length})`}
-                  className="relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0 before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0 before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title={`${resolvedAssignees.length} assignees`}
                 >
                   <AvatarStack users={resolvedAssignees} size="sm" max={3} />
-                </button>
+                </Button>
               ) : resolvedAssignees.length === 1 ? (
-                <button
+                <Button
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
-                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title={resolvedAssignees[0].name || 'Assignee'}
                 >
                   <Avatar className="size-full shrink-0">
@@ -429,13 +414,13 @@ export const ItemRow = memo(function ItemRow({
                       {(resolvedAssignees[0].name || 'U').slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                </button>
+                </Button>
               ) : assignee ? (
-                <button
+                <Button
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignee: ${assignee.name || 'Assignee'}`}
-                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title={assignee.name || 'Assignee'}
                 >
                   <Avatar className="size-full shrink-0">
@@ -447,17 +432,17 @@ export const ItemRow = memo(function ItemRow({
                       {(assignee.name || 'U').slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
                   disabled={isReadOnly}
-                  className="relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   aria-label="Assign member"
                   title="Assign member"
                 >
                   <User className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </MemberPicker>
           </div>
@@ -465,28 +450,28 @@ export const ItemRow = memo(function ItemRow({
 
         {/* 5. Attachments */}
         {showAttach && attachLabel && (
-          <button
+          <Button
             type="button"
             onClick={() => onEditItem(item)}
-            className="h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
             title="Attachments"
           >
             <Paperclip className="size-3 shrink-0" />
             <span className="truncate max-w-[100px]">{attachLabel}</span>
-          </button>
+          </Button>
         )}
 
         {/* 6. Links */}
         {showLinks && linksCount > 0 && (
-          <button
+          <Button
             type="button"
             onClick={() => onEditItem(item)}
-            className="h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
             title={`${linksCount} links`}
           >
             <Link2 className="size-3 shrink-0" />
             <span className="tabular-nums font-mono">{linksCount}</span>
-          </button>
+          </Button>
         )}
 
         {/* 7. Labels */}
@@ -507,11 +492,11 @@ export const ItemRow = memo(function ItemRow({
               actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-none cursor-pointer"
             >
               {labelsList.length > 0 ? (
-                <button
+                <Button
                   type="button"
                   disabled={isReadOnly}
                   aria-label="Edit labels"
-                  className="inline-flex items-center gap-1.5 cursor-pointer outline-none"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 cursor-pointer outline-none"
                 >
                   {labelsList.slice(0, 2).map((lbl) => {
                     const lblColor = lbl.color || '#64748b';
@@ -535,7 +520,7 @@ export const ItemRow = memo(function ItemRow({
                       +{labelsList.length - 2}
                     </span>
                   )}
-                </button>
+                </Button>
               ) : undefined}
             </LabelPicker>
           </div>

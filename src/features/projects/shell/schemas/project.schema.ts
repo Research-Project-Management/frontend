@@ -94,6 +94,7 @@ export type ProjectLabelItem = z.infer<typeof ProjectLabelItemSchema>;
  * Server-authoritative Granular Project Capabilities
  */
 export const ProjectPermissionsSchema = z.object({
+  allowedPermissions: z.array(z.string()).default([]),
   canEdit: z.boolean().default(false),
   canDelete: z.boolean().default(false),
   canArchive: z.boolean().default(false),
@@ -124,7 +125,14 @@ export const ProjectSchema = z.object({
   isFavorite: z.boolean().default(false).optional(),
   favoritedBy: z.array(z.string()).optional(),
   timezone: z.string().nullish().transform((v) => v ?? undefined),
-  modules: z.array(z.string()).default(['overview', 'work-items', 'milestones', 'pages', 'chat']),
+  modules: z.array(z.string()).default([
+    'overview',
+    'analytics',
+    'work-items',
+    'milestones',
+    'pages',
+    'chat',
+  ]),
   leadId: z.string().nullish().transform((v) => v ?? undefined),
   lead: ProjectMemberUserSchema.nullish().transform((v) => v ?? undefined),
   createdBy: ProjectMemberUserSchema.nullish().transform((v) => v ?? undefined),

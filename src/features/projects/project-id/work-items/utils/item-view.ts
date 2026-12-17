@@ -1,7 +1,6 @@
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import type {
   Column,
-  State,
   StateGroup,
   Item,
   ViewMode,
@@ -14,8 +13,6 @@ import type {
   TablePropertyConfig,
 } from "@/features/projects/project-id/work-items/types/item.types";
 import {
-  STATE_GROUPS,
-  DEFAULT_STATES,
   DEFAULT_DISPLAY_OPTIONS,
 } from "@/features/projects/project-id/work-items/types/item.types";
 import {
@@ -32,11 +29,10 @@ import {
   StatusIcon,
   MediumPriorityBoxIcon,
 } from '@/shared/components/icons';
-import { parseDateOnly } from "./cpm";
 
 // ── 1. Column & State Resolvers ──────────────────────────────────────────────
 
-import { resolveColumnId, resolveStateId, inferStateGroup } from "./item-state";
+import { resolveColumnId } from "./item-state";
 import { ItemHelpers } from "./item-helpers";
 
 

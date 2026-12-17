@@ -446,14 +446,14 @@ export const Relations: React.FC<RelationsProps> = ({
                     key={rel.id}
                     className="flex items-center justify-between gap-2 px-2 h-8 rounded text-12 hover:bg-muted/50 transition-colors group"
                   >
-                    <button
+                    <Button
                       type="button"
                       disabled={!onSelectItem || !targetItem}
                       onClick={() => {
                         if (targetItem && onSelectItem) onSelectItem(targetItem);
                       }}
-                      className={cn(
-                        'flex items-center gap-2 min-w-0 flex-1 text-left outline-none rounded-xs focus-visible:ring-1 focus-visible:ring-ring',
+                      variant="ghost" className={cn(
+                        "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start", 'flex items-center gap-2 min-w-0 flex-1 text-left outline-none rounded-xs focus-visible:ring-1 focus-visible:ring-ring',
                         onSelectItem && targetItem ? 'cursor-pointer' : 'cursor-default'
                       )}
                     >
@@ -479,7 +479,7 @@ export const Relations: React.FC<RelationsProps> = ({
                       >
                         {displayTitle}
                       </span>
-                    </button>
+                    </Button>
 
                     <div className="flex items-center gap-1 shrink-0">
                       {rel.type !== 'relates_to' && (
@@ -498,14 +498,14 @@ export const Relations: React.FC<RelationsProps> = ({
                       )}
 
                       {!isReadOnly && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onRemoveRelation(rel.id, targetId)}
                           aria-label="Remove relation"
-                          className="relative opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                         >
                           <X className="size-3.5 shrink-0" />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>

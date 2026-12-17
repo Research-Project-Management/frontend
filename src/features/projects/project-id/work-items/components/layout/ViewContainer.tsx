@@ -30,6 +30,7 @@ const TimelineView = dynamic(
 );
 
 import type { ViewContainerProps } from '@/features/projects/project-id/work-items/types/item.types';
+import { Button } from "@/shared/components/ui/button";
 
 export type { ViewContainerProps };
 
@@ -226,14 +227,14 @@ export function ViewContainer({
       )}
       {hasNextPage && onLoadMore && (
         <div className="shrink-0 flex items-center justify-center border-t border-border bg-background/95 px-4 py-2">
-          <button
+          <Button
             type="button"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
           >
             {isFetchingNextPage ? 'Loading more work items...' : 'Load more work items'}
-          </button>
+          </Button>
         </div>
       )}
     </WorkspaceViewTransition>

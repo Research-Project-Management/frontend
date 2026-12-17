@@ -154,13 +154,13 @@ const CalendarItem = memo(function CalendarItem({
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
       <Popover open={isPreviewOpen}>
         <PopoverTrigger asChild>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onOpenItemDetail(item)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             className={cn(
-              'group relative flex w-full flex-col gap-0.5 rounded-md border border-border bg-card px-2 py-1 text-left text-12 font-medium leading-tight text-foreground transition-colors hover:bg-muted cursor-pointer min-h-7 justify-center',
+              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'group relative flex w-full flex-col gap-0.5 rounded-md border border-border bg-card px-2 py-1 text-left text-12 font-medium leading-tight text-foreground transition-colors hover:bg-muted cursor-pointer min-h-7 justify-center',
               isDragging && 'z-50 opacity-40 border-primary',
             )}
           >
@@ -171,7 +171,7 @@ const CalendarItem = memo(function CalendarItem({
             <div className="flex w-full items-center gap-1.5 min-w-0 pl-1">
               <span className="min-w-0 flex-1 truncate transition-colors">{item.title}</span>
             </div>
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent
           side="right"
@@ -305,19 +305,19 @@ export const CalendarDayCell = memo(function CalendarDayCell({
             }}
           >
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
                 aria-label={`Add work item on ${dateKey}`}
                 onClick={() => handleOpenAddItemMenu(dateKey)}
-                className={cn(
-                  dayItems.length > 0 ? 'mt-1' : 'mt-0',
+                variant="ghost" className={cn(
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent justify-start", dayItems.length > 0 ? 'mt-1' : 'mt-0',
                   'flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-11 font-medium text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto',
                 )}
               >
                 <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
                 <span>Add work item</span>
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"

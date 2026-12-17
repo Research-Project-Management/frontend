@@ -22,7 +22,6 @@ import {
   formatTableDate,
   isDateOverdue,
   DEFAULT_VISIBLE_PROPERTIES,
-  DEFAULT_COLUMN_WIDTHS,
 } from '@/features/projects/project-id/work-items/utils/item';
 import type {
   Item,
@@ -46,7 +45,6 @@ export * from './table/HorizontalScrollbar';
 
 import { HeaderRow, GroupHeader } from './table/HeaderRow';
 import { GroupRowList } from './table/GroupRowList';
-import { InlineAddRow } from './table/InlineAddRow';
 
 type EffectiveTableSort = TableSortField | 'manual';
 

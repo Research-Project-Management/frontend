@@ -3,35 +3,24 @@
 import React from 'react';
 import {
   X,
-  RotateCcw,
-  Users,
   AtSign,
-  Tag,
   Paperclip,
   CalendarClock,
   Calendar,
   UserCircle,
   User,
-  Check,
   FileText,
   BookOpen,
   Link2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/shared/components/ui/dropdown-menu';
 import {
-  type Column,
   Item,
-  Priority,
-  type DueDateFilterOption,
-  type Filters,
   PRIORITY_CONFIG,
   STATE_GROUP_CONFIG,
 } from '@/features/projects/project-id/work-items/types/item.types';
-import type { AssigneeFilterOption } from '@/features/projects/project-id/work-items/hooks/use-topbar';
 import { resolveStateId } from '@/features/projects/project-id/work-items/utils/item';
 import { StatusIcon } from '@/shared/components/icons';
-import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import {
   TextLinesIcon,
   ItemsIcon,
@@ -43,7 +32,8 @@ import {
   PriorityNoneIcon,
 } from './FilterDropdown';
 import type { FilterPillsBarProps } from '@/features/projects/project-id/work-items/types/item.types';
-import { DUE_DATE_LABELS, DUE_DATE_QUICK_OPTIONS } from '@/features/projects/project-id/work-items/utils/filter';
+import { DUE_DATE_LABELS } from '@/features/projects/project-id/work-items/utils/filter';
+import { Button } from "@/shared/components/ui/button";
 
 export type { FilterPillsBarProps };
 
@@ -68,14 +58,14 @@ function FilterPill({
     >
       {icon}
       <span className={`truncate font-medium ${labelClassName}`}>{label}</span>
-      <button
+      <Button
         type="button"
         onClick={onRemove}
-        className="text-foreground hover:bg-muted cursor-pointer rounded-md p-0.5 transition-colors"
+        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent text-foreground hover:bg-muted cursor-pointer rounded-md p-0.5 transition-colors"
         aria-label={removeAriaLabel}
       >
         <X className="size-3 shrink-0" />
-      </button>
+      </Button>
     </span>
   );
 }
@@ -89,7 +79,6 @@ export function FilterPillsBar({
   onClearAll,
   filters,
   onRemoveFilter,
-  onToggleFilter,
   selectedColumnIds = [],
   onRemoveColumn,
   selectedAssigneeIds = [],
@@ -311,7 +300,7 @@ export function FilterPillsBar({
               icon={
                 <span
                   className="size-2 rounded-full shrink-0"
-                  style={{ backgroundColor: color || '#64748b' }}
+                  style={{ backgroundColor: color || 'var(--state-backlog)' }}
                 />
               }
               label={displayName}
@@ -448,13 +437,13 @@ export function FilterPillsBar({
       </div>
 
       {/* Clear Action */}
-      <button
+      <Button
         type="button"
         onClick={onClearAll}
-        className="relative inline-flex items-center text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer ml-auto shrink-0 px-1.5 py-0.5 rounded-md transition-colors outline-none"
+        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent justify-start relative inline-flex items-center text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer ml-auto shrink-0 px-1.5 py-0.5 rounded-md transition-colors outline-none"
       >
         Clear
-      </button>
+      </Button>
     </div>
   );
 }

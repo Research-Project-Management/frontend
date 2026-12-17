@@ -82,20 +82,6 @@ export interface ArchivedItemsResponse {
   total?: number;
 }
 
-export interface ProjectAnalyticsDistribution {
-  totalItems?: number;
-  completedItems?: number;
-  completionRate?: number;
-  state: Record<string, number>;
-  priority: Record<string, number>;
-  assignee: Array<{
-    userId: string;
-    name: string;
-    avatar: string | null;
-    count: number;
-  }>;
-}
-
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 const normalizeWorkItemEntity = (raw: Item): Item => {
@@ -148,13 +134,33 @@ const normalizeWorkItemEntity = (raw: Item): Item => {
   };
 };
 
-const unwrapItem = (res: unknown): { workItem: Item } => {
+export interface WorkItemApprovalRequestSummary {
+  id: string;
+  status: 'pending' | 'approved' | 'changes_requested' | 'rejected';
+  fromStateId: string;
+  toStateId: string;
+}
+
+export interface WorkItemMutationResponse {
+  workItem: Item;
+  requiresApproval?: boolean;
+  approvalRequest?: WorkItemApprovalRequestSummary | null;
+}
+
+const unwrapItem = (res: unknown): WorkItemMutationResponse => {
   if (!res || typeof res !== 'object') {
     return { workItem: {} as Item };
   }
   const obj = res as Record<string, unknown>;
   const rawItem = (obj.workItem || obj.data || obj) as Item;
-  return { workItem: normalizeWorkItemEntity(rawItem) };
+  return {
+    workItem: normalizeWorkItemEntity(rawItem),
+    requiresApproval: obj.requiresApproval === true,
+    approvalRequest:
+      obj.approvalRequest && typeof obj.approvalRequest === 'object'
+        ? (obj.approvalRequest as WorkItemApprovalRequestSummary)
+        : null,
+  };
 };
 
 // ── Unified API Client ──────────────────────────────────────────────────────
@@ -218,7 +224,7 @@ export const workItemApi = {
       workItemId,
       projectId,
       ...data
-    }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<{ workItem: Item }> => {
+    }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<WorkItemMutationResponse> => {
       const targetId = id || workItemId || '';
       const query = projectId ? `?spaceId=${encodeURIComponent(projectId)}` : '';
       return unwrapItem(await apiPut<{ workItem: Item }>(`/api/v1/work-items/${targetId}${query}`, data));
@@ -386,7 +392,7 @@ export const workItemApi = {
       apiDelete<RelationResponse>(`/api/v1/work-items/${itemId}/relations/${targetId}`),
 
     getViolations: (itemId: string) =>
-      apiGet<unknown[]>(`/api/v1/work-items/${itemId}/relations/violations`),
+      apiGet<{ violations: unknown[] }>(`/api/v1/work-items/${itemId}/relations/violations`),
 
     getProjectCpm: (projectId: string) =>
       apiGet<ServerCpmAnalysisDto>(`/api/v1/spaces/${projectId}/work-items/cpm`),
@@ -422,7 +428,7 @@ export const workItemApi = {
       apiGet<ActivityLog[] | { comments?: ActivityLog[]; data?: ActivityLog[] }>(`/api/v1/work-items/${itemId}/comments`),
 
     addComment: (itemId: string, content: string) =>
-      apiPost<ActivityLog>(`/api/v1/work-items/${itemId}/comments`, { content }),
+      apiPost<{ comment: ActivityLog }>(`/api/v1/work-items/${itemId}/comments`, { content }),
 
     updateComment: (itemId: string, commentId: string, content: string) =>
       apiPut<{ comment: ActivityLog }>(`/api/v1/work-items/comments/${commentId}`, { content }),
@@ -434,7 +440,7 @@ export const workItemApi = {
       apiDelete(`/api/v1/work-items/comments/${commentId}`),
 
     addReply: (commentId: string, content: string) =>
-      apiPost<{ message: string; reply: unknown }>(`/api/v1/work-items/comments/${commentId}/replies`, { content }),
+      apiPost<{ comment: ActivityLog }>(`/api/v1/work-items/comments/${commentId}/replies`, { content }),
   },
 
   // ── 7. Attachments & Entity Links ─────────────────────────────────────────
@@ -471,7 +477,7 @@ export const workItemApi = {
       if (options?.spaceId) {
         formData.append('spaceId', options.spaceId);
       }
-      return apiPost<{ file: AttachFileItem; workItem?: Item }>(
+      return apiPost<{ id?: string; file: AttachFileItem }>(
         `/api/v1/work-items/${itemId}/attachments/upload`,
         formData,
       );
@@ -574,11 +580,6 @@ export const workItemApi = {
       ),
   },
 
-  // ── 10. Analytics ─────────────────────────────────────────────────────────
-  analytics: {
-    getProjectAnalytics: (projectId: string) =>
-      apiGet<ProjectAnalyticsDistribution>(`/api/v1/spaces/${projectId}/analytics`),
-  },
 } as const;
 
 export { AVAILABLE_LABEL_COLORS, DEFAULT_LABEL_COLOR } from "@/features/projects/project-id/work-items/types/constants";

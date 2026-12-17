@@ -37,6 +37,8 @@ export interface YourWorkContextType {
   allWorkItems: YourWorkItem[];
   assigned: YourWorkItem[];
   created: YourWorkItem[];
+  dueSoon: YourWorkItem[];
+  overdue: YourWorkItem[];
   activities: YourWorkActivityEvent[];
   recent: YourWorkRecentItem[];
   statusBreakdown: Record<string, number>;
@@ -48,12 +50,13 @@ export interface YourWorkContextType {
   totalCounts: {
     assigned: number;
     created: number;
+    dueSoon: number;
+    overdue: number;
     activity: number;
   };
   // Loading & query status
   isLoading: boolean;
   isLoadingYourWork: boolean;
-  isLoadingWorkItems: boolean;
   isLoadingProjects: boolean;
   isRefetching: boolean;
   isError: boolean;
@@ -74,7 +77,10 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     activeSpaceProjectId
   );
   const prevActiveSpaceProjectIdRef = useRef<string | null | undefined>(undefined);
-  const base = useYourWork();
+  // Personal Your Work is cross-space by default. When the shell is currently
+  // inside a project, request that project scope directly instead of fetching
+  // every project and filtering the result in the browser.
+  const base = useYourWork(activeSpaceProjectId ?? undefined);
 
   // Sync with active space (Personal vs Project) or initial URL query parameter
   useEffect(() => {
@@ -127,6 +133,24 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     if (!selectedProjectId) return base.created;
     return base.created.filter((t) => getWorkItemProjectId(t) === selectedProjectId);
   }, [base.created, selectedProjectId]);
+
+  const filteredDueSoon = useMemo(() => {
+    if (!selectedProjectId) return base.dueSoon;
+    return base.dueSoon.filter((item) => getWorkItemProjectId(item) === selectedProjectId);
+  }, [base.dueSoon, selectedProjectId]);
+
+  const filteredOverdue = useMemo(() => {
+    if (!selectedProjectId) return base.overdue;
+    return base.overdue.filter((item) => getWorkItemProjectId(item) === selectedProjectId);
+  }, [base.overdue, selectedProjectId]);
+
+  const filteredRecent = useMemo(() => {
+    if (!selectedProjectId) return base.recent;
+    return base.recent.filter((item) => {
+      const itemSpaceId = item.spaceId || item.project?.id || item.projectId;
+      return itemSpaceId === selectedProjectId;
+    });
+  }, [base.recent, selectedProjectId]);
 
   const filteredActivities = useMemo(() => {
     if (!selectedProjectId) return base.activities;
@@ -192,9 +216,17 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     () => ({
       assigned: base.assigned.length,
       created: base.created.length,
+      dueSoon: base.dueSoon.length,
+      overdue: base.overdue.length,
       activity: base.activities.length,
     }),
-    [base.assigned.length, base.created.length, base.activities.length],
+    [
+      base.assigned.length,
+      base.created.length,
+      base.dueSoon.length,
+      base.overdue.length,
+      base.activities.length,
+    ],
   );
 
   const contextValue: YourWorkContextType = useMemo(
@@ -209,8 +241,10 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       allWorkItems: filteredAllWorkItems,
       assigned: filteredAssigned,
       created: filteredCreated,
+      dueSoon: filteredDueSoon,
+      overdue: filteredOverdue,
       activities: filteredActivities,
-      recent: base.recent,
+      recent: filteredRecent,
       statusBreakdown,
       priorityBreakdown,
       projectBreakdown: base.projectBreakdown,
@@ -219,7 +253,6 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       totalCounts,
       isLoading: base.isLoading,
       isLoadingYourWork: base.isLoadingYourWork,
-      isLoadingWorkItems: base.isLoadingWorkItems,
       isLoadingProjects: base.isLoadingProjects,
       isRefetching: base.isRefetching,
       isError: base.isError,
@@ -239,8 +272,10 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       filteredAllWorkItems,
       filteredAssigned,
       filteredCreated,
+      filteredDueSoon,
+      filteredOverdue,
       filteredActivities,
-      base.recent,
+      filteredRecent,
       statusBreakdown,
       priorityBreakdown,
       base.projectBreakdown,
@@ -249,7 +284,6 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       totalCounts,
       base.isLoading,
       base.isLoadingYourWork,
-      base.isLoadingWorkItems,
       base.isLoadingProjects,
       base.isRefetching,
       base.isError,

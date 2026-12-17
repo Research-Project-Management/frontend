@@ -341,7 +341,7 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     );
 
     const pageLink = screen.getByRole('link', { name: 'Methodology Draft' });
-    expect(pageLink.getAttribute('href')).toBe('/projects/proj-1/pages/pg-42');
+    expect(pageLink.getAttribute('href')).toBe('/projects/proj-1/writing/pg-42');
     expect(screen.getByText('Attention Is All You Need')).toBeTruthy();
     expect(screen.getByText('@vaswani2017')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'GitHub Repo' })).toBeTruthy();

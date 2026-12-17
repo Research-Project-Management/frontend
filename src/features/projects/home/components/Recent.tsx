@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import type { RecentItem, RecentItemUser } from '../types/home.types';
+import { Button } from "@/shared/components/ui/button";
 
 export default function Recent() {
   const { data: realItems = [], isLoading } = useRecentItems();
@@ -76,13 +77,13 @@ export default function Recent() {
   const filterAction = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
-          className="relative flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none shadow-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start relative flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none shadow-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
         >
           {filterLabels[filter]}
           <ChevronDown className="size-3.5 text-foreground shrink-0" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
@@ -139,8 +140,8 @@ export default function Recent() {
               }
               if (item.type === 'page') {
                 return item.project?.id
-                  ? `/projects/${item.project.id}/pages/${item.id}`
-                  : `/pages/${item.id}`;
+                  ? `/projects/${item.project.id}/writing/${item.id}`
+                  : `/writing/${item.id}`;
               }
               if (item.type === 'file' || item.type === 'experiment') {
                 return buildExperimentsHref({ spaceId: item.project?.id });

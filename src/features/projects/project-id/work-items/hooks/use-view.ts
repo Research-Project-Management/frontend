@@ -22,10 +22,9 @@ import {
   ArrowUp,
   Minus,
   ArrowDown,
-  type LucideIcon,
 } from 'lucide-react';
 
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/item.types';
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
 import type {
   ItemCardLabel,
   CardMetadataItem,
@@ -33,7 +32,6 @@ import type {
   UseCardOptions,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import {
-  resolveColumnId,
   ItemHelpers,
 } from '@/features/projects/project-id/work-items/utils/item';
 import {

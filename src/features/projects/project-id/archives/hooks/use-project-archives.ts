@@ -11,7 +11,6 @@ import {
   projectArchiveKeys,
 } from '../services/archive.service';
 import type {
-  ArchivedPageItem,
   ArchivedWorkItem,
   ProjectArchiveTab,
 } from '../types/archive.types';
@@ -52,10 +51,7 @@ export function useProjectArchives(
         signal,
       ),
     getNextPageParam: (lastPage) => {
-      const slice =
-        activeTab === 'work-items'
-          ? lastPage.pagination?.workItems
-          : lastPage.pagination?.pages;
+      const slice = lastPage.pagination?.workItems;
       return slice?.hasMore && slice.nextCursor ? slice.nextCursor : undefined;
     },
     enabled: Boolean(projectId),
@@ -67,29 +63,17 @@ export function useProjectArchives(
     return mergeUniqueById(query.data.pages.map((p) => p.workItems ?? []));
   }, [query.data]);
 
-  const pages = useMemo<ArchivedPageItem[]>(() => {
-    if (!query.data?.pages) return [];
-    return mergeUniqueById(query.data.pages.map((p) => p.pages ?? []));
-  }, [query.data]);
-
-  const counts = query.data?.pages[0]?.counts ?? {
-    workItems: 0,
-    pages: 0,
-    total: 0,
-  };
+  const counts = query.data?.pages[0]?.counts ?? { workItems: 0, total: 0 };
 
   const invalidateAfterMutation = () => {
     void queryClient.invalidateQueries({
       queryKey: projectArchiveKeys.all(projectId),
     });
     void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-    void queryClient.invalidateQueries({
-      queryKey: ['project-pages', projectId],
-    });
   };
 
   const restoreMutation = useMutation({
-    mutationFn: (payload: { workItemIds?: string[]; pageIds?: string[] }) =>
+    mutationFn: (payload: { workItemIds: string[] }) =>
       ProjectArchiveService.restoreItems(projectId, payload),
     onSuccess: (res) => {
       invalidateAfterMutation();
@@ -101,11 +85,11 @@ export function useProjectArchives(
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (payload: { workItemIds?: string[]; pageIds?: string[] }) =>
+    mutationFn: (payload: { workItemIds: string[] }) =>
       ProjectArchiveService.deleteItems(projectId, payload),
     onSuccess: (res) => {
       invalidateAfterMutation();
-      toast.success(res.message || 'Permanently deleted');
+      toast.success(res.message || 'Moved to Work Item Trash');
     },
     onError: (err: Error) => {
       toast.error(err.message || 'Failed to delete archived items');
@@ -114,7 +98,6 @@ export function useProjectArchives(
 
   return {
     workItems,
-    pages,
     counts,
     isLoading: query.isLoading,
     isError: query.isError,

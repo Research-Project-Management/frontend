@@ -36,6 +36,7 @@ import type {
   ProjectMember,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import type { ResolvedLabelEntry, ResolvedMember } from './detail-modal.helpers';
+import { Button } from "@/shared/components/ui/button";
 
 const pillBtnClass =
   'h-7 px-2.5 text-12 font-medium rounded-md border border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring';
@@ -150,10 +151,10 @@ export function DetailModalActionBar({
           <div className="relative inline-flex items-center">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className={pillBtnClass}>
+                <Button type="button" variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
                   <Plus className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>Add</span>
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
@@ -218,11 +219,11 @@ export function DetailModalActionBar({
                 items={availableItems}
                 isReadOnly={isReadOnly}
               >
-                <button
+                <Button
                   type="button"
                   tabIndex={-1}
                   aria-hidden="true"
-                  className="size-0 p-0 border-0 overflow-hidden pointer-events-none"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-0 p-0 border-0 overflow-hidden pointer-events-none"
                 />
               </ParentPicker>
             )}
@@ -242,11 +243,11 @@ export function DetailModalActionBar({
                 projectId={currentProjectId}
                 isReadOnly={isReadOnly}
               >
-                <button
+                <Button
                   type="button"
                   tabIndex={-1}
                   aria-hidden="true"
-                  className="size-0 p-0 border-0 overflow-hidden pointer-events-none"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-0 p-0 border-0 overflow-hidden pointer-events-none"
                 />
               </MilestonePicker>
             )}
@@ -274,10 +275,10 @@ export function DetailModalActionBar({
             members={members}
             isReadOnly={isReadOnly}
           >
-            <button type="button" className={pillBtnClass}>
+            <Button type="button" variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
               <Users className="size-3.5 shrink-0 text-muted-foreground" />
               <span>Members</span>
-            </button>
+            </Button>
           </MemberPicker>
 
           <LabelPicker
@@ -292,10 +293,10 @@ export function DetailModalActionBar({
             }}
             isReadOnly={isReadOnly}
           >
-            <button type="button" className={pillBtnClass}>
+            <Button type="button" variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
               <Tag className="size-3.5 shrink-0 text-muted-foreground" />
               <span>Labels</span>
-            </button>
+            </Button>
           </LabelPicker>
 
           <RangeDatePicker
@@ -314,23 +315,23 @@ export function DetailModalActionBar({
             }}
             isReadOnly={isReadOnly}
           >
-            <button type="button" className={pillBtnClass}>
+            <Button type="button" variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
               <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
               <span>Dates</span>
-            </button>
+            </Button>
           </RangeDatePicker>
 
-          <button type="button" onClick={onStartChecklist} className={pillBtnClass}>
+          <Button type="button" onClick={onStartChecklist} variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
             <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
             <span>Checklist</span>
-          </button>
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className={pillBtnClass}>
+              <Button type="button" variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}>
                 <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
                 <span>Attach</span>
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
@@ -368,14 +369,14 @@ export function DetailModalActionBar({
           </DropdownMenu>
 
           {Boolean(currentProjectId && workItemId) && (
-            <button
+            <Button
               type="button"
               onClick={() => setIsExperimentPickerOpen(true)}
-              className={pillBtnClass}
+              variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}
             >
               <FlaskConical className="size-3.5 shrink-0 text-muted-foreground" />
               <span>Labs</span>
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -388,14 +389,14 @@ export function DetailModalActionBar({
               <div className="flex items-center gap-1.5 min-h-7">
                 <AvatarStack users={assignedMembers} max={5} size="md" />
                 {!isContentReadOnly && (
-                  <button
+                  <Button
                     type="button"
                     aria-label="Edit members"
                     onClick={() => setOpenMemberPopover(true)}
-                    className="size-6 rounded-full border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-6 rounded-full border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <Plus className="size-3.5 shrink-0" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -404,15 +405,15 @@ export function DetailModalActionBar({
           {(startDate || dueDate) && (
             <div className="space-y-1">
               <div className="text-11 font-medium text-muted-foreground">Dates</div>
-              <button
+              <Button
                 type="button"
                 disabled={isContentReadOnly}
                 onClick={() => !isContentReadOnly && setOpenDatePopover(true)}
-                className={cn(pillBtnClass, isContentReadOnly && 'cursor-default hover:bg-background')}
+                variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass, isContentReadOnly && 'cursor-default hover:bg-background')}
               >
                 <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="tabular-nums">{formattedDateRange}</span>
-              </button>
+              </Button>
             </div>
           )}
 
@@ -441,26 +442,26 @@ export function DetailModalActionBar({
               <div className="text-11 font-medium text-muted-foreground">Labels</div>
               <div className="flex items-center flex-wrap gap-1 min-h-7">
                 {resolvedLabels.map((lbl) => (
-                  <button
+                  <Button
                     key={lbl.id}
                     type="button"
                     disabled={isContentReadOnly}
                     onClick={() => setOpenLabelPopover(true)}
                     aria-label={`Edit label ${lbl.name}`}
-                    className="inline-flex rounded-sm cursor-pointer disabled:cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start items-stretch inline-flex rounded-sm cursor-pointer disabled:cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <LabelChip name={lbl.name} color={lbl.color} size="md" />
-                  </button>
+                  </Button>
                 ))}
                 {!isContentReadOnly && (
-                  <button
+                  <Button
                     type="button"
                     aria-label="Edit labels"
                     onClick={() => setOpenLabelPopover(true)}
-                    className="size-6 rounded-sm border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-6 rounded-sm border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <Plus className="size-3.5 shrink-0" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -505,11 +506,11 @@ export function DetailModalActionBar({
                 items={availableItems}
                 isReadOnly={isContentReadOnly}
               >
-                <button
+                <Button
                   type="button"
                   disabled={isContentReadOnly}
-                  className={cn(
-                    pillBtnClass,
+                  variant="ghost" className={cn(
+                    "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass,
                     isContentReadOnly && 'cursor-default hover:bg-background',
                   )}
                 >
@@ -517,7 +518,7 @@ export function DetailModalActionBar({
                   <span className="truncate max-w-[160px]">
                     {parentItem ? parentItem.identifier || parentItem.title : 'Parent item'}
                   </span>
-                </button>
+                </Button>
               </ParentPicker>
             </div>
           )}

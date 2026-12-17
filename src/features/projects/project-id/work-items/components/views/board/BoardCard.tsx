@@ -301,10 +301,10 @@ export const CardUI = React.memo(function CardUI({
                 actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden shadow-none"
               >
                 {labels.length > 0 ? (
-                  <button
+                  <Button
                     type="button"
                     disabled={isReadOnly}
-                    className="inline-flex items-center gap-1.5 cursor-pointer outline-none"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 cursor-pointer outline-none"
                     title="Edit labels"
                   >
                     {labels
@@ -330,7 +330,7 @@ export const CardUI = React.memo(function CardUI({
                         +{labels.length - 2}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 ) : undefined}
               </LabelPicker>
             </div>
@@ -411,11 +411,11 @@ export const CardUI = React.memo(function CardUI({
                 isReadOnly={isReadOnly}
               >
                 {resolvedAssignees.length > 1 ? (
-                  <button
+                  <Button
                     type="button"
                     disabled={isReadOnly}
                     aria-label={`Assignees (${resolvedAssignees.length})`}
-                    className="relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0"
                     title={`${resolvedAssignees.length} assignees`}
                   >
                     <AvatarStack
@@ -424,13 +424,13 @@ export const CardUI = React.memo(function CardUI({
                       max={2}
                       className="[&_[data-slot=avatar]]:ring-card [&>span]:ring-card"
                     />
-                  </button>
+                  </Button>
                 ) : resolvedAssignees.length === 1 ? (
-                  <button
+                  <Button
                     type="button"
                     disabled={isReadOnly}
                     aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
-                    className="relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors"
                     title={resolvedAssignees[0].name || 'Assignee'}
                   >
                     <Avatar className="size-full shrink-0">
@@ -439,17 +439,17 @@ export const CardUI = React.memo(function CardUI({
                         {(resolvedAssignees[0].name || 'U').charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
                     disabled={isReadOnly}
                     aria-label="Assign member"
-                    className="relative size-5 rounded-full bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-colors sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-5 rounded-full bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-colors sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                     title="Assign member"
                   >
                     <User className="size-3 shrink-0" />
-                  </button>
+                  </Button>
                 )}
               </MemberPicker>
             </div>

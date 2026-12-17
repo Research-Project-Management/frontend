@@ -332,7 +332,10 @@ export function useRealtimeItems({
       const handleUpdated = (payload?: WorkItemSocketPayload) => {
         if (payload?.spaceId && payload.spaceId !== projectId) return;
         const targetId = payload?.workItemId || payload?.entityId;
-        scheduleInvalidation(payload, { requiresFullRefetch: !targetId });
+        scheduleInvalidation(payload, {
+          forceStateInvalidation: !targetId,
+          requiresFullRefetch: !targetId,
+        });
         broadcastWorkItemsMutation(projectId, targetId);
       };
 
@@ -401,11 +404,12 @@ export function useRealtimeItems({
       };
 
       const handleBulkDeleted = (
-        payload?: WorkItemSocketPayload & { workItemIds?: string[] },
+        payload?: WorkItemSocketPayload & { itemIds?: string[]; workItemIds?: string[] },
       ) => {
         if (payload?.spaceId && payload.spaceId !== projectId) return;
-        const ids = Array.isArray(payload?.workItemIds)
-          ? payload.workItemIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        const rawIds = payload?.itemIds ?? payload?.workItemIds;
+        const ids = Array.isArray(rawIds)
+          ? rawIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
           : [];
         if (ids.length > 0) {
           removeIdsInPlace(ids);

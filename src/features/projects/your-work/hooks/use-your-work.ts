@@ -72,6 +72,16 @@ export function useYourWork(projectId?: string) {
     [payload],
   );
 
+  const dueSoon: YourWorkItem[] = useMemo(
+    () => payload?.dueSoon || [],
+    [payload],
+  );
+
+  const overdue: YourWorkItem[] = useMemo(
+    () => payload?.overdue || [],
+    [payload],
+  );
+
   const activities: YourWorkActivityEvent[] = useMemo(
     () => payload?.activity || [],
     [payload],
@@ -103,37 +113,20 @@ export function useYourWork(projectId?: string) {
   );
 
   const projectBreakdown = useMemo(() => {
-    const backendBreakdown = payload?.projectBreakdown;
-    if (Array.isArray(backendBreakdown) && backendBreakdown.length > 0) {
-      return backendBreakdown;
-    }
-    // Fallback: If backend projectBreakdown is empty but workspace has projects, map them!
-    if (Array.isArray(projects) && projects.length > 0) {
-      return projects.map((p) => ({
-        projectId: p.id,
-        projectName: p.name,
-        projectIdentifier: p.identifier || null,
-        projectAvatar: p.avatar || null,
-        assignedCount: 0,
-        createdCount: 0,
-        totalCount: 0,
-        completionRate: 0,
-        stateGroupBreakdown: {
-          backlog: 0,
-          unstarted: 0,
-          started: 0,
-          completed: 0,
-          cancelled: 0,
-        },
-      }));
-    }
-    return [];
-  }, [payload, projects]);
+    return Array.isArray(payload?.projectBreakdown) ? payload.projectBreakdown : [];
+  }, [payload]);
 
-  const workItemProjectMap: ProjectMap = useMemo(
-    () => createProjectMap(projects),
-    [projects],
-  );
+  const workItemProjectMap: ProjectMap = useMemo(() => {
+    const map = createProjectMap(projects);
+    projectBreakdown.forEach((project) => {
+      map[project.projectId] = {
+        id: project.projectId,
+        name: project.projectName,
+        avatar: project.projectAvatar || null,
+      };
+    });
+    return map;
+  }, [projects, projectBreakdown]);
 
   const userData = useMemo(
     () =>
@@ -148,16 +141,6 @@ export function useYourWork(projectId?: string) {
           }
         : undefined),
     [payload, user],
-  );
-
-  const categories = useMemo(
-    () => ({
-      assigned,
-      created,
-      statusBreakdown,
-      priorityBreakdown,
-    }),
-    [assigned, created, statusBreakdown, priorityBreakdown],
   );
 
   const isEmpty = useMemo(() => {
@@ -180,10 +163,11 @@ export function useYourWork(projectId?: string) {
     currentUserId,
     assigned,
     created,
+    dueSoon,
+    overdue,
     activities,
     recent,
     allWorkItems,
-    categories,
     statusBreakdown,
     priorityBreakdown,
     projectBreakdown,
@@ -191,7 +175,6 @@ export function useYourWork(projectId?: string) {
     userData,
     isLoading: isLoadingYourWork || isLoadingProjects,
     isLoadingYourWork,
-    isLoadingWorkItems: isLoadingYourWork,
     isLoadingProjects,
     isRefetching,
     isError,

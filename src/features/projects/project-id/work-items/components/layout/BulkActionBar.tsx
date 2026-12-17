@@ -58,11 +58,11 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
     <>
       <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-background/95 backdrop-blur-md border border-border rounded-md px-3 py-1.5 h-11 flex items-center gap-1 w-max max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar shadow-overlay animate-in fade-in slide-in-from-bottom-3 duration-150 select-none">
         {/* Selection count + indeterminate minus checkbox to clear */}
-        <button
+        <Button
           type="button"
           onClick={onClearSelection}
           aria-label="Clear selection"
-          className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Checkbox
             checked="indeterminate"
@@ -71,7 +71,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             className="pointer-events-none"
           />
           <span className="font-mono text-11 tabular-nums">{count} selected</span>
-        </button>
+        </Button>
 
         {/* State */}
         <StatePicker

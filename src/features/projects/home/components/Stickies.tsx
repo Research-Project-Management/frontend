@@ -8,6 +8,8 @@ import { useSticky } from '@/features/projects/stickies/hooks/use-sticky';
 import Card from '@/features/projects/stickies/components/card/Card';
 import type { Sticky } from '@/features/projects/stickies/types/sticky.types';
 import { stripHtml } from '@/features/projects/stickies/utils/sticky.utils';
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 export default function Stickies() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -47,7 +49,7 @@ export default function Stickies() {
               <div className="flex items-center animate-in fade-in slide-in-from-right-2 duration-200">
                 <div className="relative">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-foreground shrink-0 pointer-events-none" />
-                  <input
+                  <Input
                     aria-label="Search stickies"
                     type="text"
                     autoFocus
@@ -57,52 +59,52 @@ export default function Stickies() {
                     onBlur={() => {
                       if (!searchQuery) setIsSearchExpanded(false);
                     }}
-                    className="h-8 w-[160px] sm:w-[200px] rounded-md border border-border bg-background pl-8 pr-8 text-13 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors"
+                    className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] h-8 w-[160px] sm:w-[200px] rounded-md border border-border bg-background pl-8 pr-8 text-13 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors"
                   />
                   {searchQuery ? (
-                    <button
+                    <Button variant="ghost"
                       aria-label="Clear search"
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         setSearchQuery('');
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0.5 hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
                     >
                       <X className="size-3.5 shrink-0" />
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button variant="ghost"
                       aria-label="Close search"
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         setIsSearchExpanded(false);
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0.5 hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
                     >
                       <X className="size-3.5 shrink-0" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
             ) : (
-              <button
+              <Button
                 aria-label="Search stickies"
                 type="button"
                 onClick={() => setIsSearchExpanded(true)}
-                className='relative flex items-center justify-center text-foreground hover:bg-muted rounded-md p-1 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-[""]'
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent relative flex items-center justify-center text-foreground hover:bg-muted rounded-md p-1 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-['']"
                 title="Search stickies"
               >
                 <Search className='size-3.5 text-foreground shrink-0' />
-              </button>
+              </Button>
             )}
           </div>
-          <button
+          <Button
             type="button"
             onClick={handleAdd}
             disabled={isCreating}
-            className="relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors disabled:opacity-50 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none rounded-sm touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors disabled:opacity-50 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none rounded-sm touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-['']"
           >
             {isCreating ? (
               <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-primary shrink-0" />
@@ -110,7 +112,7 @@ export default function Stickies() {
               <Plus className="size-3.5 text-primary shrink-0" />
             )}
             Add sticky
-          </button>
+          </Button>
         </div>
       </div>
 

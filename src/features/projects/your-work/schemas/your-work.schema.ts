@@ -1,9 +1,17 @@
 import { z } from 'zod';
 
-export const yourWorkItemSchemaType = z.object({
+export const yourWorkRecentItemSchema = z.object({
   id: z.string(),
   type: z.string(),
+  entityType: z.string().optional(),
+  entityId: z.string().optional(),
+  spaceId: z.string().nullable().optional(),
   title: z.string(),
+  project: z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    identifier: z.string().nullable().optional(),
+  }).nullable().optional(),
   projectId: z.string().nullable().optional(),
   projectName: z.string().nullable().optional(),
   updatedAt: z.string(),
@@ -140,8 +148,10 @@ export const userProfileDataSchema = z.object({
 export const yourWorkSummaryResponseSchema = z.object({
   assigned: z.array(yourWorkItemSchema).optional().default([]),
   created: z.array(yourWorkItemSchema).optional().default([]),
+  dueSoon: z.array(yourWorkItemSchema).optional().default([]),
+  overdue: z.array(yourWorkItemSchema).optional().default([]),
   activity: z.array(yourWorkActivityEventSchema).optional().default([]),
-  recent: z.array(yourWorkItemSchemaType).optional().default([]),
+  recent: z.array(yourWorkRecentItemSchema).optional().default([]),
   stateGroupBreakdown: z.record(z.string(), z.number()).optional(),
   priorityBreakdown: z.record(z.string(), z.number()).optional(),
   projectBreakdown: z.array(projectWorkloadBreakdownSchema).optional().default([]),
@@ -150,7 +160,7 @@ export const yourWorkSummaryResponseSchema = z.object({
   success: z.boolean().optional(),
 });
 
-export type YourWorkRecentItem = z.infer<typeof yourWorkItemSchemaType>;
+export type YourWorkRecentItem = z.infer<typeof yourWorkRecentItemSchema>;
 export type YourWorkActivityEvent = z.infer<typeof yourWorkActivityEventSchema>;
 export type ProjectWorkloadBreakdown = z.infer<typeof projectWorkloadBreakdownSchema>;
 export type UserProfileData = z.infer<typeof userProfileDataSchema>;

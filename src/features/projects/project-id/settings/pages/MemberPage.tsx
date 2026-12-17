@@ -45,10 +45,10 @@ function SortableHeader({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
           aria-label={`Sort by ${label}`}
-          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 py-0.5 -mx-1 hover:bg-muted/60 relative before:absolute before:-inset-1 md:before:hidden"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 py-0.5 -mx-1 hover:bg-muted/60 relative before:absolute before:-inset-1 md:before:hidden"
         >
           <span className={cn(active && 'text-foreground font-semibold')}>{label}</span>
           <ChevronDown
@@ -58,7 +58,7 @@ function SortableHeader({
               active && sortAsc && 'rotate-180',
             )}
           />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-44 p-1 text-12 shadow-overlay">
         <DropdownMenuItem
@@ -226,7 +226,7 @@ export default function MemberPage() {
                     }}
                     className="h-8 pl-8 pr-7 text-12 border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     aria-label="Clear search"
                     onMouseDown={(e) => e.preventDefault()}
@@ -234,23 +234,23 @@ export default function MemberPage() {
                       setSearch('');
                       setSearchOpen(false);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 hover:bg-transparent absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     <X className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
+                <Button
                   type="button"
                   aria-label="Search members"
                   onClick={() => {
                     setSearchOpen(true);
                     requestAnimationFrame(() => searchInputRef.current?.focus());
                   }}
-                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <Search className="size-4" />
-                </button>
+                </Button>
               )}
 
               <Filter currentRole={roleFilter} onSelectRole={setRoleFilter} />

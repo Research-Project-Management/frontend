@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ExternalLink,
-  FileText,
   MoreHorizontal,
   RotateCcw,
   Trash2,
@@ -21,7 +20,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
-import type { ArchivedPageItem, ArchivedWorkItem } from '../types/archive.types';
+import type { ArchivedWorkItem } from '../types/archive.types';
 import {
   PRIORITY_META,
   STATE_GROUP_LABELS,
@@ -80,10 +79,10 @@ export function ArchivedWorkItemRow({
             aria-label={`Select ${item.identifier || item.title}`}
           />
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => onOpenItem(item)}
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer outline-none focus-visible:underline group/title"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer outline-none focus-visible:underline group/title"
         >
           {item.identifier && (
             <span className="font-mono text-12 text-muted-foreground tabular-nums shrink-0">
@@ -93,7 +92,7 @@ export function ArchivedWorkItemRow({
           <span className="truncate text-foreground font-normal group-hover/title:underline">
             {item.title}
           </span>
-        </button>
+        </Button>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
@@ -176,116 +175,7 @@ export function ArchivedWorkItemRow({
                 className="cursor-pointer gap-2 py-1.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
               >
                 <Trash2 className="size-3.5 shrink-0" />
-                <span>Delete</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export interface ArchivedPageRowProps {
-  projectId: string;
-  page: ArchivedPageItem;
-  isSelected: boolean;
-  isMutating: boolean;
-  style: React.CSSProperties;
-  onToggleSelect: (id: string) => void;
-  onRestore: (id: string) => void;
-  onRequestDelete: (id: string) => void;
-}
-
-export function ArchivedPageRow({
-  projectId,
-  page,
-  isSelected,
-  isMutating,
-  style,
-  onToggleSelect,
-  onRestore,
-  onRequestDelete,
-}: ArchivedPageRowProps) {
-  const pageHref = `/projects/${projectId}/pages/${page.id}`;
-
-  return (
-    <div
-      style={style}
-      className={cn(
-        'group flex items-center justify-between gap-3 pl-[0.2rem] pr-4 sm:pr-6 border-b border-border transition-colors text-13',
-        isSelected ? 'bg-primary/10' : 'bg-background hover:bg-muted/50',
-      )}
-    >
-      <div className="flex items-center gap-[0.2rem] min-w-0 flex-1">
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className={cn(
-            'flex items-center shrink-0 transition-opacity',
-            isSelected
-              ? 'opacity-100'
-              : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
-          )}
-        >
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={() => onToggleSelect(page.id)}
-            aria-label={`Select ${page.title}`}
-          />
-        </div>
-        <Link
-          href={pageHref}
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer outline-none focus-visible:underline group/title"
-        >
-          <FileText className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="truncate text-foreground font-normal group-hover/title:underline">
-            {page.title}
-          </span>
-        </Link>
-      </div>
-
-      <div className="flex items-center gap-3 shrink-0">
-        <span className="hidden md:block w-44 truncate font-mono text-11 text-muted-foreground">
-          {page.path || '—'}
-        </span>
-        <span className="w-[88px] text-right text-11 font-mono tabular-nums text-muted-foreground">
-          {formatShortDate(page.updatedAt)}
-        </span>
-        <div className="w-7 flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={isMutating}
-                aria-label="Archived page actions"
-                className="size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shadow-none"
-              >
-                <MoreHorizontal className="size-3.5 shrink-0" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 p-1 text-12 rounded-md shadow-overlay">
-              <DropdownMenuItem asChild className="cursor-pointer gap-2 py-1.5 rounded-md">
-                <Link href={pageHref}>
-                  <ExternalLink className="size-3.5 shrink-0" />
-                  <span>Open</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onRestore(page.id)}
-                className="cursor-pointer gap-2 py-1.5 rounded-md"
-              >
-                <RotateCcw className="size-3.5 shrink-0" />
-                <span>Restore</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem
-                onClick={() => onRequestDelete(page.id)}
-                className="cursor-pointer gap-2 py-1.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
-              >
-                <Trash2 className="size-3.5 shrink-0" />
-                <span>Delete</span>
+                <span>Move to trash</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

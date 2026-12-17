@@ -10,7 +10,6 @@ import {
   revokeProjectInvitation,
   fetchProjectLinkSharing,
   toggleProjectLinkSharing,
-  type ProjectLinkSharingConfig,
   invitationKeys,
 } from '../services/invitation.service';
 import type {

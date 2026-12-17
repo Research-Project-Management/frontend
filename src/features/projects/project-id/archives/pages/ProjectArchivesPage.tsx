@@ -15,21 +15,19 @@ import { workItemApi } from '@/features/projects/project-id/work-items/services/
 import { ArchiveHeaderToolbar } from '../components/ArchiveHeaderToolbar';
 import { ArchivedWorkItemModal } from '../components/ArchivedWorkItemModal';
 import {
-  ArchivedPageRow,
   ArchivedWorkItemRow,
 } from '../components/ArchiveRowItem';
 import { useProjectArchives } from '../hooks/use-project-archives';
 import type {
   ArchivedWorkItem,
-  ProjectArchiveTab,
 } from '../types/archive.types';
 
-export function ProjectArchivesPage() {
+export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ projectId?: string }>();
-  const projectId = params?.projectId || '';
+  const projectId = spaceId || params?.projectId || '';
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<ProjectArchiveTab>('work-items');
+  const activeTab = 'work-items' as const;
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -52,7 +50,6 @@ export function ProjectArchivesPage() {
 
   const {
     workItems,
-    pages,
     counts,
     isLoading,
     isError,
@@ -74,7 +71,7 @@ export function ProjectArchivesPage() {
   }, [workItems, priorityFilter]);
 
   const isMutating = isRestoring || isDeleting;
-  const activeRows = activeTab === 'work-items' ? filteredWorkItems : pages;
+  const activeRows = filteredWorkItems;
 
   const rowVirtualizer = useVirtualizer({
     count: hasNextPage ? activeRows.length + 1 : activeRows.length,
@@ -103,20 +100,6 @@ export function ProjectArchivesPage() {
     fetchNextPage,
   ]);
 
-  const tabCounts = useMemo<Record<ProjectArchiveTab, number>>(
-    () => ({
-      'work-items': counts.workItems,
-      pages: counts.pages,
-    }),
-    [counts.workItems, counts.pages],
-  );
-
-  const handleTabChange = (nextTab: ProjectArchiveTab) => {
-    if (nextTab === activeTab) return;
-    setActiveTab(nextTab);
-    setSelectedIds(new Set());
-  };
-
   const handleToggleRow = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -138,9 +121,8 @@ export function ProjectArchivesPage() {
   };
 
   const buildPayload = useCallback(
-    (ids: string[]) =>
-      activeTab === 'work-items' ? { workItemIds: ids } : { pageIds: ids },
-    [activeTab],
+    (ids: string[]) => ({ workItemIds: ids }),
+    [],
   );
 
   const handleBulkRestore = () => {
@@ -209,13 +191,11 @@ export function ProjectArchivesPage() {
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden select-none">
       <ArchiveHeaderToolbar
-        activeTab={activeTab}
-        tabCounts={tabCounts}
+        totalCount={counts.workItems}
         searchInput={searchInput}
         priorityFilter={priorityFilter}
         selectedCount={selectedIds.size}
         isMutating={isMutating}
-        onTabChange={handleTabChange}
         onSearchChange={setSearchInput}
         onPriorityFilterChange={setPriorityFilter}
         onClearSelection={() => setSelectedIds(new Set())}
@@ -241,16 +221,12 @@ export function ProjectArchivesPage() {
               title={
                 debouncedSearch
                   ? 'No matching archived items'
-                  : activeTab === 'work-items'
-                    ? 'No archived work items'
-                    : 'No archived pages'
+                  : 'No archived work items'
               }
               description={
                 debouncedSearch
                   ? 'Try adjusting your search query.'
-                  : activeTab === 'work-items'
-                    ? 'Archived work items will appear here and can be restored anytime.'
-                    : 'Archived pages will appear here and can be restored anytime.'
+                  : 'Archived work items will appear here and can be restored anytime.'
               }
             />
           </div>
@@ -263,26 +239,15 @@ export function ProjectArchivesPage() {
                   onCheckedChange={handleToggleAll}
                   aria-label="Select all loaded archived items"
                 />
-                <span>
-                  {activeTab === 'work-items' ? 'Work item' : 'Page'}
-                </span>
+                <span>Work item</span>
               </div>
-
-              {activeTab === 'work-items' ? (
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="hidden md:block w-[96px]">State</span>
-                  <span className="hidden sm:block w-[82px]">Priority</span>
-                  <span className="hidden sm:block w-10 text-center">Assignee</span>
-                  <span className="w-[88px] text-right">Archived</span>
-                  <span className="w-7" aria-hidden="true" />
-                </div>
-              ) : (
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="hidden md:block w-44">Path</span>
-                  <span className="w-[88px] text-right">Archived</span>
-                  <span className="w-7" aria-hidden="true" />
-                </div>
-              )}
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="hidden md:block w-[96px]">State</span>
+                <span className="hidden sm:block w-[82px]">Priority</span>
+                <span className="hidden sm:block w-10 text-center">Assignee</span>
+                <span className="w-[88px] text-right">Archived</span>
+                <span className="w-7" aria-hidden="true" />
+              </div>
             </div>
 
             <div
@@ -332,21 +297,7 @@ export function ProjectArchivesPage() {
                   );
                 }
 
-                const page = pages[virtualRow.index];
-                if (!page) return null;
-                return (
-                  <ArchivedPageRow
-                    key={page.id}
-                    projectId={projectId}
-                    page={page}
-                    isSelected={selectedIds.has(page.id)}
-                    isMutating={isMutating}
-                    style={rowStyle}
-                    onToggleSelect={handleToggleRow}
-                    onRestore={handleRestoreSingle}
-                    onRequestDelete={handleRequestSingleDelete}
-                  />
-                );
+                return null;
               })}
             </div>
           </div>
@@ -370,10 +321,10 @@ export function ProjectArchivesPage() {
           setDeleteDialogOpen(open);
           if (!open) setSingleDeleteId(null);
         }}
-        title={`Permanently delete ${singleDeleteId ? 1 : selectedIds.size} item(s)?`}
-        description="This action cannot be undone. Selected archived items will be permanently removed."
-        confirmLabel={`Delete ${singleDeleteId ? 1 : selectedIds.size} item(s)`}
-        loadingLabel="Deleting..."
+        title={`Move ${singleDeleteId ? 1 : selectedIds.size} item(s) to trash?`}
+        description="The selected work items will move to Work Item Trash and can be restored later."
+        confirmLabel={`Move ${singleDeleteId ? 1 : selectedIds.size} item(s) to trash`}
+        loadingLabel="Moving..."
         variant="destructive"
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}

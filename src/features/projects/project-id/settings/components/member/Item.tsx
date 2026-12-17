@@ -13,6 +13,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { formatDate as formatGlobalDate } from "@/shared/lib/utils";
 import type { ProjectMemberItem } from '../../types/member.types';
+import { Button } from "@/shared/components/ui/button";
 
 const ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   { value: 'coordinator', label: 'Coordinator' },
@@ -128,13 +129,13 @@ export function Item({
         {canManage && !isCurrentUser && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
                 aria-label="Member options"
-                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               >
                 <MoreHorizontal className="size-4 shrink-0" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 p-1 rounded-md shadow-overlay">
               {role.toLowerCase() !== 'owner' && (

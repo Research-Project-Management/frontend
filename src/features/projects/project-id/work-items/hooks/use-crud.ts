@@ -119,6 +119,11 @@ interface OptimisticWorkItemMutationConfig<TVars, TResult> {
   errorMessage: string;
   toastScope: WorkItemToastScope;
   onSuccess?: (data: TResult, vars: TVars) => void;
+  onApprovalRequired?: (
+    data: TResult,
+    vars: TVars,
+    context: { previousQueries?: Array<[readonly unknown[], ProjectItemsCache | undefined]> } | undefined,
+  ) => void;
 }
 
 function useOptimisticWorkItemMutation<TVars, TResult>({
@@ -128,6 +133,7 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
   errorMessage,
   toastScope,
   onSuccess,
+  onApprovalRequired,
 }: OptimisticWorkItemMutationConfig<TVars, TResult>) {
   const queryClient = useQueryClient();
 
@@ -165,7 +171,19 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
       }
       itemToast.error(error, errorMessage, toastScope);
     },
-    onSuccess,
+    onSuccess: (data, vars, context) => {
+      if (
+        onApprovalRequired &&
+        typeof data === 'object' &&
+        data !== null &&
+        'requiresApproval' in data &&
+        data.requiresApproval === true
+      ) {
+        onApprovalRequired(data, vars, context);
+        return;
+      }
+      onSuccess?.(data, vars);
+    },
     onSettled: (_data, _error, variables) => {
       if (queryClient.isMutating({ mutationKey: ['work-items-optimistic'] }) <= 1) {
         const projectId = getProjectId?.(variables);
@@ -392,6 +410,23 @@ export const useUpdateItem = () => {
           queryClient.invalidateQueries({ queryKey: ['work-items', targetId, 'attachments'] });
         }
       }
+    },
+    onApprovalRequired: (_res, vars, context) => {
+      context?.previousQueries?.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data);
+      });
+      const projectId = vars.projectId;
+      toast.info('Transition submitted for review', {
+        id: WORK_ITEM_TOAST_IDS.action,
+        action: projectId
+          ? {
+              label: 'Open Review',
+              onClick: () => {
+                window.location.assign(`/projects/${encodeURIComponent(projectId)}/review`);
+              },
+            }
+          : undefined,
+      });
     },
   });
 };
@@ -846,7 +881,7 @@ export const useReorderItem = () =>
   });
 
 export const useSubItemNotification = () => {
-  const notifySubItemAdded = useCallback((count: number = 1) => {
+  const notifySubItemAdded = useCallback((_count: number = 1) => {
     // Sub-items appear immediately in the list; no success toast needed
   }, []);
   return { notifySubItemAdded };

@@ -10,6 +10,7 @@ import { StatusIcon } from '@/shared/components/icons';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
 import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/item';
 import type { Item, ChildItemRowProps } from '@/features/projects/project-id/work-items/types/item.types';
+import { Button } from "@/shared/components/ui/button";
 
 export const ChildItemRow = ({
   childItem,
@@ -161,10 +162,10 @@ export const ChildItemRow = ({
             onUpdateChildItem?.(parentItem, childItem, index, { columnId: cId, completed });
           }}
         >
-          <button
+          <Button
             type="button"
             disabled={isReadOnly}
-            className="h-5 px-2 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start h-5 px-2 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <StatusIcon
               title={colTitle}
@@ -173,7 +174,7 @@ export const ChildItemRow = ({
               className="size-2.5 shrink-0"
             />
             <span className="truncate max-w-[65px]">{colTitle}</span>
-          </button>
+          </Button>
         </StatePicker>
 
         {subAssignee && (
@@ -194,17 +195,17 @@ export const ChildItemRow = ({
         )}
 
         {!isReadOnly && onDeleteChildItem && (
-          <button
+          <Button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onDeleteChildItem(parentItem, childItem.id, index);
             }}
             aria-label="Delete sub-item"
-            className="relative opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
           >
             <Trash2 className="size-3 shrink-0" />
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -263,14 +264,14 @@ export const ChildItemQuickAdd = ({
           />
         </div>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-1.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded-md transition-colors cursor-pointer -ml-5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent justify-start flex items-center gap-1.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded-md transition-colors cursor-pointer -ml-5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Plus className="size-3" />
           <span>Add sub-item</span>
-        </button>
+        </Button>
       )}
     </div>
   );

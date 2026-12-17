@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { IconPicker, ProjectAvatar } from '@/shared/components/icons';
 import { CoverModal } from '@/shared/components/ui/cover-modal';
+import { Button } from "@/shared/components/ui/button";
 
 interface GeneralBannerProps {
   name: string;
@@ -58,11 +59,11 @@ export function GeneralBanner({
       <div className="relative z-10 flex items-end justify-between gap-4 flex-wrap sm:flex-nowrap">
         <div className="flex items-center gap-3.5 min-w-0">
           <IconPicker currentValue={avatar} onSelect={onSelectAvatar}>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Change project icon"
               title="Change icon"
-              className="cursor-pointer group relative block shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 hover:bg-transparent cursor-pointer group relative block shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
             >
               <div className="size-12 rounded-lg border border-white/15 bg-white/15 backdrop-blur-md flex items-center justify-center overflow-hidden">
                 <ProjectAvatar avatar={avatar} name={name} size="xl" />
@@ -70,7 +71,7 @@ export function GeneralBanner({
               <div className="absolute inset-0 rounded-lg bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center text-11 text-white font-medium">
                 Edit
               </div>
-            </button>
+            </Button>
           </IconPicker>
 
           <div className="min-w-0 text-white">
@@ -90,12 +91,12 @@ export function GeneralBanner({
           onUploadCustomCover={onUploadCustomCover}
           isUploading={isUploading}
         >
-          <button
+          <Button
             type="button"
-            className="relative h-7 px-3 rounded-md bg-white/95 hover:bg-white text-zinc-900 text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent justify-start relative h-7 px-3 rounded-md bg-white/95 hover:bg-white text-zinc-900 text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden"
           >
             <span>Change cover</span>
-          </button>
+          </Button>
         </CoverModal>
       </div>
     </div>

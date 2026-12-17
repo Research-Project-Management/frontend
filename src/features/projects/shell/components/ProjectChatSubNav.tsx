@@ -28,6 +28,10 @@ import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
 import {
+  hasProjectPermission,
+  PROJECT_PERMISSION,
+} from '@/features/projects/shell/utils/project-permission.util';
+import {
   CHAT_QUERY_KEYS,
   useProjectChannels,
   useCreateDirect,
@@ -45,7 +49,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
-  const { project, yourRole } = useProject(projectId);
+  const { project } = useProject(projectId);
   const { data: projectChannels = [] } = useProjectChannels(projectId);
   const createDirectMut = useCreateDirect();
   const [deletingChannel, setDeletingChannel] = useState<ConversationItem | null>(null);
@@ -72,22 +76,10 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
     return defaultChan?.id ?? projectChannels[0]?.id ?? null;
   }, [activeConversationId, projectChannels]);
 
-  const canManageChannels = useMemo(() => {
-    const normalizedRole = yourRole?.toLowerCase();
-    if (normalizedRole === 'owner' || normalizedRole === 'coordinator' || normalizedRole === 'admin') {
-      return true;
-    }
-    if (!project || !currentUser?.id) return false;
-    const p = project as {
-      createdById?: string;
-      ownerId?: string;
-      members?: Array<{ id?: string; userId?: string; role?: string; user?: { id?: string } }>;
-    };
-    if (p.createdById === currentUser.id || p.ownerId === currentUser.id) return true;
-    const me = (p.members ?? []).find((m) => (m.user?.id || m.userId || m.id) === currentUser.id);
-    const role = me?.role?.toLowerCase();
-    return role === 'owner' || role === 'coordinator' || role === 'admin';
-  }, [project, yourRole, currentUser?.id]);
+  const canManageChannels = hasProjectPermission(
+    project?.permissions,
+    PROJECT_PERMISSION.CHAT_MANAGE,
+  );
 
   const teammates = useMemo(() => {
     const rawMembers = (project as { members?: Array<{
@@ -139,14 +131,19 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
 
   const handleSaveEditChannel = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingChannel || !editName.trim() || isSavingChannel) return;
+    const normalizedName = editName
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9_-]/g, '');
+    if (!editingChannel || !normalizedName || isSavingChannel) return;
     setIsSavingChannel(true);
     try {
       const updated = await chatService.updateProjectChannel(
         projectId,
         editingChannel.id,
         {
-          name: editName.trim(),
+          name: normalizedName,
           topic: editTopic.trim(),
         },
       );
@@ -423,7 +420,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
                   id="edit-channel-name"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  maxLength={60}
+                  maxLength={50}
                   autoFocus
                   className="h-8 text-13"
                 />

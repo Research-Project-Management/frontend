@@ -72,14 +72,6 @@ export function Activities({
     return activities;
   }, [activities, activeTab]);
 
-  const commentCount = useMemo(() => {
-    return activities.filter((a) => a.kind === "comment").length;
-  }, [activities]);
-
-  const activityCount = useMemo(() => {
-    return activities.filter((a) => a.kind !== "comment").length;
-  }, [activities]);
-
   const handleSaveComment = () => {
     const trimmedComment = commentText.trim();
     if (!trimmedComment || isSavingComment) return;
@@ -177,8 +169,6 @@ export function Activities({
   const effectiveTab = activeTab === "history" ? "activity" : activeTab;
   const showCommentComposer = effectiveTab !== "activity";
   const isComposerExpanded = showCommentActions || Boolean(commentText.trim());
-  const tabTriggerClass =
-    "h-6 px-2.5 py-0.5 rounded-md text-11 border-0 shadow-none bg-transparent text-muted-foreground font-normal hover:text-foreground hover:bg-muted/50 data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:font-medium dark:data-[state=active]:bg-muted dark:data-[state=active]:border-transparent cursor-pointer gap-1";
 
   return (
     <div className="w-full flex flex-col space-y-3">
@@ -398,18 +388,18 @@ export function Activities({
                             }
                           >
                             <PopoverTrigger asChild>
-                              <button
+                              <Button
                                 type="button"
                                 disabled={isReadOnly}
-                                className={cn(
-                                  "inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden",
+                                variant="ghost" className={cn(
+                                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", "inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden",
                                   isReadOnly ? "cursor-not-allowed opacity-30" : "hover:bg-muted cursor-pointer"
                                 )}
                                 aria-label="Open reaction picker"
                                 title="Open reaction picker"
                               >
                                 <SmilePlus className="size-3" />
-                              </button>
+                              </Button>
                             </PopoverTrigger>
                             <PopoverContent
                               side="top"
@@ -418,38 +408,38 @@ export function Activities({
                               className="w-auto p-1 flex items-center gap-0.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay"
                             >
                               {reactionOptions.map((emoji) => (
-                                <button
+                                <Button
                                   key={emoji}
                                   type="button"
-                                  className="flex size-7 items-center justify-center rounded-md text-base transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex size-7 items-center justify-center rounded-md text-base transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                   onClick={() => handlePickReaction(item.id, emoji)}
                                   aria-label={`Pick reaction ${emoji}`}
                                 >
                                   {emoji}
-                                </button>
+                                </Button>
                               ))}
                             </PopoverContent>
                           </Popover>
 
                           {!isReadOnly && (item.permissions?.canEdit ?? false) ? (
-                            <button
+                            <Button
                               type="button"
-                              className="hover:text-foreground cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
+                              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:text-foreground cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
                               onClick={() => handleStartEditComment(item.id, item.content)}
                             >
                               Edit
-                            </button>
+                            </Button>
                           ) : null}
                           {!isReadOnly && (item.permissions?.canDelete ?? false) ? (
                             <>
                               {(item.permissions?.canEdit ?? false) && <span>·</span>}
-                              <button
+                              <Button
                                 type="button"
-                                className="hover:text-destructive cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
+                                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:text-destructive cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
                                 onClick={() => setDeleteCommentId(item.id)}
                               >
                                 Delete
-                              </button>
+                              </Button>
                             </>
                           ) : null}
                         </div>

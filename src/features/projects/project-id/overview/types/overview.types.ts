@@ -59,9 +59,8 @@ export interface OverviewMilestoneFocus {
   completedWorkItems: number;
 }
 
-export interface OverviewStatusUpdate {
+export interface OverviewProjectUpdate {
   id: string;
-  status: string;
   message: string;
   createdAt: string;
   author: {
@@ -85,7 +84,7 @@ export interface ProjectOverview {
   workItems: OverviewWorkSummary;
   milestones: OverviewMilestoneSummary;
   milestoneFocus: OverviewMilestoneFocus[];
-  latestStatusUpdate: OverviewStatusUpdate | null;
+  latestProjectUpdate: OverviewProjectUpdate | null;
   experiments: OverviewExperimentSummary;
 }
 

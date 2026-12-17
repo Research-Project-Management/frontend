@@ -215,6 +215,7 @@ export function Topbar({
           onOpenChange={onDisplayOpenChange || (() => {})}
         />
       )}
+
     </>
   );
 

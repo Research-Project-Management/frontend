@@ -37,10 +37,11 @@ export * from './list/ChildItemRow';
 export * from './list/ItemRow';
 export * from './list/GroupRow';
 
-import { ItemRow } from './list/ItemRow';
 import { SortableItemRow, GroupRow } from './list/GroupRow';
 import type { ListViewProps } from '@/features/projects/project-id/work-items/types/item.types';
 import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export const ListView = React.memo(function ListView({
   projectId,
@@ -536,7 +537,7 @@ export const ListView = React.memo(function ListView({
                           {projectPrefix}
                         </span>
                       )}
-                      <input
+                      <Input
                         ref={flatInputRef}
                         type="text"
                         value={flatQuickTitle}
@@ -556,7 +557,7 @@ export const ListView = React.memo(function ListView({
                         }}
                         placeholder="New work item"
                         aria-label="New work item title"
-                        className="w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal"
+                        className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal"
                       />
                     </div>
                     <div className="pl-6 text-11 text-muted-foreground select-none">
@@ -564,14 +565,14 @@ export const ListView = React.memo(function ListView({
                     </div>
                   </div>
                 ) : (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setQuickAddKey('__flat__')}
-                    className="h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-6 has-[>svg]:pr-2 sm:has-[>svg]:pr-2.5 h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
                   >
                     <Plus className="size-3.5 shrink-0" />
                     <span>New work item</span>
-                  </button>
+                  </Button>
                 )}
               </div>
             )}

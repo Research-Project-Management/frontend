@@ -17,8 +17,11 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
+import {
+  hasProjectPermission,
+  PROJECT_PERMISSION,
+} from '@/features/projects/shell/utils/project-permission.util';
 import { ChatWindow } from '@/features/chat/components/ChatWindow';
 import { useProjectChannels } from '@/features/chat/hooks/use-chat-queries';
 import { useChatStore } from '@/features/chat/store/chat.store';
@@ -32,25 +35,12 @@ const CreateChannelModal = dynamic(
 export function ProjectChatPage() {
   const params = useParams<{ projectId: string }>();
   const projectId = params?.projectId || '';
-  const { user: currentUser } = useAuth();
-  const { project, yourRole } = useProject(projectId);
+  const { project } = useProject(projectId);
 
-  const canManageChannels = useMemo(() => {
-    const normalizedRole = yourRole?.toLowerCase();
-    if (normalizedRole === 'owner' || normalizedRole === 'coordinator') {
-      return true;
-    }
-    if (!project || !currentUser?.id) return false;
-    const p = project as {
-      createdById?: string;
-      ownerId?: string;
-      members?: Array<{ id?: string; userId?: string; role?: string; user?: { id?: string } }>;
-    };
-    if (p.createdById === currentUser.id || p.ownerId === currentUser.id) return true;
-    const me = (p.members ?? []).find((m) => (m.user?.id || m.userId || m.id) === currentUser.id);
-    const role = me?.role?.toLowerCase();
-    return role === 'owner' || role === 'coordinator';
-  }, [project, yourRole, currentUser?.id]);
+  const canManageChannels = hasProjectPermission(
+    project?.permissions,
+    PROJECT_PERMISSION.CHAT_MANAGE,
+  );
 
   const {
     data: projectChannels = [],

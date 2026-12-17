@@ -30,6 +30,7 @@ import type {
 } from '../types/milestone.types';
 import { MilestoneFormModal } from '../components/MilestoneFormModal';
 import { MilestoneRow } from '../components/MilestoneRow';
+import { Input } from '@/shared/components/ui/input';
 
 type FilterTab = 'all' | 'active' | 'completed';
 
@@ -181,26 +182,26 @@ export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {
           {searchOpen ? (
             <div className="flex h-8 flex-1 min-w-0 sm:flex-none sm:w-56 items-center gap-1.5 rounded-md border border-border bg-background px-2 focus-within:ring-1 focus-within:ring-ring">
               <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <input
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search milestones..."
                 aria-label="Search milestones"
                 autoFocus
-                className="h-full w-full min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground/60 outline-none"
+                className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] h-full w-full min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground/60 outline-none"
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setSearch('');
                   setSearchOpen(false);
                 }}
                 aria-label="Close search"
-                className="relative text-muted-foreground hover:text-foreground cursor-pointer rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative text-muted-foreground hover:text-foreground cursor-pointer rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
               >
                 <X className="size-3.5" />
-              </button>
+              </Button>
             </div>
           ) : (
             <Button

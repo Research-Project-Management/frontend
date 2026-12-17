@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { sanitizeExternalHref } from '@/shared/utils/format';
 import type { AttachCenterData } from '@/features/projects/project-id/work-items/types/item.types';
+import { Button } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
 
 function formatLinkDomain(url: string): string {
   let hostname = url;
@@ -86,8 +88,8 @@ export function AttachmentList({
         const targetPageId =
           (page as { pageId?: string; id?: string }).pageId || page.id || '';
         const pageHref = projectId
-          ? `/projects/${projectId}/pages/${targetPageId}`
-          : `/pages/${targetPageId}`;
+          ? `/projects/${projectId}/writing/${targetPageId}`
+          : `/writing/${targetPageId}`;
         return (
           <div key={page.id || targetPageId} className={CARD_CLASS}>
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -114,15 +116,15 @@ export function AttachmentList({
                 <ExternalLink className="size-3.5 shrink-0" />
               </Link>
               {!isReadOnly && (
-                <button
+                <Button
                   type="button"
                   onClick={() => onDetachPage?.(targetPageId)}
-                  className={DETACH_ACTION_CLASS}
+                  variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", DETACH_ACTION_CLASS)}
                   title="Detach Page"
                   aria-label={`Detach page ${page.title}`}
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -205,15 +207,15 @@ export function AttachmentList({
               ) : null}
 
               {!isReadOnly && (
-                <button
+                <Button
                   type="button"
                   onClick={() => onDetachPaper?.(targetPaperId)}
-                  className={DETACH_ACTION_CLASS}
+                  variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", DETACH_ACTION_CLASS)}
                   title="Detach Paper"
                   aria-label={`Detach paper ${paper.title}`}
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -262,7 +264,7 @@ export function AttachmentList({
                 </a>
               )}
               {!isReadOnly && (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     const id = item.id;
@@ -270,12 +272,12 @@ export function AttachmentList({
                     if (onDetachFile) onDetachFile(id);
                     else if (onRemoveAttachment) onRemoveAttachment(id);
                   }}
-                  className={DETACH_ACTION_CLASS}
+                  variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", DETACH_ACTION_CLASS)}
                   title="Remove file"
                   aria-label={`Remove file ${item.name}`}
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -325,15 +327,15 @@ export function AttachmentList({
                 </a>
               )}
               {!isReadOnly && (
-                <button
+                <Button
                   type="button"
                   onClick={() => onDetachLink?.(idx)}
-                  className={DETACH_ACTION_CLASS}
+                  variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", DETACH_ACTION_CLASS)}
                   title="Remove Link"
                   aria-label={`Remove link ${link.title}`}
                 >
                   <X className="size-3.5 shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>

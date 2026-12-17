@@ -7,12 +7,11 @@ import {
   WorkspaceOverviewSkeleton,
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
-import { Button } from '@/shared/components/ui/button';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ProjectBriefCard } from '../components/ProjectBriefCard';
 import { ProjectAttentionCard } from '../components/ProjectAttentionCard';
 import { MilestoneFocusCard } from '../components/MilestoneFocusCard';
-import { ProjectStatusCard } from '../components/ProjectStatusCard';
+import { ProjectUpdateCard } from '../components/ProjectUpdateCard';
 import { ProjectProgressCard } from '../components/ProjectProgressCard';
 import { ProjectSidebarCard } from '../components/ProjectSidebarCard';
 import { RecentActivityCard } from '../components/RecentActivityCard';
@@ -29,7 +28,6 @@ export function ProjectOverviewPage() {
     isLoadingActivities,
     isError,
     error,
-    refetch,
   } = useProjectOverview(projectId);
 
   return (
@@ -56,11 +54,6 @@ export function ProjectOverviewPage() {
         <WorkspaceErrorState
           title="Unable to load project overview"
           description={error?.message ?? 'Please try again.'}
-          action={
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              Retry
-            </Button>
-          }
         />
       ) : (
         <WorkspaceViewTransition className="flex-1 overflow-y-auto p-4 sm:p-6 w-full">
@@ -74,7 +67,7 @@ export function ProjectOverviewPage() {
 
               <ProjectAttentionCard projectId={projectId} overview={overview} />
 
-              <ProjectStatusCard update={overview.latestStatusUpdate} />
+                <ProjectUpdateCard update={overview.latestProjectUpdate} />
 
               <MilestoneFocusCard
                 projectId={projectId}

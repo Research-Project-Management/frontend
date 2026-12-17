@@ -5,13 +5,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { prefetchProjectWorkspace } from '@/features/projects/project-id/work-items/hooks/use-query';
 import Link from 'next/link';
 import {
-  UserSquare2,
   Star,
   MoreHorizontal,
   Link2,
   Settings,
   Archive,
-  Share2,
   Tag,
   Trash2,
 } from 'lucide-react';
@@ -29,6 +27,7 @@ import {
   getBannerGradient,
 } from '../../utils/projects-page.util';
 import type { Project, ProjectMember } from '../../types/project.types';
+import { Button } from "@/shared/components/ui/button";
 
 export type CardProps = {
   project: Project;
@@ -109,12 +108,12 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
 
         {/* Favorite & Options Quick Actions */}
         <div className="absolute top-2 right-2 flex items-center gap-1 z-10">
-          <button
+          <Button
             type="button"
             onClick={handleToggleStar}
             aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
-            className={cn(
-              'size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            variant="ghost" className={cn(
+              "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent", 'size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               favorited
                 ? 'text-warning bg-muted backdrop-blur-xs'
                 : 'text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 backdrop-blur-xs'
@@ -122,19 +121,19 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
             title={favorited ? 'Remove from favorites' : 'Add to favorites'}
           >
             <Star className={cn('size-3.5 shrink-0', favorited && 'fill-warning')} />
-          </button>
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
                 aria-label="Project options"
-                className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Project options"
                 onClick={(e) => e.stopPropagation()}
               >
                 <MoreHorizontal className="size-4 shrink-0" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 p-1 text-12 shadow-overlay">
               <DropdownMenuItem

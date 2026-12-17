@@ -32,7 +32,7 @@ export function RecentAssetsCard({
             Recent pages
           </h2>
           <Link
-            href={`/projects/${projectId}/pages`}
+                href={`/projects/${projectId}/writing`}
             className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             View all
@@ -48,7 +48,7 @@ export function RecentAssetsCard({
             {recentPages.map((page) => (
               <Link
                 key={page.id}
-                href={`/projects/${projectId}/pages/${page.id}`}
+                href={`/projects/${projectId}/writing/${page.id}`}
                 className="py-2 first:pt-0.5 last:pb-0 flex items-center justify-between gap-2 group outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
               >
                 <span className="inline-flex items-center gap-2 min-w-0">

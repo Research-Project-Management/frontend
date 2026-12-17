@@ -1,18 +1,13 @@
 import type React from "react";
-import type { LucideIcon } from "lucide-react";
 import type {
-  Item, Column, State, StateGroup, Priority, Relation, RelationType, Filters,
-  Project, ProjectMember, ActivityLog, ViewMode, ItemDetailDisplayMode, ModalState,
-  CreateItemInput, UpdateItemInput, ItemMutationInput, SubItem, SubItemMinimalData,
-  Attachments, AttachPageItem, AttachPaperItem, AttachFileItem, AttachLinkItem,
-  UserMinimal, ItemHandlers, BaseViewProps,
+  Item, Column, Priority, Relation, Filters,
+  Project, ProjectMember, ViewMode,
 } from "./domain.types";
 import type {
-  DisplayOptions, GroupByOption, SubGroupByOption, OrderByOption,
-  DisplayPropertyKey,
+  DisplayOptions, GroupByOption, SubGroupByOption, DisplayPropertyKey,
 } from "./constants";
 import type {
-  Label, AttachCenterData, TablePropertyKey, TablePropertyConfig, DueDateFilterOption,
+  Label, DueDateFilterOption,
 } from "./view.types";
 
 export interface DeleteModalProps {
@@ -234,7 +229,6 @@ export interface TopbarProps {
     key: K,
     value: DisplayOptions[K]
   ) => void;
-  onOpenAnalytics?: () => void;
   onAddItem?: (columnId?: string) => void;
   showArchived?: boolean;
   onToggleArchived?: () => void;

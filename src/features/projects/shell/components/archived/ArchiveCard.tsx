@@ -6,7 +6,6 @@ import {
   Archive,
   RotateCcw,
   Trash2,
-  UserSquare2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { cn } from "@/shared/lib/utils";
@@ -15,6 +14,7 @@ import {
 } from '../../utils/projects-page.util';
 import { getArchiveBannerGradient } from '../../utils/archive-page.util';
 import type { Project } from '../../types/project.types';
+import { Button } from "@/shared/components/ui/button";
 
 export type ArchiveCardProps = {
   project: Project;
@@ -109,27 +109,27 @@ export const ArchiveCard = React.memo(function ArchiveCard({
 
           {/* Actions: Restore & Delete Permanently */}
           <div className="flex items-center gap-1 shrink-0">
-            <button
+            <Button
               type="button"
               onClick={(e) => onRestore(projectId, e)}
               disabled={isRestoring}
-              className="flex items-center gap-1 h-7 px-2 rounded-md text-12 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-1 h-7 px-2 rounded-md text-12 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Restore project"
               aria-label="Restore project"
             >
               <RotateCcw className="size-3 shrink-0" />
               <span>Restore</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
               onClick={(e) => onDeletePermanent(project, e)}
-              className="flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Delete permanently"
               aria-label="Delete project permanently"
             >
               <Trash2 className="size-3.5 shrink-0" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>

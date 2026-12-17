@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { Quicklink } from '../types/home.types';
+import { Button } from "@/shared/components/ui/button";
 
 const getDisplayTitle = (title: string, url: string) => {
   if (title && title !== url) return title;
@@ -67,14 +68,14 @@ export default function Quicklinks() {
   };
 
   const actionButton = (
-    <button
+    <Button
       type="button"
       onClick={handleAddClick}
-      className="relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
     >
       <Plus className="size-3.5 text-primary shrink-0" />
       <span>Add quicklink</span>
-    </button>
+    </Button>
   );
 
   return (
@@ -132,13 +133,13 @@ export default function Quicklinks() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button
+                      <Button
                         type="button"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 hover:bg-muted text-foreground transition-colors duration-150 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 hover:bg-muted text-foreground transition-colors duration-150 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
                         aria-label="More options"
                       >
                         <MoreVertical className="size-4 shrink-0" aria-hidden="true" />
-                      </button>
+                      </Button>
                     </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" onCloseAutoFocus={(e) => e.preventDefault()} className="bg-popover shadow-overlay">
                     <DropdownMenuItem onClick={() => handleEditClick(link)} className="cursor-pointer text-12">
@@ -182,13 +183,13 @@ export default function Quicklinks() {
         ) : (
           <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
             <p className="text-13 text-foreground/80 mb-2">No quicklinks added yet</p>
-            <button
+            <Button
               type="button"
               onClick={handleAddClick}
-              className="relative text-12 font-medium text-primary hover:underline cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative text-12 font-medium text-primary hover:underline cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
             >
               Add your first quicklink
-            </button>
+            </Button>
           </div>
         )}
       </Section>

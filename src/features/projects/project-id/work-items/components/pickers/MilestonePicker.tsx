@@ -13,6 +13,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useMilestonesQuery } from '@/features/projects/project-id/milestones/hooks/use-milestones';
 import type { Milestone } from '@/features/projects/project-id/milestones/types/milestone.types';
+import { Input } from '@/shared/components/ui/input';
 
 export interface MilestonePickerProps {
   open?: boolean;
@@ -69,23 +70,23 @@ function MilestonePickerDialog({
 
         <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
           <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             type="text"
             autoFocus
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Type to search milestones..."
             aria-label="Search milestones"
-            className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
-          <button
+          <Button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close"
-            className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
           >
             <X className="size-4 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
 
         <div
@@ -130,17 +131,17 @@ function MilestonePickerDialog({
 
         <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
           {showClear ? (
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setMilestoneId(null);
                 onOpenChange(false);
               }}
-              className="inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground cursor-pointer"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3.5 shrink-0" />
               <span>Remove milestone</span>
-            </button>
+            </Button>
           ) : (
             <div />
           )}

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export function InlineAddRow({
   targetColumnId,
@@ -71,17 +72,17 @@ export function InlineAddRow({
           className="sticky left-0 flex items-center h-full px-3 transition-colors max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw]"
           style={{ minWidth: `${titleWidth}px` }}
         >
-          <button
+          <Button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               setIsAdding(true);
             }}
-            className="flex items-center gap-2 h-full text-13 text-muted-foreground hover:text-foreground font-normal transition-colors cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm truncate"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start flex items-center gap-2 h-full text-13 text-muted-foreground hover:text-foreground font-normal transition-colors cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm truncate"
           >
             <Plus className="size-3.5 shrink-0 text-muted-foreground group-hover/table-add-bottom:text-foreground transition-colors" />
             <span className="truncate">New work item</span>
-          </button>
+          </Button>
         </div>
         <div className="flex-1 h-full" />
       </div>
@@ -99,7 +100,7 @@ export function InlineAddRow({
         style={{ width: `${titleWidth}px`, minWidth: `${titleWidth}px` }}
       >
         <Plus className="size-3.5 text-muted-foreground shrink-0" />
-        <input
+        <Input
           ref={inputRef}
           type="text"
           value={title}
@@ -107,7 +108,7 @@ export function InlineAddRow({
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="New work item"
-          className="flex-1 min-w-0 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal px-1"
+          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal px-1"
         />
         <div className="flex items-center gap-1.5 shrink-0">
           <Button

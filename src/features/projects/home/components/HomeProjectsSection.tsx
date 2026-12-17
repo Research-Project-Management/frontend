@@ -21,14 +21,14 @@ export default function HomeProjectsSection() {
   );
 
   const actionButton = (
-    <button
+    <Button
       type="button"
       onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
-      className="relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
     >
       <Plus className="size-3.5 text-primary shrink-0" />
       <span>New project</span>
-    </button>
+    </Button>
   );
 
   return (

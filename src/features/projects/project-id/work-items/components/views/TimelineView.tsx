@@ -11,11 +11,7 @@ import React, {
   useState,
 } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Plus,
 } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -28,6 +24,7 @@ import type {
   TimelineViewProps,
   TimelineZoom,
 } from '@/features/projects/project-id/work-items/types/item.types';
+import { Button } from "@/shared/components/ui/button";
 
 export * from '@/features/projects/project-id/work-items/types/item.types';
 
@@ -152,7 +149,7 @@ export const TimelineView = memo(function TimelineView({
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const [hoveredBarId, setHoveredBarId] = useState<string | null>(null);
   const [hoverAdd, setHoverAdd] = useState<{ itemId: string; dayOffset: number } | null>(null);
-  const [scrollState, setScrollState] = useState({ left: 0, viewportW: 800 });
+  const [, setScrollState] = useState({ left: 0, viewportW: 800 });
   const scrollRef = useRef<HTMLDivElement>(null);
   const didDragRef = useRef(false);
 
@@ -378,29 +375,29 @@ export const TimelineView = memo(function TimelineView({
       <div className="h-9 px-4 border-b border-border flex items-center justify-end gap-2 shrink-0 bg-background">
         <div className="inline-flex items-center gap-0.5">
           {(['week', 'month', 'quarter'] as const).map((z) => (
-            <button
+            <Button
               key={z}
               type="button"
               onClick={() => setZoom(z)}
-              className={cn(
-                'h-7 px-2.5 rounded-md text-12 font-medium capitalize transition-colors cursor-pointer',
+              variant="ghost" className={cn(
+                "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent", 'h-7 px-2.5 rounded-md text-12 font-medium capitalize transition-colors cursor-pointer',
                 zoom === z
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
               )}
             >
               {z}
-            </button>
+            </Button>
           ))}
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={() => scrollToX(todayX)}
-          className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors"
+          variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors"
         >
           Today
-        </button>
+        </Button>
       </div>
 
       {/* Unified Scroll Container */}
@@ -439,7 +436,7 @@ export const TimelineView = memo(function TimelineView({
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="font-medium text-foreground truncate">{q.rangeLabel}</span>
                           {isCurrentQuarter && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-medium leading-none shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-10 font-medium leading-none shrink-0">
                               Current
                             </span>
                           )}
@@ -669,10 +666,10 @@ export const TimelineView = memo(function TimelineView({
                         />
                       </div>
                     )}
-                    <button
+                    <Button
                       type="button"
                       onClick={() => onEditItem?.(item)}
-                      className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer outline-none group/title"
+                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer outline-none group/title"
                     >
                       {item.identifier && (
                         <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
@@ -682,10 +679,10 @@ export const TimelineView = memo(function TimelineView({
                       <span className="text-12 font-medium text-foreground truncate">
                         {item.title}
                       </span>
-                    </button>
+                    </Button>
 
                     {durationText && (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => {
                           if (barStart) {
@@ -693,10 +690,10 @@ export const TimelineView = memo(function TimelineView({
                             scrollToX(barLeft);
                           }
                         }}
-                        className="text-11 font-mono tabular-nums text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
+                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-11 font-mono tabular-nums text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
                       >
                         {durationText}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -720,15 +717,15 @@ export const TimelineView = memo(function TimelineView({
                   >
                     {/* Hover [+] Button for unscheduled rows */}
                     {!hasSchedule && hoverAdd?.itemId === item.id && !isReadOnly && onUpdateItem && (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => handleScheduleAtDay(item, hoverAdd.dayOffset)}
                         style={{ left: hoverAdd.dayOffset * pxPerDay }}
                         title="Schedule work item"
-                        className="absolute top-1.5 z-20 size-7 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent absolute top-1.5 z-20 size-7 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shadow-xs cursor-pointer transition-colors"
                       >
                         <Plus className="size-3.5" />
-                      </button>
+                      </Button>
                     )}
 
                     {/* Scheduled Bar */}
@@ -864,14 +861,14 @@ export const TimelineView = memo(function TimelineView({
                   style={{ width: SIDEBAR_W }}
                   className="sticky left-0 z-20 shrink-0 px-3.5 flex items-center border-r border-border bg-background"
                 >
-                  <button
+                  <Button
                     type="button"
                     onClick={() => onAddItem(columns[0]?.id ?? '')}
-                    className="inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     <Plus className="size-3.5" />
                     <span>New work item</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

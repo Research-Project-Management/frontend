@@ -19,6 +19,7 @@ import type {
   MilestoneReadinessItem,
   ProjectAnalyticsBreakdown,
 } from '../types/analytics.types';
+import { Button } from "@/shared/components/ui/button";
 
 interface BreakdownSectionProps {
   data?: ProjectAnalyticsBreakdown;
@@ -56,16 +57,16 @@ export function BreakdownSection({
         {(milestones?.length ?? 0) > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary max-w-[180px]"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary max-w-[180px]"
               >
                 <span className="truncate">{selectedMilestoneName}</span>
                 <ChevronDown
                   className="size-3 text-muted-foreground shrink-0"
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem

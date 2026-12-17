@@ -60,6 +60,7 @@ import {
   getGreeting,
   type SectionConfig,
 } from '../utils/home-page.util';
+import { Button } from "@/shared/components/ui/button";
 
 // ─── Main dashboard ──────────────────────────────────────────────────────────
 
@@ -180,13 +181,13 @@ export default function HomePage() {
               <p className="text-13 text-muted-foreground max-w-[350px]">
                 It looks like all your widgets are turned off. Enable them now to enhance your experience.
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="relative mt-5 px-4 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover text-13 font-medium transition-colors cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-4 text-inherit hover:bg-transparent relative mt-5 px-4 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover text-13 font-medium transition-colors cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
               >
                 Enable Widgets
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

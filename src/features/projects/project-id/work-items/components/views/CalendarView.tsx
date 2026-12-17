@@ -361,20 +361,20 @@ export const CalendarView = memo(function CalendarView({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
+            <Button
               type="button"
               onClick={handleToday}
-              className="h-7 px-2.5 text-13 font-medium text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent h-7 px-2.5 text-13 font-medium text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
             >
               Today
-            </button>
+            </Button>
 
             <DropdownMenu open={optionsOpen} onOpenChange={setOptionsOpen}>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
-                  className={cn(
-                    'h-7 px-2.5 flex items-center gap-1 text-13 font-medium text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden',
+                  variant="ghost" className={cn(
+                    "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start", 'h-7 px-2.5 flex items-center gap-1 text-13 font-medium text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden',
                     optionsOpen && 'bg-muted',
                   )}
                 >
@@ -385,7 +385,7 @@ export const CalendarView = memo(function CalendarView({
                       optionsOpen && 'rotate-180',
                     )}
                   />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"

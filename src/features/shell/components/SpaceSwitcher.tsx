@@ -30,6 +30,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 import type { Project } from '@/features/projects/shell/types/project.types';
+import { Button } from '@/shared/components/ui/button';
 
 const CreateProjectModal = dynamic(
   () =>
@@ -261,10 +262,11 @@ export default function SpaceSwitcher() {
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button
+          <Button variant="ghost"
             type="button"
             aria-label="Switch space"
             className={cn(
+              'py-0 whitespace-normal has-[>svg]:px-2',
               'group flex h-8 items-center gap-2 rounded-md px-2 text-13 font-medium text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary select-none max-w-[200px]',
               open && 'bg-background shadow-2xs border border-border/60'
             )}
@@ -288,7 +290,7 @@ export default function SpaceSwitcher() {
               )}
               strokeWidth={1.75}
             />
-          </button>
+          </Button>
         </PopoverTrigger>
 
         <PopoverContent
@@ -298,10 +300,11 @@ export default function SpaceSwitcher() {
         >
           {/* ── 1. Personal Space (always pinned at top) ── */}
           <div className="border-b border-border p-1.5">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={handleSelectPersonal}
               className={cn(
+                'h-auto text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2',
                 'flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md transition-colors cursor-pointer text-left outline-none',
                 isPersonal ? 'bg-muted/60' : 'hover:bg-muted',
               )}
@@ -320,7 +323,7 @@ export default function SpaceSwitcher() {
                   Personal space
                 </span>
               </div>
-            </button>
+            </Button>
           </div>
 
           {/* ── 2. Project Spaces List ── */}
@@ -330,7 +333,7 @@ export default function SpaceSwitcher() {
                 const memberCount = getProjectMemberCount(proj);
                 const isSelectedProject = !isPersonal && proj.id === activeSpaceId;
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={proj.id}
                     type="button"
                     onClick={() =>
@@ -341,6 +344,7 @@ export default function SpaceSwitcher() {
                       })
                     }
                     className={cn(
+                      'h-auto text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2',
                       'flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md transition-colors cursor-pointer text-left outline-none',
                       isSelectedProject ? 'bg-muted/60' : 'hover:bg-muted',
                     )}
@@ -359,7 +363,7 @@ export default function SpaceSwitcher() {
                         {memberCount} member{memberCount > 1 ? 's' : ''}
                       </span>
                     </div>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -367,25 +371,25 @@ export default function SpaceSwitcher() {
 
           {/* ── 3. Footer Actions (Create project & Invites) ── */}
           <div className="border-t border-border p-1.5 space-y-0.5">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setOpen(false);
                 setIsCreateProjectOpen(true);
               }}
-              className="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
+              className="h-auto whitespace-normal has-[>svg]:px-2.5 flex w-full items-center justify-start gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
             >
               <PlusCircle className="size-4 text-foreground shrink-0" />
               <span>Create project</span>
-            </button>
+            </Button>
 
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setOpen(false);
                 setIsProjectInvitesOpen(true);
               }}
-              className="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
+              className="h-auto whitespace-normal has-[>svg]:px-2.5 flex w-full items-center justify-start gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
             >
               <Mail className="size-4 text-foreground shrink-0" />
               <span>Project invites</span>
@@ -394,40 +398,40 @@ export default function SpaceSwitcher() {
                   {invitations.length}
                 </span>
               )}
-            </button>
+            </Button>
 
             {archivedProjectsCount > 0 && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   router.push('/projects/archives');
                 }}
-                className="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
+                className="h-auto whitespace-normal has-[>svg]:px-2.5 flex w-full items-center justify-start gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
               >
                 <Archive className="size-4 text-foreground shrink-0" />
                 <span>Archived projects</span>
                 <span className="ml-auto text-11 font-mono text-muted-foreground">
                   {archivedProjectsCount}
                 </span>
-              </button>
+              </Button>
             )}
           </div>
 
           {/* ── 4. Sign Out Row ── */}
           <div className="border-t border-border p-1.5">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setOpen(false);
                 setPersonalSpace();
                 logout();
               }}
-              className="flex w-full items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-left outline-none"
+              className="h-auto whitespace-normal has-[>svg]:px-2.5 flex w-full items-center justify-start gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-left outline-none"
             >
               <LogOut className="size-4 text-destructive shrink-0" />
               <span>Sign out</span>
-            </button>
+            </Button>
           </div>
         </PopoverContent>
       </Popover>

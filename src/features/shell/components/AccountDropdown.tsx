@@ -25,6 +25,7 @@ import { useUserCover } from '@/features/settings/hooks/use-user-cover';
 import { useProductTour } from '@/features/onboarding/tour/use-product-tour';
 import { useUpload } from "@/shared/hooks/use-upload";
 import dynamic from 'next/dynamic';
+import { Button } from '@/shared/components/ui/button';
 
 const CoverModal = dynamic(
   () => import('@/shared/components/ui/cover-modal').then((m) => m.CoverModal),
@@ -156,15 +157,15 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
               <div className="absolute inset-0 bg-black/25 pointer-events-none" />
 
               {/* Change Cover Trigger Button */}
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsCoverModalOpen(true)}
-                className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 hover:bg-black/75 text-white text-11 font-medium transition-colors cursor-pointer opacity-85 hover:opacity-100 backdrop-blur-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-auto whitespace-normal has-[>svg]:px-2 absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 hover:bg-black/75 text-white text-11 font-medium transition-colors cursor-pointer opacity-85 hover:opacity-100 backdrop-blur-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Change background"
               >
                 <ImageIcon className="size-3 shrink-0" />
                 <span>Cover</span>
-              </button>
+              </Button>
             </div>
 
             {/* Hanging Avatar & Name / Email */}

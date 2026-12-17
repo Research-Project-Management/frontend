@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { apiGet } from '@/shared/lib/api';
 import { useChangePassword } from '../../hooks/use-security';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -21,10 +23,19 @@ export function SecurityTab() {
 
   const changePasswordMutation = useChangePassword();
 
-  const authUser = user as
-    | (typeof user & { googleId?: string; githubId?: string })
-    | null;
-  const isOAuth = Boolean(authUser?.googleId || authUser?.githubId);
+  const { data: identitiesData } = useQuery({
+    queryKey: ['user-identities', user?.id],
+    queryFn: () =>
+      apiGet<{ identities?: Array<{ provider: string }> }>('/api/v1/users/me/identities'),
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+  });
+
+  const isOAuth = Boolean(
+    identitiesData?.identities?.some(
+      (id) => id.provider === 'google' || id.provider === 'github',
+    ),
+  );
 
   const form = useForm<z.infer<typeof changePasswordSchema>>({
     resolver: zodResolver(changePasswordSchema),
@@ -101,10 +112,10 @@ export function SecurityTab() {
                           className="h-8 text-13 px-3 pr-9 border-border bg-background hover:border-foreground/30 focus-visible:ring-1 focus-visible:ring-ring focus-visible:border-border transition-colors shadow-none"
                           {...field}
                         />
-                        <button
+                        <Button variant="ghost" size="icon"
                           type="button"
                           onClick={() => setShowCurrent(!showCurrent)}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                          className="p-0 absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
                           aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
                         >
                           {showCurrent ? (
@@ -112,7 +123,7 @@ export function SecurityTab() {
                           ) : (
                             <Eye className="size-3.5 shrink-0" strokeWidth={1.5} />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </FormControl>
                     <FormMessage className="text-11 text-destructive font-medium" />
@@ -138,10 +149,10 @@ export function SecurityTab() {
                           className="h-8 text-13 px-3 pr-9 border-border bg-background hover:border-foreground/30 focus-visible:ring-1 focus-visible:ring-ring focus-visible:border-border transition-colors shadow-none"
                           {...field}
                         />
-                        <button
+                        <Button variant="ghost" size="icon"
                           type="button"
                           onClick={() => setShowNew(!showNew)}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                          className="p-0 absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
                           aria-label={showNew ? 'Hide new password' : 'Show new password'}
                         >
                           {showNew ? (
@@ -149,7 +160,7 @@ export function SecurityTab() {
                           ) : (
                             <Eye className="size-3.5 shrink-0" strokeWidth={1.5} />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </FormControl>
                     <FormMessage className="text-11 text-destructive font-medium" />
@@ -175,10 +186,10 @@ export function SecurityTab() {
                           className="h-8 text-13 px-3 pr-9 border-border bg-background hover:border-foreground/30 focus-visible:ring-1 focus-visible:ring-ring focus-visible:border-border transition-colors shadow-none"
                           {...field}
                         />
-                        <button
+                        <Button variant="ghost" size="icon"
                           type="button"
                           onClick={() => setShowConfirm(!showConfirm)}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                          className="p-0 absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
                           aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                         >
                           {showConfirm ? (
@@ -186,7 +197,7 @@ export function SecurityTab() {
                           ) : (
                             <Eye className="size-3.5 shrink-0" strokeWidth={1.5} />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </FormControl>
                     <FormMessage className="text-11 text-destructive font-medium" />

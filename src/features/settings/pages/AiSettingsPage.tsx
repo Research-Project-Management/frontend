@@ -6,17 +6,14 @@ import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { cn } from '@/shared/lib/utils';
 import AiByokTab from '../components/ai/AiByokTab';
-import { AiExtensionsTab } from '../components/ai/AiExtensionsTab';
-import { AiMcpTab } from '../components/ai/AiMcpTab';
 import { AiMemoryTab } from '../components/ai/AiMemoryTab';
+import { Button } from '@/shared/components/ui/button';
 
-type AiSettingsSection = 'byok' | 'memory' | 'mcp' | 'extensions';
+type AiSettingsSection = 'byok' | 'memory';
 
 const SECTIONS: ReadonlyArray<{ id: AiSettingsSection; label: string }> = [
   { id: 'byok', label: 'API Keys' },
   { id: 'memory', label: 'Space Memory' },
-  { id: 'mcp', label: 'MCP Servers' },
-  { id: 'extensions', label: 'Skills & Presets' },
 ];
 
 export default function AiSettingsPage() {
@@ -34,13 +31,14 @@ export default function AiSettingsPage() {
           {SECTIONS.map((sec) => {
             const active = activeTab === sec.id;
             return (
-              <button
+              <Button variant="ghost"
                 key={sec.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(sec.id)}
                 className={cn(
+                  'h-auto px-0 gap-0 rounded-none hover:bg-transparent',
                   'py-2.5 text-12 border-b-2 transition-colors whitespace-nowrap cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   active
                     ? 'border-primary text-foreground font-medium'
@@ -48,7 +46,7 @@ export default function AiSettingsPage() {
                 )}
               >
                 {sec.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -57,8 +55,6 @@ export default function AiSettingsPage() {
       <PageContent maxWidth="full" noPadding>
         {activeTab === 'byok' && <AiByokTab />}
         {activeTab === 'memory' && <AiMemoryTab />}
-        {activeTab === 'mcp' && <AiMcpTab />}
-        {activeTab === 'extensions' && <AiExtensionsTab />}
       </PageContent>
     </PageLayout>
   );

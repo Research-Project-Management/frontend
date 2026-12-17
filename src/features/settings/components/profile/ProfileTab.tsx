@@ -34,7 +34,7 @@ import type {
   OnboardingPreferences,
 } from '@/features/onboarding/types/onboarding.types';
 import { useUserCover } from '../../hooks/use-user-cover';
-import { getUserSettings, updateProfile } from '../../services/profile.service';
+import { deactivateAccount, getUserSettings, updateProfile } from '../../services/profile.service';
 
 interface ProfileFormProps {
   initialName: string;
@@ -109,12 +109,16 @@ function UnifiedProfileForm({
   const saveMutation = useMutation({
     mutationFn: async () => {
       const trimmedName = fullName.trim() || initialName;
+      const trimmedInstitution = institution.trim();
       await Promise.all([
-        updateProfile({ name: trimmedName, avatar: avatar || null }),
+        updateProfile({
+          name: trimmedName,
+          avatar: avatar || null,
+          ...(trimmedInstitution ? { institution: trimmedInstitution } : {}),
+        }),
         saveOnboardingSetup({
           role,
           customRole,
-          institution,
           researchFields,
           citationStyle,
           startingSubsystem: initialOnboarding?.startingSubsystem ?? 'home',
@@ -179,12 +183,12 @@ function UnifiedProfileForm({
 
         <div className="relative z-10 flex items-end justify-between gap-4 flex-wrap sm:flex-nowrap">
           <div className="flex items-center gap-3.5 min-w-0">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={isUploading || saveMutation.isPending}
               aria-label="Upload profile picture"
-              className="group relative rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-auto px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal text-inherit hover:bg-transparent has-[>svg]:px-0 group relative rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <Avatar className="size-16 rounded-full border-2 border-background bg-muted text-lg font-semibold">
                 {avatar ? (
@@ -199,7 +203,7 @@ function UnifiedProfileForm({
               <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                 <Camera className="size-4" />
               </span>
-            </button>
+            </Button>
 
             <div className="min-w-0 text-white">
               <div className="text-base font-semibold truncate drop-shadow-xs">
@@ -345,13 +349,14 @@ function UnifiedProfileForm({
               const isDisabled =
                 !isSelected && researchFields.length >= MAX_RESEARCH_FIELDS;
               return (
-                <button
+                <Button variant="ghost"
                   key={field.code}
                   type="button"
                   disabled={isDisabled}
                   onClick={() => toggleField(field.code)}
                   aria-pressed={isSelected}
                   className={cn(
+                    'h-auto gap-0 whitespace-normal',
                     'inline-flex items-center rounded-md border px-2.5 py-1 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
                     isSelected
                       ? 'border-primary bg-primary/10 text-primary'
@@ -359,7 +364,7 @@ function UnifiedProfileForm({
                   )}
                 >
                   <span>{field.label}</span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -373,12 +378,13 @@ function UnifiedProfileForm({
             {CITATION_STYLES.map((style) => {
               const isSelected = citationStyle === style.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={style.id}
                   type="button"
                   onClick={() => setCitationStyle(style.id)}
                   aria-pressed={isSelected}
                   className={cn(
+                    'py-0 gap-0 whitespace-normal',
                     'h-8 rounded-md border px-3 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'border-primary bg-primary/10 text-primary'
@@ -386,7 +392,7 @@ function UnifiedProfileForm({
                   )}
                 >
                   {style.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -416,7 +422,7 @@ function UnifiedProfileForm({
 }
 
 export function ProfileTab() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, logout } = useAuth();
   const { data: settingsData, isLoading: isSettingsLoading } = useQuery({
     queryKey: ['user-settings'],
     queryFn: getUserSettings,
@@ -458,9 +464,18 @@ export function ProfileTab() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() =>
-            toast.info('Contact your administrator to deactivate this account.')
-          }
+          onClick={async () => {
+            if (!window.confirm('Are you sure you want to permanently deactivate your account?')) {
+              return;
+            }
+            try {
+              await deactivateAccount();
+              toast.success('Account deactivated');
+              await logout?.();
+            } catch (err: unknown) {
+              toast.error(getErrorMessage(err) || 'Failed to deactivate account');
+            }
+          }}
           className="h-8 px-3 text-12 font-medium text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive shrink-0 self-start sm:self-center cursor-pointer"
         >
           Deactivate account

@@ -9,7 +9,7 @@ const PERSONAL_ROUTE_PREFIXES = [
   '/your-work',
   '/drafts',
   '/stickies',
-  '/pages',
+  '/writing',
   '/experiments',
   '/settings',
   '/milestones',
@@ -49,7 +49,7 @@ export function resolvePersonalSwitchPath(
   if (/^\/projects\/[^/]+\/work-items(\/|$)/.test(pathname)) return '/work-items';
   if (/^\/projects\/[^/]+\/milestones(\/|$)/.test(pathname)) return '/milestones';
   if (pathname.includes('/settings')) return '/settings';
-  if (pathname.includes('/pages')) return '/pages';
+  if (pathname.includes('/writing')) return '/writing';
   if (pathname.includes('/experiments')) return buildExperimentsHref();
   if (pathname.includes('/analytics')) return '/your-work';
   if (pathname.includes('/activity')) return '/your-work/activity';
@@ -88,8 +88,8 @@ export function resolveProjectSwitchPath(
   if (pathname.startsWith('/settings') || pathname.includes('/settings')) {
     return `/projects/${targetProjectId}/settings`;
   }
-  if (pathname.startsWith('/pages') || pathname.includes('/pages')) {
-    return `/projects/${targetProjectId}/pages`;
+  if (pathname.startsWith('/writing') || pathname.includes('/writing')) {
+    return `/projects/${targetProjectId}/writing`;
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
     return buildExperimentsHref({ spaceId: targetProjectId });

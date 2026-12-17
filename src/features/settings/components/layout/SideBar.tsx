@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ArrowLeft, User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks } from 'lucide-react';
+import { ArrowLeft, User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks, ListChecks } from 'lucide-react';
 import React from 'react';
 import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
@@ -36,9 +36,10 @@ export function SideBar() {
   const navItems: NavItem[] = [
     { label: 'Profile', icon: User, to: '/settings' },
     { label: 'Preferences', icon: SlidersHorizontal, to: '/settings/preferences' },
-    { label: 'AI Assistant', icon: KeyRound, to: '/settings/ai' },
     { label: 'Security', icon: Lock, to: '/settings/security' },
+    { label: 'States', icon: ListChecks, to: '/settings/states' },
     { label: 'Labels', icon: Tag, to: '/settings/labels' },
+    { label: 'AI Assistant', icon: KeyRound, to: '/settings/ai' },
     { label: 'Integrations', icon: Blocks, to: '/settings/integrations' },
   ];
 

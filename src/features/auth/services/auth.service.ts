@@ -4,7 +4,6 @@ import {
   apiPut,
   setAuthToken,
   removeAuthToken,
-  getAuthToken,
 } from "@/shared/lib/api";
 import { multiTabBus } from "@/shared/lib/multi-tab";
 import { isApiError } from "@/shared/types/api.types";
@@ -13,6 +12,8 @@ import { STORAGE_KEYS } from "@/config/storage-keys";
 import { memoryGovernor } from "@/shared/lib/memory-governor";
 import type {
   AuthUser,
+  AuthnResponse,
+  AuthMessageResponse,
   LoginPayload,
   RegisterPayload,
   RegisterResponse,
@@ -20,14 +21,23 @@ import type {
   ChangePasswordResponse,
 } from '../types/auth.types';
 
+function toAuthUser(raw: AuthnResponse['user'] | AuthUser): AuthUser {
+  const name = raw.name ? fixMojibake(raw.name) : raw.name;
+  return {
+    id: raw.id,
+    name,
+    email: raw.email ?? '',
+    avatar: raw.avatar,
+    isVerified: raw.isVerified,
+    ...('role' in raw && raw.role !== undefined ? { role: raw.role } : {}),
+  };
+}
+
 /**
  * Authenticates user credentials, stores access token, and returns user profile.
  */
 export const loginUser = async (payload: LoginPayload): Promise<AuthUser> => {
-  const res = await apiPost<{
-    user?: AuthUser;
-    accessToken?: string;
-  } & Partial<AuthUser>>('/api/v1/auth/login', payload);
+  const res = await apiPost<AuthnResponse>('/api/v1/auth/login', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -37,10 +47,7 @@ export const loginUser = async (payload: LoginPayload): Promise<AuthUser> => {
     });
   }
 
-  const user: AuthUser = (res.user || res) as AuthUser;
-  if (user?.name) {
-    user.name = fixMojibake(user.name);
-  }
+  const user = toAuthUser(res.user);
   setCachedUser(user);
   return user;
 };
@@ -74,12 +81,11 @@ export function setCachedUser(user: AuthUser | null): void {
  */
 export const getUser = async (): Promise<AuthUser | null> => {
   try {
-    const data = await apiGet<{ user?: AuthUser } & Partial<AuthUser>>('/api/v1/users/me', { silent: true });
-    const user = data?.user || (data?.id ? (data as AuthUser) : null);
-    if (user) {
-      if (user.name) {
-        user.name = fixMojibake(user.name);
-      }
+    const data = await apiGet<{ user: AuthnResponse['user'] }>('/api/v1/users/me', {
+      silent: true,
+    });
+    if (data?.user?.id) {
+      const user = toAuthUser(data.user);
       setCachedUser(user);
       return user;
     }
@@ -115,11 +121,7 @@ export const getUser = async (): Promise<AuthUser | null> => {
 export const registerUser = async (
   payload: RegisterPayload,
 ): Promise<RegisterResponse> => {
-  const res = await apiPost<
-    RegisterResponse & {
-      accessToken?: string;
-    }
-  >('/api/v1/auth/register', payload);
+  const res = await apiPost<AuthnResponse>('/api/v1/auth/register', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -128,13 +130,14 @@ export const registerUser = async (
       accessToken: res.accessToken,
     });
   }
-  if (res.user) {
-    if (res.user.name) {
-      res.user.name = fixMojibake(res.user.name);
-    }
-    setCachedUser(res.user);
-  }
-  return res;
+
+  const user = toAuthUser(res.user);
+  setCachedUser(user);
+  return {
+    user,
+    ...(res.accessToken ? { accessToken: res.accessToken } : {}),
+    ...(res.refreshToken ? { refreshToken: res.refreshToken } : {}),
+  };
 };
 
 import { socketPool } from '@/shared/realtime/socket-pool';
@@ -178,8 +181,8 @@ export const changePassword = async (
 export const resetPassword = async (
   token: string,
   newPassword: string,
-): Promise<{ message: string }> => {
-  return apiPost<{ message: string }>('/api/v1/auth/reset-password', {
+): Promise<AuthMessageResponse> => {
+  return apiPost<AuthMessageResponse>('/api/v1/auth/reset-password', {
     token,
     newPassword,
   });

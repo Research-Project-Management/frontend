@@ -281,12 +281,13 @@ export default function OnboardingPage() {
                   const Icon = ROLE_ICON_MAP[option.id];
                   const isSelected = role === option.id;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={option.id}
                       type="button"
                       onClick={() => handleSelectRole(option.id)}
                       aria-pressed={isSelected}
                       className={cn(
+                        'h-auto px-0 py-0 text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0',
                         'group relative flex items-start gap-3 rounded-md border p-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
                           ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
@@ -314,7 +315,7 @@ export default function OnboardingPage() {
                       {isSelected && (
                         <Check className="absolute right-3 top-3.5 size-4 text-primary shrink-0" />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -376,13 +377,14 @@ export default function OnboardingPage() {
                   const isDisabled =
                     !isSelected && researchFields.length >= MAX_RESEARCH_FIELDS;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={field.code}
                       type="button"
                       disabled={isDisabled}
                       onClick={() => toggleResearchField(field.code)}
                       aria-pressed={isSelected}
                       className={cn(
+                        'h-auto whitespace-normal has-[>svg]:px-3',
                         'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
                         isSelected
                           ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
@@ -391,7 +393,7 @@ export default function OnboardingPage() {
                     >
                       {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
                       <span>{field.label}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -405,12 +407,13 @@ export default function OnboardingPage() {
                   {CITATION_STYLES.map((style) => {
                     const isSelected = citationStyle === style.id;
                     return (
-                      <button
+                      <Button variant="ghost"
                         key={style.id}
                         type="button"
                         onClick={() => setCitationStyle(style.id)}
                         aria-pressed={isSelected}
                         className={cn(
+                          'py-0 whitespace-normal has-[>svg]:px-3',
                           'inline-flex items-center gap-1.5 h-8 rounded-md border px-3 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
                             ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
@@ -419,7 +422,7 @@ export default function OnboardingPage() {
                       >
                         {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
                         <span>{style.label}</span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -440,7 +443,7 @@ export default function OnboardingPage() {
                   const Icon = SUBSYSTEM_ICON_MAP[item.id];
                   const isSelected = selectedSubsystem === item.id;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={item.id}
                       type="button"
                       onClick={() => {
@@ -449,6 +452,7 @@ export default function OnboardingPage() {
                       }}
                       aria-pressed={isSelected}
                       className={cn(
+                        'h-auto px-0 py-0 text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0',
                         'group relative flex items-start gap-3 rounded-md border p-4 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
                           ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
@@ -476,7 +480,7 @@ export default function OnboardingPage() {
                       {isSelected && (
                         <Check className="absolute right-3.5 top-4 size-4 text-primary shrink-0" />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

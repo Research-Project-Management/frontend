@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
 import { useMarketingAuthCta } from '../hooks/use-marketing-auth-cta';
 
 export default function Navbar() {
@@ -91,7 +92,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Menu Button (44x44px touch target) */}
-          <button
+          <Button variant="ghost" size="icon-xl"
             type='button'
             className='flex items-center justify-center size-11 rounded-md text-foreground transition-colors duration-120 hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer'
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -103,7 +104,7 @@ export default function Navbar() {
             ) : (
               <Menu className='size-5 shrink-0' aria-hidden='true' />
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Mobile Menu */}

@@ -38,13 +38,13 @@ const ForgotPasswordPage = () => {
           </p>
           <p className="text-13 text-muted-foreground">
             Didn&apos;t receive the email? Check your spam folder or{' '}
-            <button
+            <Button variant="link"
               type="button"
               onClick={handleTryAgain}
               className={`${AUTH_LINK_CLASS} cursor-pointer touch-manipulation`}
             >
               try again
-            </button>
+            </Button>
           </p>
         </div>
         <Button asChild size="lg" className="w-full max-md:h-11 cursor-pointer">

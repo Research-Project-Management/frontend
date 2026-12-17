@@ -8,6 +8,7 @@ import AccountDropdown from './AccountDropdown';
 import SpaceSwitcher from './SpaceSwitcher';
 import { StickyRailIcon, emitOpenStickiesModal } from './StickyDockParts';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
+import { Button } from '@/shared/components/ui/button';
 
 export default function Topbar() {
   const pathname = usePathname();
@@ -43,30 +44,30 @@ export default function Topbar() {
 
       {/* Center: Search box mathematically centered on desktop, fluid on mobile */}
       <div className='flex-1 min-w-[76px] max-w-[200px] sm:max-w-[300px] md:max-w-[340px] lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:w-full lg:px-4 pointer-events-none'>
-        <button
+        <Button variant="ghost"
           type='button'
           onClick={() => emitAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH)}
-          className='pointer-events-auto group flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-13 text-foreground transition-colors hover:border-foreground/30 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary'
+          className='py-0 font-normal whitespace-normal hover:bg-background has-[>svg]:px-2.5 justify-start pointer-events-auto group flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-13 text-foreground transition-colors hover:border-foreground/30 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary'
           aria-label='Search'
         >
           <Search className='size-3.5 text-foreground shrink-0' />
           <span className='text-13 font-normal leading-none truncate text-foreground'>
             Search
           </span>
-        </button>
+        </Button>
       </div>
 
       {/* Right: Mobile Stickies Trigger + User Avatar */}
       <div className='flex items-center justify-end gap-1 sm:gap-1.5 shrink-0 relative z-10'>
-        <button
+        <Button variant="ghost" size="icon"
           type='button'
           onClick={emitOpenStickiesModal}
           aria-label='Your stickies'
           title='Your stickies'
-          className='md:hidden relative flex items-center justify-center size-8 rounded-md text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden'
+          className='p-0 md:hidden relative flex items-center justify-center size-8 rounded-md text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden'
         >
           <StickyRailIcon className='size-4 shrink-0 text-foreground' />
-        </button>
+        </Button>
         <AccountDropdown align='end' />
       </div>
     </nav>

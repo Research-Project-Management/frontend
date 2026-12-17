@@ -156,24 +156,24 @@ export function AiMemoryTab() {
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button
+                <Button variant="ghost" size="icon"
                   type="button"
                   disabled={isBusy}
                   onClick={() => openEdit(entry)}
                   aria-label={`Edit ${entry.key}`}
-                  className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40"
+                  className="p-0 size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40"
                 >
                   <Pencil className="size-3.5" />
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost" size="icon"
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleDelete(entry.key)}
                   aria-label={`Delete ${entry.key}`}
-                  className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-40"
+                  className="p-0 size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-40"
                 >
                   <Trash2 className="size-3.5" />
-                </button>
+                </Button>
               </div>
             </div>
           ))}

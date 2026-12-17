@@ -94,7 +94,7 @@ export function AuthShell({
       suppressHydrationWarning
     >
       <div className="mx-auto w-full max-w-sm flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-2.5 text-center">
+        <div className="flex flex-col items-center gap-3 text-center">
           <Link
             className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             href="/"
@@ -103,10 +103,10 @@ export function AuthShell({
             <Image
               src="/Flux.svg"
               alt="Flux"
-              width={40}
-              height={40}
+              width={48}
+              height={48}
               priority
-              className="size-10 object-contain"
+              className="size-12 object-contain"
             />
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -119,12 +119,12 @@ export function AuthShell({
           )}
         </div>
 
-        <div className="rounded-md border border-border bg-card p-6 shadow-none flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {children}
         </div>
 
         {footer && (
-          <div className="text-center text-13 text-muted-foreground">
+          <div className="text-center text-13 text-muted-foreground pt-1">
             {footer}
           </div>
         )}
@@ -165,7 +165,7 @@ export function AuthPasswordInput({
           className="h-9 pr-10 rounded-md"
           {...registration}
         />
-        <button
+        <Button variant="ghost" size="icon-sm"
           type="button"
           onClick={onToggleVisibility}
           className='absolute right-1.5 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden before:content-[""]'
@@ -176,7 +176,7 @@ export function AuthPasswordInput({
           ) : (
             <Eye className="size-4 shrink-0" />
           )}
-        </button>
+        </Button>
       </div>
       {errorMessage && (
         <p id={errorId} className="text-12 text-destructive">
@@ -194,16 +194,16 @@ export function AuthOAuthSection({
 }) {
   return (
     <>
-      <div className="relative flex items-center justify-center my-0.5">
+      <div className="relative flex items-center justify-center my-1">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border" />
         </div>
-        <div className="relative bg-card px-2.5 text-12 font-medium text-muted-foreground">
+        <div className="relative bg-background px-2.5 text-12 font-medium text-muted-foreground">
           Or continue with
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <Button
           variant="outline"
           type="button"

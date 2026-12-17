@@ -46,15 +46,15 @@ const CORE_PILLARS: ShellNavItem[] = [
   },
   {
     id: 'experiments',
-    label: 'Experiments',
+    label: 'Labs',
     icon: FlaskConical,
     getHref: (spaceId) => buildExperimentsHref({ spaceId }),
   },
   {
     id: 'pages',
-    label: 'Pages',
+    label: 'Writing',
     icon: PagesIcon,
-    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/pages` : '/pages'),
+    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/writing` : '/writing'),
   },
 ];
 
@@ -66,7 +66,7 @@ const SETTINGS_NAV_ITEM: ShellNavItem = {
 };
 
 const MOBILE_LEFT_ITEMS = [CORE_PILLARS[0], CORE_PILLARS[2]]; // Projects, Library
-const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Experiments, Pages, Settings
+const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Labs, Writing, Settings
 
 export default function Sidebar() {
   const queryClient = useQueryClient();
@@ -81,9 +81,9 @@ export default function Sidebar() {
     if (!pathname) return false;
 
     const isPagesRoute =
-      pathname === '/pages' ||
-      pathname.startsWith('/pages/') ||
-      /^\/projects\/[^/]+\/pages(\/|$)/.test(pathname);
+      pathname === '/writing' ||
+      pathname.startsWith('/writing/') ||
+      /^\/projects\/[^/]+\/writing(\/|$)/.test(pathname);
 
     const isProjectSettingsRoute = /^\/projects\/[^/]+\/settings(\/|$)/.test(pathname);
     const isProjectExperimentsRoute = /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname);

@@ -162,17 +162,17 @@ function LabelInlineForm({
         <div className="flex items-center gap-2.5 min-w-0">
           <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
             <PopoverTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon"
                 type="button"
                 aria-label="Choose label color"
-                className="relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                className="p-0 relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                 title="Choose color"
               >
                 <span
                   className="size-3.5 rounded-full ring-1 ring-border/30 shrink-0"
                   style={{ backgroundColor: color }}
                 />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
@@ -434,7 +434,7 @@ export default function LabelsPage() {
                   )}
                 />
                 {isSearching && (
-                  <button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     aria-label="Clear search"
                     onClick={(e) => {
@@ -442,10 +442,10 @@ export default function LabelsPage() {
                       setSearchQuery('');
                       setIsSearchExpanded(false);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
+                    className="size-auto absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
                   >
                     <X className="size-3.5 shrink-0" />
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -545,13 +545,13 @@ export default function LabelsPage() {
 
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button variant="ghost" size="icon"
                             type="button"
-                            className="relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             aria-label="More label options"
                           >
                             <MoreHorizontal className="size-3.5" />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-36 p-1 shadow-overlay">
                           <DropdownMenuItem

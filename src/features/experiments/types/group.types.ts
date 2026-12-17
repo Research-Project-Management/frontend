@@ -52,26 +52,36 @@ export interface LibraryPaperOption {
   id: string;
   title: string;
   year: number | null;
-  venue: string | null;
   doi: string | null;
-  arxivId: string | null;
+  abstract?: string | null;
+  itemType?: string | null;
+  authors?: string[];
+  venue?: string | null;
+  arxivId?: string | null;
 }
 
 export interface ProjectWorkItemOption {
   id: string;
   identifier: string | null;
-  sequenceId: number;
   title: string;
   priority: string;
-  state: { name: string; color: string; group: string } | null;
+  completed?: boolean;
+  sequenceId?: number;
+  state?: { name: string; color: string; group: string } | null;
 }
 
 export interface ExperimentWorkItemLink {
   id: string;
   workItemId: string;
   entityId: string;
-  title: string | null;
-  workItem: ProjectWorkItemOption;
+  entityType?: string;
+  description?: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt?: string;
+  title?: string | null;
+  workItem?: ProjectWorkItemOption;
+  linkedRun?: { id: string; name: string } | null;
+  linkedExperiment?: { id: string; name: string } | null;
 }
 
 export interface ExperimentPageOption {

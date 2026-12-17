@@ -108,16 +108,16 @@ function ConditionFieldSelect({
   return (
     <Popover modal={true} open={open} onOpenChange={handlePopoverOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           role="combobox"
           aria-expanded={open}
           aria-label={ariaLabel || "Select field"}
-          className="w-full sm:w-[175px] h-8 px-3 flex items-center justify-between gap-2 text-13 font-normal text-foreground bg-background border border-border rounded-md hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring transition-colors shrink-0 select-none cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 w-full sm:w-[175px] h-8 px-3 flex items-center justify-between gap-2 text-13 font-normal text-foreground bg-background border border-border rounded-md hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring transition-colors shrink-0 select-none cursor-pointer"
         >
           <span className="truncate">{activeConfig.label}</span>
           <ChevronDown className="size-4 opacity-50 shrink-0" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -127,7 +127,7 @@ function ConditionFieldSelect({
       >
         <div className="flex items-center gap-2 px-2.5 h-8.5 border-b border-border">
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             aria-label="Filter fields"
@@ -145,17 +145,17 @@ function ConditionFieldSelect({
                 }
               }
             }}
-            className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none font-sans"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none font-sans"
           />
           {search && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setSearch("")}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted p-0.5 rounded cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hover:bg-muted p-0.5 rounded cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none"
               aria-label="Clear filter"
             >
               <X className="size-3 shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -170,7 +170,7 @@ function ConditionFieldSelect({
                 {filteredPrimary.map((field) => {
                   const isSelected = field.value === value;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={field.value}
                       type="button"
                       onClick={() => {
@@ -178,7 +178,7 @@ function ConditionFieldSelect({
                         setOpen(false);
                       }}
                       className={cn(
-                        "w-full h-7 px-2 flex items-center justify-between gap-2 rounded-md text-12 text-left transition-colors cursor-pointer select-none",
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "w-full h-7 px-2 flex items-center justify-between gap-2 rounded-md text-12 text-left transition-colors cursor-pointer select-none",
                         isSelected
                           ? "bg-muted font-medium text-foreground"
                           : "text-foreground hover:bg-muted font-normal",
@@ -188,7 +188,7 @@ function ConditionFieldSelect({
                       {isSelected && (
                         <Check className="size-3.5 text-foreground shrink-0 ml-1" strokeWidth={1.5} />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
 
@@ -199,7 +199,7 @@ function ConditionFieldSelect({
                 {filteredAZ.map((field) => {
                   const isSelected = field.value === value;
                   return (
-                    <button
+                    <Button variant="ghost"
                       key={field.value}
                       type="button"
                       onClick={() => {
@@ -207,7 +207,7 @@ function ConditionFieldSelect({
                         setOpen(false);
                       }}
                       className={cn(
-                        "w-full h-7 px-2 flex items-center justify-between gap-2 rounded-md text-12 text-left transition-colors cursor-pointer select-none",
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "w-full h-7 px-2 flex items-center justify-between gap-2 rounded-md text-12 text-left transition-colors cursor-pointer select-none",
                         isSelected
                           ? "bg-muted font-medium text-foreground"
                           : "text-foreground hover:bg-muted font-normal",
@@ -217,7 +217,7 @@ function ConditionFieldSelect({
                       {isSelected && (
                         <Check className="size-3.5 text-foreground shrink-0 ml-1" strokeWidth={1.5} />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </>

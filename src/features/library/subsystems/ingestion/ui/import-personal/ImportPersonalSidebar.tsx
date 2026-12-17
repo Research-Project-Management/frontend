@@ -8,6 +8,7 @@ import {
   type CollectionStaticOption,
 } from '@/features/library/ui/primitives/SearchableCollectionSelect';
 import type { Collection } from '@/features/library/types/core.types';
+import { Button } from '@/shared/components/ui/button';
 
 interface PersonalCollectionNode {
   id: string;
@@ -65,13 +66,13 @@ export function ImportPersonalSidebar({
 
     return (
       <div key={node.id}>
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => onSelectScope(node.id)}
           aria-current={isActive ? 'page' : undefined}
           style={{ paddingLeft: `${8 + depth * 12}px` }}
           className={cn(
-            'w-full pr-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border text-left',
+            'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:pl-0 has-[>svg]:pr-2', 'w-full pr-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border text-left',
             isActive
               ? 'bg-muted text-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -84,7 +85,7 @@ export function ImportPersonalSidebar({
           <span className="text-10 tabular-nums opacity-70 shrink-0">
             {count}
           </span>
-        </button>
+        </Button>
         {node.children.length > 0 && (
           <div className="mt-0.5 space-y-0.5">
             {node.children.map((child) => renderNode(child, depth + 1))}
@@ -129,12 +130,12 @@ export function ImportPersonalSidebar({
       >
         <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
           <div className="space-y-0.5">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onSelectScope('all')}
               aria-current={isAllActive ? 'page' : undefined}
               className={cn(
-                'w-full px-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full px-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
                 isAllActive
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -147,15 +148,15 @@ export function ImportPersonalSidebar({
               <span className="text-10 tabular-nums opacity-70 shrink-0">
                 {allCount}
               </span>
-            </button>
+            </Button>
 
             {unfiledCount > 0 && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onSelectScope('unfiled')}
                 aria-current={isUnfiledActive ? 'page' : undefined}
                 className={cn(
-                  'w-full px-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full px-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
                   isUnfiledActive
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -168,7 +169,7 @@ export function ImportPersonalSidebar({
                 <span className="text-10 tabular-nums opacity-70 shrink-0">
                   {unfiledCount}
                 </span>
-              </button>
+              </Button>
             )}
           </div>
 

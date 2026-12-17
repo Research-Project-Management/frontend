@@ -24,6 +24,7 @@ import {
 } from '@/features/library/core/adapters/external-features.adapter';
 import { useSyncExternalBibtexMutation } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
 import type { Collection } from '@/features/library/types/core.types';
+import { Input } from '@/shared/components/ui/input';
 
 interface ExternalSyncModalProps {
   open: boolean;
@@ -246,14 +247,14 @@ export default function ExternalSyncModal({
             aria-label="Reference manager provider"
             className="grid grid-cols-2 gap-1 p-1 rounded-md bg-muted/60 border border-border"
           >
-            <button
+            <Button variant="ghost"
               type="button"
               role="tab"
               aria-selected={activeProvider === 'zotero'}
               disabled={isSyncing || isConnecting}
               onClick={() => handleSelectProvider('zotero')}
               className={cn(
-                'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
                 activeProvider === 'zotero'
                   ? 'bg-background text-foreground font-medium shadow-xs border border-border/60'
                   : 'text-muted-foreground hover:text-foreground font-normal',
@@ -261,15 +262,15 @@ export default function ExternalSyncModal({
             >
               <ZoteroIcon className="size-3.5 shrink-0" />
               <span>Zotero</span>
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               role="tab"
               aria-selected={activeProvider === 'mendeley'}
               disabled={isSyncing || isConnecting}
               onClick={() => handleSelectProvider('mendeley')}
               className={cn(
-                'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'h-7 rounded-sm flex items-center justify-center gap-1.5 text-12 transition-colors cursor-pointer disabled:opacity-50',
                 activeProvider === 'mendeley'
                   ? 'bg-background text-foreground font-medium shadow-xs border border-border/60'
                   : 'text-muted-foreground hover:text-foreground font-normal',
@@ -277,7 +278,7 @@ export default function ExternalSyncModal({
             >
               <MendeleyIcon className="size-3.5 shrink-0" />
               <span>Mendeley</span>
-            </button>
+            </Button>
           </div>
 
           {!isConnected ? (
@@ -349,11 +350,11 @@ export default function ExternalSyncModal({
                     }}
                   >
                     <PopoverTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         id={sourceCollectionSelectId}
                         type="button"
                         disabled={isLoadingRemoteCollections}
-                        className="w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <span className="truncate">
                           {isLoadingRemoteCollections
@@ -368,7 +369,7 @@ export default function ExternalSyncModal({
                                 : `${effectiveSelectedRemoteCollections.length} selected`}
                         </span>
                         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
-                      </button>
+                      </Button>
                     </PopoverTrigger>
                     <PopoverContent
                       align="start"
@@ -377,23 +378,23 @@ export default function ExternalSyncModal({
                     >
                       <div className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60">
                         <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                        <input
+                        <Input
                           type="text"
                           value={sourceSearch}
                           onChange={(e) => setSourceSearch(e.target.value)}
                           placeholder="Filter source collections..."
                           aria-label="Filter source collections"
-                          className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
                         />
                         {sourceSearch && (
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => setSourceSearch('')}
                             aria-label="Clear source filter"
-                            className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
                           >
                             <X className="size-3" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         )}
                       </div>
                       <div
@@ -409,11 +410,11 @@ export default function ExternalSyncModal({
                             const checked = selectedRemoteSet.has(col.id);
                             const label = col.name.replace(/\s*\(Entire Library\)\s*$/i, '');
                             return (
-                              <button
+                              <Button variant="ghost"
                                 key={col.id}
                                 type="button"
                                 onClick={() => toggleRemoteCollection(col.id)}
-                                className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                               >
                                 <Checkbox
                                   checked={checked}
@@ -422,7 +423,7 @@ export default function ExternalSyncModal({
                                   className="pointer-events-none"
                                 />
                                 <span className="truncate">{label}</span>
-                              </button>
+                              </Button>
                             );
                           })
                         )}
@@ -447,10 +448,10 @@ export default function ExternalSyncModal({
                     }}
                   >
                     <PopoverTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         id={targetCollectionSelectId}
                         type="button"
-                        className="w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <span className="truncate">
                           {targetCollectionIds.includes('__root__')
@@ -461,7 +462,7 @@ export default function ExternalSyncModal({
                               : `${targetCollectionIds.length} selected`}
                         </span>
                         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
-                      </button>
+                      </Button>
                     </PopoverTrigger>
                     <PopoverContent
                       align="start"
@@ -470,23 +471,23 @@ export default function ExternalSyncModal({
                     >
                       <div className="flex items-center gap-1.5 px-2 h-7 mb-1 border-b border-border/60">
                         <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                        <input
+                        <Input
                           type="text"
                           value={destSearch}
                           onChange={(e) => setDestSearch(e.target.value)}
                           placeholder="Filter destination collections..."
                           aria-label="Filter destination collections"
-                          className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+                          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
                         />
                         {destSearch && (
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => setDestSearch('')}
                             aria-label="Clear destination filter"
-                            className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
                           >
                             <X className="size-3" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         )}
                       </div>
                       <div
@@ -501,11 +502,11 @@ export default function ExternalSyncModal({
                           filteredDestinationOptions.map((col) => {
                             const checked = targetCollectionSet.has(col.id);
                             return (
-                              <button
+                              <Button variant="ghost"
                                 key={col.id}
                                 type="button"
                                 onClick={() => toggleTargetCollection(col.id)}
-                                className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                               >
                                 <Checkbox
                                   checked={checked}
@@ -514,7 +515,7 @@ export default function ExternalSyncModal({
                                   className="pointer-events-none"
                                 />
                                 <span className="truncate">{col.name}</span>
-                              </button>
+                              </Button>
                             );
                           })
                         )}

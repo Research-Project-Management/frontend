@@ -6,6 +6,7 @@ import { Input } from '@/shared/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 type QuickSearchMode = 'title_creator_year' | 'fields_tags' | 'everything';
 
@@ -184,16 +185,16 @@ export function TopbarSearch({
       {active ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => e.stopPropagation()}
               aria-label={`Search mode: ${activeModeLabel}`}
-              className="absolute left-1 top-1/2 -translate-y-1/2 z-10 flex items-center gap-0.5 h-6 px-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent hover:bg-muted absolute left-1 top-1/2 -translate-y-1/2 z-10 flex items-center gap-0.5 h-6 px-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none"
             >
               <Search strokeWidth={1.5} className="size-3.5 shrink-0 text-foreground" />
               <ChevronDown strokeWidth={1.5} className="size-2.5 shrink-0 opacity-70" />
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
@@ -257,15 +258,15 @@ export function TopbarSearch({
         )}
       />
       {active && (
-        <button
+        <Button variant="ghost"
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-foreground hover:opacity-80 hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-foreground hover:opacity-80 hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
           aria-label="Clear search"
         >
           <X className="size-3 shrink-0 text-foreground" strokeWidth={1.5} />
-        </button>
+        </Button>
       )}
     </div>
   );

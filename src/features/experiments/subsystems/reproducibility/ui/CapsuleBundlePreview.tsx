@@ -104,12 +104,12 @@ export function CapsuleBundlePreview({
           const active = fname === selectedKey;
           const Icon = getBundleFileIcon(fname);
           return (
-            <button
+            <Button variant="ghost"
               key={fname}
               type="button"
               onClick={() => setActiveFile(fname)}
               className={cn(
-                'flex items-center gap-2 h-7 px-2 rounded-md text-left font-mono text-12 shrink-0 sm:w-full cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2', 'flex items-center gap-2 h-7 px-2 rounded-md text-left font-mono text-12 shrink-0 sm:w-full cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 active
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
@@ -117,7 +117,7 @@ export function CapsuleBundlePreview({
             >
               <Icon className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
               <span className="truncate">{fname}</span>
-            </button>
+            </Button>
           );
         })}
       </nav>

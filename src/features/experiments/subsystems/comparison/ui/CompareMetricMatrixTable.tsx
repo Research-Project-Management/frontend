@@ -32,6 +32,7 @@ import type {
   CompareRunRow,
 } from '../types/compare.types';
 
+import { Button } from '@/shared/components/ui/button';
 const compareTableFeatures = tableFeatures({
   rowSortingFeature,
   columnSizingFeature,
@@ -78,14 +79,14 @@ function buildCompareColumns(
     size: 240,
     minSize: 160,
     header: ({ column }) => (
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-        className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium text-foreground hover:bg-background cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium text-foreground hover:bg-background cursor-pointer h-auto has-[>svg]:px-1 text-[length:inherit] whitespace-normal"
       >
         <span>Run</span>
         <ArrowUpDown className="size-3 text-muted-foreground" strokeWidth={1.5} />
-      </button>
+      </Button>
     ),
     cell: ({ row }) => {
       const r = row.original;
@@ -163,16 +164,16 @@ function buildCompareColumns(
         sortUndefined: 'last',
         header: ({ column }) => (
           <div className="inline-flex items-center justify-end gap-1 w-full">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
               title="Sort by metric column"
-              className="inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-background cursor-pointer font-mono font-medium"
+              className="inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-background cursor-pointer font-mono font-medium h-auto has-[>svg]:px-1 text-[length:inherit] whitespace-normal text-inherit"
             >
               <span>{key}</span>
               <ArrowUpDown className="size-2.5 text-muted-foreground" strokeWidth={1.5} />
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={() => onFlipDirection(key, dir)}
               title={
@@ -180,16 +181,16 @@ function buildCompareColumns(
                   ? 'Lower is better (click to switch to maximize)'
                   : 'Higher is better (click to switch to minimize)'
               }
-              className="inline-flex items-center rounded-sm p-0.5 hover:bg-background cursor-pointer"
+              className="inline-flex items-center rounded-sm p-0.5 hover:bg-background cursor-pointer h-auto has-[>svg]:px-0.5 gap-0 font-normal text-[length:inherit] whitespace-normal text-inherit"
             >
               {dir === 'minimize' ? (
                 <ArrowDownRight className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
               ) : (
                 <ArrowUpRight className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
               )}
-            </button>
+            </Button>
             {multiObjective && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onToggleParetoObjective(key)}
                 title={
@@ -198,14 +199,14 @@ function buildCompareColumns(
                     : 'Excluded from Pareto frontier (click to include)'
                 }
                 className={cn(
-                  'inline-flex h-4 items-center rounded-xs px-1 text-10 font-mono cursor-pointer border',
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-1', 'inline-flex h-4 items-center rounded-xs px-1 text-10 font-mono cursor-pointer border',
                   inPareto
                     ? 'border-border bg-background text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 P
-              </button>
+              </Button>
             )}
           </div>
         ),

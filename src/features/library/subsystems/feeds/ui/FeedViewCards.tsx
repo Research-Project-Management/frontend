@@ -50,12 +50,12 @@ export function FeedSubNavigationBar({
       className="flex items-center gap-1 border-b border-border px-4 bg-background select-none shrink-0 h-10 min-h-10"
     >
       {(['all', 'unread', 'read'] as const).map((tab) => (
-        <button
+        <Button variant="ghost"
           key={tab}
           type="button"
           onClick={() => onChangeReadFilter(tab)}
           className={cn(
-            'relative flex h-full items-center px-3.5 text-13 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0 capitalize',
+            'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3.5 hover:bg-transparent', 'relative flex h-full items-center px-3.5 text-13 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0 capitalize',
             readFilter === tab ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -63,7 +63,7 @@ export function FeedSubNavigationBar({
           {readFilter === tab && (
             <div className="absolute -bottom-[1px] left-0 right-0 h-[2px] bg-primary" />
           )}
-        </button>
+        </Button>
       ))}
 
       <div className="ml-auto flex items-center gap-2">
@@ -314,13 +314,13 @@ export function FeedArticleRow({
             {entry.abstract}
           </p>
           {entry.abstract.length > 140 && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleAbstract(entry.id);
               }}
-              className="inline-flex items-center gap-1 text-12 font-medium text-muted-foreground hover:text-foreground hover:underline mt-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent inline-flex items-center gap-1 text-12 font-medium text-muted-foreground hover:text-foreground hover:underline mt-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
             >
               {isExpanded ? (
                 <>
@@ -333,7 +333,7 @@ export function FeedArticleRow({
                   <ChevronDown className="size-3" />
                 </>
               )}
-            </button>
+            </Button>
           )}
         </div>
       )}

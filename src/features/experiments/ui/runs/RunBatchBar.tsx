@@ -180,14 +180,14 @@ export function RunBatchBar({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={clearSelectedRuns}
                 aria-label="Clear selection"
                 className="flex size-6 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer ml-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <X className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={8}>
               Clear selection (Esc)

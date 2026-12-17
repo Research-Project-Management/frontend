@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import type { InspectorSectionId } from '../../types/common.types';
 
+import { Button } from '@/shared/components/ui/button';
 interface RailItem {
   id: InspectorSectionId;
   label: string;
@@ -68,7 +69,7 @@ export function InspectorRail({
         <div className="h-11 w-full flex items-center justify-center shrink-0 border-b border-border">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon-md"
                 type="button"
                 onClick={onToggleInspector}
                 aria-label={isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
@@ -76,7 +77,7 @@ export function InspectorRail({
                 className="size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
               >
                 <PanelRight className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="left" sideOffset={6}>
               {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
@@ -92,7 +93,7 @@ export function InspectorRail({
           return (
             <Tooltip key={tab.id}>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     if (!isInspectorOpen) onToggleInspector();
@@ -101,14 +102,14 @@ export function InspectorRail({
                   aria-label={tab.label}
                   aria-current={isActive ? 'true' : undefined}
                   className={cn(
-                    'relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer before:absolute before:-inset-1.5 md:before:hidden',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer before:absolute before:-inset-1.5 md:before:hidden',
                     isActive
                       ? 'bg-muted text-foreground font-semibold'
                       : 'text-foreground hover:bg-muted font-normal',
                   )}
                 >
                   <Icon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="left" sideOffset={6} className="text-11">
                 <span className="font-medium">{tab.label}</span>

@@ -111,7 +111,7 @@ export const UploadService = {
     getAttachmentUrl(spaceId, attachmentId, 'thumbnail'),
 
   reExtract: (spaceId: string | undefined, attachmentId: string) =>
-    libraryClient.post<{ success: boolean; runId?: string }>(
+    libraryClient.post<{ status: string; attachmentId: string; message: string }>(
       getAttachmentUrl(spaceId, attachmentId, 're-extract'),
       {},
     ),

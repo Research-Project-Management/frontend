@@ -76,7 +76,7 @@ export const groupClient = {
   },
   unlinkWorkItem(spaceId: string, workItemId: string, entityId: string) {
     const qs = `?workItemId=${encodeURIComponent(workItemId)}&entityId=${encodeURIComponent(entityId)}`;
-    return apiDelete<{ deleted: boolean }>(`${basePath(spaceId)}/work-item-links${qs}`);
+    return apiDelete<{ unlinked: boolean }>(`${basePath(spaceId)}/work-item-links${qs}`);
   },
   async listExperimentPages(spaceScope: string): Promise<ExperimentPageOption[]> {
     const res = await apiGet<{ pages?: ExperimentPageOption[] }>(

@@ -47,6 +47,7 @@ import {
 } from "@/shared/components/ui/context-menu";
 import type { ReaderDocument } from "@/features/library/subsystems/reader/types/reader.types";
 import type { ReaderTab } from "@/features/library/subsystems/reader/core/reader.store";
+import { Button } from "@/shared/components/ui/button";
 
 const emptySubscribe = () => () => {};
 function useIsHydrated(): boolean {
@@ -195,14 +196,14 @@ const SortableTabItem = memo(function SortableTabItem({
           <span className="truncate flex-1 font-medium">{tab.title || "Untitled Document"}</span>
 
           {onCloseTab && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onCloseTab(tab.id);
               }}
               className={cn(
-                "size-4 flex items-center justify-center rounded-sm hover:bg-muted text-foreground transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2.5 md:before:hidden",
+                "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted", "size-4 flex items-center justify-center rounded-sm hover:bg-muted text-foreground transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2.5 md:before:hidden",
                 isActive
                   ? "opacity-70 hover:opacity-100"
                   : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
@@ -210,7 +211,7 @@ const SortableTabItem = memo(function SortableTabItem({
               aria-label={`Close tab ${tab.title}`}
             >
               <X className="size-3" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
       </ContextMenuTrigger>
@@ -391,7 +392,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
                 return (
                   <ContextMenu key="library">
                     <ContextMenuTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         role="tab"
                         aria-selected={isActive}
@@ -400,7 +401,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
                           else if (onBack) onBack();
                         }}
                         className={cn(
-                          "h-8 px-3 flex items-center gap-1.5 rounded-t-md transition-colors cursor-pointer shrink-0 text-12 outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1 md:before:hidden",
+                          'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3', "h-8 px-3 flex items-center gap-1.5 rounded-t-md transition-colors cursor-pointer shrink-0 text-12 outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1 md:before:hidden",
                           isActive
                             ? "bg-background text-foreground font-medium border-x border-t border-border border-b-transparent -mb-px z-10"
                             : "text-muted-foreground hover:text-foreground hover:bg-background/60",
@@ -411,7 +412,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
                           strokeWidth={1.5}
                         />
                         <span className="font-sans font-medium">{tabTitle}</span>
-                      </button>
+                      </Button>
                     </ContextMenuTrigger>
                     {onCloseOtherTabs && (
                       <ContextMenuContent className="w-52 text-12">
@@ -451,14 +452,14 @@ export const ReaderTopbar = memo(function ReaderTopbar({
         {onOpenBibtex && isDocumentActive && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onOpenBibtex}
-                className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
                 aria-label="Export citation (BibTeX / RIS)"
               >
                 <Quote className="size-3.5 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-11">
               Export Citation (BibTeX / RIS)
@@ -469,14 +470,14 @@ export const ReaderTopbar = memo(function ReaderTopbar({
         {onExportAnnotatedPdf && isDocumentActive && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onExportAnnotatedPdf}
-                className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
                 aria-label="Export PDF with annotations"
               >
                 <Download className="size-3.5 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-11">
               Export PDF with Annotations
@@ -486,10 +487,10 @@ export const ReaderTopbar = memo(function ReaderTopbar({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={handleToggleFullscreen}
-              className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
               aria-label="Toggle fullscreen"
             >
               {isFullscreen ? (
@@ -497,7 +498,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
               ) : (
                 <Maximize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
               )}
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="text-11">
             Toggle Fullscreen (F11)

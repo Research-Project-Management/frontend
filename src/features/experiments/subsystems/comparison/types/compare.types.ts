@@ -177,12 +177,17 @@ export interface SyncFigureToPagePayload extends ExportFigurePayload {
   targetFilePath?: string;
 }
 
-export interface SyncFigureToPageResponse extends ExportFigureResponse {
+export interface SyncFigureToPageResponse extends Omit<ExportFigureResponse, 'extension'> {
+  extension?: 'tex' | 'svg';
   syncId?: string | null;
   pageId: string;
   fileId: string | null;
   filePath: string;
   action: 'created' | 'updated';
+  artifactType?: string;
+  docId?: string;
+  path?: string;
+  contentHash?: string;
 }
 
 export interface OverlayRunSeries {

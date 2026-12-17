@@ -44,6 +44,8 @@ import {
   isItemRetracted,
   getRetractionInfo,
 } from '@/features/library/core/view-models/library.view-model';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 const RetractionNoticeModal = dynamic(
   () => import('@/features/library/subsystems/curation/ui/RetractionNoticeModal').then((m) => m.RetractionNoticeModal),
@@ -90,7 +92,7 @@ export function InspectorSection({
         onClick={onToggleExpand}
         className="flex items-center justify-between px-2.5 h-8 box-border select-none transition-colors w-full cursor-pointer"
       >
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -98,7 +100,7 @@ export function InspectorSection({
           }}
           aria-expanded={isExpanded}
           aria-controls={`section-content-${id}`}
-          className="flex-1 flex items-center gap-1.5 min-w-0 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs py-0.5 cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex-1 flex items-center gap-1.5 min-w-0 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs py-0.5 cursor-pointer"
         >
           <span className="text-12 font-medium text-foreground tracking-tight">
             {title}
@@ -108,24 +110,24 @@ export function InspectorSection({
               {count}
             </span>
           )}
-        </button>
+        </Button>
 
         <div role="presentation" className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           {actionSlot}
           {onAdd && canEdit && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onAdd();
                   }}
-                  className="size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
                   aria-label={`Add ${title.toLowerCase()}`}
                 >
                   <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
                 {`Add ${title.toLowerCase()}`}
@@ -135,13 +137,13 @@ export function InspectorSection({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleExpand();
                 }}
-                className="size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors relative before:absolute before:-inset-2.5 md:before:hidden"
                 aria-label={isExpanded ? 'Collapse section' : 'Expand section'}
                 aria-expanded={isExpanded}
                 aria-controls={`section-content-${id}`}
@@ -151,7 +153,7 @@ export function InspectorSection({
                 ) : (
                   <ChevronRight className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                 )}
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
               {isExpanded ? 'Collapse section' : 'Expand section'}
@@ -241,15 +243,15 @@ export function InspectorTabs({
         <div className="h-11 w-full flex items-center justify-center shrink-0 border-b border-border">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onToggleInspector}
-                className="size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
                 aria-label={isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
                 aria-expanded={isInspectorOpen}
               >
                 <PanelRight className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="left" sideOffset={6}>
               {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
@@ -266,7 +268,7 @@ export function InspectorTabs({
           return (
             <Tooltip key={tab.id}>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     if (!isInspectorOpen) {
@@ -275,7 +277,7 @@ export function InspectorTabs({
                     onTabChange(tab.id);
                   }}
                   className={cn(
-                    'relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer before:absolute before:-inset-1.5 md:before:hidden',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer before:absolute before:-inset-1.5 md:before:hidden',
                     isActive
                       ? 'bg-muted text-foreground font-semibold'
                       : 'text-foreground hover:bg-muted font-normal',
@@ -284,7 +286,7 @@ export function InspectorTabs({
                   aria-current={isActive ? 'true' : undefined}
                 >
                   <Icon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="left" sideOffset={6} className="text-11">
                 <div className="flex items-center gap-1.5 font-medium">
@@ -380,7 +382,7 @@ export function InspectorHeader({
       <div className="h-11 px-1 sm:px-1.5 flex items-center gap-1 w-full min-w-0 border-b border-border bg-background shrink-0">
         <Tooltip>
           <TooltipTrigger asChild>
-            <input
+            <Input
               type="text"
               value={titleDraft}
               placeholder="Untitled Document"
@@ -403,7 +405,7 @@ export function InspectorHeader({
                 }
               }}
               className={cn(
-                'flex-1 min-w-0 h-8 text-13 font-semibold tracking-tight text-foreground font-sans select-text rounded-md outline-none truncate transition-colors',
+                'h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit]', 'flex-1 min-w-0 h-8 text-13 font-semibold tracking-tight text-foreground font-sans select-text rounded-md outline-none truncate transition-colors',
                 'px-1.5 border',
                 effectiveCanEdit
                   ? [
@@ -422,15 +424,15 @@ export function InspectorHeader({
         {isTrash && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsRestoreModalOpen(true)}
                 disabled={restoreMutation.isPending}
-                className="size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors disabled:opacity-50 relative before:absolute before:-inset-1.5 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors disabled:opacity-50 relative before:absolute before:-inset-1.5 md:before:hidden"
                 aria-label="Restore reference to library"
               >
                 <RotateCcw className="size-3.5 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
               Restore reference to library
@@ -441,17 +443,17 @@ export function InspectorHeader({
         {isRetracted && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsRetractionModalOpen(true)}
-                className="size-7 flex items-center justify-center bg-destructive/10 text-destructive border border-destructive/25 rounded-md hover:bg-destructive/20 hover:border-destructive/40 transition-colors cursor-pointer shrink-0 select-none relative before:absolute before:-inset-1.5 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-destructive/10 size-7 flex items-center justify-center bg-destructive/10 text-destructive border border-destructive/25 rounded-md hover:bg-destructive/20 hover:border-destructive/40 transition-colors cursor-pointer shrink-0 select-none relative before:absolute before:-inset-1.5 md:before:hidden"
                 aria-label="View retraction notice details"
               >
                 <ShieldAlert
                   className="size-3.5 text-destructive shrink-0"
                   strokeWidth={1.5}
                 />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
               {`${retractionTitle}. Click to view details.`}
@@ -462,14 +464,14 @@ export function InspectorHeader({
         {onClose && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onClose}
-                className="lg:hidden size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 relative before:absolute before:-inset-2 lg:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted lg:hidden size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 relative before:absolute before:-inset-2 lg:before:hidden"
                 aria-label="Close inspector"
               >
                 <X className="size-4 shrink-0" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
               Close inspector

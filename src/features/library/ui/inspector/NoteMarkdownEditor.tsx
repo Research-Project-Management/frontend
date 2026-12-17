@@ -5,6 +5,7 @@ import { Bold, Italic, Heading3, List, Quote, BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { normalizeCitationLinkHref, parseAnnotationDeepLinkUrl, extractStructuredDeepLinksFromMarkdown, tokenizeCitationDeepLinksForEditor, detokenizeCitationDeepLinksFromEditor, renderInlineMarkdown, FormattedNoteBody, getNoteDisplayTitle, getNotePreviewSnippet, type ParsedAnnotationDeepLink, type CompactCitationTokenEntry } from './FormattedNoteBody';
+import { Button } from '@/shared/components/ui/button';
 
 export {
   normalizeCitationLinkHref,
@@ -82,70 +83,70 @@ function NoteFormattingToolbar({
       <div className="flex items-center gap-0.5">
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => applyWrap("**", "**", "bold")}
-              className="size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               aria-label="Bold"
             >
               <Bold className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Bold (**text**)</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => applyWrap("*", "*", "italic")}
-              className="size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               aria-label="Italic"
             >
               <Italic className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Italic (*text*)</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => applyLinePrefix("### ")}
-              className="size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               aria-label="Heading"
             >
               <Heading3 className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Heading (### )</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => applyLinePrefix("- ")}
-              className="size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               aria-label="Bullet list"
             >
               <List className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Bullet List (- )</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => applyLinePrefix("> ")}
-              className="size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5.5 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               aria-label="Quote"
             >
               <Quote className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">Citation / Quote (&gt; )</TooltipContent>
         </Tooltip>
@@ -153,21 +154,21 @@ function NoteFormattingToolbar({
 
       {hasActionButtons && (
         <div className="flex items-center gap-1">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onCancel}
-            className="h-5 px-1.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-muted h-5 px-1.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             onClick={onSave}
             disabled={!value.trim()}
-            className="h-5 px-2 rounded text-10 font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-primary h-5 px-2 rounded text-10 font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 cursor-pointer transition-colors"
           >
             Save
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -299,7 +300,7 @@ export function NoteEditorBox({
           {linkedCitations.map((cite) => (
             <Tooltip key={cite.token}>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     if (onNavigateToAnnotation) {
@@ -307,11 +308,11 @@ export function NoteEditorBox({
                     }
                   }}
                   aria-label={`${cite.label} (${cite.token})`}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary text-10 font-medium cursor-pointer transition-colors"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-primary/10 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary text-10 font-medium cursor-pointer transition-colors"
                 >
                   <span className="font-mono opacity-75">{cite.token}</span>
                   <span>p. {cite.pageNumber}</span>
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={6} className="text-11 max-w-xs">
                 {cite.label} ({cite.token})
@@ -325,21 +326,21 @@ export function NoteEditorBox({
           <kbd className="font-mono text-10">Ctrl+Enter</kbd> to save
         </span>
         <div className="flex items-center gap-1.5">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onCancel}
-            className="h-6 px-2 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted h-6 px-2 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             onClick={onSave}
             disabled={!value.trim() || isSaving}
-            className="h-6 px-2.5 rounded-md text-11 font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent hover:bg-primary h-6 px-2.5 rounded-md text-11 font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 cursor-pointer transition-colors"
           >
             Save
-          </button>
+          </Button>
         </div>
       </div>
     </div>

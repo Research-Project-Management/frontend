@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import type { ExperimentRunItem, UpdateRunPayload } from '../../types/run.types';
 import { GitRefPopover } from './GitRefPopover';
+import { Input } from '@/shared/components/ui/input';
 
 interface OverviewGitAndBenchmarkFieldsProps {
   run: ExperimentRunItem;
@@ -82,7 +83,7 @@ export function OverviewGitAndBenchmarkFields({
         <dt className={labelClass}>Benchmark</dt>
         <dd className="min-w-0">
           {editable ? (
-            <input
+            <Input
               type="text"
               value={benchmarkDraft}
               placeholder="—"
@@ -118,7 +119,7 @@ export function OverviewGitAndBenchmarkFields({
                   });
                 }
               }}
-              className="w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 font-mono text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none truncate transition-colors"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 font-mono text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none truncate transition-colors"
             />
           ) : (
             <span className="block px-2 h-7 leading-7 font-mono truncate text-foreground">

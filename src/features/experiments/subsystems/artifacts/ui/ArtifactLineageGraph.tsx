@@ -226,8 +226,8 @@ export function ArtifactLineageGraph({
                       textAnchor="middle"
                       className={
                         isCenter
-                          ? 'fill-foreground text-[11px] font-semibold'
-                          : 'fill-foreground text-[11px] font-medium'
+                          ? 'fill-foreground text-11 font-semibold'
+                          : 'fill-foreground text-11 font-medium'
                       }
                     >
                       {node.title.length > 26
@@ -238,7 +238,7 @@ export function ArtifactLineageGraph({
                       x={node.width / 2}
                       y="33"
                       textAnchor="middle"
-                      className="fill-muted-foreground font-mono text-[10px]"
+                      className="fill-muted-foreground font-mono text-10"
                     >
                       {node.subtitle}
                     </text>
@@ -248,7 +248,7 @@ export function ArtifactLineageGraph({
                     x={node.width / 2}
                     y={node.height / 2 + 4}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[11px]"
+                    className="fill-muted-foreground text-11"
                   >
                     {node.title}
                   </text>

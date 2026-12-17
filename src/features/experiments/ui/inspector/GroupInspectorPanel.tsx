@@ -25,12 +25,14 @@ import {
   useGroupMutationsCoordinator,
 } from '../../core/coordinator/group.coordinator';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
-import { useDomainSpecsQuery } from '../../sdk/queries/group.queries';
+import { useExperimentDomainSpecsCoordinator } from '../../core/coordinator/group.coordinator';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
 import { InspectorSection } from './InspectorSection';
 import { NotesSection } from './NotesSection';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 const NONE_VALUE = '__none__';
 
 const CONCLUSION_OPTIONS: ReadonlyArray<{
@@ -67,7 +69,7 @@ export function GroupInspectorPanel({
 }: GroupInspectorPanelProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
   const { updateGroup } = useGroupMutationsCoordinator(spaceId);
-  const { data: domainSpecs = [] } = useDomainSpecsQuery(spaceId);
+  const { data: domainSpecs = [] } = useExperimentDomainSpecsCoordinator(spaceId);
   const { papers, getPaperHref } = useExperimentLibraryPapersCoordinator(
     spaceId,
     Boolean(group.paperRefId) || canEdit,
@@ -120,7 +122,7 @@ export function GroupInspectorPanel({
       <div className="sticky top-0 z-10 h-11 px-1.5 flex items-center gap-0.5 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
         <Tooltip>
           <TooltipTrigger asChild>
-            <input
+            <Input
               type="text"
               value={nameDraft}
               aria-label="Experiment group name"
@@ -157,7 +159,7 @@ export function GroupInspectorPanel({
                 }
               }}
               className={cn(
-                'flex-1 min-w-0 h-8 px-1.5 text-13 font-semibold tracking-tight text-foreground rounded-md outline-none truncate border transition-colors',
+                'h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit]', 'flex-1 min-w-0 h-8 px-1.5 text-13 font-semibold tracking-tight text-foreground rounded-md outline-none truncate border transition-colors',
                 canEdit
                   ? 'border-transparent cursor-pointer hover:bg-muted hover:border-border focus:cursor-text focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring'
                   : 'border-transparent cursor-default',
@@ -173,13 +175,13 @@ export function GroupInspectorPanel({
           {canEdit && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button variant="ghost" size="icon-sm"
                   type="button"
                   aria-label="Group actions"
                   className="relative size-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors before:absolute before:-inset-1.5 md:before:hidden"
                 >
                   <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
@@ -226,14 +228,14 @@ export function GroupInspectorPanel({
           {isTablet && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost" size="icon-sm"
                   type="button"
                   onClick={onClose}
                   aria-label="Close inspector"
                   className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                 >
                   <X className="size-4 shrink-0" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
                 Close inspector

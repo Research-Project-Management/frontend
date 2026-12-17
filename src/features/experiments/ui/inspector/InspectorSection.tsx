@@ -4,6 +4,7 @@ import React from 'react';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 
+import { Button } from '@/shared/components/ui/button';
 interface InspectorSectionProps {
   id: string;
   title: string;
@@ -34,7 +35,7 @@ export function InspectorSection({
         onClick={onToggle}
         className="flex items-center justify-between px-3 h-9 box-border select-none w-full cursor-pointer"
       >
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -42,12 +43,12 @@ export function InspectorSection({
           }}
           aria-expanded={isExpanded}
           aria-controls={isExpanded ? `exp-section-body-${id}` : undefined}
-          className="flex-1 flex items-center gap-1.5 min-w-0 h-full text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer"
+          className="flex-1 flex items-center gap-1.5 min-w-0 h-full text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs cursor-pointer px-0 py-0 has-[>svg]:px-0 font-normal text-[length:inherit] whitespace-normal justify-start text-inherit hover:bg-transparent"
         >
           <span className="text-12 font-medium text-foreground tracking-tight truncate">
             {title}
           </span>
-        </button>
+        </Button>
 
         <div
           role="presentation"
@@ -58,17 +59,17 @@ export function InspectorSection({
           {onAdd && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost" size="icon-xs"
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onAdd();
                   }}
                   aria-label={addLabel ?? `Add ${title.toLowerCase()}`}
-                  className="relative size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                  className="relative size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
                 >
                   <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
                 {addLabel ?? `Add ${title.toLowerCase()}`}
@@ -78,7 +79,7 @@ export function InspectorSection({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -87,14 +88,14 @@ export function InspectorSection({
                 aria-label={isExpanded ? 'Collapse section' : 'Expand section'}
                 aria-expanded={isExpanded}
                 aria-controls={isExpanded ? `exp-section-body-${id}` : undefined}
-                className="relative size-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                className="relative size-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
               >
                 {isExpanded ? (
                   <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
                 ) : (
                   <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
                 )}
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
               {isExpanded ? 'Collapse section' : 'Expand section'}

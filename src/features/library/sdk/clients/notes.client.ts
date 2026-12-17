@@ -88,14 +88,19 @@ export const NotesService = {
     const versionQuery = expectedVersion !== undefined
       ? `?expectedVersion=${encodeURIComponent(String(expectedVersion))}`
       : '';
-    const raw = await libraryClient.delete<{ deleted?: boolean; data?: { deleted: boolean } }>(
+    const raw = await libraryClient.delete<
+      boolean | { deleted?: boolean; data?: { deleted: boolean } }
+    >(
       `${getNotesUrl(spaceId, encodeURIComponent(id))}${versionQuery}`,
     );
 
+    if (typeof raw === 'boolean') {
+      return { deleted: raw };
+    }
     if (raw && typeof raw === 'object' && 'deleted' in raw) {
       return { deleted: Boolean(raw.deleted) };
     }
-    return raw?.data || { deleted: true };
+    return raw?.data || { deleted: false };
   },
 
   extractFromAnnotations: async (

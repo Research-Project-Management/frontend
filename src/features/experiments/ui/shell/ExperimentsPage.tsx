@@ -218,10 +218,9 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
                 allKnownRuns={catalog.knownRuns}
                 deletedGroups={deletedGroups}
                 totalRuns={catalog.totalRuns}
-                pageIndex={catalog.pageIndex}
-                pageSize={catalog.pageSize}
-                onPageIndexChange={catalog.setPageIndex}
-                onPageSizeChange={catalog.setPageSize}
+                hasNextPage={catalog.hasNextPage}
+                isFetchingNextPage={catalog.isFetchingNextPage}
+                onLoadMore={() => void catalog.fetchNextPage()}
                 metricColumns={catalog.metricColumns}
                 isLoading={catalog.isLoading || space.isBootstrapping}
                 isError={catalog.isError}

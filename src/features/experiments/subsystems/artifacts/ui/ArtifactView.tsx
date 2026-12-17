@@ -46,6 +46,7 @@ import type {
 import { ArtifactDetailPanel } from './ArtifactDetailPanel';
 import { LinkArtifactModal } from './LinkArtifactModal';
 
+import { Button } from '@/shared/components/ui/button';
 const KIND_ICON_MAP: Record<ArtifactKind, LucideIcon> = {
   dataset: Database,
   checkpoint: Cpu,
@@ -253,14 +254,14 @@ export function ArtifactView({
                     onClick={(e) => e.stopPropagation()}
                   >
                     {canEdit ? (
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         aria-label={`Manage run lineage for ${art.name}`}
                         onClick={() => setLineageTargetId(art.id)}
-                        className="relative inline-flex items-center rounded px-1.5 py-0.5 text-12 hover:bg-background hover:underline underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                        className="relative inline-flex items-center rounded px-1.5 py-0.5 text-12 hover:bg-background hover:underline underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden h-auto has-[>svg]:px-1.5 gap-0 font-normal whitespace-normal text-inherit"
                       >
                         {linkCount}
-                      </button>
+                      </Button>
                     ) : (
                       <span>{linkCount}</span>
                     )}
@@ -270,13 +271,13 @@ export function ArtifactView({
                     {(canEdit || art.fileNodeId) && (
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button variant="ghost" size="icon-xs"
                             type="button"
                             aria-label={`Actions for ${art.name}`}
                             className="relative inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                           >
                             <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                           align="end"

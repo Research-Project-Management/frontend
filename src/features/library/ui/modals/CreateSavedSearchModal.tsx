@@ -328,34 +328,34 @@ export function CreateSavedSearchModal({
                 aria-label="Match criteria"
                 className="inline-flex rounded-md bg-muted p-0.5 border border-border"
               >
-                <button
+                <Button variant="ghost"
                   type="button"
                   role="radio"
                   aria-checked={builder.conjunction === "AND"}
                   onClick={() => builder.setConjunction("AND")}
                   className={cn(
-                    "px-2.5 py-0.5 rounded text-12 transition-colors cursor-pointer",
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', "px-2.5 py-0.5 rounded text-12 transition-colors cursor-pointer",
                     builder.conjunction === "AND"
                       ? "bg-background text-foreground font-medium border border-border/60"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   All
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   role="radio"
                   aria-checked={builder.conjunction === "OR"}
                   onClick={() => builder.setConjunction("OR")}
                   className={cn(
-                    "px-2.5 py-0.5 rounded text-12 transition-colors cursor-pointer",
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', "px-2.5 py-0.5 rounded text-12 transition-colors cursor-pointer",
                     builder.conjunction === "OR"
                       ? "bg-background text-foreground font-medium border border-border/60"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   Any
-                </button>
+                </Button>
               </div>
               <span className="text-foreground">
                 of the following conditions:

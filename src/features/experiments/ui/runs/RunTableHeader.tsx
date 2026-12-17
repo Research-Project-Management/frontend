@@ -11,6 +11,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import type { RunColumnKey, RunOrderBy, SortDirection } from '../../types/common.types';
 
+import { Button } from '@/shared/components/ui/button';
 interface RunTableHeaderProps {
   columns: Record<RunColumnKey, boolean>;
   metricColumns: string[];
@@ -100,14 +101,14 @@ export function RunTableHeader({
               </TooltipContent>
             </Tooltip>
 
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onSort('name')}
-              className="flex items-center gap-1 cursor-pointer text-foreground text-12 font-medium bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-xs"
+              className="flex items-center gap-1 cursor-pointer text-foreground text-12 font-medium bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-xs h-auto has-[>svg]:px-0 whitespace-normal hover:bg-transparent"
             >
               <span>Run</span>
               {renderSortIcon('name')}
-            </button>
+            </Button>
           </div>
         </th>
 

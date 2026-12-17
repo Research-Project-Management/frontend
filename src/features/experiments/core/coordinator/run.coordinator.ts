@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   collectDevices,
   collectMetricKeys,
@@ -17,6 +17,7 @@ import {
   useDeleteRunsMutation,
   useEmptyTrashMutation,
   useHardDeleteRunsMutation,
+  useInfiniteRunsQuery,
   useRestoreRunsMutation,
   useRunByIdQuery,
   useRunFacetsQuery,
@@ -69,10 +70,7 @@ export function useRunsCatalogCoordinator(
   const collapseDdp = useExperimentsUIStore((s) => s.collapseDdp);
   const markerFilters = useExperimentsUIStore((s) => s.markerFilters);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
-  const runPageIndex = useExperimentsUIStore((s) => s.runPageIndex);
-  const setRunPageIndex = useExperimentsUIStore((s) => s.setRunPageIndex);
   const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
-  const setRunPageSize = useExperimentsUIStore((s) => s.setRunPageSize);
 
   const isTrashView = activeView === 'trash';
   const orderBy = displayOptions.orderBy;
@@ -85,7 +83,7 @@ export function useRunsCatalogCoordinator(
           ? (`param:${orderBy.slice('param:'.length)}` as const)
           : 'createdAt';
 
-  const queryParams = useMemo<ListRunsParams>(() => {
+  const queryParams = useMemo<Omit<ListRunsParams, 'cursor' | 'offset'>>(() => {
     const cleanSearch = searchQuery.trim() || undefined;
     const cleanExpr = filterExpr.trim() || undefined;
     return {
@@ -108,7 +106,6 @@ export function useRunsCatalogCoordinator(
       sortBy: serverSortBy,
       sortDir: displayOptions.orderDirection,
       limit: runPageSize,
-      offset: runPageIndex * runPageSize,
     };
   }, [
     isTrashView,
@@ -125,10 +122,9 @@ export function useRunsCatalogCoordinator(
     serverSortBy,
     displayOptions.orderDirection,
     runPageSize,
-    runPageIndex,
   ]);
 
-  const pageRunsQuery = useRunsQuery(spaceId, queryParams, bootstrapReady);
+  const pageRunsQuery = useInfiniteRunsQuery(spaceId, queryParams, bootstrapReady);
   const facetsQuery = useRunFacetsQuery(
     spaceId,
     !isTrashView ? selectedGroupId : null,
@@ -149,34 +145,25 @@ export function useRunsCatalogCoordinator(
     needsFullActiveCatalog,
   );
 
-  const pageItems = useMemo(() => pageRunsQuery.data?.items ?? [], [pageRunsQuery.data]);
+  const pageItems = useMemo(() => {
+    const pages = pageRunsQuery.data?.pages;
+    if (!pages || pages.length === 0) return [];
+    const seen = new Set<string>();
+    const flattened: ExperimentRunItem[] = [];
+    for (const page of pages) {
+      for (const item of page.items) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        flattened.push(item);
+      }
+    }
+    return flattened;
+  }, [pageRunsQuery.data]);
   const allActiveRuns = useMemo(
     () => allActiveCatalogQuery.data?.items ?? pageItems,
     [allActiveCatalogQuery.data, pageItems],
   );
-  const totalInSource = pageRunsQuery.data?.total ?? pageItems.length;
-
-  useEffect(() => {
-    if (
-      !pageRunsQuery.isLoading &&
-      !pageRunsQuery.isPlaceholderData &&
-      pageItems.length === 0 &&
-      totalInSource > 0
-    ) {
-      const maxPage = Math.max(0, Math.ceil(totalInSource / Math.max(1, runPageSize)) - 1);
-      if (runPageIndex > maxPage) {
-        setRunPageIndex(maxPage);
-      }
-    }
-  }, [
-    pageRunsQuery.isLoading,
-    pageRunsQuery.isPlaceholderData,
-    pageItems.length,
-    totalInSource,
-    runPageSize,
-    runPageIndex,
-    setRunPageIndex,
-  ]);
+  const totalInSource = pageRunsQuery.data?.pages?.[0]?.total ?? pageItems.length;
 
   const visibleRuns = pageItems;
 
@@ -258,10 +245,9 @@ export function useRunsCatalogCoordinator(
     knownRuns,
     visibleRuns,
     totalRuns: totalInSource,
-    pageIndex: runPageIndex,
-    pageSize: runPageSize,
-    setPageIndex: setRunPageIndex,
-    setPageSize: setRunPageSize,
+    hasNextPage: Boolean(pageRunsQuery.hasNextPage),
+    isFetchingNextPage: pageRunsQuery.isFetchingNextPage,
+    fetchNextPage: pageRunsQuery.fetchNextPage,
     metricColumns,
     availableMetricKeys,
     availableParamKeys,

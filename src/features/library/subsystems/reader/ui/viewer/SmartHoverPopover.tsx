@@ -12,6 +12,7 @@ import {
 } from '@floating-ui/react';
 import type { SemanticOverlayEntry } from '@/features/library/subsystems/reader/core/reader.view-model';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
 
 export interface SmartHoverCardData {
   kind: 'Reference' | 'Figure' | 'Table' | 'Section' | 'Link';
@@ -135,32 +136,32 @@ export function ViewerSmartHoverPopover({
                   (onJumpToPage || onOpenInSplitView) && (
                     <div className="mt-1.5 flex items-center gap-1.5">
                       {onJumpToPage && (
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => {
                             onJumpToPage(entry.targetPage!);
                             onDismiss?.();
                           }}
                           aria-label={`Jump to page ${entry.targetPage}`}
-                          className="inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-background inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
                         >
                           <CornerDownRight className="size-3 shrink-0" strokeWidth={1.5} />
                           <span>Go to p. {entry.targetPage}</span>
-                        </button>
+                        </Button>
                       )}
                       {onOpenInSplitView && (
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => {
                             onOpenInSplitView(entry.targetPage!);
                             onDismiss?.();
                           }}
                           aria-label={`Open page ${entry.targetPage} in split view`}
-                          className="inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-background inline-flex items-center gap-1 h-6 px-2 rounded border border-border bg-background hover:bg-muted text-11 text-foreground cursor-pointer transition-colors"
                         >
                           <Columns2 className="size-3 shrink-0" strokeWidth={1.5} />
                           <span>Split view</span>
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}

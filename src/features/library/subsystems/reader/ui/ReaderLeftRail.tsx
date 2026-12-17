@@ -4,6 +4,7 @@ import React from 'react';
 import { ListTree, LayoutGrid, Highlighter } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { Button } from '@/shared/components/ui/button';
 
 export type ReaderSidebarTab = "outline" | "pages" | "annotations";
 
@@ -60,7 +61,7 @@ export function ReaderLeftRail({
           return (
             <Tooltip key={tab.id}>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     if (!isOpen) {
@@ -69,7 +70,7 @@ export function ReaderLeftRail({
                     onTabChange(tab.id);
                   }}
                   className={cn(
-                    "relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer text-foreground before:absolute before:-inset-1.5 md:before:hidden",
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', "relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer text-foreground before:absolute before:-inset-1.5 md:before:hidden",
                     isActive
                       ? "bg-muted text-foreground font-semibold"
                       : "text-foreground hover:bg-muted font-normal",
@@ -78,7 +79,7 @@ export function ReaderLeftRail({
                   aria-current={isActive ? "true" : undefined}
                 >
                   <Icon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="right" sideOffset={6} className="text-xs">
                 <span>{tab.label}</span>

@@ -14,6 +14,7 @@ import {
 import { useRunCrossLinksCoordinator } from '../../core/coordinator/group.coordinator';
 import { useDebouncedSearchValue } from '../../core/coordinator/run-picker.coordinator';
 import type { ExperimentRunItem } from '../../types/run.types';
+import { Input } from '@/shared/components/ui/input';
 
 interface WorkItemLinksBlockProps {
   spaceId: string | null;
@@ -117,16 +118,16 @@ export function WorkItemLinksBlock({
       <div className="flex items-center justify-between gap-2">
         <span className="text-11 font-medium text-muted-foreground">Work Items</span>
         {canEditLinks && (attachableItems.length > 0 || links.length > 0 || open) && (
-          <button
+          <Button variant="ghost"
             type="button"
             disabled={isMutatingLink}
             onClick={() => setOpen(true)}
             aria-label="Link work item"
             title="Link work item"
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50 h-auto has-[>svg]:px-1 gap-0 font-normal text-[length:inherit] whitespace-normal"
           >
             <Plus className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -135,6 +136,7 @@ export function WorkItemLinksBlock({
       ) : (
         <div className="flex flex-col">
           {links.map((link) => {
+            if (!link.workItem) return null;
             const itemKey = link.workItem.identifier || link.workItem.id;
             return (
               <div
@@ -158,16 +160,16 @@ export function WorkItemLinksBlock({
                   <span className="text-12 text-foreground truncate">{link.workItem.title}</span>
                 </Link>
                 {canEditLinks && (
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     disabled={isMutatingLink}
                     onClick={() => void handleUnlinkTask(link.workItemId)}
                     aria-label={`Unlink ${link.workItem.title}`}
                     title={`Unlink ${link.workItem.title}`}
-                    className="p-0.5 rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 hover:text-destructive transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                    className="p-0.5 rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 hover:text-destructive transition-all cursor-pointer shrink-0 disabled:opacity-50 h-auto has-[>svg]:px-0.5 gap-0 font-normal text-[length:inherit] whitespace-normal hover:bg-transparent"
                   >
                     <X className="size-3 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                  </button>
+                  </Button>
                 )}
               </div>
             );
@@ -193,16 +195,16 @@ export function WorkItemLinksBlock({
 
           <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
             <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
-            <input
+            <Input
               type="text"
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Type to search work items..."
               aria-label="Search work items"
-              className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
             />
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               disabled={isSubmitting}
               onClick={handleCloseDialog}
@@ -210,7 +212,7 @@ export function WorkItemLinksBlock({
               className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             >
               <X className="size-4 shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           </div>
 
           <div
@@ -265,14 +267,14 @@ export function WorkItemLinksBlock({
             {selectedIds.length > 0 ? (
               <div className="flex items-center gap-2 text-12 text-muted-foreground">
                 <span className="tabular-nums">{selectedIds.length} selected</span>
-                <button
+                <Button variant="ghost"
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setSelectedIds([])}
-                  className="text-foreground hover:underline cursor-pointer disabled:opacity-50"
+                  className="text-foreground hover:underline cursor-pointer disabled:opacity-50 h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none font-normal text-[length:inherit] whitespace-normal hover:bg-transparent"
                 >
                   Clear
-                </button>
+                </Button>
               </div>
             ) : (
               <div />

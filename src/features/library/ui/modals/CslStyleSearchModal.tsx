@@ -17,6 +17,7 @@ import {
   getCleanStyleLabel,
   normalizeCitationStyleId,
 } from '@/features/library/core/view-models/library.view-model';
+import { Input } from '@/shared/components/ui/input';
 
 interface CslStyleSearchModalProps {
   open: boolean;
@@ -180,25 +181,25 @@ export function CslStyleSearchModal({
             className="size-3.5 text-muted-foreground shrink-0 pointer-events-none"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Search styles by journal name or keyword..."
             aria-label="Search citation styles"
-            className="flex-1 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none h-full font-normal"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none h-full font-normal"
             autoFocus
           />
           {searchQuery ? (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setSearchQuery('')}
-              className="size-5 flex items-center justify-center text-muted-foreground hover:text-foreground rounded cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-5 flex items-center justify-center text-muted-foreground hover:text-foreground rounded cursor-pointer transition-colors"
               aria-label="Clear search"
             >
               <X className="size-3.5" strokeWidth={1.5} />
-            </button>
+            </Button>
           ) : isLoading ? (
             <Loader2
               className="size-3.5 text-muted-foreground animate-spin shrink-0"

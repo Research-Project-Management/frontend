@@ -40,6 +40,8 @@ import type {
   Collection,
   CreateCollectionDto,
 } from "@/features/library/types/core.types";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 export {
   getCollectionAncestorPath,
@@ -183,7 +185,7 @@ function CollectionPickerContent({
           className="size-3.5 text-muted-foreground pointer-events-none shrink-0"
           strokeWidth={1.5}
         />
-        <input
+        <Input
           type="text"
           placeholder={
             collections.length > 0
@@ -205,18 +207,18 @@ function CollectionPickerContent({
               void handleQuickCreateAndAssign();
             }
           }}
-          className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none font-sans"
+          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none font-sans"
           autoFocus
         />
         {searchQuery && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setSearchQuery("")}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted p-0.5 rounded cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hover:bg-muted p-0.5 rounded cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none"
             aria-label="Clear search"
           >
             <X className="size-3 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -278,11 +280,11 @@ function CollectionPickerContent({
               : "p-1"
           }
         >
-          <button
+          <Button variant="ghost"
             type="button"
             disabled={isCreatingQuick}
             onClick={() => void handleQuickCreateAndAssign()}
-            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-muted/60 hover:bg-muted text-foreground text-12 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted/60 w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-muted/60 hover:bg-muted text-foreground text-12 cursor-pointer transition-colors"
           >
             {isCreatingQuick ? (
               <Loader2 className="size-3.5 animate-spin text-muted-foreground shrink-0" />
@@ -292,7 +294,7 @@ function CollectionPickerContent({
             <span className="truncate">
               Create <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>
             </span>
-          </button>
+          </Button>
         </div>
       )}
     </PopoverContent>
@@ -450,16 +452,16 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
               onUpdateItem={onUpdateItem}
               manager={manager}
             >
-              <button
+              <Button variant="ghost"
                 type="button"
-                className="size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
                 aria-label="Manage collections"
               >
                 <Plus
                   className="size-3.5 text-foreground shrink-0"
                   strokeWidth={1.5}
                 />
-              </button>
+              </Button>
             </CollectionPickerPopover>
           )}
         </div>
@@ -531,17 +533,17 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
             {canEdit && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       void handleRemoveFromCollection(col.id);
                     }}
-                    className="invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
                     aria-label={`Remove from collection ${col.name}, item will remain in library`}
                   >
                     <X className="size-3.5 shrink-0" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   Remove from collection

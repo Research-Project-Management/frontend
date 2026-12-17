@@ -38,6 +38,7 @@ import {
   getNotePreviewSnippet,
   extractStructuredDeepLinksFromMarkdown,
 } from "./NoteMarkdownEditor";
+import { Button } from "@/shared/components/ui/button";
 
 interface NotesSectionProps {
   item?: Item;
@@ -334,11 +335,11 @@ function NotesSectionContent({
               {isReader && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={handleExtractFromAnnotations}
                       disabled={isExtractingFromAnnotations}
-                      className="size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
                       aria-label="Extract from PDF highlights"
                     >
                       {isExtractingFromAnnotations ? (
@@ -349,24 +350,24 @@ function NotesSectionContent({
                           strokeWidth={1.5}
                         />
                       )}
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top">From PDF Highlights</TooltipContent>
                 </Tooltip>
               )}
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setIsAdding(true)}
-                    className="size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
                     aria-label="Add note"
                   >
                     <Plus
                       className="size-3.5 text-foreground shrink-0"
                       strokeWidth={1.5}
                     />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top">Add note</TooltipContent>
               </Tooltip>
@@ -461,7 +462,7 @@ function NotesSectionContent({
                     {onNavigateToAnnotation && firstDeepLink !== null && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() =>
                               onNavigateToAnnotation(
@@ -469,10 +470,10 @@ function NotesSectionContent({
                                 firstDeepLink.annotationId,
                               )
                             }
-                            className="text-10 font-medium text-primary hover:underline px-1.5 py-0.5 rounded bg-primary/10 hover:bg-primary/20 shrink-0 cursor-pointer transition-colors mr-0.5"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent hover:bg-primary/10 text-10 font-medium text-primary hover:underline px-1.5 py-0.5 rounded bg-primary/10 hover:bg-primary/20 shrink-0 cursor-pointer transition-colors mr-0.5"
                           >
                             p. {firstDeepLink.pageNumber}
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top">{`Jump to page ${firstDeepLink.pageNumber}`}</TooltipContent>
                       </Tooltip>
@@ -481,14 +482,14 @@ function NotesSectionContent({
                     {canEdit && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => handleStartEdit(n)}
-                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-opacity"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-opacity"
                             aria-label="Edit note"
                           >
                             <Pencil className="size-3 shrink-0" />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top">Edit note</TooltipContent>
                       </Tooltip>
@@ -497,7 +498,7 @@ function NotesSectionContent({
                     {canEdit && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             disabled={isLoadingNotes || n.id.startsWith("note-")}
                             onClick={() => {
@@ -520,11 +521,11 @@ function NotesSectionContent({
                                 }),
                               ).catch(() => undefined);
                             }}
-                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                             aria-label="Delete note"
                           >
                             <MinusCircle className="size-3.5 shrink-0" />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top">Delete note</TooltipContent>
                       </Tooltip>
@@ -533,10 +534,10 @@ function NotesSectionContent({
                     {isLongNote && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => toggleExpandNote(n.id)}
-                            className="size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                             aria-label={
                               isExpanded ? "Collapse note" : "Expand note"
                             }
@@ -546,7 +547,7 @@ function NotesSectionContent({
                             ) : (
                               <ChevronDown className="size-3.5 shrink-0" />
                             )}
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top">
                           {isExpanded ? "Collapse note" : "Expand note"}

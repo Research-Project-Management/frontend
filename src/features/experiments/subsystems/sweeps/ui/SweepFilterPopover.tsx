@@ -56,13 +56,13 @@ export function SweepFilterPopover({
         <div className="flex items-center justify-between px-1">
           <span className="text-12 font-medium text-foreground">Search Method</span>
           {hasActive && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onMethodChange(null)}
-              className="text-11 font-medium text-primary hover:underline cursor-pointer"
+              className="text-11 font-medium text-primary hover:underline cursor-pointer h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none whitespace-normal hover:bg-transparent"
             >
               Clear all
-            </button>
+            </Button>
           )}
         </div>
 

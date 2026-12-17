@@ -20,6 +20,7 @@ import type { Item, RelatedItem } from '@/features/library/types/core.types';
 import { cleanText } from '@/features/library/core/view-models/library.view-model';
 import { PaperExperimentsBlock } from './PaperExperimentsBlock';
 import { RelatedSelectItemsDialog } from './RelatedSelectItemsDialog';
+import { Button } from '@/shared/components/ui/button';
 
 interface RelatedSectionProps {
   item?: Item;
@@ -213,14 +214,14 @@ export default function RelatedSection(props: RelatedSectionProps) {
         <div className="flex items-center justify-between">
           <h3 className="text-12 font-medium text-foreground">Related</h3>
           {canEdit && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setModalOpen(true)}
-              className="size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-foreground hover:bg-muted cursor-pointer transition-colors"
               aria-label="Add related item"
             >
               <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -298,14 +299,14 @@ export default function RelatedSection(props: RelatedSectionProps) {
                   {canEdit && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={(e) => handleUnlink(relItem.id, e)}
-                          className="size-5 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-background transition-colors cursor-pointer"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-5 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-background transition-colors cursor-pointer"
                           aria-label="Unlink reference"
                         >
                           <X className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </TooltipTrigger>
                       <TooltipContent side="top" align="end" sideOffset={4}>
                         Unlink reference

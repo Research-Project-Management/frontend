@@ -1,6 +1,8 @@
 import type {
   ExperimentRunItem,
+  InfiniteRunListData,
   MetricPointItem,
+  RunListCacheData,
   RunListResponse,
   RunLogItem,
 } from '../types/run.types';
@@ -44,12 +46,18 @@ export interface RealtimeMetricsMatrixCache {
 const DEFAULT_MAX_LOG_ENTRIES = 1000;
 const DEFAULT_MAX_SERIES_POINTS = 1500;
 
-export function patchRunInListResponse(
-  current: RunListResponse | undefined,
+function isInfiniteRunListData(
+  value: RunListCacheData,
+): value is InfiniteRunListData {
+  return 'pages' in value && Array.isArray(value.pages);
+}
+
+function patchSingleRunListPage(
+  current: RunListResponse,
   runId: string,
   updater: (existing: ExperimentRunItem) => ExperimentRunItem,
-): RunListResponse | undefined {
-  if (!current || !Array.isArray(current.items)) {
+): RunListResponse {
+  if (!Array.isArray(current.items)) {
     return current;
   }
   let changed = false;
@@ -61,11 +69,11 @@ export function patchRunInListResponse(
   return changed ? { ...current, items: nextItems } : current;
 }
 
-export function removeRunFromListResponse(
-  current: RunListResponse | undefined,
+function removeRunFromSinglePage(
+  current: RunListResponse,
   runId: string,
-): RunListResponse | undefined {
-  if (!current || !Array.isArray(current.items)) {
+): RunListResponse {
+  if (!Array.isArray(current.items)) {
     return current;
   }
   const filtered = current.items.filter((item) => item.id !== runId);
@@ -77,6 +85,84 @@ export function removeRunFromListResponse(
     items: filtered,
     total: Math.max(0, current.total - (current.items.length - filtered.length)),
   };
+}
+
+export function patchRunInListResponse(
+  current: RunListResponse | undefined,
+  runId: string,
+  updater: (existing: ExperimentRunItem) => ExperimentRunItem,
+): RunListResponse | undefined;
+export function patchRunInListResponse<TCache extends InfiniteRunListData>(
+  current: TCache | undefined,
+  runId: string,
+  updater: (existing: ExperimentRunItem) => ExperimentRunItem,
+): TCache | undefined;
+export function patchRunInListResponse(
+  current: RunListCacheData | undefined,
+  runId: string,
+  updater: (existing: ExperimentRunItem) => ExperimentRunItem,
+): RunListCacheData | undefined;
+export function patchRunInListResponse(
+  current: RunListCacheData | undefined,
+  runId: string,
+  updater: (existing: ExperimentRunItem) => ExperimentRunItem,
+): RunListCacheData | undefined {
+  if (!current) {
+    return current;
+  }
+  if (isInfiniteRunListData(current)) {
+    let changed = false;
+    const nextPages = current.pages.map((page) => {
+      const nextPage = patchSingleRunListPage(page, runId, updater);
+      if (nextPage !== page) changed = true;
+      return nextPage;
+    });
+    return changed ? { ...current, pages: nextPages } : current;
+  }
+  return patchSingleRunListPage(current, runId, updater);
+}
+
+export function removeRunFromListResponse(
+  current: RunListResponse | undefined,
+  runId: string,
+): RunListResponse | undefined;
+export function removeRunFromListResponse<TCache extends InfiniteRunListData>(
+  current: TCache | undefined,
+  runId: string,
+): TCache | undefined;
+export function removeRunFromListResponse(
+  current: RunListCacheData | undefined,
+  runId: string,
+): RunListCacheData | undefined;
+export function removeRunFromListResponse(
+  current: RunListCacheData | undefined,
+  runId: string,
+): RunListCacheData | undefined {
+  if (!current) {
+    return current;
+  }
+  if (isInfiniteRunListData(current)) {
+    let totalRemoved = 0;
+    const filteredPages = current.pages.map((page) => {
+      if (!Array.isArray(page.items)) return page;
+      const filtered = page.items.filter((item) => item.id !== runId);
+      totalRemoved += page.items.length - filtered.length;
+      return filtered.length === page.items.length
+        ? page
+        : { ...page, items: filtered };
+    });
+    if (totalRemoved === 0) {
+      return current;
+    }
+    return {
+      ...current,
+      pages: filteredPages.map((page) => ({
+        ...page,
+        total: Math.max(0, page.total - totalRemoved),
+      })),
+    };
+  }
+  return removeRunFromSinglePage(current, runId);
 }
 
 export function mergeStreamMetricPoints(

@@ -114,21 +114,20 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
     fireEvent.click(lossHeader);
     expect(onSort).toHaveBeenCalledWith('metric:val_loss');
 
-    const onPageChange = vi.fn();
-    const onSizeChange = vi.fn();
+    const onLoadMore = vi.fn();
     render(
       <RunPaginationBar
+        loadedCount={100}
         totalRuns={250}
-        currentCount={100}
-        pageIndex={1}
-        pageSize={100}
-        onPageIndexChange={onPageChange}
-        onPageSizeChange={onSizeChange}
+        hasNextPage
+        isFetchingNextPage={false}
+        onLoadMore={onLoadMore}
       />,
     );
-    const nextBtn = screen.getByLabelText('Next page');
-    fireEvent.click(nextBtn);
-    expect(onPageChange).toHaveBeenCalledWith(2);
+    expect(screen.getByText('100 of 250')).toBeTruthy();
+    const loadMoreBtn = screen.getByLabelText('Load more runs');
+    fireEvent.click(loadMoreBtn);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
   it('lays out multi-layer ArtifactLineageGraph DAG via @dagrejs/dagre with SVG nodes and edges', () => {
@@ -598,17 +597,28 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
     expect(bodyRows[0]?.textContent).toContain('Run-Has-Loss');
     expect(bodyRows[1]?.textContent).toContain('Run-Missing');
 
-    render(
+    const { container: hiddenPaginationContainer } = render(
       <RunPaginationBar
+        loadedCount={100}
         totalRuns={100}
-        currentCount={0}
-        pageIndex={1}
-        pageSize={100}
-        onPageIndexChange={() => {}}
-        onPageSizeChange={() => {}}
+        hasNextPage={false}
+        isFetchingNextPage={false}
+        onLoadMore={() => {}}
       />,
     );
-    expect(screen.getByText('Rows 0–0 of 100')).toBeTruthy();
+    expect(hiddenPaginationContainer.firstChild).toBeNull();
+
+    render(
+      <RunPaginationBar
+        loadedCount={100}
+        totalRuns={250}
+        hasNextPage
+        isFetchingNextPage
+        onLoadMore={() => {}}
+      />,
+    );
+    const loadingBtn = screen.getByLabelText('Loading more runs');
+    expect((loadingBtn as HTMLButtonElement).disabled).toBe(true);
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     qc.setQueryData(experimentKeys.tokens('sp-1'), [

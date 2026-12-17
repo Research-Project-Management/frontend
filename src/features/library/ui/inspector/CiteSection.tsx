@@ -40,6 +40,7 @@ import {
 } from "@/features/library/core/view-models/library.view-model";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
 import DOMPurify from "dompurify";
+import { Button } from "@/shared/components/ui/button";
 
 interface CiteSectionProps {
   item?: Item;
@@ -329,27 +330,27 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
         {/* 4 Standard/Active Slots + 1 Fixed "More ▾" Button */}
         <div className="flex items-center gap-1 text-xs w-full overflow-hidden shrink-0 select-none">
           {barItems.map((barItem) => (
-            <button
+            <Button variant="ghost"
               key={barItem.id}
               type="button"
               onClick={() => setActiveFormat(barItem.id)}
               className={cn(
-                "h-6 px-2 text-xs rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary font-medium shrink-0 transition-colors relative before:absolute before:-inset-2 md:before:hidden",
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "h-6 px-2 text-xs rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary font-medium shrink-0 transition-colors relative before:absolute before:-inset-2 md:before:hidden",
                 barItem.isSelected
                   ? "bg-muted text-foreground font-semibold"
                   : "text-foreground hover:bg-muted",
               )}
             >
               {barItem.label}
-            </button>
+            </Button>
           ))}
 
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 className={cn(
-                  "h-6 px-2 text-xs rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary font-medium inline-flex items-center gap-1 shrink-0 transition-colors relative before:absolute before:-inset-2 md:before:hidden",
+                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "h-6 px-2 text-xs rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary font-medium inline-flex items-center gap-1 shrink-0 transition-colors relative before:absolute before:-inset-2 md:before:hidden",
                   !isCoreSelected
                     ? "bg-muted text-foreground font-semibold"
                     : "text-foreground hover:bg-muted",
@@ -357,7 +358,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
               >
                 <span className="truncate max-w-[80px]">{moreButtonLabel}</span>
                 <ChevronDown className="size-3 text-foreground shrink-0" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
@@ -427,10 +428,10 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
             </div>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={handleCopyInText}
-                  className="size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Copy in-text citation"
                 >
                   {copiedInText ? (
@@ -438,7 +439,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                   ) : (
                     <Copy className="size-3.5 text-foreground shrink-0" />
                   )}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
                 Copy in-text citation
@@ -462,15 +463,15 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
           >
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={handleDownload}
                   disabled={!getContentToCopy()}
-                  className="size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Download citation"
                 >
                   <Download className="size-3.5 text-foreground shrink-0" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
                 Download citation
@@ -479,11 +480,11 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={handleCopy}
                   disabled={!getContentToCopy()}
-                  className="size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Copy citation"
                 >
                   {copied ? (
@@ -491,7 +492,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                   ) : (
                     <Copy className="size-3.5 text-foreground shrink-0" />
                   )}
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
                 Copy citation

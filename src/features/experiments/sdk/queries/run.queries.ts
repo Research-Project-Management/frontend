@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { patchRunInListResponse } from '../../domain/realtime.domain';
 import { runClient } from '../clients/run.client';
 import { experimentKeys, serializeCanonicalKeyObject } from '../keys';
@@ -14,16 +14,25 @@ import type {
   ExperimentRunItem,
   ListLogsParams,
   ListRunsParams,
-  RunListResponse,
+  RunListCacheData,
   UpdateRunPayload,
 } from '../../types/run.types';
+
+function invalidateMany(
+  qc: ReturnType<typeof useQueryClient>,
+  keys: ReadonlyArray<readonly unknown[]>,
+): void {
+  for (const queryKey of keys) {
+    void qc.invalidateQueries({ queryKey });
+  }
+}
 
 function applyRunToCache(
   qc: ReturnType<typeof useQueryClient>,
   spaceId: string,
   run: ExperimentRunItem,
 ): void {
-  qc.setQueriesData<RunListResponse>(
+  qc.setQueriesData<RunListCacheData>(
     { queryKey: experimentKeys.runsPrefix(spaceId) },
     (old) => patchRunInListResponse(old, run.id, () => run),
   );
@@ -75,6 +84,36 @@ export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, en
   });
 }
 
+const initialCursorParam: string | undefined = undefined;
+
+export function useInfiniteRunsQuery(
+  spaceId: string | null,
+  params?: Omit<ListRunsParams, 'cursor' | 'offset'>,
+  enabled = true,
+) {
+  const realtimeConnected = useIsExperimentsRealtimeConnected();
+  const scopeSpaceId = spaceId ?? '';
+  return useInfiniteQuery({
+    queryKey: experimentKeys.infiniteRuns(scopeSpaceId, params ?? 'default'),
+    initialPageParam: initialCursorParam,
+    queryFn: ({ pageParam }) =>
+      runClient.list(scopeSpaceId, { ...params, cursor: pageParam }),
+    getNextPageParam: (lastPage) =>
+      lastPage.hasNextPage ? (lastPage.nextCursor ?? undefined) : undefined,
+    enabled: Boolean(spaceId && enabled),
+    staleTime: 15_000,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === scopeSpaceId ? previousData : undefined,
+    refetchInterval: (query) => {
+      if (realtimeConnected || isExperimentsRealtimeConnected()) return false;
+      const hasRunning = query.state.data?.pages?.some((page) =>
+        page.items.some((r) => r.status === 'running'),
+      );
+      return hasRunning ? LIVE_POLL_INTERVAL_MS : false;
+    },
+  });
+}
+
 export function useRunFacetsQuery(
   spaceId: string | null,
   experimentId?: string | null,
@@ -109,9 +148,11 @@ export function useEmptyTrashMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        invalidateMany(qc, [
+          experimentKeys.runsPrefix(spaceId),
+          experimentKeys.runFacetsPrefix(spaceId),
+          experimentKeys.groupsPrefix(spaceId),
+        ]);
       }
       sdkNotify.success('Trash emptied', {
         id: 'exp-trash-empty',
@@ -160,15 +201,19 @@ export function useAppendRunMetricsMutation(spaceId: string | null, runId: strin
     },
     onSuccess: () => {
       if (spaceId && runId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runMetricsPrefix(spaceId, runId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, runId) });
+        invalidateMany(qc, [
+          experimentKeys.runMetricsPrefix(spaceId, runId),
+          experimentKeys.runById(spaceId, runId),
+        ]);
       }
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.compareMatrixPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.sweepAnalysisPrefix(spaceId) });
+        invalidateMany(qc, [
+          experimentKeys.runsPrefix(spaceId),
+          experimentKeys.runFacetsPrefix(spaceId),
+          experimentKeys.comparePrefix(spaceId),
+          experimentKeys.compareMatrixPrefix(spaceId),
+          experimentKeys.sweepAnalysisPrefix(spaceId),
+        ]);
       }
     },
     onError: (err) => {
@@ -214,6 +259,21 @@ export function useRunLogsQuery(
   });
 }
 
+function onRunMaterialized(
+  qc: ReturnType<typeof useQueryClient>,
+  spaceId: string | null,
+  res: ExperimentRunItem,
+): void {
+  if (!spaceId) return;
+  qc.setQueryData(experimentKeys.runById(spaceId, res.id), res);
+  invalidateMany(qc, [
+    experimentKeys.runsPrefix(spaceId),
+    experimentKeys.runFacetsPrefix(spaceId),
+    experimentKeys.groupsPrefix(spaceId),
+    ...(res.sweepId ? [experimentKeys.sweeps(spaceId)] : []),
+  ]);
+}
+
 export function useCreateRunMutation(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -222,15 +282,7 @@ export function useCreateRunMutation(spaceId: string | null) {
       return runClient.create(spaceId, body);
     },
     onSuccess: (res) => {
-      if (spaceId) {
-        qc.setQueryData(experimentKeys.runById(spaceId, res.id), res);
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
-        if (res.sweepId) {
-          void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
-        }
-      }
+      onRunMaterialized(qc, spaceId, res);
       sdkNotify.success(`Run "${res.name}" logged`, { id: 'exp-run-mutation' });
     },
     onError: (err) => {
@@ -247,24 +299,19 @@ export function useCloneRunMutation(spaceId: string | null) {
       return runClient.clone(spaceId, runId);
     },
     onSuccess: (res) => {
-      if (spaceId) {
-        qc.setQueryData(experimentKeys.runById(spaceId, res.id), res);
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
-        if (res.sweepId) {
-          void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
-        }
-      }
-      sdkNotify.success(
-        res?.name ? `Cloned as "${res.name}"` : 'Run cloned',
-        { id: 'exp-run-mutation' },
-      );
+      onRunMaterialized(qc, spaceId, res);
+      sdkNotify.success(res?.name ? `Cloned as "${res.name}"` : 'Run cloned', {
+        id: 'exp-run-mutation',
+      });
     },
     onError: (err) => {
       sdkNotifyError('Failed to clone run', err, 'exp-run-clone-err');
     },
   });
+}
+
+function hasAnyDefined(body: UpdateRunPayload, keys: ReadonlyArray<keyof UpdateRunPayload>): boolean {
+  return keys.some((k) => body[k] !== undefined);
 }
 
 export function useUpdateRunMutation(spaceId: string | null) {
@@ -277,61 +324,37 @@ export function useUpdateRunMutation(spaceId: string | null) {
     onSuccess: (res, { body }) => {
       if (!spaceId) return;
       applyRunToCache(qc, spaceId, res);
-
-      const affectsListFilterOrSort =
-        body.status !== undefined ||
-        body.isStarred !== undefined ||
-        body.isBaseline !== undefined ||
-        body.isSota !== undefined ||
-        body.device !== undefined ||
-        body.tags !== undefined ||
-        body.benchmarkName !== undefined ||
-        body.sweepId !== undefined ||
-        body.name !== undefined ||
-        body.summaryMetrics !== undefined ||
-        body.hyperparameters !== undefined;
-
-      if (affectsListFilterOrSort) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+      const keysToInvalidate: Array<readonly unknown[]> = [];
+      if (
+        hasAnyDefined(body, [
+          'status', 'isStarred', 'isBaseline', 'isSota', 'device',
+          'tags', 'benchmarkName', 'sweepId', 'name', 'summaryMetrics', 'hyperparameters',
+        ])
+      ) {
+        keysToInvalidate.push(experimentKeys.runsPrefix(spaceId));
       }
-
-      const affectsFacets =
-        body.status !== undefined ||
-        body.isStarred !== undefined ||
-        body.isBaseline !== undefined ||
-        body.isSota !== undefined ||
-        body.device !== undefined ||
-        body.tags !== undefined ||
-        body.summaryMetrics !== undefined ||
-        body.hyperparameters !== undefined;
-
-      if (affectsFacets) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+      if (
+        hasAnyDefined(body, [
+          'status', 'isStarred', 'isBaseline', 'isSota', 'device',
+          'tags', 'summaryMetrics', 'hyperparameters',
+        ])
+      ) {
+        keysToInvalidate.push(experimentKeys.runFacetsPrefix(spaceId));
       }
-
       if (body.status !== undefined) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        keysToInvalidate.push(experimentKeys.groupsPrefix(spaceId));
       }
-
+      if (hasAnyDefined(body, ['sweepId', 'status', 'summaryMetrics', 'hyperparameters'])) {
+        keysToInvalidate.push(experimentKeys.sweeps(spaceId));
+      }
       if (
-        body.sweepId !== undefined ||
-        body.status !== undefined ||
-        body.summaryMetrics !== undefined ||
-        body.hyperparameters !== undefined
+        hasAnyDefined(body, [
+          'name', 'isBaseline', 'isSota', 'summaryMetrics', 'hyperparameters', 'benchmarkName',
+        ])
       ) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        keysToInvalidate.push(experimentKeys.comparePrefix(spaceId));
       }
-
-      if (
-        body.name !== undefined ||
-        body.isBaseline !== undefined ||
-        body.isSota !== undefined ||
-        body.summaryMetrics !== undefined ||
-        body.hyperparameters !== undefined ||
-        body.benchmarkName !== undefined
-      ) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
-      }
+      invalidateMany(qc, keysToInvalidate);
     },
     onError: (err) => {
       sdkNotifyError('Failed to update run', err, 'exp-run-update-err');
@@ -339,94 +362,85 @@ export function useUpdateRunMutation(spaceId: string | null) {
   });
 }
 
-export function useDeleteRunsMutation(spaceId: string | null) {
+function useBatchRunActionMutation(
+  spaceId: string | null,
+  config: {
+    action: (resolvedSpaceId: string, runId: string) => Promise<unknown>;
+    successLabel: (count: number) => string;
+    errorLabel: string;
+    removeFromCache?: boolean;
+    invalidateKeys: (resolvedSpaceId: string) => ReadonlyArray<readonly unknown[]>;
+  },
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (runIds: string[]) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
-      await Promise.all(runIds.map((id) => runClient.remove(spaceId, id)));
+      await Promise.all(runIds.map((id) => config.action(spaceId, id)));
       return { count: runIds.length };
     },
     onSuccess: ({ count }) => {
-      sdkNotify.success(
-        count === 1 ? 'Run moved to trash' : `${count} runs moved to trash`,
-        { id: 'exp-run-trash' },
-      );
+      sdkNotify.success(config.successLabel(count), { id: 'exp-run-trash' });
     },
-    onSettled: () => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
+    onSettled: (_data, _err, runIds) => {
+      if (!spaceId) return;
+      if (config.removeFromCache) {
+        for (const id of runIds) {
+          qc.removeQueries({ queryKey: experimentKeys.runById(spaceId, id) });
+        }
       }
+      invalidateMany(qc, config.invalidateKeys(spaceId));
     },
     onError: (err) => {
-      sdkNotifyError('Failed to move runs to trash', err, 'exp-run-trash-err');
+      sdkNotifyError(config.errorLabel, err, 'exp-run-trash-err');
     },
+  });
+}
+
+export function useDeleteRunsMutation(spaceId: string | null) {
+  return useBatchRunActionMutation(spaceId, {
+    action: (idSpace, id) => runClient.remove(idSpace, id),
+    successLabel: (n) => (n === 1 ? 'Run moved to trash' : `${n} runs moved to trash`),
+    errorLabel: 'Failed to move runs to trash',
+    invalidateKeys: (s) => [
+      experimentKeys.runsPrefix(s),
+      experimentKeys.runFacetsPrefix(s),
+      experimentKeys.groupsPrefix(s),
+      experimentKeys.comparePrefix(s),
+      experimentKeys.sweeps(s),
+      experimentKeys.artifactsPrefix(s),
+    ],
   });
 }
 
 export function useRestoreRunsMutation(spaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (runIds: string[]) => {
-      if (!spaceId) throw new Error('Workspace space is not ready');
-      await Promise.all(runIds.map((id) => runClient.restore(spaceId, id)));
-      return { count: runIds.length };
-    },
-    onSuccess: ({ count }) => {
-      sdkNotify.success(
-        count === 1 ? 'Run restored' : `${count} runs restored`,
-        { id: 'exp-run-trash' },
-      );
-    },
-    onSettled: () => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
-      }
-    },
-    onError: (err) => {
-      sdkNotifyError('Failed to restore runs', err, 'exp-run-trash-err');
-    },
+  return useBatchRunActionMutation(spaceId, {
+    action: (idSpace, id) => runClient.restore(idSpace, id),
+    successLabel: (n) => (n === 1 ? 'Run restored' : `${n} runs restored`),
+    errorLabel: 'Failed to restore runs',
+    invalidateKeys: (s) => [
+      experimentKeys.runsPrefix(s),
+      experimentKeys.runFacetsPrefix(s),
+      experimentKeys.groupsPrefix(s),
+    ],
   });
 }
 
 export function useHardDeleteRunsMutation(spaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (runIds: string[]) => {
-      if (!spaceId) throw new Error('Workspace space is not ready');
-      await Promise.all(runIds.map((id) => runClient.hardRemove(spaceId, id)));
-      return { count: runIds.length };
-    },
-    onSuccess: ({ count }) => {
-      sdkNotify.success(
-        count === 1 ? 'Run permanently deleted' : `${count} runs permanently deleted`,
-        { id: 'exp-run-trash' },
-      );
-    },
-    onSettled: (_data, _err, runIds) => {
-      if (spaceId) {
-        for (const id of runIds) {
-          qc.removeQueries({ queryKey: experimentKeys.runById(spaceId, id) });
-        }
-        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.compareMatrixPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
-        void qc.invalidateQueries({ queryKey: experimentKeys.capsules(spaceId) });
-      }
-    },
-    onError: (err) => {
-      sdkNotifyError('Failed to delete runs permanently', err, 'exp-run-trash-err');
-    },
+  return useBatchRunActionMutation(spaceId, {
+    action: (idSpace, id) => runClient.hardRemove(idSpace, id),
+    successLabel: (n) => (n === 1 ? 'Run permanently deleted' : `${n} runs permanently deleted`),
+    errorLabel: 'Failed to delete runs permanently',
+    removeFromCache: true,
+    invalidateKeys: (s) => [
+      experimentKeys.runsPrefix(s),
+      experimentKeys.runFacetsPrefix(s),
+      experimentKeys.groupsPrefix(s),
+      experimentKeys.comparePrefix(s),
+      experimentKeys.compareMatrixPrefix(s),
+      experimentKeys.sweeps(s),
+      experimentKeys.artifactsPrefix(s),
+      experimentKeys.capsules(s),
+    ],
   });
 }

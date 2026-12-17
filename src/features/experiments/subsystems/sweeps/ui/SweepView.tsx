@@ -29,6 +29,7 @@ import {
 import type { SweepMethod } from '../types/sweep.types';
 import { SweepDetailPanel } from './SweepDetailPanel';
 
+import { Button } from '@/shared/components/ui/button';
 interface SweepViewProps {
   spaceId: string | null;
   groups: ExperimentItem[];
@@ -204,13 +205,13 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                     >
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button variant="ghost" size="icon-xs"
                             type="button"
                             aria-label={`Actions for ${sw.name}`}
                             className="relative inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                           >
                             <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                           align="end"

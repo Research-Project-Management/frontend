@@ -6,6 +6,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
+import { Button } from '@/shared/components/ui/button';
 interface SidebarHeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -88,18 +89,18 @@ export function SidebarHeader({
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost" size="icon-xs"
                 type="button"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                 }}
                 onClick={handleClear}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
                 aria-label="Clear group search"
               >
                 <X className="size-3 shrink-0" strokeWidth={1.5} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" sideOffset={6}>
               Clear search
@@ -115,14 +116,14 @@ export function SidebarHeader({
           <div className="flex items-center gap-0.5 shrink-0">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={expandSearch}
                   aria-label="Search experiment groups"
-                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden h-auto has-[>svg]:px-1.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
                 >
                   <Search className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" sideOffset={6}>
                 Search groups
@@ -132,14 +133,14 @@ export function SidebarHeader({
             {canEdit && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={onCreateGroup}
                     aria-label="New experiment group"
-                    className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                    className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden h-auto has-[>svg]:px-1.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
                   >
                     <FolderPlus className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="start" sideOffset={6}>
                   New group
@@ -149,14 +150,14 @@ export function SidebarHeader({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={onToggleCollapse}
                   aria-label="Collapse sidebar"
-                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden h-auto has-[>svg]:px-1.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
                 >
                   <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" sideOffset={6}>
                 Collapse sidebar

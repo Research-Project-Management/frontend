@@ -28,6 +28,7 @@ import {
   AnnotationsBottomSelectorDock,
   renderAnnotationTypeIcon,
 } from './AnnotationCardControls';
+import { Button } from '@/shared/components/ui/button';
 
 export { AnnotationsBottomSelectorDock };
 
@@ -159,28 +160,28 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
                 <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                   {isDeletingCurrent ? (
                     <div className="flex items-center gap-1">
-                      <button
+                      <Button variant="ghost"
                         type="button" onClick={() => onConfirmDelete(annotation)} aria-label="Confirm delete"
-                        className="size-6 sm:size-5 rounded-md text-destructive hover:bg-destructive/10 flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-destructive/10 size-6 sm:size-5 rounded-md text-destructive hover:bg-destructive/10 flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
                       >
                         <Check className="size-3" strokeWidth={1.5} />
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost"
                         type="button" onClick={onCancelDelete} aria-label="Cancel"
-                        className="size-6 sm:size-5 rounded-md text-foreground hover:bg-muted flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 sm:size-5 rounded-md text-foreground hover:bg-muted flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
                       >
                         <X className="size-3" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost"
                           type="button" aria-label="More options"
-                          className="size-6 sm:size-5 rounded-md text-foreground hover:bg-muted flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 sm:size-5 rounded-md text-foreground hover:bg-muted flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
                         >
                           <MoreHorizontal className="size-3.5" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48 text-12 bg-popover border border-border shadow-raised-200 rounded-md p-1 z-50 font-sans">
                         {onAskAi && (annotation.quoteText || annotation.comment) && (
@@ -350,13 +351,13 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
                       <p className="leading-relaxed select-text flex-1 break-words">{annotation.comment}</p>
                     </div>
                   ) : isSelected ? (
-                    <button
+                    <Button variant="ghost"
                       type="button" onClick={(e) => { e.stopPropagation(); onStartEdit(annotation.id); }}
-                      className="flex items-center gap-1.5 mt-1 text-11 text-muted-foreground hover:text-foreground cursor-pointer transition-colors py-0.5 group/comment"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center gap-1.5 mt-1 text-11 text-muted-foreground hover:text-foreground cursor-pointer transition-colors py-0.5 group/comment"
                     >
                       <MessageSquare className="size-3 text-muted-foreground group-hover/comment:text-foreground shrink-0" strokeWidth={1.5} />
                       <span>Add comment...</span>
-                    </button>
+                    </Button>
                   ) : null}
 
                   {annotation.tags && annotation.tags.length > 0 && (

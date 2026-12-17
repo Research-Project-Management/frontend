@@ -15,7 +15,7 @@ import { experimentKeys } from '../../sdk/keys';
 import type {
   ExperimentRunItem,
   MetricPointItem,
-  RunListResponse,
+  RunListCacheData,
   RunLogItem,
 } from '../../types/run.types';
 import {
@@ -94,7 +94,7 @@ export function applyExperimentsRunStreamToCache(
       }
       if (Object.keys(latestByKey).length > 0) {
         const nowIso = new Date().toISOString();
-        queryClient.setQueriesData<RunListResponse>(
+        queryClient.setQueriesData<RunListCacheData>(
           { queryKey: experimentKeys.runsPrefix(spaceId) },
           (old) =>
             patchRunInListResponse(old, runId, (prev) => ({

@@ -43,6 +43,8 @@ import {
   ContextMenuSubContent,
 } from '@/shared/components/ui/context-menu';
 import { executeExportCollectionFormat } from '@/features/library/core/coordinator/citation.coordinator';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export interface CollectionContextMenuProps {
   node: TreeNode;
@@ -143,23 +145,23 @@ function CollectionTargetSublist({
           }}
         >
           <Search className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter collections..."
             aria-label="Filter collections"
-            className="flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-11 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
           {query && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear collection filter"
-              className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -392,14 +394,14 @@ export function CollectionContextMenu({
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover/node:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground focus-visible:opacity-100 border border-transparent hover:border-border/50 hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover/node:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground focus-visible:opacity-100 border border-transparent hover:border-border/50 hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
           onClick={(e) => e.stopPropagation()}
           aria-label={`Options for ${node.name}`}
         >
           <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"

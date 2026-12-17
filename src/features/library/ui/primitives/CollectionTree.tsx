@@ -17,6 +17,8 @@ import {
 import type { Collection, CollectionActionHandlers } from '@/features/library/types/core.types';
 import { ContextMenu, ContextMenuTrigger } from '@/shared/components/ui/context-menu';
 import { CollectionContextMenu, CollectionRightClickMenu } from './CollectionContextMenu';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export type { TreeNode, CollectionActionHandlers };
 
@@ -223,7 +225,7 @@ export const CollectionNode = memo(function CollectionNode({
             style={{ paddingLeft: `${paddingLeft}px` }}
           >
             <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-            <input
+            <Input
               autoFocus
               value={renameValue}
               onChange={(e) => onRenameValueChange(e.target.value)}
@@ -232,7 +234,7 @@ export const CollectionNode = memo(function CollectionNode({
                 if (e.key === 'Enter') onSubmitRename(node.id);
                 if (e.key === 'Escape') onSubmitRename('__cancel__');
               }}
-              className="h-7 w-full min-w-0 rounded-md border border-border bg-background px-2 text-13 font-normal focus:outline-none focus:ring-1 focus:ring-ring shadow-none text-foreground"
+              className="py-0 h-7 w-full min-w-0 rounded-md border border-border bg-background px-2 text-13 font-normal focus:outline-none focus:ring-1 focus:ring-ring shadow-none text-foreground"
             />
           </div>
         ) : (
@@ -300,7 +302,7 @@ export const CollectionNode = memo(function CollectionNode({
                 {hasChildren && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -308,7 +310,7 @@ export const CollectionNode = memo(function CollectionNode({
                           setIsOpen((v) => !v);
                         }}
                         aria-label={effectiveIsOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
-                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-2 md:before:hidden"
                       >
                         <ChevronRight
                           className={cn(
@@ -317,7 +319,7 @@ export const CollectionNode = memo(function CollectionNode({
                           )}
                           strokeWidth={1.5}
                         />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent
                       side="bottom"

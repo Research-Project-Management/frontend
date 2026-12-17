@@ -42,6 +42,7 @@ import {
   getPublicationVenue,
 } from '@/features/library/core/view-models/library.view-model';
 import { getItemTypeDefinition } from '@/features/library/core/view-models/library.view-model';
+import { Button } from '@/shared/components/ui/button';
 
 interface ItemTableRowProps {
   item: Item;
@@ -313,7 +314,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                 {isStarred && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -321,11 +322,11 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                             onToggleStar(item, isStarred);
                           }
                         }}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background/80 inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"
                         aria-label="Remove from Starred"
                       >
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>Starred (click to unstar)</TooltipContent>
                   </Tooltip>
@@ -353,7 +354,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                 {hasAttachment && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -364,11 +365,11 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                             openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }));
                           }
                         }}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"
+                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background/80 inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"
                         aria-label="Open attachment"
                       >
                         <Paperclip className="size-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>
                       {attachmentCount > 1 ? `Open attachment (${attachmentCount})` : 'Open attachment'}

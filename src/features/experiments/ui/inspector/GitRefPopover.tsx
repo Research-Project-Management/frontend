@@ -121,17 +121,17 @@ export function GitRefPopover({
       {editable ? (
         <Popover open={open} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Edit Git branch and commit"
               className={cn(
-                'flex flex-1 items-center gap-1.5 h-7 px-2 rounded-md font-mono text-12 text-foreground min-w-0 text-left transition-colors cursor-pointer',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2', 'flex flex-1 items-center gap-1.5 h-7 px-2 rounded-md font-mono text-12 text-foreground min-w-0 text-left transition-colors cursor-pointer',
                 'hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 open && 'bg-muted',
               )}
             >
               {displayBody}
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
@@ -160,19 +160,19 @@ export function GitRefPopover({
               {suggestions.length > 0 && (
                 <div className="flex flex-wrap gap-1 pt-0.5">
                   {suggestions.slice(0, 5).map((branch) => (
-                    <button
+                    <Button variant="ghost"
                       key={branch}
                       type="button"
                       onClick={() => setBranchDraft(branch)}
                       className={cn(
-                        'px-1.5 py-0.5 rounded-sm text-11 font-mono border transition-colors cursor-pointer',
+                        'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-1.5', 'px-1.5 py-0.5 rounded-sm text-11 font-mono border transition-colors cursor-pointer',
                         trimmedBranch === branch
                           ? 'bg-primary/10 border-primary/40 text-foreground'
                           : 'bg-muted/50 border-border text-muted-foreground hover:text-foreground hover:bg-muted',
                       )}
                     >
                       {branch}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -250,7 +250,7 @@ export function GitRefPopover({
       )}
 
       {run.gitCommit && (
-        <button
+        <Button variant="ghost" size="icon-xs"
           type="button"
           onClick={() => void handleCopyCommit()}
           title={copied ? 'Copied SHA' : `Copy commit SHA (${run.gitCommit})`}
@@ -262,7 +262,7 @@ export function GitRefPopover({
           ) : (
             <Copy className="size-3" />
           )}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -9,6 +9,8 @@ import { formatShortDate } from '../../core/view-models/run.vm';
 import type { ParamMap, ScalarValue } from '../../types/common.types';
 import { parseScalarParamValue } from '../modals/KeyValueRowsField';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 interface ParamsSectionProps {
   hyperparameters: ParamMap;
   editedParamKeys?: Record<string, string>;
@@ -113,7 +115,7 @@ function ParamRow({
       )}
     >
       {isEditingKey && editable ? (
-        <input
+        <Input
           autoFocus
           type="text"
           value={keyDraft}
@@ -134,17 +136,17 @@ function ParamRow({
           className="h-6 w-full min-w-0 rounded-sm border border-primary bg-background px-1.5 font-sans text-12 text-foreground outline-none ring-1 ring-ring"
         />
       ) : editable ? (
-        <button
+        <Button variant="ghost"
           type="button"
           title={paramKey}
           onClick={() => {
             setKeyDraft(paramKey);
             setIsEditingKey(true);
           }}
-          className="w-full min-w-0 text-left font-sans text-muted-foreground hover:text-foreground truncate cursor-text rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+          className="w-full min-w-0 text-left font-sans text-muted-foreground hover:text-foreground truncate cursor-text rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors h-auto has-[>svg]:px-1 gap-0 font-normal text-[length:inherit] justify-start hover:bg-transparent"
         >
           {paramKey}
-        </button>
+        </Button>
       ) : (
         <span title={paramKey} className="font-sans text-muted-foreground truncate cursor-default">
           {paramKey}
@@ -169,7 +171,7 @@ function ParamRow({
         )}
 
         {isEditing && editable ? (
-          <input
+          <Input
             autoFocus
             type="text"
             value={draft}
@@ -190,17 +192,17 @@ function ParamRow({
             className="h-6 w-32 rounded-sm border border-primary bg-background px-1.5 text-right font-mono tabular-nums text-12 text-foreground outline-none ring-1 ring-ring"
           />
         ) : editable ? (
-          <button
+          <Button variant="ghost"
             type="button"
             title={displayValue}
             onClick={() => {
               setDraft(displayValue);
               setIsEditing(true);
             }}
-            className="font-mono tabular-nums text-foreground truncate max-w-[160px] cursor-text hover:bg-muted/70 rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+            className="font-mono tabular-nums text-foreground truncate max-w-[160px] cursor-text hover:bg-muted/70 rounded-sm px-1 -mx-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors h-auto has-[>svg]:px-1 gap-0 font-normal text-[length:inherit]"
           >
             {displayValue}
-          </button>
+          </Button>
         ) : (
           <span
             title={displayValue}
@@ -211,14 +213,14 @@ function ParamRow({
         )}
 
         {editable && !(isEditing || isEditingKey) && (
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label={`Remove parameter ${paramKey}`}
             onClick={() => onRemove(paramKey)}
-            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -344,7 +346,7 @@ export function ParamsSection({
           }}
           className="flex items-center gap-1.5 px-1.5 py-1 rounded-md"
         >
-          <input
+          <Input
             autoFocus
             type="text"
             value={newKey}
@@ -366,7 +368,7 @@ export function ParamsSection({
             aria-label="New parameter name"
             className="h-7 flex-1 min-w-0 rounded-md border border-border bg-background px-2 font-sans text-12 text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <input
+          <Input
             ref={newValueInputRef}
             type="text"
             value={newValue}
@@ -384,7 +386,7 @@ export function ParamsSection({
             aria-label="New parameter value"
             className="h-7 w-24 rounded-md border border-border bg-background px-2 text-right font-mono tabular-nums text-12 text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label="Cancel adding parameter"
             onMouseDown={(e) => {
@@ -394,7 +396,7 @@ export function ParamsSection({
             className="size-6 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -11,6 +11,8 @@ import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../types/run.types';
 import { RunStatusGlyph } from '../runs/RunStatusGlyph';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 interface SearchableRunPickerFieldProps {
   id: string;
   runs: readonly ExperimentRunItem[];
@@ -63,7 +65,7 @@ export function SearchableRunPickerField({
   return (
     <Popover modal={true} open={pickerOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           id={id}
           type="button"
           role="combobox"
@@ -72,7 +74,7 @@ export function SearchableRunPickerField({
           aria-label={triggerAriaLabel}
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
-          className="flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-left text-13 text-foreground transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-left text-13 text-foreground transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive cursor-pointer"
         >
           <span
             className={cn(
@@ -83,7 +85,7 @@ export function SearchableRunPickerField({
             {selectedRun ? selectedRun.name : placeholder}
           </span>
           <ChevronDown className="size-4 opacity-50 shrink-0" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -97,7 +99,7 @@ export function SearchableRunPickerField({
       >
         <div className="flex items-center gap-2 px-2.5 h-8.5 border-b border-border">
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             value={searchQuery}
@@ -118,17 +120,17 @@ export function SearchableRunPickerField({
             }}
             placeholder={searchPlaceholder}
             aria-label={searchAriaLabel}
-            className="flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
           {searchQuery && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onSearchChange('')}
               aria-label="Clear run search"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 h-auto has-[>svg]:px-0.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
             >
               <X className="size-3 shrink-0" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -145,7 +147,7 @@ export function SearchableRunPickerField({
             runs.map((run) => {
               const isSelected = run.id === selectedRun?.id;
               return (
-                <button
+                <Button variant="ghost"
                   key={run.id}
                   type="button"
                   role="option"
@@ -155,7 +157,7 @@ export function SearchableRunPickerField({
                     handleOpenChange(false);
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-13 cursor-pointer hover:bg-muted',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-13 cursor-pointer hover:bg-muted',
                     isSelected && 'bg-muted/70 font-medium',
                   )}
                 >
@@ -173,7 +175,7 @@ export function SearchableRunPickerField({
                       <Check className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                     )}
                   </div>
-                </button>
+                </Button>
               );
             })
           )}

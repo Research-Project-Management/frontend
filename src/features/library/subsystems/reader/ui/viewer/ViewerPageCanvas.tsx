@@ -19,6 +19,8 @@ import type { SemanticPageOverlay } from '@/features/library/subsystems/reader/c
 import { PageAnnotationOverlay } from '@/features/library/subsystems/reader/ui/viewer/PageAnnotationOverlay';
 import { PageSemanticOverlay } from '@/features/library/subsystems/reader/ui/viewer/PageSemanticOverlay';
 import { PagePdfLinkOverlay } from '@/features/library/subsystems/reader/ui/viewer/PagePdfLinkOverlay';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export type { InlineTextInputState, AreaSelectionState, InkDrawingState };
 
@@ -233,7 +235,7 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <input
+          <Input
             type="text"
             autoFocus
             aria-label="Text annotation"
@@ -246,18 +248,18 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
               if (e.key === 'Enter') onSaveInlineText();
               else if (e.key === 'Escape') onInlineTextChange(null);
             }}
-            className="text-12 px-2 py-1 rounded border border-border bg-muted text-foreground w-56 font-sans focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-auto text-12 px-2 py-1 rounded border border-border bg-muted text-foreground w-56 font-sans focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onSaveInlineText}
-                className="size-6 rounded-md text-primary hover:bg-primary/10 flex items-center justify-center cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-primary/10 size-6 rounded-md text-primary hover:bg-primary/10 flex items-center justify-center cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Save text (Enter)"
               >
                 <Check className="size-3.5" strokeWidth={2} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6} className="text-11">
               Save text (Enter)
@@ -265,14 +267,14 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onInlineTextChange(null)}
-                className="size-6 rounded-md text-muted-foreground hover:bg-muted flex items-center justify-center cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 rounded-md text-muted-foreground hover:bg-muted flex items-center justify-center cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Cancel (Esc)"
               >
                 <X className="size-3.5" strokeWidth={2} />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6} className="text-11">
               Cancel (Esc)

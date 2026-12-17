@@ -105,10 +105,10 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
         className="w-72 max-h-[85vh] overflow-y-auto p-3 rounded-md text-12 border border-border bg-popover text-popover-foreground shadow-overlay space-y-3 select-none"
       >
         <div>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setColumnsOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+            className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer h-auto has-[>svg]:px-1 gap-0 rounded-none whitespace-normal hover:bg-transparent"
           >
             <span>Columns</span>
             <ChevronDown
@@ -117,7 +117,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                 !columnsOpen && '-rotate-90',
               )}
             />
-          </button>
+          </Button>
 
           {columnsOpen && (
             <div className="flex flex-wrap items-center gap-1 pt-1.5 px-0.5">
@@ -133,20 +133,20 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
               {visibleColumnOptions.map((col) => {
                 const selected = columns[col.key];
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={col.key}
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleColumn(col.key)}
                     className={cn(
-                      'h-6 px-2 text-11 rounded-md border transition-colors cursor-pointer inline-flex items-center justify-center',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'h-6 px-2 text-11 rounded-md border transition-colors cursor-pointer inline-flex items-center justify-center',
                       selected
                         ? 'border-primary bg-primary text-primary-foreground font-medium'
                         : 'border-border bg-background text-foreground hover:bg-muted font-normal',
                     )}
                   >
                     {col.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -155,38 +155,38 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
 
         <div className="border-t border-border pt-2.5">
           <div className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setOrderByOpen((v) => !v)}
-              className="text-12 font-medium text-foreground cursor-pointer"
+              className="text-12 font-medium text-foreground cursor-pointer h-auto px-0 py-0 has-[>svg]:px-0 gap-0 rounded-none whitespace-normal hover:bg-transparent"
             >
               <span>Order by</span>
-            </button>
+            </Button>
             <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={flipDirection}
                     aria-label="Toggle sort direction"
-                    className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                    className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden h-auto has-[>svg]:px-0.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
                   >
                     {orderDirection === 'asc' ? (
                       <ArrowUpNarrowWide className="size-3.5 shrink-0" />
                     ) : (
                       <ArrowDownNarrowWide className="size-3.5 shrink-0" />
                     )}
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                   {orderDirection === 'asc' ? 'Ascending' : 'Descending'}
                 </TooltipContent>
               </Tooltip>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setOrderByOpen((v) => !v)}
                 aria-label={orderByOpen ? 'Collapse order by' : 'Expand order by'}
-                className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden h-auto has-[>svg]:px-0.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
               >
                 <ChevronDown
                   className={cn(
@@ -194,7 +194,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                     !orderByOpen && '-rotate-90',
                   )}
                 />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -203,14 +203,14 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
               {ORDER_BY_OPTIONS.map((opt) => {
                 const selected = orderBy === opt.value;
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={opt.value}
                     type="button"
                     role="radio"
                     aria-checked={selected}
                     onClick={() => selectOrderBy(opt.value)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 py-1 px-2 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'flex w-full items-center justify-between gap-2 py-1 px-2 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       selected ? 'bg-muted/70 font-medium' : 'font-normal',
                     )}
                   >
@@ -218,7 +218,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                     {selected && (
                       <Check className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

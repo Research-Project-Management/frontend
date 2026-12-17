@@ -18,6 +18,8 @@ import {
 import { getCollectionAncestorPath } from '@/features/library/core/view-models/library.view-model';
 import type { Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 export interface CollectionStaticOption {
   value: string;
@@ -134,7 +136,7 @@ export function SearchableCollectionSelect({
   return (
     <Popover modal={true} open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           id={id}
           type="button"
           role="combobox"
@@ -142,7 +144,7 @@ export function SearchableCollectionSelect({
           aria-label={ariaLabel}
           disabled={disabled}
           className={cn(
-            'w-full h-8 px-2.5 rounded-md border border-border bg-background text-13 text-foreground flex items-center justify-between gap-2 hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+            'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5', 'w-full h-8 px-2.5 rounded-md border border-border bg-background text-13 text-foreground flex items-center justify-between gap-2 hover:border-border-hover focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
             triggerClassName,
           )}
         >
@@ -162,7 +164,7 @@ export function SearchableCollectionSelect({
             className="size-3.5 text-muted-foreground shrink-0"
             strokeWidth={1.5}
           />
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent
@@ -178,24 +180,24 @@ export function SearchableCollectionSelect({
             className="size-3.5 text-muted-foreground shrink-0"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             autoFocus
-            className="flex-1 min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none border-none"
           />
           {query && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear collection filter"
-              className="size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-4 flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -212,7 +214,7 @@ export function SearchableCollectionSelect({
             filteredOptions.map((opt) => {
               const isSelected = opt.value === value;
               return (
-                <button
+                <Button variant="ghost"
                   key={opt.value}
                   type="button"
                   role="option"
@@ -222,7 +224,7 @@ export function SearchableCollectionSelect({
                     handleOpenChange(false);
                   }}
                   className={cn(
-                    'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted/60 font-normal',
@@ -240,7 +242,7 @@ export function SearchableCollectionSelect({
                       strokeWidth={1.75}
                     />
                   )}
-                </button>
+                </Button>
               );
             })
           )}

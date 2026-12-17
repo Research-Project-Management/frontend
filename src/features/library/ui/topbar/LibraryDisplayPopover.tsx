@@ -132,10 +132,10 @@ export function LibraryDisplayPopover({
       >
         {/* 1. Display Properties (Columns) */}
         <div>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setColumnsOpen(!columnsOpen)}
-            className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer select-none"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer select-none"
           >
             <span>Columns</span>
             {columnsOpen ? (
@@ -143,7 +143,7 @@ export function LibraryDisplayPopover({
             ) : (
               <ChevronDown className="size-3.5 text-foreground shrink-0" />
             )}
-          </button>
+          </Button>
 
           {columnsOpen && (
             <div className="flex flex-wrap items-center gap-1 pt-1 px-0.5 select-none">
@@ -158,20 +158,20 @@ export function LibraryDisplayPopover({
               {COLUMN_ITEMS.map((item) => {
                 const isSelected = columns[item.key];
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={item.key}
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleColumnToggle(item.key)}
                     className={cn(
-                      "h-6 px-2 text-11 font-medium rounded-md border transition-colors cursor-pointer select-none inline-flex items-center justify-center",
+                      'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', "h-6 px-2 text-11 font-medium rounded-md border transition-colors cursor-pointer select-none inline-flex items-center justify-center",
                       isSelected
                         ? "border-primary bg-primary text-primary-foreground font-medium"
                         : "border-border bg-background text-foreground hover:bg-muted font-normal",
                     )}
                   >
                     {item.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -183,21 +183,21 @@ export function LibraryDisplayPopover({
         {/* 2. Order by */}
         <div>
           <div className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground select-none">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setOrderByOpen(!orderByOpen)}
-              className="text-12 font-medium text-foreground cursor-pointer"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-12 font-medium text-foreground cursor-pointer"
             >
               <span>Order by</span>
-            </button>
+            </Button>
 
             <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={toggleOrderDirection}
-                    className="p-0.5 text-foreground hover:bg-muted rounded cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted p-0.5 text-foreground hover:bg-muted rounded cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden"
                     aria-label="Toggle sort direction"
                   >
                     {orderDirection === "asc" ? (
@@ -205,17 +205,17 @@ export function LibraryDisplayPopover({
                     ) : (
                       <ArrowDownNarrowWide className="size-3.5 text-foreground shrink-0" />
                     )}
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                   {orderDirection === "asc" ? "Ascending" : "Descending"}
                 </TooltipContent>
               </Tooltip>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setOrderByOpen(!orderByOpen)}
-                className="p-0.5 text-foreground hover:bg-muted rounded cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent hover:bg-muted p-0.5 text-foreground hover:bg-muted rounded cursor-pointer transition-colors relative before:absolute before:-inset-2 md:before:hidden"
                 aria-label={
                   orderByOpen ? "Collapse order by" : "Expand order by"
                 }
@@ -225,7 +225,7 @@ export function LibraryDisplayPopover({
                 ) : (
                   <ChevronDown className="size-3.5 shrink-0 text-foreground" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
 

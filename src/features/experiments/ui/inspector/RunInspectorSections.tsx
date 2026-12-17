@@ -25,6 +25,7 @@ import { OverviewSection } from './OverviewSection';
 import { ParamsSection } from './ParamsSection';
 import { RunArtifactsSection } from './RunArtifactsSection';
 import { RunTagsField } from './RunTagsField';
+import { Button } from '@/shared/components/ui/button';
 
 interface RunInspectorSectionsProps {
   spaceId: string | null;
@@ -261,7 +262,7 @@ export function RunInspectorSections({
             logs.length > 0 || hasActiveLogFilter ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -275,14 +276,14 @@ export function RunInspectorSections({
                     }}
                     aria-label={isLogFilterOpen ? 'Hide log filters' : 'Filter console logs'}
                     aria-pressed={isLogFilterOpen}
-                    className={`relative size-5 rounded flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden ${
+                    className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 relative size-5 rounded flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden ${
                       isLogFilterOpen
                         ? 'bg-muted text-foreground'
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                     }`}
                   >
                     <Search className="size-3.5 shrink-0" strokeWidth={1.5} />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6}>
                   {isLogFilterOpen ? 'Hide log filters' : 'Filter console logs'}

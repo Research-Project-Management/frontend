@@ -4,7 +4,6 @@ import React from 'react';
 import type { ExperimentsViewId, RunDisplayOptions } from '../../types/common.types';
 import type { ExperimentItem } from '../../types/group.types';
 import type { ExperimentRunItem } from '../../types/run.types';
-import { RunPaginationBar } from './RunPaginationBar';
 import { RunTableEmptyState } from './RunTableEmptyState';
 
 export function selectRunsByIds(
@@ -89,16 +88,10 @@ interface RunTableEmptyViewProps {
   canEdit: boolean;
   hasActiveFilters: boolean;
   emptyAction?: React.ReactNode;
-  totalRuns?: number;
-  pageIndex: number;
-  pageSize: number;
-  onPageIndexChange?: (idx: number) => void;
-  onPageSizeChange?: (size: number) => void;
 }
 
 /**
- * Renders the RunTable empty state, keeping a recovery pagination footer visible
- * when an out-of-range page leaves zero items on screen.
+ * Renders the RunTable empty state when no runs match the current cursor view.
  */
 export function RunTableEmptyView({
   spaceId,
@@ -108,50 +101,16 @@ export function RunTableEmptyView({
   canEdit,
   hasActiveFilters,
   emptyAction,
-  totalRuns,
-  pageIndex,
-  pageSize,
-  onPageIndexChange,
-  onPageSizeChange,
 }: RunTableEmptyViewProps) {
-  const showRecoveryPagination =
-    (totalRuns ?? 0) > 0 && pageIndex > 0 && onPageIndexChange && onPageSizeChange;
-
-  if (!showRecoveryPagination) {
-    return (
-      <RunTableEmptyState
-        spaceId={spaceId}
-        activeView={activeView}
-        isTrashView={isTrashView}
-        deletedGroups={deletedGroups}
-        canEdit={canEdit}
-        hasActiveFilters={hasActiveFilters}
-        emptyAction={emptyAction}
-      />
-    );
-  }
-
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-auto">
-        <RunTableEmptyState
-          spaceId={spaceId}
-          activeView={activeView}
-          isTrashView={isTrashView}
-          deletedGroups={deletedGroups}
-          canEdit={canEdit}
-          hasActiveFilters={hasActiveFilters}
-          emptyAction={emptyAction}
-        />
-      </div>
-      <RunPaginationBar
-        totalRuns={totalRuns ?? 0}
-        pageIndex={pageIndex}
-        pageSize={pageSize}
-        currentCount={0}
-        onPageIndexChange={onPageIndexChange}
-        onPageSizeChange={onPageSizeChange}
-      />
-    </div>
+    <RunTableEmptyState
+      spaceId={spaceId}
+      activeView={activeView}
+      isTrashView={isTrashView}
+      deletedGroups={deletedGroups}
+      canEdit={canEdit}
+      hasActiveFilters={hasActiveFilters}
+      emptyAction={emptyAction}
+    />
   );
 }

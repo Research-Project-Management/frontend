@@ -1,107 +1,70 @@
 'use client';
 
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
 
 interface RunPaginationBarProps {
+  loadedCount: number;
   totalRuns: number;
-  pageIndex: number;
-  pageSize: number;
-  currentCount: number;
-  onPageIndexChange: (nextIndex: number) => void;
-  onPageSizeChange: (nextSize: number) => void;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
 }
 
 export function RunPaginationBar({
+  loadedCount,
   totalRuns,
-  pageIndex,
-  pageSize,
-  currentCount,
-  onPageIndexChange,
-  onPageSizeChange,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
 }: RunPaginationBarProps) {
-  const totalPages = Math.max(1, Math.ceil(totalRuns / Math.max(1, pageSize)));
-  const isEmptyPage = totalRuns === 0 || currentCount === 0;
-  const startRow = isEmptyPage ? 0 : pageIndex * pageSize + 1;
-  const endRow = isEmptyPage ? 0 : Math.min(totalRuns, startRow + currentCount - 1);
-  const canPrev = pageIndex > 0;
-  const canNext = pageIndex + 1 < totalPages;
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  if (totalRuns <= pageSize && pageIndex === 0) {
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, onLoadMore]);
+
+  if (!hasNextPage && !isFetchingNextPage) {
     return null;
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-4 py-2 text-12 text-muted-foreground shrink-0">
+    <div
+      ref={sentinelRef}
+      className="flex h-10 items-center justify-between gap-3 border-t border-border bg-background pl-4 pr-16 text-12 text-muted-foreground shrink-0"
+    >
       <span className="tabular-nums">
-        Rows {startRow}–{endRow} of {totalRuns}
+        {loadedCount} of {totalRuns}
       </span>
 
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1.5">
-          <span>Per page</span>
-          <Select
-            value={String(pageSize)}
-            onValueChange={(v) => onPageSizeChange(Number(v))}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-label="Rows per page"
-              className="data-[size=sm]:h-7 w-[72px] text-12 tabular-nums bg-background border-border rounded-md cursor-pointer"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent
-              position="popper"
-              align="end"
-              className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-            >
-              <SelectItem value="50" className="text-12 tabular-nums py-1 px-2">
-                50
-              </SelectItem>
-              <SelectItem value="100" className="text-12 tabular-nums py-1 px-2">
-                100
-              </SelectItem>
-              <SelectItem value="200" className="text-12 tabular-nums py-1 px-2">
-                200
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <span className="tabular-nums px-1">
-          Page {pageIndex + 1} / {totalPages}
-        </span>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          disabled={!canPrev}
-          onClick={() => onPageIndexChange(pageIndex - 1)}
-          aria-label="Previous page"
-        >
-          <ChevronLeft className="size-3.5" strokeWidth={1.5} />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          disabled={!canNext}
-          onClick={() => onPageIndexChange(pageIndex + 1)}
-          aria-label="Next page"
-        >
-          <ChevronRight className="size-3.5" strokeWidth={1.5} />
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={isFetchingNextPage}
+        onClick={onLoadMore}
+        aria-label={isFetchingNextPage ? 'Loading more runs' : 'Load more runs'}
+        className="h-7 px-2.5 text-12 text-foreground/80 hover:text-foreground"
+      >
+        {isFetchingNextPage && (
+          <Loader2 className="mr-1.5 size-3.5 animate-spin" strokeWidth={1.5} />
+        )}
+        {isFetchingNextPage ? 'Loading...' : 'Load more'}
+      </Button>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { cn } from '@/shared/lib/utils';
 import type { LatexFormatStyle } from '../types/compare.types';
+import { Button } from '@/shared/components/ui/button';
 
 export type LatexExportMode = LatexFormatStyle | 'macros';
 
@@ -99,20 +100,20 @@ export function ExportLatexOptionsPanel({
             {allMetricKeys.map((key) => {
               const active = chosenKeys.includes(key);
               return (
-                <button
+                <Button variant="ghost"
                   key={key}
                   type="button"
                   aria-pressed={active}
                   onClick={() => onToggleMetricKey(key)}
                   className={cn(
-                    'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
                     active
                       ? 'border-foreground/30 bg-muted text-foreground font-medium'
                       : 'border-border bg-background text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {key}
-                </button>
+                </Button>
               );
             })}
           </div>

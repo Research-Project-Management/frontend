@@ -37,6 +37,7 @@ import {
   ReaderColorPickerDropdown,
   ReaderAppearanceMenu,
 } from "@/features/library/subsystems/reader/ui/ReaderToolbarMenus";
+import { Input } from "@/shared/components/ui/input";
 
 export {
   ANNOTATION_PALETTE_COLORS,
@@ -312,7 +313,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
           }}
           className="flex items-center gap-1 font-mono text-11 ml-0.5 shrink-0"
         >
-          <input
+          <Input
             type="number"
             min={1}
             max={numPages || 1}
@@ -325,7 +326,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
                 e.currentTarget.blur();
               }
             }}
-            className="w-9 max-md:w-10 h-6 text-center text-11 max-md:text-16 font-mono rounded-md border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="px-0 py-0 w-9 max-md:w-10 h-6 text-center text-11 max-md:text-16 font-mono rounded-md border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             aria-label="Current page number"
           />
           <span className="text-muted-foreground text-11 font-mono">/</span>

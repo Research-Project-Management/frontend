@@ -4,6 +4,7 @@ import React from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { Button } from '@/shared/components/ui/button';
 
 interface ItemTableColGroupProps {
   columns: Partial<Record<string, boolean>>;
@@ -193,15 +194,15 @@ export function ItemTableHeader({
                 {isAllSelected ? 'Deselect all' : 'Select all'}
               </TooltipContent>
             </Tooltip>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onSort('title')}
               aria-sort={getAriaSort('title')}
-              className="flex items-center gap-1.5 cursor-pointer min-w-0 text-foreground text-12 font-medium bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-xs"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 flex items-center gap-1.5 cursor-pointer min-w-0 text-foreground text-12 font-medium bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-xs"
             >
               <span>Title</span>
               {renderSortIndicator('title')}
-            </button>
+            </Button>
           </div>
         </th>
 

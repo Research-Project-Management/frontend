@@ -4,6 +4,8 @@ import React, { useRef, useState } from 'react';
 import { MinusCircle, Tag } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 interface RunTagsFieldProps {
   tags: string[];
   editable: boolean;
@@ -64,7 +66,7 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
       />
 
       {isEditing && editable ? (
-        <input
+        <Input
           autoFocus
           type="text"
           value={draft}
@@ -82,7 +84,7 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
               setIsEditing(false);
             }
           }}
-          className="flex-1 min-w-0 bg-transparent text-12 text-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
+          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-12 text-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
         />
       ) : (
         <span
@@ -103,14 +105,14 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
       )}
 
       {editable && !isEditing && (
-        <button
+        <Button variant="ghost" size="icon-xs"
           type="button"
           aria-label={`Remove tag ${tag}`}
           onClick={() => onRemove(tag)}
-          className="size-5 shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-destructive hover:bg-muted transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="size-5 shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-destructive hover:bg-muted transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
         >
           <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -183,7 +185,7 @@ export function RunTagsField({
       {isAdding && (
         <div className="flex items-center gap-1.5 px-1.5 min-h-[26px] py-0.5 rounded-md bg-muted/60">
           <Tag className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-          <input
+          <Input
             autoFocus
             type="text"
             value={tagDraft}
@@ -200,19 +202,19 @@ export function RunTagsField({
             }}
             placeholder="Add tag..."
             aria-label="New run tag"
-            className="flex-1 min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
+            className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
           />
-          <button
+          <Button variant="ghost" size="icon-xs"
             type="button"
             aria-label="Cancel adding tag"
             onMouseDown={(e) => {
               e.preventDefault();
             }}
             onClick={cancelNew}
-            className="size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
       )}
     </div>

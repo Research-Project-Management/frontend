@@ -38,6 +38,7 @@ export const runClient = {
     if (params?.sortDir) qs.set('sortDir', params.sortDir);
     if (params?.limit) qs.set('limit', String(params.limit));
     if (params?.offset) qs.set('offset', String(params.offset));
+    if (params?.cursor) qs.set('cursor', params.cursor);
     const query = qs.toString();
     return apiGet<RunListResponse>(`${basePath(spaceId)}${query ? `?${query}` : ''}`);
   },

@@ -31,6 +31,7 @@ import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { filterGroups } from '../../core/view-models/group.vm';
 import type { ExperimentItem } from '../../types/group.types';
 
+import { Button } from '@/shared/components/ui/button';
 interface GroupNavSectionProps {
   spaceName: string;
   groups: ExperimentItem[];
@@ -81,11 +82,11 @@ export function GroupNavSection({
       <div className="relative group/root flex items-center w-full">
         <ContextMenu>
           <ContextMenuTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={selectRoot}
               className={cn(
-                'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-2.5 has-[>svg]:pr-8', 'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
                 isRootActive
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground hover:bg-muted group-hover/root:bg-muted font-normal',
@@ -95,7 +96,7 @@ export function GroupNavSection({
               <span className="min-w-0 truncate flex-1 tracking-tight text-foreground">
                 {spaceName}
               </span>
-            </button>
+            </Button>
           </ContextMenuTrigger>
 
           {canEdit && (
@@ -123,7 +124,7 @@ export function GroupNavSection({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost" size="icon-xs"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -139,7 +140,7 @@ export function GroupNavSection({
                 )}
                 strokeWidth={1.5}
               />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="start" sideOffset={6}>
             {isExpanded ? 'Collapse' : 'Expand'}
@@ -159,11 +160,11 @@ export function GroupNavSection({
               const isSelected = activeView === 'all-runs' && selectedGroupId === group.id;
 
               const rowButton = (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => selectGroup(group.id)}
                   className={cn(
-                    'relative flex h-8 w-full items-center gap-2.5 rounded-md pl-6 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
+                    'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-6 has-[>svg]:pr-8', 'relative flex h-8 w-full items-center gap-2.5 rounded-md pl-6 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted group-hover/row:bg-muted font-normal',
@@ -173,7 +174,7 @@ export function GroupNavSection({
                   <span className="min-w-0 flex-1 truncate tracking-tight text-foreground">
                     {group.name}
                   </span>
-                </button>
+                </Button>
               );
 
               return (
@@ -232,14 +233,14 @@ export function GroupNavSection({
                   {canEdit && (
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
-                        <button
+                        <Button variant="ghost" size="icon-xs"
                           type="button"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Options for ${group.name}`}
                           className="absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border/50 opacity-0 [@media(hover:none)]:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-2 md:before:hidden"
                         >
                           <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"

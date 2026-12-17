@@ -11,6 +11,8 @@ import { getPrimaryCreatorType } from '@/features/library/core/view-models/libra
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 
 interface CreatorFieldsProps {
   item?: Item;
@@ -270,7 +272,7 @@ export function CreatorFields({
                 {typeDefinition.creatorTypes[0]?.label || "Author"}
               </TooltipContent>
             </Tooltip>
-            <input
+            <Input
               type="text"
               aria-label="Author"
               value={emptyAuthorDraft}
@@ -327,7 +329,7 @@ export function CreatorFields({
                   keyboardEvent.currentTarget.blur();
                 }
               }}
-              className="flex-1 h-7 bg-transparent px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background text-foreground text-13 leading-normal outline-none min-w-0 font-normal font-sans"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 h-7 bg-transparent px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background text-foreground text-13 leading-normal outline-none min-w-0 font-normal font-sans"
             />
           </div>
         ) : null
@@ -342,10 +344,10 @@ export function CreatorFields({
           {authorEntries.length > MAX_COLLAPSED_AUTHORS && (
             <div className="grid grid-cols-[84px_1fr] gap-2 items-center py-0.5">
               <span />
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsAuthorsExpanded(!isAuthorsExpanded)}
-                className="flex items-center gap-1.5 text-11 text-foreground font-medium cursor-pointer py-0.5 px-2 hover:bg-muted focus-visible:outline-none rounded-md w-fit transition-colors select-none relative before:absolute before:-inset-1.5 md:before:hidden"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted flex items-center gap-1.5 text-11 text-foreground font-medium cursor-pointer py-0.5 px-2 hover:bg-muted focus-visible:outline-none rounded-md w-fit transition-colors select-none relative before:absolute before:-inset-1.5 md:before:hidden"
                 aria-expanded={isAuthorsExpanded}
               >
                 {isAuthorsExpanded ? (
@@ -367,7 +369,7 @@ export function CreatorFields({
                     <span>Show more</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -428,15 +430,15 @@ function CreatorRowItem({
         {canEdit ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
-                className="w-full min-h-7 h-auto flex items-center justify-end pr-1 rounded-md text-11 leading-normal font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none text-right truncate"
+                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:pl-0 has-[>svg]:pr-1 w-full min-h-7 h-auto flex items-center justify-end pr-1 rounded-md text-11 leading-normal font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none text-right truncate"
                 aria-label={`Change role for ${roleLabel.toLowerCase()} ${originalIndex + 1}`}
               >
                 <span className="truncate whitespace-nowrap leading-normal">
                   {roleLabel}
                 </span>
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
@@ -492,7 +494,7 @@ function CreatorRowItem({
       <div className="flex items-center gap-1 min-w-0">
         {canEdit ? (
           <>
-            <input
+            <Input
               ref={(inputElement) => {
                 onAssignInputRef(originalIndex, inputElement);
               }}
@@ -593,17 +595,17 @@ function CreatorRowItem({
                   onAddCreator(originalIndex);
                 }
               }}
-              className="flex-1 min-w-0 h-7 bg-transparent px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-ring focus:bg-background text-foreground text-13 leading-normal outline-none font-normal font-sans placeholder:text-muted-foreground"
+              className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 h-7 bg-transparent px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-ring focus:bg-background text-foreground text-13 leading-normal outline-none font-normal font-sans placeholder:text-muted-foreground"
             />
 
             {/* Action Buttons (Add, Remove) */}
             <div className="invisible group-hover:visible max-md:visible flex items-center gap-0.5 shrink-0">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => onAddCreator(originalIndex)}
-                    className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none relative before:absolute before:-inset-2 md:before:hidden"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none relative before:absolute before:-inset-2 md:before:hidden"
                     aria-label={`Add ${roleLabel.toLowerCase()}`}
                   >
                     <Plus
@@ -611,7 +613,7 @@ function CreatorRowItem({
                       aria-hidden="true"
                       strokeWidth={1.5}
                     />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent
                   side="bottom"
@@ -626,10 +628,10 @@ function CreatorRowItem({
               {localCreators.length > 1 && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onRemoveCreator(originalIndex)}
-                      className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none relative before:absolute before:-inset-2 md:before:hidden"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none relative before:absolute before:-inset-2 md:before:hidden"
                       aria-label={`Remove ${roleLabel.toLowerCase()}`}
                     >
                       <Minus
@@ -637,7 +639,7 @@ function CreatorRowItem({
                         aria-hidden="true"
                         strokeWidth={1.5}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent
                     side="bottom"

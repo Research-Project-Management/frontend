@@ -41,6 +41,7 @@ import {
   type PdfPageCanvasProps,
   type PdfPagePreviewProps,
 } from "./PdfPagePreview";
+import { Input } from "@/shared/components/ui/input";
 
 export {
   PdfPageCanvas,
@@ -164,10 +165,10 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
             {canEdit && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     disabled={isUploadingFile}
-                    className="size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                     aria-label="Add attachment"
                   >
                     {isUploadingFile ? (
@@ -178,7 +179,7 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
                         strokeWidth={1.5}
                       />
                     )}
-                  </button>
+                  </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
@@ -230,7 +231,7 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
             }}
             className="p-2 rounded-md border border-border bg-muted flex flex-col gap-1.5"
           >
-            <input
+            <Input
               type="url"
               required
               autoFocus
@@ -238,15 +239,15 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
               value={linkUrlInput}
               onChange={(e) => setLinkUrlInput(e.target.value)}
               placeholder="https://example.com/resource"
-              className="h-7 px-2 rounded border border-border bg-background text-11 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="py-0 w-auto h-7 px-2 rounded border border-border bg-background text-11 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
-            <input
+            <Input
               type="text"
               aria-label="Attachment label or title (optional)"
               value={linkTitleInput}
               onChange={(e) => setLinkTitleInput(e.target.value)}
               placeholder="Label / title (optional)"
-              className="h-7 px-2 rounded border border-border bg-background text-11 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="py-0 w-auto h-7 px-2 rounded border border-border bg-background text-11 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
             <div className="flex items-center justify-end gap-1.5 pt-0.5">
               <Button
@@ -405,14 +406,14 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
 
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       aria-label="Attachment options"
                       onClick={(e) => e.stopPropagation()}
-                      className="size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground border border-transparent hover:border-border hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground relative before:absolute before:-inset-2 md:before:hidden"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-background size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground border border-transparent hover:border-border hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground relative before:absolute before:-inset-2 md:before:hidden"
                     >
                       <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"

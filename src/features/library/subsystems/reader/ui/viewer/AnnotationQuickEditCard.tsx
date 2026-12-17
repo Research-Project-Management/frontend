@@ -28,6 +28,9 @@ import {
   DEFAULT_ANNOTATION_COLOR,
   getNumberField,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+import { Textarea } from '@/shared/components/ui/textarea';
 
 interface AnnotationQuickEditCardProps {
   tooltip: ActiveHighlightTooltipState;
@@ -330,13 +333,13 @@ export function AnnotationQuickEditCard({
         {/* ... More Options Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
-              className="size-6 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="More options"
             >
               <MoreHorizontal className="size-4" />
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 text-12 font-sans">
             {onAddToNote && (
@@ -415,7 +418,7 @@ export function AnnotationQuickEditCard({
       {/* 2. Comment Area */}
       <div className="px-3 py-1">
         {isEditingComment || tooltipComment ? (
-          <textarea
+          <Textarea
             ref={commentTextareaRef}
             autoFocus={isEditingComment && !tooltipComment}
             rows={1}
@@ -434,32 +437,32 @@ export function AnnotationQuickEditCard({
                 setIsEditingComment(false);
               }
             }}
-            className="w-full text-12 p-1.5 rounded border border-border/80 bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary leading-relaxed"
+            className="field-sizing-fixed min-h-0 block text-[length:inherit] dark:bg-background w-full text-12 p-1.5 rounded border border-border/80 bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary leading-relaxed"
           />
         ) : (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setIsEditingComment(true)}
-            className="text-12 text-muted-foreground hover:text-foreground text-left py-1 cursor-pointer transition-colors block w-full"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-12 text-muted-foreground hover:text-foreground text-left py-1 cursor-pointer transition-colors block w-full"
           >
             Add comment
-          </button>
+          </Button>
         )}
       </div>
 
       {/* 3. Tags Area */}
       <div className="px-3 pb-2.5 pt-1 border-t border-border-subtle/50 mt-1">
         {!isTagsExpanded && tagsList.length === 0 ? (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => {
               setIsTagsExpanded(true);
               setIsAddingTag(true);
             }}
-            className="text-11 text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-11 text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <span>Add tags...</span>
-          </button>
+          </Button>
         ) : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-11 text-muted-foreground">
@@ -470,15 +473,15 @@ export function AnnotationQuickEditCard({
                 </span>
               </div>
               {!isAddingTag && (
-                <button
+                <Button variant="ghost"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setIsAddingTag(true)}
-                  className="size-4.5 rounded hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-4.5 rounded hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Add tag"
                 >
                   <Plus className="size-3" />
-                </button>
+                </Button>
               )}
             </div>
 
@@ -490,13 +493,13 @@ export function AnnotationQuickEditCard({
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-10 bg-muted text-foreground border border-border/60"
                   >
                     <span>{tag}</span>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => handleRemoveTag(tag)}
-                      className="hover:text-destructive cursor-pointer"
+                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:text-destructive cursor-pointer"
                     >
                       <X className="size-2.5" />
-                    </button>
+                    </Button>
                   </span>
                 ))}
               </div>
@@ -505,7 +508,7 @@ export function AnnotationQuickEditCard({
             {isAddingTag && (
               <div className="flex items-center gap-1 pt-0.5">
                 <Tag className="size-3 text-muted-foreground shrink-0" />
-                <input
+                <Input
                   type="text"
                   autoFocus
                   placeholder="Tag name..."
@@ -535,7 +538,7 @@ export function AnnotationQuickEditCard({
                       }
                     }
                   }}
-                  className="flex-1 text-11 px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="h-auto w-auto flex-1 text-11 px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             )}

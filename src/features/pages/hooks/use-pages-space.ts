@@ -24,7 +24,7 @@ function isPagesFilterTab(val: string | null): val is PagesFilterTab {
   return (
     val === 'all' ||
     val === 'recent' ||
-    val === 'favorites' ||
+    val === 'starred' ||
     val === 'needs-review' ||
     val === 'templates' ||
     val === 'archived' ||

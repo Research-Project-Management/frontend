@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   pagesService,
+  TEMPLATE_CATEGORY_LABELS,
   type TemplateCategory,
 } from '@/features/editor/sdk/pages.service';
 import type { Page } from '@/features/pages/types/page.types';
@@ -63,7 +64,7 @@ export function PublishTemplateModal({
   const [sourcePageId, setSourcePageId] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<TemplateCategory>('journal');
+  const [category, setCategory] = useState<TemplateCategory>('other');
 
   const activePages = pages.filter((p) => p.status !== 'archived');
 
@@ -173,14 +174,14 @@ export function PublishTemplateModal({
               >
                 <SelectTrigger
                   id="tpl-category"
-                  className="h-9 w-full text-13 rounded-md shadow-none capitalize focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-9 w-full text-13 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="w-[var(--radix-select-trigger-width)] [&_[data-radix-select-viewport]]:max-h-none">
                   {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat} className="text-13 capitalize">
-                      {cat}
+                    <SelectItem key={cat} value={cat} className="text-13">
+                      {TEMPLATE_CATEGORY_LABELS[cat]}
                     </SelectItem>
                   ))}
                 </SelectContent>

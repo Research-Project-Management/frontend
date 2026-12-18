@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  FileText,
   ArrowUp,
   ArrowDown,
   MoreHorizontal,
@@ -45,9 +44,9 @@ interface ListViewProps {
   needsReviewPageIds?: Set<string>;
   pinnedPageIds?: Set<string>;
   onTogglePin?: (pageId: string, isPinned: boolean) => void;
-  onEdit?: (page: Page) => void;
   starredPageIds?: Set<string>;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
+  onEdit?: (page: Page) => void;
   onToggleArchive?: (pageId: string, currentStatus?: PageStatus) => void;
 }
 
@@ -57,9 +56,9 @@ export const ListView = React.memo(function ListView({
   needsReviewPageIds,
   pinnedPageIds,
   onTogglePin,
-  onEdit,
   starredPageIds,
   onToggleStar,
+  onEdit,
   onToggleArchive,
 }: ListViewProps) {
   const router = useRouter();
@@ -150,7 +149,7 @@ export const ListView = React.memo(function ListView({
           <col style={{ width: '4%' }} />
         </colgroup>
 
-        <thead className="sticky top-0 z-10 bg-background select-none">
+        <thead className="sticky top-0 z-10 bg-card select-none">
           <tr className="h-8 text-foreground font-medium text-12">
             {/* Title */}
             <th
@@ -163,7 +162,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('title');
                 }
               }}
-              className="px-4 min-w-[260px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
+              className="px-4 min-w-[260px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-card border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
                 <span>Page</span>
@@ -182,7 +181,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('status');
                 }
               }}
-              className="px-3 min-w-[100px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
+              className="px-3 min-w-[100px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-card border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
                 <span>Status</span>
@@ -201,7 +200,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('author');
                 }
               }}
-              className="px-3 min-w-[140px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
+              className="px-3 min-w-[140px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-card border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
                 <span>Last edited by</span>
@@ -211,7 +210,7 @@ export const ListView = React.memo(function ListView({
             )}
 
             {/* Labels */}
-            <th className="px-3 min-w-[180px] h-8 py-0 align-middle font-medium text-foreground select-none text-left bg-background border-b border-border">
+            <th className="px-3 min-w-[180px] h-8 py-0 align-middle font-medium text-foreground select-none text-left bg-card border-b border-border">
               <span>Labels</span>
             </th>
 
@@ -226,7 +225,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('updatedAt');
                 }
               }}
-              className="px-3 min-w-[110px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-right bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
+              className="px-3 min-w-[110px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-right bg-card border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center justify-end gap-1.5">
                 <span>Updated</span>
@@ -235,7 +234,7 @@ export const ListView = React.memo(function ListView({
             </th>
 
             {/* Actions Header */}
-            <th className="px-2 min-w-[44px] h-8 py-0 align-middle text-right bg-background border-b border-border" />
+            <th className="px-2 min-w-[44px] h-8 py-0 align-middle text-right bg-card border-b border-border" />
           </tr>
         </thead>
 
@@ -259,7 +258,7 @@ export const ListView = React.memo(function ListView({
                 tabIndex={0}
                 onMouseEnter={() => router.prefetch(linkHref)}
                 onFocus={() => router.prefetch(linkHref)}
-                onClick={() => router.push(linkHref)}
+                onDoubleClick={() => router.push(linkHref)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -267,12 +266,11 @@ export const ListView = React.memo(function ListView({
                     router.push(linkHref);
                   }
                 }}
-                className="cursor-pointer group select-none text-13 h-8 hover:bg-muted outline-none focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                className="cursor-pointer group select-none text-13 h-8 hover:bg-muted focus-within:bg-muted outline-none focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 {/* 1. Title Column */}
                 <td className="px-4 h-8 py-0 align-middle min-w-0">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                  <div className="flex items-center min-w-0">
                     <span className="truncate text-13 font-normal text-foreground">
                       {page.title}
                     </span>
@@ -365,9 +363,9 @@ export const ListView = React.memo(function ListView({
                 </td>
 
                 {/* 6. Actions Column */}
-                <td className="px-2 h-8 py-0 align-middle text-right">
+                <td className="px-2 h-8 py-0 align-middle text-right w-[60px]">
                   <div
-                    className="flex items-center justify-end gap-0.5"
+                    className="flex items-center justify-end gap-0.5 min-w-[52px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {onToggleStar && (
@@ -383,10 +381,10 @@ export const ListView = React.memo(function ListView({
                             : `Star ${page.title}`
                         }
                         className={cn(
-                          'p-0 size-7 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
+                          'p-0 size-6 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                           starredPageIds?.has(page.id)
-                            ? 'text-warning opacity-100'
-                            : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:text-foreground hover:bg-muted',
+                            ? 'text-warning opacity-100 hover:bg-muted'
+                            : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:text-foreground hover:bg-muted',
                         )}
                       >
                         <Star
@@ -402,7 +400,7 @@ export const ListView = React.memo(function ListView({
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon"
                           type="button"
-                          className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                          className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                           aria-label={`Options for ${page.title}`}
                         >
                           <MoreHorizontal className="size-3.5 shrink-0" />

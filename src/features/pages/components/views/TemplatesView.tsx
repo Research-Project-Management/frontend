@@ -9,6 +9,7 @@ import {
   pagesService,
   type TemplateSummary,
   type TemplateCategory,
+  TEMPLATE_CATEGORY_LABELS,
 } from '@/features/editor/sdk/pages.service';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptyState';
@@ -316,7 +317,7 @@ export function TemplatesView({
         })}
       </nav>
 
-      <div className="p-4 sm:p-6 pb-12 sm:pb-16 w-full">
+      <div className="w-full min-w-0 p-4 pb-12 sm:p-6 sm:pb-16">
 
       {displayedTemplates.length === 0 ? (
         <PagesEmptyState
@@ -325,7 +326,7 @@ export function TemplatesView({
           isProjectMode={isProjectMode}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
           {displayedTemplates.map((tpl) => {
             const isBusy = instantiatingId === tpl.id;
             return (
@@ -333,6 +334,7 @@ export function TemplatesView({
                 key={tpl.id}
                 role="button"
                 tabIndex={0}
+                aria-label={`Create page from ${tpl.name}`}
                 onClick={() => void handleCreateFromTemplate(tpl)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;
@@ -341,18 +343,11 @@ export function TemplatesView({
                     void handleCreateFromTemplate(tpl);
                   }
                 }}
-                className="group flex flex-col text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-lg"
+                className="group min-w-0 flex flex-col text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-lg"
               >
                 {/* Paper Preview Stage */}
-                <div className="relative aspect-[4/3] w-full rounded-lg border border-border bg-surface/80 overflow-hidden flex items-center justify-center transition-colors group-hover:border-foreground/30 group-hover:bg-muted/40">
+                <div className="relative aspect-[16/10] w-full rounded-lg border border-border bg-surface/80 overflow-hidden flex items-center justify-center transition-colors group-hover:border-foreground/30 group-hover:bg-muted/40">
                   <TemplatePaperPreview tpl={tpl} />
-
-                  {/* Hover Action Hint */}
-                  <div className="absolute inset-0 bg-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-2 pointer-events-none">
-                    <span className="rounded-md bg-background/95 border border-border px-2 py-0.5 text-11 font-medium text-foreground shadow-xs">
-                      Create page
-                    </span>
-                  </div>
 
                   {/* Loading Overlay */}
                   {isBusy && (
@@ -402,8 +397,8 @@ export function TemplatesView({
                     >
                       {tpl.name}
                     </h3>
-                    <span className="text-11 text-muted-foreground capitalize shrink-0">
-                      {tpl.category}
+                    <span className="text-11 text-muted-foreground shrink-0">
+                      {TEMPLATE_CATEGORY_LABELS[tpl.category]}
                     </span>
                   </div>
                   {tpl.description && (

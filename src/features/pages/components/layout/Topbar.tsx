@@ -7,14 +7,13 @@ import {
   ListFilter,
   Clock,
   Star,
-  FileCheck2,
+  ClipboardCheck,
   Layers,
   Archive,
   Trash2,
   Tag,
   PenLine,
 } from 'lucide-react';
-import { BoardIcon, ListIcon } from '@/shared/components/icons';
 import type { PagesFilterTab } from './PagesSidebar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -40,8 +39,6 @@ import {
 import { cn } from '@/shared/lib/utils';
 
 export interface TopbarProps {
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
   onCreateClick: () => void;
   onCreateTemplate?: () => void;
   onOpenTemplates?: () => void;
@@ -56,14 +53,7 @@ export interface TopbarProps {
   activeViewLabel?: string;
 }
 
-const VIEW_OPTIONS = [
-  { id: 'grid' as const, label: 'Grid view', icon: BoardIcon },
-  { id: 'list' as const, label: 'List view', icon: ListIcon },
-] as const;
-
 export function Topbar({
-  viewMode,
-  setViewMode,
   onCreateClick,
   onCreateTemplate,
   onOpenTemplates,
@@ -134,10 +124,10 @@ export function Topbar({
               <Layers className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'archived' ? (
               <Archive className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            ) : activeFilter === 'favorites' ? (
+            ) : activeFilter === 'starred' ? (
               <Star className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'needs-review' ? (
-              <FileCheck2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <ClipboardCheck className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : (
               <PenLine className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
@@ -148,7 +138,7 @@ export function Topbar({
         )}
       </div>
 
-      {/* Right: Collapsible Search, Label Filter, Segmented View Switcher & Add Document CTA */}
+      {/* Right: Collapsible Search, Label Filter & Add Document CTA */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto">
         {/* Collapsible Search: expands as clean full-bar overlay on < sm so "Add page" is never pushed off-screen */}
         <div
@@ -338,50 +328,6 @@ export function Topbar({
             )}
           </PopoverContent>
         </Popover>
-        )}
-
-        {/* Segmented View Switcher matching Storage and Work-Items (hidden in Trash view) */}
-        {activeFilter !== 'trash' && activeFilter !== 'templates' && (
-        <div
-          role="tablist"
-          aria-label="View mode"
-          className="flex items-center bg-muted/70 p-0.5 rounded-md shrink-0 gap-0.5 h-8 border border-border/40"
-        >
-          {VIEW_OPTIONS.map((opt) => {
-            const IconComp = opt.icon;
-            const isSelected = viewMode === opt.id;
-            return (
-              <Tooltip key={opt.id}>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => React.startTransition(() => setViewMode(opt.id))}
-                    className={cn(
-                      'relative size-7 flex items-center justify-center rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
-                      isSelected
-                        ? 'bg-background border border-border/50 text-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
-                    )}
-                    aria-label={opt.label}
-                  >
-                    <span className="relative z-10 flex items-center justify-center">
-                      <IconComp className="size-4 shrink-0" />
-                    </span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="bottom"
-                  sideOffset={6}
-                  className="text-11 px-2 py-0.5 rounded-md font-medium"
-                >
-                  {opt.label}
-                </TooltipContent>
-              </Tooltip>
-            );
-          })}
-        </div>
         )}
 
         {/* Primary Action CTA: Create template (on Templates view) or Create/Import page */}

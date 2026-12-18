@@ -8,7 +8,7 @@ import {
   FileText,
   Clock,
   Star,
-  FileCheck2,
+  ClipboardCheck,
   Layers,
   Archive,
   Trash2,
@@ -25,7 +25,7 @@ import { Button } from '@/shared/components/ui/button';
 export type PagesFilterTab =
   | 'all'
   | 'recent'
-  | 'favorites'
+  | 'starred'
   | 'needs-review'
   | 'templates'
   | 'archived'
@@ -57,8 +57,7 @@ export function PagesSidebar({
   onToggleCollapse,
   pinnedPages = [],
 }: PagesSidebarProps) {
-  const isPersonalSpace = spaceType === 'personal';
-  const allPagesLabel = isPersonalSpace ? 'My writing' : 'Project writing';
+  const allPagesLabel = spaceType === 'personal' ? 'My writing' : 'Project writing';
 
   const selectTab = (tab: PagesFilterTab) => {
     onSelectFilter(tab);
@@ -129,12 +128,25 @@ export function PagesSidebar({
 
           <Button variant="ghost"
             type="button"
-            onClick={() => selectTab('favorites')}
-            className={navItemClass(activeFilter === 'favorites' && selectedLabelIds.length === 0)}
+            onClick={() => selectTab('starred')}
+            className={navItemClass(activeFilter === 'starred' && selectedLabelIds.length === 0)}
           >
             <Star className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">Starred</span>
           </Button>
+
+          {spaceType === 'project' && (
+            <Button variant="ghost"
+              type="button"
+              onClick={() => selectTab('needs-review')}
+              className={navItemClass(
+                activeFilter === 'needs-review' && selectedLabelIds.length === 0,
+              )}
+            >
+              <ClipboardCheck className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
+            </Button>
+          )}
 
           <Button variant="ghost"
             type="button"
@@ -164,30 +176,7 @@ export function PagesSidebar({
           </Button>
         </nav>
 
-        {!isPersonalSpace && (
-          <section className="flex flex-col gap-1 shrink-0" aria-labelledby="writing-workflow-heading">
-            <h2
-              id="writing-workflow-heading"
-              className="px-2.5 pt-1 text-11 font-medium uppercase tracking-wide text-muted-foreground select-none"
-            >
-              Workflow
-            </h2>
-            <nav className="flex flex-col gap-0.5" aria-label="Writing workflow">
-              <Button variant="ghost"
-                type="button"
-                onClick={() => selectTab('needs-review')}
-                className={navItemClass(
-                  activeFilter === 'needs-review' && selectedLabelIds.length === 0,
-                )}
-              >
-                <FileCheck2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
-              </Button>
-            </nav>
-          </section>
-        )}
-
-        {/* Pinned Shortcuts (only shown when user has starred pages) */}
+        {/* Pinned Shortcuts (only shown when user has pinned pages) */}
         {pinnedPages.length > 0 && (
           <div className="flex flex-col gap-1 shrink-0 pt-2">
             <span className="px-2.5 text-11 font-medium text-muted-foreground select-none">

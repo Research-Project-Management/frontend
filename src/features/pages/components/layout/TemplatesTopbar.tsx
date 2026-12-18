@@ -2,7 +2,10 @@
 
 import React, { useRef, useState } from 'react';
 import { Layers, Search, X, ListFilter } from 'lucide-react';
-import type { TemplateCategory } from '@/features/editor/sdk/pages/templates.client';
+import {
+  TEMPLATE_CATEGORY_LABELS,
+  type TemplateCategory,
+} from '@/features/editor/sdk/pages/templates.client';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -137,11 +140,11 @@ export function TemplatesTopbar({
         {/* Category Filter */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="default"
+            <Button variant="outline" size="default"
               type="button"
               aria-label="Filter templates by category"
               className={cn(
-                'has-[>svg]:px-2 relative flex h-8 items-center justify-center gap-1 rounded-md px-2 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                'has-[>svg]:px-2 relative flex h-8 items-center justify-center gap-1 rounded-md border-border/60 bg-transparent px-2 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 selectedCategories.length > 0
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted',
@@ -155,10 +158,13 @@ export function TemplatesTopbar({
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-48 p-1.5 shadow-overlay">
-            <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-border/60">
-              <span className="text-11 font-medium text-muted-foreground">Category</span>
-              {selectedCategories.length > 0 && (
+          <PopoverContent
+            align="end"
+            sideOffset={4}
+            className="w-56 rounded-md border border-border bg-popover p-0 text-popover-foreground shadow-overlay overflow-hidden"
+          >
+            {selectedCategories.length > 0 && (
+              <div className="flex justify-end px-3 pt-2 pb-1">
                 <Button variant="link" size="default"
                   type="button"
                   onClick={() => onSelectCategories([])}
@@ -166,21 +172,21 @@ export function TemplatesTopbar({
                 >
                   Clear
                 </Button>
-              )}
-            </div>
-            <div className="flex flex-col gap-0.5 max-h-56 overflow-y-auto">
+              </div>
+            )}
+            <div className="flex flex-col gap-0.5 p-1.5">
               {ALL_TEMPLATE_CATEGORIES.map((cat) => {
                 const checked = selectedCategories.includes(cat);
                 return (
                   <label
                     key={cat}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded-sm text-12 text-foreground hover:bg-muted cursor-pointer capitalize select-none"
+                    className="flex items-center gap-2 px-2 py-1.5 rounded-sm text-12 text-foreground hover:bg-muted cursor-pointer select-none"
                   >
                     <Checkbox
                       checked={checked}
                       onCheckedChange={() => toggleCategory(cat)}
                     />
-                    <span className="truncate">{cat}</span>
+                    <span className="truncate">{TEMPLATE_CATEGORY_LABELS[cat]}</span>
                   </label>
                 );
               })}

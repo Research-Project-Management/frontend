@@ -75,14 +75,14 @@ export function ProjectInvitesModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[600px] h-[min(520px,75vh)] flex flex-col gap-0 p-0 overflow-hidden">
+        <DialogHeader className="px-6 pt-5 pb-4 pr-12 shrink-0">
           <DialogTitle className="text-15 font-semibold text-foreground">
             Project invitations
           </DialogTitle>
         </DialogHeader>
 
-        <div className="py-1">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-5">
           {isLoading ? (
             <div className="space-y-2.5">
               {[1, 2].map((i) => (
@@ -105,26 +105,30 @@ export function ProjectInvitesModal({
               ))}
             </div>
           ) : isError && invitations.length === 0 ? (
-            <WorkspaceErrorState
-              isCompact
-              title="Unable to load invitations"
-              error={error}
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
-                  Retry
-                </Button>
-              }
-            />
+            <div className="h-full flex items-center justify-center">
+              <WorkspaceErrorState
+                isCompact
+                title="Unable to load invitations"
+                error={error}
+                action={
+                  <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                    Retry
+                  </Button>
+                }
+              />
+            </div>
           ) : invitations.length === 0 ? (
-            <WorkspaceEmptyState
-              isCompact
-              variant="projects"
-              title="No pending invitations"
-              description="Invitations from other users will appear here."
-              className="py-6"
-            />
+            <div className="h-full flex items-center justify-center">
+              <WorkspaceEmptyState
+                isCompact
+                variant="projects"
+                title="No pending invitations"
+                description="Invitations from other users will appear here."
+                className="py-6"
+              />
+            </div>
           ) : (
-            <div className="divide-y divide-border max-h-[320px] overflow-y-auto">
+            <div className="divide-y divide-border">
               {invitations.map((inv) => {
                 const isRowAccepting = acceptMutation.isPending && pendingId === inv.id;
                 const isRowDeclining = declineMutation.isPending && pendingId === inv.id;

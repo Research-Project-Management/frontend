@@ -1,11 +1,5 @@
-﻿import type { Metadata } from 'next';
-import ArchivePage from '@/features/projects/shell/pages/ArchivePage';
-
-export const metadata: Metadata = {
-  title: 'Archived Projects',
-  description: 'Manage and restore your archived research projects.',
-};
+import { redirect } from 'next/navigation';
 
 export default function ProjectsArchivesRoute() {
-  return <ArchivePage />;
+  redirect('/work-items/archives');
 }

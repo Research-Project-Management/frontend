@@ -273,8 +273,8 @@ export function AiByokTab() {
       : undefined;
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8">
-      <div className="space-y-4">
+    <div className="w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 min-h-full flex flex-col">
+      <div className="flex-1 flex flex-col space-y-4">
         <div className="pb-1 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-14 font-semibold text-foreground tracking-tight">
@@ -306,13 +306,14 @@ export function AiByokTab() {
         </div>
 
         {savedList.length === 0 ? (
-          <WorkspaceEmptyState
-            variant="ai"
-            title="No API keys added"
-            description="Using the default AI service. Add a personal key to route requests through your own provider account."
-            isCompact
-            className="py-10"
-          />
+          <div className="flex-1 flex items-center justify-center pb-12">
+            <WorkspaceEmptyState
+              variant="ai"
+              title="No API keys added"
+              description="Using the default AI service. Add a personal key to route requests through your own provider account."
+              isCompact
+            />
+          </div>
         ) : (
           <div className="divide-y divide-border">
             {savedList.map((profile) => {

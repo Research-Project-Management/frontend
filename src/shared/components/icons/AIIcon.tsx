@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BrainCircuit } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface AIIconProps extends React.SVGProps<SVGSVGElement> {
@@ -8,11 +8,11 @@ export interface AIIconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * AIIcon - BrainCircuit (Scholarly Cognition & Neural Electronic Circuit)
- * 
- * Standardized icon:
- * - Combines academic cognitive intelligence with neural circuits (Brain + Circuit).
- * - Rigorous, scholarly, modern, and aligned with Layers (Projects).
+ * AIIcon - Sparkles
+ *
+ * Single source of truth for the "AI" entry point in the global shell
+ * (sidebar and command palette). Matches the AI Assistant icon already used
+ * in the editor activity bar.
  */
 export function AIIcon({
   className,
@@ -20,7 +20,7 @@ export function AIIcon({
   ...props
 }: AIIconProps) {
   return (
-    <BrainCircuit
+    <Sparkles
       size={size}
       className={cn('size-4 shrink-0 text-current', className)}
       {...props}
@@ -29,9 +29,4 @@ export function AIIcon({
 }
 
 export const AiIcon = AIIcon;
-export const BrainCircuitIcon = AIIcon;
 export default AIIcon;
-
-
-
-

@@ -256,14 +256,14 @@ export function GlobalCommandPalette() {
             {!isRoot && (
               <Button
                 variant="ghost"
-                size="xs"
+                size="icon-xs"
                 type="button"
                 onClick={handleBackToRoot}
                 aria-label="Back to commands"
-                className="ml-2.5 h-6 gap-1 rounded-sm bg-muted/70 px-2 text-12 font-medium text-foreground hover:bg-muted shrink-0"
+                title="Back"
+                className="ml-2.5 shrink-0 text-muted-foreground hover:text-foreground"
               >
-                <ArrowLeft className="size-3 shrink-0" />
-                <span className="truncate max-w-[140px]">{SUBVIEW_META[subView].title}</span>
+                <ArrowLeft className="size-3.5 shrink-0" />
               </Button>
             )}
             <CommandInput

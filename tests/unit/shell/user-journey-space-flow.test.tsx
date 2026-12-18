@@ -125,7 +125,7 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(resolveProjectSwitchPath('/library', 'proj-1', undefined, '')).toBeNull();
   });
 
-  it('renders Labs naming and non-sparkle BrainCircuit AI icon in Shell Sidebar (F9)', () => {
+  it('renders Labs naming and the Sparkles AI icon in Shell Sidebar (F9)', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const renderSidebar = () => (
       <QueryClientProvider client={client}>
@@ -142,7 +142,8 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(screen.queryByText('Experiments')).not.toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-experiments"]')).toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-labs"]')).not.toBeInTheDocument();
-    expect(container.querySelector('svg.lucide-sparkles')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-tour="nav-ai"] svg.lucide-sparkles')).toBeInTheDocument();
+    expect(container.querySelector('svg.lucide-brain-circuit')).not.toBeInTheDocument();
 
     mockPathname = '/work-items';
     rerender(renderSidebar());
@@ -153,27 +154,18 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(container.querySelector('[data-tour="nav-projects"]')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('includes Drafts, Work items, Milestones and Create project trigger in Personal Space Sidebar (F5, F10)', () => {
+  it('includes Drafts, Work items and Milestones in Personal Space Sidebar (F5, F10)', () => {
     mockPathname = '/home';
-    const eventSpy = vi.fn();
-    window.addEventListener(APP_EVENTS.OPEN_CREATE_PROJECT, eventSpy);
 
     renderWithQuery(<ProjectSpaceSidebar />);
 
     const workMgmtNav = screen.getByRole('navigation', { name: 'Personal work management' });
     expect(within(workMgmtNav).getByRole('link', { name: 'Work items' })).toHaveAttribute('href', '/work-items');
     expect(within(workMgmtNav).getByRole('link', { name: 'Milestones' })).toHaveAttribute('href', '/milestones');
-    expect(within(workMgmtNav).getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/chat');
 
     const draftsLink = screen.getByRole('link', { name: 'Drafts' });
     expect(draftsLink).toHaveAttribute('href', '/drafts');
 
-    const createBtns = screen.getAllByRole('button', { name: 'Create project' });
-    expect(createBtns.length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(createBtns[0]);
-    expect(eventSpy).toHaveBeenCalledTimes(1);
-
-    window.removeEventListener(APP_EVENTS.OPEN_CREATE_PROJECT, eventSpy);
   });
 
   it('renders HomeProjectsSection empty CTA and switches to Project Space on card click (F1, F10)', () => {

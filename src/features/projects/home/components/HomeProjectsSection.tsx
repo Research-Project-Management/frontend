@@ -6,7 +6,7 @@ import { Plus, ArrowRight } from 'lucide-react';
 import { Section } from './layouts/section';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { ProjectAvatar, ProjectsIcon } from '@/shared/components/icons';
+import { ProjectAvatar } from '@/shared/components/icons';
 import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
@@ -48,31 +48,7 @@ export default function HomeProjectsSection() {
             </div>
           ))}
         </div>
-      ) : activeProjects.length === 0 ? (
-        <div className="rounded-md border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="size-9 rounded-md border border-border bg-background flex items-center justify-center shrink-0 text-foreground">
-              <ProjectsIcon className="size-4 shrink-0" />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <h3 className="text-13 font-semibold text-foreground tracking-tight">
-                Collaborate in a Project Space
-              </h3>
-              <p className="text-12 text-muted-foreground leading-relaxed">
-                Organize milestones, shared papers, experiment runs, and LaTeX pages with your lab or team.
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => emitAppEvent(APP_EVENTS.OPEN_CREATE_PROJECT)}
-            className="h-8 px-3.5 text-12 font-medium shrink-0 self-start sm:self-center cursor-pointer shadow-none"
-          >
-            Create project
-          </Button>
-        </div>
-      ) : (
+      ) : activeProjects.length === 0 ? null : (
         <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-3">
           {activeProjects.slice(0, 6).map((proj) => {
             const memberCount = Array.isArray(proj.members) && proj.members.length > 0

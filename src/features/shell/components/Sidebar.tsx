@@ -4,11 +4,13 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Settings,
   FlaskConical,
+  LibraryBig,
+  PenLine,
+  Settings,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AIIcon, ProjectsIcon, LibraryIcon, PagesIcon } from '@/shared/components/icons';
+import { AIIcon, ProjectsIcon } from '@/shared/components/icons';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
@@ -25,38 +27,40 @@ interface ShellNavItem {
   getHref: (spaceId: string | null) => string;
 }
 
-const CORE_PILLARS: ShellNavItem[] = [
-  {
-    id: 'projects',
-    label: 'Projects',
-    icon: ProjectsIcon,
-    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/overview` : '/home'),
-  },
-  {
-    id: 'ai',
-    label: 'AI',
-    icon: AIIcon,
-    getHref: () => '/ai',
-  },
-  {
-    id: 'library',
-    label: 'Library',
-    icon: LibraryIcon,
-    getHref: () => '/library',
-  },
-  {
-    id: 'experiments',
-    label: 'Labs',
-    icon: FlaskConical,
-    getHref: (spaceId) => buildExperimentsHref({ spaceId }),
-  },
-  {
-    id: 'pages',
-    label: 'Writing',
-    icon: PagesIcon,
-    getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/writing` : '/writing'),
-  },
-];
+const PROJECTS_NAV_ITEM: ShellNavItem = {
+  id: 'projects',
+  label: 'Projects',
+  icon: ProjectsIcon,
+  getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/overview` : '/home'),
+};
+
+const LIBRARY_NAV_ITEM: ShellNavItem = {
+  id: 'library',
+  label: 'Library',
+  icon: LibraryBig,
+  getHref: () => '/library',
+};
+
+const LABS_NAV_ITEM: ShellNavItem = {
+  id: 'experiments',
+  label: 'Labs',
+  icon: FlaskConical,
+  getHref: (spaceId) => buildExperimentsHref({ spaceId }),
+};
+
+const WRITING_NAV_ITEM: ShellNavItem = {
+  id: 'pages',
+  label: 'Writing',
+  icon: PenLine,
+  getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/writing` : '/writing'),
+};
+
+const AI_NAV_ITEM: ShellNavItem = {
+  id: 'ai',
+  label: 'AI',
+  icon: AIIcon,
+  getHref: () => '/ai',
+};
 
 const SETTINGS_NAV_ITEM: ShellNavItem = {
   id: 'settings',
@@ -65,8 +69,18 @@ const SETTINGS_NAV_ITEM: ShellNavItem = {
   getHref: (spaceId) => (spaceId ? `/projects/${spaceId}/settings` : '/settings'),
 };
 
-const MOBILE_LEFT_ITEMS = [CORE_PILLARS[0], CORE_PILLARS[2]]; // Projects, Library
-const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Labs, Writing, Settings
+// Desktop order follows the work pipeline: hub → inputs → output → cross-cutting assistant.
+const CORE_PILLARS: ShellNavItem[] = [
+  PROJECTS_NAV_ITEM,
+  LIBRARY_NAV_ITEM,
+  LABS_NAV_ITEM,
+  WRITING_NAV_ITEM,
+  AI_NAV_ITEM,
+];
+
+// Mobile keeps AI as the elevated center button, so it is not part of either side.
+const MOBILE_LEFT_ITEMS = [PROJECTS_NAV_ITEM, LIBRARY_NAV_ITEM];
+const MOBILE_RIGHT_ITEMS = [LABS_NAV_ITEM, WRITING_NAV_ITEM, SETTINGS_NAV_ITEM];
 
 export default function Sidebar() {
   const queryClient = useQueryClient();

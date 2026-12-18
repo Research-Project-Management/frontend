@@ -6,7 +6,6 @@ import {
   ChevronDown,
   PlusCircle,
   Mail,
-  Archive,
   LogOut,
   User,
 } from 'lucide-react';
@@ -109,11 +108,6 @@ export default function SpaceSwitcher() {
 
   const activeProjects = useMemo(
     () => projects.filter((p) => !p.isArchived),
-    [projects]
-  );
-
-  const archivedProjectsCount = useMemo(
-    () => projects.filter((p) => p.isArchived).length,
     [projects]
   );
 
@@ -400,22 +394,6 @@ export default function SpaceSwitcher() {
               )}
             </Button>
 
-            {archivedProjectsCount > 0 && (
-              <Button variant="ghost"
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  router.push('/projects/archives');
-                }}
-                className="h-auto whitespace-normal has-[>svg]:px-2.5 flex w-full items-center justify-start gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
-              >
-                <Archive className="size-4 text-foreground shrink-0" />
-                <span>Archived projects</span>
-                <span className="ml-auto text-11 font-mono text-muted-foreground">
-                  {archivedProjectsCount}
-                </span>
-              </Button>
-            )}
           </div>
 
           {/* ── 4. Sign Out Row ── */}

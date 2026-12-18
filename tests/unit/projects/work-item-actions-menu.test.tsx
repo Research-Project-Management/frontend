@@ -11,10 +11,7 @@ import { GeneralBanner } from '@/features/projects/project-id/settings/component
 import { GeneralDetails } from '@/features/projects/project-id/settings/components/general/Details';
 import type { ResearchDomainOption } from '@/features/projects/shell/types/research.types';
 import { GeneralDanger } from '@/features/projects/project-id/settings/components/general/Danger';
-import {
-  ArchivedPageRow,
-  ArchivedWorkItemRow,
-} from '@/features/projects/project-id/archives/components/ArchiveRowItem';
+import { ArchivedWorkItemRow } from '@/features/projects/project-id/archives/components/ArchiveRowItem';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
 vi.mock('next/navigation', () => ({
@@ -294,27 +291,6 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
           onRestore={vi.fn()}
           onRequestDelete={vi.fn()}
         />
-        <ArchivedPageRow
-          projectId="proj-1"
-          page={{
-            id: 'pg-9',
-            title: 'Ablation Appendix',
-            description: '',
-            status: 'archived',
-            path: '/appendix/ablation',
-            projectId: 'proj-1',
-            version: 1,
-            rev: 1,
-            createdAt: '2026-12-01T00:00:00.000Z',
-            updatedAt: '2026-12-02T00:00:00.000Z',
-          }}
-          isSelected={false}
-          isMutating={false}
-          style={{}}
-          onToggleSelect={vi.fn()}
-          onRestore={vi.fn()}
-          onRequestDelete={vi.fn()}
-        />
       </div>,
     );
 
@@ -327,7 +303,5 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     fireEvent.click(wiBtn);
     expect(onOpenItem).toHaveBeenCalledWith(archivedItem);
 
-    const pageLink = screen.getByRole('link', { name: /Ablation Appendix/i });
-    expect(pageLink).toHaveAttribute('href', '/projects/proj-1/writing/pg-9');
   });
 });

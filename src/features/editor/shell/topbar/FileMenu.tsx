@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSub, MenubarSubTrigger, MenubarSubContent, MenubarSeparator } from '@/shared/components/ui/menubar';
 import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
@@ -18,11 +18,12 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { Download, FileArchive, FileText, FileCode, Archive, Calculator, Settings, History } from 'lucide-react';
 import { GitHubIcon } from '@/shared/components/icons';
-import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleActions';
+import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 
 export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   const params = useParams<{ pageId?: string; projectId?: string }>();
+  const pathname = usePathname();
   const { getContent } = useEditorInstance();
   const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
@@ -33,10 +34,9 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   );
 
   const effectiveProjectId =
-    params?.projectId ||
-    storeProjectId ||
-    extractProjectId(currentPage) ||
-    '';
+    isPersonalSpaceRoute(pathname) || !params?.projectId
+      ? ''
+      : params.projectId || storeProjectId || '';
 
   const {
     isCopying,

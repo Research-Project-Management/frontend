@@ -36,6 +36,7 @@ import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState'
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useTemplateGallery } from '../../hooks/useTemplateGallery';
+import { TEMPLATE_CATEGORY_LABELS } from '@/features/editor/sdk/pages/templates.client';
 
 export interface TemplateGalleryModalProps {
   open?: boolean;
@@ -46,16 +47,10 @@ export interface TemplateGalleryModalProps {
 
 const CATEGORIES = [
   { id: 'all', label: 'All templates' },
-  { id: 'journal', label: 'Journal articles' },
-  { id: 'conference', label: 'Conferences' },
-  { id: 'thesis', label: 'Theses' },
-  { id: 'book', label: 'Books' },
-  { id: 'presentation', label: 'Presentations' },
-  { id: 'report', label: 'Reports' },
-  { id: 'cv', label: 'CVs' },
-  { id: 'poster', label: 'Posters' },
-  { id: 'assignment', label: 'Assignments' },
-  { id: 'letter', label: 'Formal letters' },
+  ...(['journal', 'conference', 'thesis', 'book', 'presentation', 'report', 'cv', 'poster', 'assignment', 'letter'] as const).map((id) => ({
+    id,
+    label: TEMPLATE_CATEGORY_LABELS[id],
+  })),
 ] as const;
 
 function formatBytes(bytes: number): string {

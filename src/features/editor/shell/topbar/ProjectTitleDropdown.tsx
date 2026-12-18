@@ -54,27 +54,20 @@ import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstanc
 import { useProject } from '@/features/projects/shell/hooks/use-project';
 
 import { projectRenameSchema, type ProjectRenameInput } from '@/features/editor/domain/types/core.types';
-import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleActions';
 
 function ProjectTitleDropdown() {
   const params = useParams<{ projectId?: string; pageId?: string }>();
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? undefined);
   const currentPageTitle = usePageStore((s) => s.currentPage?.title ?? undefined);
-  const currentPageProjectId = usePageStore((s) => extractProjectId(s.currentPage) ?? undefined);
   const activeFileId = usePageStore((s) => s.activeFilePage?.id ?? undefined);
   const activeFileTitle = usePageStore((s) => s.activeFilePage?.title ?? undefined);
-  const storeProjectId = usePageStore((s) => s.projectId);
   const workspaceTitle = usePageStore((s) => s.workspaceTitle);
   const storeProjectName = usePageStore((s) => s.projectName);
   const spaceId = usePageStore((s) => s.spaceId);
   const canEdit = !isEffectiveSessionReadOnly(useEffectiveSessionMode());
 
-  const effectiveProjectId =
-    params?.projectId ||
-    currentPageProjectId ||
-    storeProjectId ||
-    '';
+  const effectiveProjectId = params?.projectId || '';
 
   const realProjectId =
     effectiveProjectId &&

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Loader2, ArrowUpDown, FileText } from "lucide-react";
+import { Loader2, FileText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -77,12 +77,7 @@ function SavedSearchPreviewTable({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-muted-foreground text-12 flex items-center gap-1 shrink-0">
-            <ArrowUpDown
-              className="size-3 text-muted-foreground shrink-0"
-              aria-hidden="true"
-              strokeWidth={1.5}
-            />
+          <span className="text-muted-foreground text-12 shrink-0">
             Sort:
           </span>
           <Select value={sortBy} onValueChange={onSortByChange}>

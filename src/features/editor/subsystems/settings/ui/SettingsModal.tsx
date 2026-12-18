@@ -99,7 +99,7 @@ export function SettingsModal() {
                 <div className="space-y-4">
                   <GithubTab pageId={s.pageId} pageTitle={s.pageTitle} />
                   <GitCloneCard
-                    projectId={s.spaceId}
+                    projectId={s.projectId}
                     pageId={s.pageId}
                     open={s.open}
                   />

@@ -3,7 +3,7 @@
 import { useId, useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
-import { Library, ChevronRight, FolderPlus, SlidersHorizontal, Download } from 'lucide-react';
+import { LibraryBig, ChevronRight, FolderPlus, SlidersHorizontal, Download } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
@@ -537,7 +537,7 @@ export function LibrarySidebar() {
                         isRootDragOver && "bg-primary/10 text-primary font-medium ring-1 ring-primary ring-inset"
                       )}
                     >
-                      <Library
+                      <LibraryBig
                         className="relative z-10 size-4 shrink-0 text-foreground"
                         strokeWidth={1.5}
                       />

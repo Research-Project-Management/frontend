@@ -51,6 +51,7 @@ export function ensureEditorSdkPortsRegistered(): void {
           : null;
     return {
       spaceId: s.spaceId,
+      projectId: s.projectId,
       rootPageId: s.rootPageId,
       currentPage: s.currentPage
         ? {

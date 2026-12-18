@@ -14,6 +14,9 @@ import {
   useProductTour,
 } from './use-product-tour';
 
+const MAX_AUTO_START_ATTEMPTS = 6;
+const AUTO_START_RETRY_MS = 800;
+
 /**
  * Automatically starts the Product Tour once for users right after they
  * finish or skip /onboarding (synced across devices via user settings + localStorage),
@@ -58,13 +61,24 @@ export function ProductTourController() {
       isProductTourPending(userId) || (!isSettingsLoading && isTourPending);
     if (!shouldAutoStart) return undefined;
 
-    const timer = window.setTimeout(() => {
-      const started = startTour();
-      if (started) {
+    // The sidebar may not be mounted yet on first paint; retry a few times
+    // instead of silently skipping the tour until the next page load.
+    let attempts = 0;
+    let timer: number | undefined;
+    const tryStart = () => {
+      if (startTour()) {
         autoStartedForUserRef.current = userId;
+        return;
       }
-    }, 600);
-    return () => window.clearTimeout(timer);
+      attempts += 1;
+      if (attempts < MAX_AUTO_START_ATTEMPTS) {
+        timer = window.setTimeout(tryStart, AUTO_START_RETRY_MS);
+      }
+    };
+    timer = window.setTimeout(tryStart, 600);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [userId, isSettingsLoading, isTourPending, isTourCompleted, startTour]);
 
   return null;

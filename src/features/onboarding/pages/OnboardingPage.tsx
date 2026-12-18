@@ -171,11 +171,10 @@ export default function OnboardingPage() {
       const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
       router.replace(redirectTarget || '/home');
     },
-    onError: () => {
-      clearOnboardingDraft();
-      markProductTourPending(user?.id);
-      const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
-      router.replace(redirectTarget || '/home');
+    onError: (err: unknown) => {
+      // Do not navigate away: the server never recorded `completed`, so the
+      // app layout would redirect straight back to /onboarding.
+      toast.error(getErrorMessage(err) || 'Could not skip setup. Please try again.');
     },
   });
 

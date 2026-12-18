@@ -90,7 +90,7 @@ export const CITATION_STYLES: readonly CitationStyleOption[] = [
 ] as const;
 
 /**
- * 4 Core subsystems ordered to match PRODUCT.md (Projects -> Library -> Experiments -> Pages).
+ * 4 Core subsystems ordered to match PRODUCT.md (Projects -> Library -> Experiments -> Writing).
  */
 export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
   {
@@ -113,7 +113,7 @@ export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
   },
   {
     id: 'pages',
-    label: 'Pages',
+    label: 'Writing',
     description: 'Write research notes and LaTeX pages.',
     href: '/pages',
   },

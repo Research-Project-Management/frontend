@@ -9,8 +9,8 @@ import { logger } from '@/shared/lib/logger';
 import {
   pagesQueryOptions,
   trashPagesQueryOptions,
-  pageFavoritesQueryOptions,
   pagePinsQueryOptions,
+  pageStarsQueryOptions,
   pageReviewOverviewQueryOptions,
   usePageActions,
 } from './hooks/use-page';
@@ -19,11 +19,10 @@ import { Topbar } from './components/layout/Topbar';
 import { TemplatesTopbar } from './components/layout/TemplatesTopbar';
 import { PagesSidebar, type PagesFilterTab } from './components/layout/PagesSidebar';
 import { PagesEmptyState } from './components/layout/PagesEmptyState';
-import { GridView } from './components/views/GridView';
 import { ListView } from './components/views/ListView';
 import { TrashView } from './components/views/TrashView';
 import { TemplatesView } from './components/views/TemplatesView';
-import type { Page, PagesViewMode } from './types/page.types';
+import type { Page } from './types/page.types';
 import type { TemplateCategory } from '@/features/editor/sdk/pages/templates.client';
 import { buildPageEditorHref } from './utils/page-url';
 import {
@@ -32,7 +31,6 @@ import {
 } from '@/features/projects/project-id/settings/hooks/use-label';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import {
-  WorkspaceCardGridSkeleton,
   WorkspaceRowListSkeleton,
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
@@ -69,7 +67,7 @@ interface HeaderOffsetStyle extends React.CSSProperties {
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
   all: 'Project writing',
   recent: 'Recent',
-  favorites: 'Starred',
+  starred: 'Starred',
   'needs-review': 'Needs review',
   templates: 'Templates',
   archived: 'Archived',
@@ -77,7 +75,6 @@ const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
 };
 
 function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
-  const [viewMode, setViewMode] = useState<PagesViewMode>('grid');
   const isTablet = useIsTablet();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -119,8 +116,8 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     error: trashError,
   } = useQuery(trashPagesQueryOptions(effectiveSpaceId));
 
-  const { data: favoritePageIds = [] } = useQuery(
-    pageFavoritesQueryOptions(effectiveSpaceId),
+  const { data: starredPageIds = [] } = useQuery(
+    pageStarsQueryOptions(effectiveSpaceId),
   );
   const { data: pinnedPageIds = [] } = useQuery(
     pagePinsQueryOptions(effectiveSpaceId),
@@ -130,9 +127,9 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     pageReviewOverviewQueryOptions(effectiveSpaceId, isProjectMode),
   );
 
-  const favoritePageIdSet = useMemo(
-    () => new Set(favoritePageIds),
-    [favoritePageIds],
+  const starredPageIdSet = useMemo(
+    () => new Set(starredPageIds),
+    [starredPageIds],
   );
   const pinnedPageIdSet = useMemo(
     () => new Set(pinnedPageIds),
@@ -227,7 +224,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       } else if (page.status === 'archived') {
         return false;
       }
-      if (activeFilter === 'favorites' && !favoritePageIdSet.has(page.id)) {
+      if (activeFilter === 'starred' && !starredPageIdSet.has(page.id)) {
         return false;
       }
       if (
@@ -261,7 +258,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     trashPages,
     pages,
     activeFilter,
-    favoritePageIdSet,
+    starredPageIdSet,
     needsReviewPageIdSet,
     selectedLabelIdSet,
     searchQuery,
@@ -402,12 +399,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
             />
           ) : (
             <Topbar
-              viewMode={viewMode}
-              setViewMode={setViewMode}
               activeFilter={activeFilter}
               activeViewLabel={
                 activeFilter === 'all' && !isProjectMode
-                  ? 'My pages'
+                  ? 'My writing'
                   : FILTER_VIEW_LABELS[activeFilter]
               }
               onCreateClick={() => setIsCreateModalOpen(true)}
@@ -468,13 +463,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 />
               </WorkspaceViewTransition>
             ) : isLoading ? (
-              viewMode === 'grid' ? (
-                <div className="p-4 pb-12 w-full">
-                  <WorkspaceCardGridSkeleton variant="pages" count={8} />
-                </div>
-              ) : (
-                <WorkspaceRowListSkeleton variant="pages" rows={8} />
-              )
+              <WorkspaceRowListSkeleton variant="pages" rows={8} />
             ) : isError ? (
               <WorkspaceErrorState
                 title="Unable to load pages"
@@ -491,7 +480,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                     ? 'trash'
                     : activeFilter === 'archived'
                       ? 'archived'
-                      : activeFilter === 'favorites'
+                      : activeFilter === 'starred'
                         ? 'starred'
                         : activeFilter === 'needs-review'
                           ? 'needs-review'
@@ -512,20 +501,6 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               <WorkspaceViewTransition>
                 <TrashView pages={filteredPages} />
               </WorkspaceViewTransition>
-            ) : viewMode === 'grid' ? (
-              <WorkspaceViewTransition>
-                <GridView
-                  pages={filteredPages}
-                  isProjectMode={isProjectMode}
-                  needsReviewPageIds={needsReviewPageIdSet}
-                  pinnedPageIds={pinnedPageIdSet}
-                  onTogglePin={handleTogglePin}
-                  onEdit={setEditingPage}
-                  starredPageIds={favoritePageIdSet}
-                  onToggleStar={handleToggleStar}
-                  onToggleArchive={handleToggleArchive}
-                />
-              </WorkspaceViewTransition>
             ) : (
               <WorkspaceViewTransition>
                 <ListView
@@ -534,9 +509,9 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                   needsReviewPageIds={needsReviewPageIdSet}
                   pinnedPageIds={pinnedPageIdSet}
                   onTogglePin={handleTogglePin}
-                  onEdit={setEditingPage}
-                  starredPageIds={favoritePageIdSet}
+                  starredPageIds={starredPageIdSet}
                   onToggleStar={handleToggleStar}
+                  onEdit={setEditingPage}
                   onToggleArchive={handleToggleArchive}
                 />
               </WorkspaceViewTransition>

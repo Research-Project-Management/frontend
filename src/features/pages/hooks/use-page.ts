@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { PageService } from '../services/page.service';
-import type { CreatePageInput, PageStatus, WritingDocumentType } from '../types/page.types';
+import type { CreatePageInput, PageStatus } from '../types/page.types';
 import { toast } from 'sonner';
 
 export const pageKeys = {
@@ -9,17 +9,17 @@ export const pageKeys = {
   space: (spaceId: string, status?: string, search?: string) =>
     [...pageKeys.all, 'space', spaceId, { status, search }] as const,
   trash: (spaceId: string) => [...pageKeys.all, 'trash', spaceId] as const,
-  favorites: (spaceId: string) => [...pageKeys.all, 'favorites', spaceId] as const,
+  stars: (spaceId: string) => [...pageKeys.all, 'stars', spaceId] as const,
   pins: (spaceId: string) => [...pageKeys.all, 'pins', spaceId] as const,
   reviewOverview: (spaceId: string) =>
     [...pageKeys.all, 'review-overview', spaceId] as const,
   detail: (pageId: string) => [...pageKeys.all, 'detail', pageId] as const,
 };
 
-export const pageFavoritesQueryOptions = (spaceId: string) =>
+export const pageStarsQueryOptions = (spaceId: string) =>
   queryOptions({
-    queryKey: pageKeys.favorites(spaceId),
-    queryFn: () => PageService.getFavoriteIds(spaceId),
+    queryKey: pageKeys.stars(spaceId),
+    queryFn: () => PageService.getStarredIds(spaceId),
     enabled: Boolean(spaceId),
     staleTime: 30_000,
   });
@@ -152,7 +152,6 @@ export const usePageActions = () => {
       spaceId,
       title,
       status,
-      documentType,
       description,
       labelIds,
     }: {
@@ -160,11 +159,10 @@ export const usePageActions = () => {
       spaceId?: string;
       title: string;
       status: PageStatus;
-      documentType: WritingDocumentType | null;
       description: string;
       labelIds?: string[];
     }) => {
-      const updated = await PageService.update(pageId, { title, status, documentType, description });
+      const updated = await PageService.update(pageId, { title, status, description });
       if (spaceId && labelIds) {
         await PageService.replaceLabels(spaceId, pageId, labelIds);
       }
@@ -187,9 +185,9 @@ export const usePageActions = () => {
       spaceId: string;
       pageId: string;
       isStarred: boolean;
-    }) => PageService.setFavorite(spaceId, pageId, isStarred),
+    }) => PageService.setStar(spaceId, pageId, isStarred),
     onMutate: async ({ spaceId, pageId, isStarred }) => {
-      const key = pageKeys.favorites(spaceId);
+      const key = pageKeys.stars(spaceId);
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<string[]>(key) ?? [];
       const next = isStarred
@@ -199,13 +197,11 @@ export const usePageActions = () => {
       return { key, previous };
     },
     onError: (error: Error, _vars, context) => {
-      if (context?.key) {
-        queryClient.setQueryData(context.key, context.previous);
-      }
+      if (context?.key) queryClient.setQueryData(context.key, context.previous);
       toast.error(error.message || 'Failed to update star', { id: 'page-action' });
     },
     onSettled: (_data, _err, variables) => {
-      void queryClient.invalidateQueries({ queryKey: pageKeys.favorites(variables.spaceId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.stars(variables.spaceId) });
     },
   });
 

@@ -1,25 +1,5 @@
 export type PageStatus = 'draft' | 'ready' | 'archived';
 
-export type WritingDocumentType =
-  | 'manuscript'
-  | 'thesis'
-  | 'report'
-  | 'research_note'
-  | 'project_document'
-  | 'other';
-
-export const WRITING_DOCUMENT_TYPE_LABELS: Record<WritingDocumentType, string> = {
-  manuscript: 'Manuscript',
-  thesis: 'Thesis / Dissertation',
-  report: 'Research report',
-  research_note: 'Research note',
-  project_document: 'Project document',
-  other: 'Other',
-};
-export const WRITING_DOCUMENT_TYPE_UNCLASSIFIED_LABEL = 'Not classified';
-
-export type PagesViewMode = 'grid' | 'list';
-
 export interface PageLabelItem {
   id: string;
   name: string;
@@ -39,7 +19,6 @@ export interface Page {
   description?: string;
   content?: unknown;
   status?: PageStatus;
-  documentType?: WritingDocumentType | null;
   thumbnail?: string;
   pdfThumbnail?: string;
   labels?: Array<PageLabelItem | string>;

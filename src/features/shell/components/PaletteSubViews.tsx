@@ -35,16 +35,18 @@ import {
 } from '../search/palette-commands';
 import type { SearchSpace } from '../search/search.types';
 
+const KEY_CLASS =
+  'inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-background px-1.5 font-mono text-11 font-medium text-muted-foreground';
+
+export function PaletteKey({ children }: { readonly children: React.ReactNode }) {
+  return <kbd className={KEY_CLASS}>{children}</kbd>;
+}
+
 export function ChordBadge({ shortcut }: { readonly shortcut: ChordShortcut }) {
   return (
-    <span className="ml-auto flex items-center gap-1 shrink-0 select-none" aria-hidden="true">
-      <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-background px-1.5 font-mono text-11 font-medium text-muted-foreground">
-        {shortcut[0]}
-      </kbd>
-      <span className="text-11 text-muted-foreground">then</span>
-      <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-background px-1.5 font-mono text-11 font-medium text-muted-foreground">
-        {shortcut[1]}
-      </kbd>
+    <span className="ml-auto flex items-center gap-0.5 shrink-0 select-none" aria-hidden="true">
+      <PaletteKey>{shortcut[0]}</PaletteKey>
+      <PaletteKey>{shortcut[1]}</PaletteKey>
     </span>
   );
 }

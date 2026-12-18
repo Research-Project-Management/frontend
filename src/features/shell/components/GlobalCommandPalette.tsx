@@ -222,7 +222,7 @@ export function GlobalCommandPalette() {
 
   const isRoot = subView === 'root';
   const inputValue = isRoot ? query : subQuery;
-  const inputPlaceholder = isRoot ? 'Search' : SUBVIEW_META[subView].placeholder;
+  const inputPlaceholder = isRoot ? 'Search or run a command\u2026' : SUBVIEW_META[subView].placeholder;
   const isDebouncing = isRoot && query.trim() !== debouncedQuery;
   const isSearching = isRoot && (isFetching || isDebouncing);
   const showEmptySearchState =
@@ -235,7 +235,7 @@ export function GlobalCommandPalette() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="overflow-hidden p-0 w-[calc(100vw-2rem)] sm:max-w-[560px] gap-0 border border-border bg-popover shadow-overlay"
+        className="overflow-hidden p-0 w-[calc(100vw-2rem)] sm:max-w-[640px] sm:top-[16%] sm:translate-y-0 gap-0 border border-border bg-popover shadow-overlay"
         showCloseButton={false}
         onEscapeKeyDown={(e) => {
           if (!isRoot) {
@@ -287,7 +287,7 @@ export function GlobalCommandPalette() {
             )}
           </div>
 
-          <CommandList key={subView} className="h-[min(380px,60vh)] max-h-[min(380px,60vh)] overflow-y-auto">
+          <CommandList key={subView} className="max-h-[min(480px,60vh)] overflow-y-auto">
             {!isRoot ? (
               <PaletteSubViewList
                 subView={subView}

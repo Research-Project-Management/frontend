@@ -47,6 +47,14 @@ const CompanionDrawer = dynamic(
   { ssr: false, loading: () => null },
 );
 
+const QuickCreateWorkItemHost = dynamic(
+  () =>
+    import('@/features/projects/project-id/work-items/components/modals/QuickCreateWorkItemHost').then(
+      (m) => m.QuickCreateWorkItemHost,
+    ),
+  { ssr: false, loading: () => null },
+);
+
 const PROJECT_SHELL_PREFIXES = [
   '/home',
   '/projects',
@@ -229,6 +237,9 @@ export default function AppLayout({
       </ErrorBoundary>
       <ErrorBoundary fallback={null} featureName="Command Palette">
         <GlobalCommandPalette />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={null} featureName="Quick Create Work Item">
+        <QuickCreateWorkItemHost />
       </ErrorBoundary>
       <ErrorBoundary fallback={null} featureName="Product Tour">
         <ProductTourController />

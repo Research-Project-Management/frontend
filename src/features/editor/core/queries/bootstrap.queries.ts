@@ -88,9 +88,9 @@ export function normalizeBootstrapActivePage(data: EditorBootstrapResponseDto): 
     path: raw.path,
     content: raw.content ?? (Array.isArray(data.activeDoc.lines) ? data.activeDoc.lines.join('\n') : ''),
     status:
-      raw.status === 'draft' || raw.status === 'published' || raw.status === 'archived'
+      raw.status === 'draft' || raw.status === 'ready' || raw.status === 'archived'
         ? raw.status
-        : 'published',
+        : 'ready',
     projectId: resolvedProjectId,
     mainFile: { id: data.workspace.rootDocId, title: data.workspace.mainFilePath },
     mainFileId: data.workspace.rootDocId,

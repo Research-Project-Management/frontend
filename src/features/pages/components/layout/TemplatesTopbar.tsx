@@ -60,7 +60,7 @@ export function TemplatesTopbar({
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <Layers className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-        <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
+        <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
           Templates
         </h1>
       </div>

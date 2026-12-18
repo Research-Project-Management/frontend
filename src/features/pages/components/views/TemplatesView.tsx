@@ -203,7 +203,7 @@ export function TemplatesView({
       const targetUrl = buildPageEditorHref(
         {
           id: result.pageId,
-          projectId: result.spaceId,
+          spaceId: result.spaceId,
           isPersonal: result.isPersonal,
           mainFile: result.mainFile,
           mainFileId: result.rootDocId,

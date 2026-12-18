@@ -190,9 +190,9 @@ export function useActiveDocument() {
     const resolvedRootProjectId = ws.spaceType === 'project' ? ws.spaceId : '';
     const rawStatus = bootstrapData.activeDoc.page.status;
     const safeStatus: Page['status'] =
-      rawStatus === 'draft' || rawStatus === 'published' || rawStatus === 'archived'
+      rawStatus === 'draft' || rawStatus === 'ready' || rawStatus === 'archived'
         ? rawStatus
-        : 'published';
+        : 'ready';
     if (bootstrapData.activeDoc.id === ws.rootDocId) {
       return {
         ...bootstrapData.activeDoc.page,
@@ -209,7 +209,7 @@ export function useActiveDocument() {
       id: ws.rootDocId,
       title: ws.mainFilePath || 'main.tex',
       path: ws.mainFilePath,
-      status: 'published',
+        status: 'ready',
       projectId: resolvedRootProjectId,
       mainFile: { id: ws.rootDocId, title: ws.mainFilePath || 'main.tex' },
       mainFileId: ws.rootDocId,

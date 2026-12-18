@@ -7,6 +7,10 @@ import { Card } from '../card/Card';
 
 interface GridViewProps {
   pages: Page[];
+  isProjectMode?: boolean;
+  needsReviewPageIds?: Set<string>;
+  pinnedPageIds?: Set<string>;
+  onTogglePin?: (pageId: string, isPinned: boolean) => void;
   onEdit?: (page: Page) => void;
   starredPageIds?: Set<string>;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
@@ -15,6 +19,10 @@ interface GridViewProps {
 
 export const GridView = React.memo(function GridView({
   pages,
+  isProjectMode = false,
+  needsReviewPageIds,
+  pinnedPageIds,
+  onTogglePin,
   onEdit,
   starredPageIds,
   onToggleStar,
@@ -67,6 +75,10 @@ export const GridView = React.memo(function GridView({
           <Card
             key={page.id}
             page={page}
+            isProjectMode={isProjectMode}
+            needsReview={needsReviewPageIds?.has(page.id) ?? false}
+            isPinned={pinnedPageIds?.has(page.id) ?? false}
+            onTogglePin={onTogglePin}
             onEdit={onEdit}
             isStarred={starredPageIds?.has(page.id) ?? false}
             onToggleStar={onToggleStar}

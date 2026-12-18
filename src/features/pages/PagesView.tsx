@@ -10,6 +10,7 @@ import {
   pagesQueryOptions,
   trashPagesQueryOptions,
   pageFavoritesQueryOptions,
+  pagePinsQueryOptions,
   pageReviewOverviewQueryOptions,
   usePageActions,
 } from './hooks/use-page';
@@ -116,10 +117,13 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isTrashLoading,
     isError: isTrashError,
     error: trashError,
-  } = useQuery(trashPagesQueryOptions(effectiveSpaceId, isTrashTab));
+  } = useQuery(trashPagesQueryOptions(effectiveSpaceId));
 
   const { data: favoritePageIds = [] } = useQuery(
     pageFavoritesQueryOptions(effectiveSpaceId),
+  );
+  const { data: pinnedPageIds = [] } = useQuery(
+    pagePinsQueryOptions(effectiveSpaceId),
   );
 
   const { data: reviewOverview } = useQuery(
@@ -130,6 +134,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     () => new Set(favoritePageIds),
     [favoritePageIds],
   );
+  const pinnedPageIdSet = useMemo(
+    () => new Set(pinnedPageIds),
+    [pinnedPageIds],
+  );
 
   const needsReviewPageIdSet = useMemo(
     () => new Set(reviewOverview?.needsReviewPageIds ?? []),
@@ -139,14 +147,14 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const pinnedPages = useMemo(
     () =>
       pages
-        .filter((p) => p.status !== 'archived' && favoritePageIdSet.has(p.id))
+        .filter((p) => p.status !== 'archived' && pinnedPageIdSet.has(p.id))
         .slice(0, 5)
         .map((p) => ({
           id: p.id,
           title: p.title || 'Untitled',
           href: buildPageEditorHref(p, spaceId || null),
         })),
-    [pages, favoritePageIdSet, spaceId],
+    [pages, pinnedPageIdSet, spaceId],
   );
 
   const isLoading = isTrashTab ? isTrashLoading : isPagesLoading;
@@ -262,6 +270,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const {
     createPage,
     toggleStar,
+    togglePin,
     toggleArchive: handleToggleArchive,
   } = usePageActions();
 
@@ -270,6 +279,12 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       toggleStar.mutate({ spaceId: effectiveSpaceId, pageId, isStarred });
     },
     [toggleStar, effectiveSpaceId],
+  );
+  const handleTogglePin = useCallback(
+    (pageId: string, isPinned: boolean) => {
+      togglePin.mutate({ spaceId: effectiveSpaceId, pageId, isPinned });
+    },
+    [togglePin, effectiveSpaceId],
   );
 
   const handleCreate = async () => {
@@ -288,7 +303,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       const targetUrl = buildPageEditorHref(
         {
           id: data.page.id,
-          projectId: spaceId || undefined,
+          spaceId: spaceId || undefined,
           isPersonal: !isProjectMode,
           mainFile: data.mainFile ?? undefined,
           mainFileId: data.mainFileId,
@@ -310,8 +325,6 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       onClearLabels={() => setSelectedLabelIds([])}
       onToggleCollapse={() => handleToggleSidebar(false)}
       pinnedPages={pinnedPages}
-      needsReviewCount={reviewOverview?.totalCount ?? 0}
-      trashCount={trashPages.length}
     />
   );
 
@@ -503,6 +516,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               <WorkspaceViewTransition>
                 <GridView
                   pages={filteredPages}
+                  isProjectMode={isProjectMode}
+                  needsReviewPageIds={needsReviewPageIdSet}
+                  pinnedPageIds={pinnedPageIdSet}
+                  onTogglePin={handleTogglePin}
                   onEdit={setEditingPage}
                   starredPageIds={favoritePageIdSet}
                   onToggleStar={handleToggleStar}
@@ -513,6 +530,10 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               <WorkspaceViewTransition>
                 <ListView
                   pages={filteredPages}
+                  isProjectMode={isProjectMode}
+                  needsReviewPageIds={needsReviewPageIdSet}
+                  pinnedPageIds={pinnedPageIdSet}
+                  onTogglePin={handleTogglePin}
                   onEdit={setEditingPage}
                   starredPageIds={favoritePageIdSet}
                   onToggleStar={handleToggleStar}
@@ -525,54 +546,26 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           {isCreateModalOpen && (
             <CreateModal
               isOpen={isCreateModalOpen}
-              setIsOpen={(open) => {
-                setIsCreateModalOpen(open);
-                if (!open) setTitle('');
-              }}
+              setIsOpen={(open) => { setIsCreateModalOpen(open); if (!open) setTitle(''); }}
               title={title}
               setTitle={setTitle}
               handleCreate={handleCreate}
               isCreating={createPage.isPending}
             />
           )}
-
           {editingPage && (
             <EditModal
               key={editingPage.id}
               isOpen={!!editingPage}
-              setIsOpen={(open) => {
-                if (!open) setEditingPage(null);
-              }}
+              setIsOpen={(open) => { if (!open) setEditingPage(null); }}
               page={editingPage}
               spaceId={effectiveSpaceId}
               labels={availableLabels}
             />
           )}
-
-          {isPublishTemplateOpen && (
-            <PublishTemplateModal
-              open={isPublishTemplateOpen}
-              onOpenChange={setIsPublishTemplateOpen}
-              pages={pages}
-              isProjectMode={isProjectMode}
-            />
-          )}
-
-          {isImportDocModalOpen && (
-            <ImportDocumentModal
-              isOpen={isImportDocModalOpen}
-              setIsOpen={setIsImportDocModalOpen}
-              spaceId={effectiveSpaceId}
-            />
-          )}
-
-          {isImportGithubOpen && (
-            <ImportGithubModal
-              isOpen={isImportGithubOpen}
-              setIsOpen={setIsImportGithubOpen}
-              spaceId={effectiveSpaceId}
-            />
-          )}
+          {isPublishTemplateOpen && <PublishTemplateModal open={isPublishTemplateOpen} onOpenChange={setIsPublishTemplateOpen} pages={pages} isProjectMode={isProjectMode} />}
+          {isImportDocModalOpen && <ImportDocumentModal isOpen={isImportDocModalOpen} setIsOpen={setIsImportDocModalOpen} spaceId={effectiveSpaceId} />}
+          {isImportGithubOpen && <ImportGithubModal isOpen={isImportGithubOpen} setIsOpen={setIsImportGithubOpen} spaceId={effectiveSpaceId} />}
         </PageLayout>
       </div>
     </div>

@@ -12,8 +12,8 @@ import {
   Layers,
   Archive,
   Trash2,
+  PenLine,
 } from 'lucide-react';
-import { PagesIcon } from '@/shared/components/icons';
 import {
   Tooltip,
   TooltipContent,
@@ -46,8 +46,6 @@ export interface PagesSidebarProps {
   onClearLabels?: () => void;
   onToggleCollapse?: () => void;
   pinnedPages?: PinnedPageShortcut[];
-  needsReviewCount?: number;
-  trashCount?: number;
 }
 
 export function PagesSidebar({
@@ -58,8 +56,6 @@ export function PagesSidebar({
   onClearLabels,
   onToggleCollapse,
   pinnedPages = [],
-  needsReviewCount = 0,
-  trashCount = 0,
 }: PagesSidebarProps) {
   const isPersonalSpace = spaceType === 'personal';
   const allPagesLabel = isPersonalSpace ? 'My writing' : 'Project writing';
@@ -111,14 +107,14 @@ export function PagesSidebar({
 
       {/* 2. Scrollable Navigation Content */}
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-3 p-2.5 pt-2 pb-2">
-        {/* Seamless Primary Navigation */}
-        <nav className="flex flex-col gap-0.5 shrink-0" aria-label="Writing navigation">
+        {/* Primary writing views */}
+        <nav className="flex flex-col gap-0.5 shrink-0" aria-label="Writing views">
           <Button variant="ghost"
             type="button"
             onClick={() => selectTab('all')}
             className={navItemClass(activeFilter === 'all' && selectedLabelIds.length === 0)}
           >
-            <PagesIcon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <PenLine className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">{allPagesLabel}</span>
           </Button>
 
@@ -139,24 +135,6 @@ export function PagesSidebar({
             <Star className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">Starred</span>
           </Button>
-
-          {!isPersonalSpace && (
-            <Button variant="ghost"
-              type="button"
-              onClick={() => selectTab('needs-review')}
-              className={navItemClass(
-                activeFilter === 'needs-review' && selectedLabelIds.length === 0,
-              )}
-            >
-              <FileCheck2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
-              {needsReviewCount > 0 && (
-                <span className="text-11 font-mono tabular-nums text-muted-foreground shrink-0">
-                  {needsReviewCount}
-                </span>
-              )}
-            </Button>
-          )}
 
           <Button variant="ghost"
             type="button"
@@ -183,13 +161,31 @@ export function PagesSidebar({
           >
             <Trash2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">Trash</span>
-            {trashCount > 0 && (
-              <span className="text-11 font-mono tabular-nums text-muted-foreground shrink-0">
-                {trashCount}
-              </span>
-            )}
           </Button>
         </nav>
+
+        {!isPersonalSpace && (
+          <section className="flex flex-col gap-1 shrink-0" aria-labelledby="writing-workflow-heading">
+            <h2
+              id="writing-workflow-heading"
+              className="px-2.5 pt-1 text-11 font-medium uppercase tracking-wide text-muted-foreground select-none"
+            >
+              Workflow
+            </h2>
+            <nav className="flex flex-col gap-0.5" aria-label="Writing workflow">
+              <Button variant="ghost"
+                type="button"
+                onClick={() => selectTab('needs-review')}
+                className={navItemClass(
+                  activeFilter === 'needs-review' && selectedLabelIds.length === 0,
+                )}
+              >
+                <FileCheck2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
+              </Button>
+            </nav>
+          </section>
+        )}
 
         {/* Pinned Shortcuts (only shown when user has starred pages) */}
         {pinnedPages.length > 0 && (

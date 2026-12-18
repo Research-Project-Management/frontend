@@ -3,6 +3,7 @@ import { pagesService } from '@/features/editor/sdk/pages.service';
 import type {
   Page,
   PageStatus,
+  WritingDocumentType,
   CreatePageInput,
   CreatePageResponse,
 } from '../types/page.types';
@@ -33,6 +34,7 @@ export const PageService = {
     data: {
       title?: string;
       status?: PageStatus;
+      documentType?: WritingDocumentType | null;
       description?: string;
       compiler?: 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';
       texlive?: string;
@@ -70,6 +72,19 @@ export const PageService = {
     apiPut<{ pageId: string; isFavorite: boolean }>(
       `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/docs/${encodeURIComponent(pageId)}/favorite`,
       { isFavorite },
+    ),
+
+  getPinnedIds: async (spaceId: string): Promise<string[]> => {
+    const res = await apiGet<{ pageIds?: string[] }>(
+      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/pins`,
+    );
+    return Array.isArray(res?.pageIds) ? res.pageIds : [];
+  },
+
+  setPin: (spaceId: string, pageId: string, isPinned: boolean) =>
+    apiPut<{ pageId: string; isPinned: boolean }>(
+      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/docs/${encodeURIComponent(pageId)}/pin`,
+      { isPinned },
     ),
 
   getReviewOverview: async (

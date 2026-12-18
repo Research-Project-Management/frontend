@@ -48,6 +48,7 @@ export interface PageScope {
 export interface BuildPageEditorHrefOptions {
   spaceKind?: PageSpaceKind | null;
   isPersonal?: boolean;
+  spaceId?: string | null;
   projectId?: string | null;
   subpath?: PageEditorSubpath;
   fileId?: string | null;
@@ -108,6 +109,7 @@ export function buildPageScopeHref(
   const scope = resolvePageScope({
     spaceKind: options.spaceKind,
     isPersonal: options.isPersonal,
+    spaceId: options.spaceId,
     projectId: options.projectId,
     pageId: cleanPageId,
   });

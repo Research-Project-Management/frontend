@@ -12,8 +12,9 @@ import {
   Archive,
   Trash2,
   Tag,
+  PenLine,
 } from 'lucide-react';
-import { BoardIcon, ListIcon, PagesIcon } from '@/shared/components/icons';
+import { BoardIcon, ListIcon } from '@/shared/components/icons';
 import type { PagesFilterTab } from './PagesSidebar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -119,7 +120,7 @@ export function Topbar({
               }}
               strokeWidth={1.75}
             />
-            <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
+            <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
               {selectedLabel.name}
             </h1>
           </>
@@ -138,9 +139,9 @@ export function Topbar({
             ) : activeFilter === 'needs-review' ? (
               <FileCheck2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : (
-              <PagesIcon className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <PenLine className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
-            <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
+            <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
               {activeViewLabel || 'All writing'}
             </h1>
           </>

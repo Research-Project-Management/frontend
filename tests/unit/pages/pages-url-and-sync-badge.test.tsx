@@ -14,7 +14,6 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
     it('routes personal writing to /writing/:pageId with optional fileId', () => {
       const href = buildPageEditorHref({
         id: 'page-personal-1',
-        projectId: undefined,
         mainFileId: 'doc-root-1',
         mainFile: undefined,
       });
@@ -24,11 +23,11 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
       expect(href).not.toContain('/projects/');
     });
 
-    it('routes personal writing to /writing/:pageId even when backend returns userId in page.projectId', () => {
+    it('routes personal writing to /writing/:pageId from the personal space', () => {
       const href = buildPageEditorHref(
         {
           id: 'page-personal-user-uuid',
-          projectId: '0195a8c0-user-uuid',
+          spaceId: '0195a8c0-user-uuid',
           mainFileId: 'doc-root-personal',
           mainFile: undefined,
         },
@@ -45,7 +44,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
       const href = buildPageEditorHref(
         {
           id: 'page-proj-1',
-          projectId: 'proj-alpha',
+          spaceId: 'proj-alpha',
           mainFileId: undefined,
           mainFile: { id: 'doc-main-2' },
         },
@@ -59,7 +58,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
     it('supports string pageId overload with explicit options', () => {
       const href = buildPageEditorHref('page-99', {
         spaceKind: 'project',
-        projectId: 'proj-xyz',
+        spaceId: 'proj-xyz',
         fileId: 'file-1',
       });
 

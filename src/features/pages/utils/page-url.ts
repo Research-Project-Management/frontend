@@ -28,23 +28,23 @@ export function buildPageEditorHref(
   options?: BuildPageEditorHrefOptions,
 ): string;
 export function buildPageEditorHref(
-  page: Pick<Page, 'id' | 'projectId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
+  page: Pick<Page, 'id' | 'spaceId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
   routeProjectId?: string | null,
 ): string;
 export function buildPageEditorHref(
-  pageOrId: string | Pick<Page, 'id' | 'projectId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
+  pageOrId: string | Pick<Page, 'id' | 'spaceId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
   optionsOrRouteProjectId?: BuildPageEditorHrefOptions | string | null,
 ): string {
   if (typeof pageOrId === 'string') {
     const opts =
       typeof optionsOrRouteProjectId === 'object' && optionsOrRouteProjectId !== null
         ? optionsOrRouteProjectId
-        : { projectId: optionsOrRouteProjectId };
+        : { spaceId: optionsOrRouteProjectId };
     return buildPageScopeHref(pageOrId, opts);
   }
 
   const mainFileId = pageOrId.mainFileId || extractEntityId(pageOrId.mainFile);
-  const pageProjectId = extractEntityId(pageOrId.projectId);
+  const pageSpaceId = extractEntityId(pageOrId.spaceId);
   const hasExplicitRoute = optionsOrRouteProjectId !== undefined;
   const routeProjectId =
     typeof optionsOrRouteProjectId === 'string' ? optionsOrRouteProjectId.trim() : '';
@@ -61,13 +61,13 @@ export function buildPageEditorHref(
     isPersonal = !cleanRouteProjectId;
     resolvedProjectId = cleanRouteProjectId;
   } else {
-    resolvedProjectId = pageProjectId && pageProjectId !== 'personal' ? pageProjectId : null;
-    isPersonal = !resolvedProjectId || pageProjectId === 'personal';
+    resolvedProjectId = pageSpaceId && pageSpaceId !== 'personal' ? pageSpaceId : null;
+    isPersonal = !resolvedProjectId || pageSpaceId === 'personal';
   }
 
   return buildPageScopeHref(pageOrId.id, {
     spaceKind: isPersonal ? 'personal' : 'project',
-    projectId: isPersonal ? null : resolvedProjectId,
+    spaceId: isPersonal ? null : resolvedProjectId,
     fileId: mainFileId,
   });
 }

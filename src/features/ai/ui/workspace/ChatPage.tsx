@@ -10,7 +10,6 @@ import React, {
 } from 'react';
 import {
   ArrowDown,
-  BookOpen,
   Loader2,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
@@ -45,7 +44,6 @@ import {
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
 import { ChatLandingView } from './ChatLandingView';
-import { KnowledgeDrawer } from './KnowledgeDrawer';
 import { EmptyConversation } from './chat-page.constants';
 
 export function ChatPage() {
@@ -83,7 +81,6 @@ export function ChatPage() {
   const workspaceSpaceKey = toCompanionSpaceKey(workspaceSpaceId);
   const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
-  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [promptToFill, setPromptToFill] = useState(initialQ ?? '');
   const [draftRevision, setDraftRevision] = useState(0);
@@ -343,20 +340,6 @@ export function ChatPage() {
 
   return (
     <div className="h-full relative">
-      <div className="absolute top-2.5 right-3.5 z-20 flex items-center">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setKnowledgeOpen(true)}
-          aria-label="Open space knowledge"
-          className="h-8 gap-1.5 px-2.5 text-12 font-medium bg-background/85 backdrop-blur-sm border-border/80 shadow-none text-foreground hover:bg-muted cursor-pointer"
-        >
-          <BookOpen className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-          <span>Knowledge</span>
-        </Button>
-      </div>
-
       {showWelcome ? (
         <ChatLandingView
           isSidebarOpen={isSidebarOpen}
@@ -512,12 +495,6 @@ export function ChatPage() {
           />
         </div>
       )}
-
-      <KnowledgeDrawer
-        open={knowledgeOpen}
-        onOpenChange={setKnowledgeOpen}
-        spaceId={effectiveSpaceId}
-      />
     </div>
   );
 }

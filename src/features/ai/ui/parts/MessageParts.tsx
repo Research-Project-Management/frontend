@@ -3,7 +3,6 @@
 import { Button } from '@/shared/components/ui/button';
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
-  Activity,
   Check,
   Copy,
   GitCompare,
@@ -32,7 +31,6 @@ import { SourcesPart } from './SourcesPart';
 import { ThinkingPart } from './ThinkingPart';
 import { TodoPart } from './TodoPart';
 import { ToolTraceGroup } from './ToolPart';
-import { TraceAuditDialog } from './TraceAuditDialog';
 import { UserMessageBubble } from './UserMessageBubble';
 import { WidgetsPart } from './WidgetsPart';
 
@@ -162,27 +160,7 @@ export const MessageParts = memo(function MessageParts({
   );
 
   const [localCopiedBlockId, setLocalCopiedBlockId] = useState<string | null>(null);
-  const [isAuditOpen, setIsAuditOpen] = useState(false);
 
-  const resolvedTrace = useMemo(() => {
-    let widgetTraceId: string | undefined;
-    let widgetSpaceId: string | null | undefined;
-    for (const part of effectiveParts) {
-      if (part.type !== 'widgets') continue;
-      for (const w of part.widgets) {
-        if (w.type === 'revertible_turn' && w.data?.traceId) {
-          widgetTraceId = w.data.traceId;
-          widgetSpaceId = w.data.spaceId;
-          break;
-        }
-      }
-      if (widgetTraceId) break;
-    }
-    return {
-      traceId: message.traceId ?? widgetTraceId,
-      spaceId: widgetSpaceId ?? null,
-    };
-  }, [effectiveParts, message.traceId]);
 
   const handleCopyCodeBlock = useCallback(
     (code: string, blockId: string) => {
@@ -498,29 +476,7 @@ export const MessageParts = memo(function MessageParts({
             </div>
           )}
 
-        {!isStreaming && resolvedTrace.traceId && (
-          <div className="pt-0.5 flex items-center justify-start">
-            <Button variant="ghost" size="sm"
-              type="button"
-              onClick={() => setIsAuditOpen(true)}
-              className="h-auto has-[>svg]:px-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              aria-label="Inspect model trace audit"
-            >
-              <Activity className="size-3 shrink-0" aria-hidden="true" />
-              <span>Trace</span>
-            </Button>
-          </div>
-        )}
       </div>
-
-      {isAuditOpen && resolvedTrace.traceId && (
-        <TraceAuditDialog
-          traceId={resolvedTrace.traceId}
-          spaceId={resolvedTrace.spaceId}
-          open={isAuditOpen}
-          onOpenChange={setIsAuditOpen}
-        />
-      )}
     </div>
   );
 });

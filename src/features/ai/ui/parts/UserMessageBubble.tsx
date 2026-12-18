@@ -221,7 +221,7 @@ export function UserMessageBubble({
   return (
     <div
       className={cn(
-        'group/user-msg flex flex-col w-full items-end gap-1',
+        'group/user-msg relative flex flex-col w-full items-end gap-1',
         compact && 'text-13',
       )}
     >
@@ -266,10 +266,10 @@ export function UserMessageBubble({
       {(hasContent || onUndo || relativeTime) && (
         <div
           className={cn(
-            'flex items-center justify-end gap-1 min-h-6 px-0.5 select-none transition-opacity duration-150',
+            'absolute top-full right-0 z-10 flex items-center justify-end gap-1 pt-0.5 px-0.5 select-none transition-opacity duration-150',
             keepToolbarVisible
-              ? 'opacity-100'
-              : '[@media(hover:hover)]:opacity-0 group-hover/user-msg:opacity-100 group-focus-within/user-msg:opacity-100',
+              ? 'opacity-100 pointer-events-auto'
+              : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none group-hover/user-msg:opacity-100 group-hover/user-msg:pointer-events-auto group-focus-within/user-msg:opacity-100 group-focus-within/user-msg:pointer-events-auto',
           )}
         >
           {relativeTime && (

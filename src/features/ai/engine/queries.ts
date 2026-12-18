@@ -31,18 +31,10 @@ import {
   promoteDocumentToKb,
   removeDocumentFromKb,
 } from '../transport/docs';
-import { getTraceAudit, type ModelCallAuditRecord } from '../transport/audit';
 import {
   listCommands,
   type SlashCommandInfo,
 } from '../transport/extensions';
-import {
-  clearSpaceMemory,
-  deleteSpaceMemory,
-  listSpaceMemory,
-  upsertSpaceMemory,
-  type SpaceMemoryEntry,
-} from '../transport/memory';
 import type {
   ChatSession,
   DocumentItem,
@@ -59,10 +51,6 @@ export const aiKeys = {
   all: ['ai'] as const,
   models: () => [...aiKeys.all, 'models'] as const,
   commands: () => [...aiKeys.all, 'commands'] as const,
-  memory: (spaceId?: string | null) =>
-    [...aiKeys.all, 'memory', keyScope(spaceId)] as const,
-  traceAudit: (traceId: string, spaceId?: string | null) =>
-    [...aiKeys.all, 'trace-audit', keyScope(spaceId), traceId] as const,
   sessions: (spaceId?: string | null) =>
     [...aiKeys.all, 'sessions', keyScope(spaceId)] as const,
   session: (chatId: string) => [...aiKeys.all, 'session', chatId] as const,
@@ -331,77 +319,4 @@ export function useAiCommandsQuery() {
   });
 }
 
-export function useAiSpaceMemoryQuery(spaceId?: string | null) {
-  const normalized = normalizeSpaceId(spaceId) ?? null;
-  return useQuery<SpaceMemoryEntry[]>({
-    queryKey: aiKeys.memory(normalized),
-    queryFn: () => listSpaceMemory(normalized),
-    enabled: hasAuthToken(),
-    staleTime: 15_000,
-  });
-}
-
-export function useUpsertAiSpaceMemory(spaceId?: string | null) {
-  const queryClient = useQueryClient();
-  const normalized = normalizeSpaceId(spaceId) ?? null;
-  return useMutation({
-    mutationFn: ({ key, value }: { key: string; value: string }) =>
-      upsertSpaceMemory(key, value, normalized),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
-    },
-    onError: (err) => {
-      aiNotify.error('Could not save preference', err, 'ai-memory-save');
-    },
-  });
-}
-
-export function useDeleteAiSpaceMemory(spaceId?: string | null) {
-  const queryClient = useQueryClient();
-  const normalized = normalizeSpaceId(spaceId) ?? null;
-  return useMutation({
-    mutationFn: (key: string) => deleteSpaceMemory(key, normalized),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
-    },
-    onError: (err) => {
-      aiNotify.error('Could not delete preference', err, 'ai-memory-delete');
-    },
-  });
-}
-
-export function useClearAiSpaceMemory(spaceId?: string | null) {
-  const queryClient = useQueryClient();
-  const normalized = normalizeSpaceId(spaceId) ?? null;
-  return useMutation({
-    mutationFn: () => clearSpaceMemory(normalized),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: aiKeys.memory(normalized) });
-    },
-    onError: (err) => {
-      aiNotify.error('Could not clear preferences', err, 'ai-memory-clear');
-    },
-  });
-}
-
-export function useAiTraceAuditQuery(
-  traceId: string | null | undefined,
-  spaceId?: string | null,
-  enabled = false,
-) {
-  const cleanTraceId = traceId?.trim() || '';
-  const normalized = normalizeSpaceId(spaceId) ?? null;
-  return useQuery<ModelCallAuditRecord[]>({
-    queryKey: aiKeys.traceAudit(cleanTraceId, normalized),
-    queryFn: () => getTraceAudit(cleanTraceId, normalized),
-    enabled: Boolean(cleanTraceId) && enabled && hasAuthToken(),
-    staleTime: 60_000,
-    retry: false,
-  });
-}
-
-export type {
-  ModelCallAuditRecord,
-  SlashCommandInfo,
-  SpaceMemoryEntry,
-};
+export type { SlashCommandInfo };

@@ -6,21 +6,9 @@ export type { EditorPatchItem } from './types/message';
 
 export { fluxTransport } from './transport/flux';
 export {
-  getTraceAudit,
-  type AuditMessage,
-  type ModelCallAuditRecord,
-} from './transport/audit';
-export {
   listCommands,
   type SlashCommandInfo,
 } from './transport/extensions';
-export {
-  clearSpaceMemory,
-  deleteSpaceMemory,
-  listSpaceMemory,
-  upsertSpaceMemory,
-  type SpaceMemoryEntry,
-} from './transport/memory';
 export {
   resumeThreadRun,
   startThreadRun,
@@ -28,11 +16,8 @@ export {
 } from './transport/runs';
 export {
   useAiCommandsQuery,
-  useAiSpaceMemoryQuery,
-  useAiTraceAuditQuery,
-  useClearAiSpaceMemory,
-  useDeleteAiSpaceMemory,
-  useUpsertAiSpaceMemory,
+  useAiDocuments,
+  useDeleteAiDocument,
 } from './engine/queries';
 
 export { aiNotify } from './engine/notify';
@@ -45,7 +30,14 @@ export {
 export { useAiThread } from './engine/use-thread';
 export { useUndoToMessage } from './engine/turn-rewind';
 
-export type { ContextTab, SourceEntry, SourceType } from './context/source.port';
+export {
+  ACCEPTED_FILE_TYPES,
+  type ContextTab,
+  type SourceEntry,
+  type SourceType,
+} from './context/source.port';
+export { useFileUpload } from './context/upload';
+export type { DocumentItem } from './types/session';
 export { useActiveAiSpace } from './context/space';
 export { useTurnContext } from './context/use-context';
 

@@ -27,11 +27,27 @@ export type {
   ProjectReviewFileOverviewDto,
 };
 
+function resolveReviewScope(explicitScopeId?: string | null): string {
+  const explicit = explicitScopeId?.trim();
+  if (explicit) return explicit;
+  const scope = getSdkPageScopeState();
+  return scope?.projectId?.trim() || scope?.spaceId?.trim() || 'personal';
+}
+
+function buildQuery(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) search.set(key, value);
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
 export const comments = {
-  getComments: async (docId: string, status?: string): Promise<PageComment[]> => {
+  getComments: async (docId: string, status?: string, scopeId?: string): Promise<PageComment[]> => {
     if (!docId) return [];
     try {
-      const query = status ? `?status=${encodeURIComponent(status)}` : '';
+      const query = buildQuery({ status, spaceId: resolveReviewScope(scopeId) });
       const data = await apiGet<{ comments: PageComment[] }>(
         `${PAGES_API_BASE}/docs/${docId}/comments${query}`,
         { silent: true },
@@ -44,7 +60,7 @@ export const comments = {
 
   getCommentsPage: async (
     docId: string,
-    options?: { status?: string; cursor?: string | null; limit?: number },
+    options?: { status?: string; cursor?: string | null; limit?: number; scopeId?: string },
   ): Promise<{
     comments: PageComment[];
     nextCursor: string | null;
@@ -56,6 +72,7 @@ export const comments = {
       if (options?.status) params.set('status', options.status);
       if (options?.cursor) params.set('cursor', options.cursor);
       params.set('limit', String(options?.limit ?? 20));
+      params.set('spaceId', resolveReviewScope(options?.scopeId));
       const data = await apiGet<{
         comments: PageComment[];
         nextCursor?: string | null;
@@ -83,7 +100,10 @@ export const comments = {
       spaceId?: string;
     },
   ): Promise<PageComment> => {
-    const data = await apiPost<{ comment: PageComment }>(`${PAGES_API_BASE}/docs/${docId}/comments`, payload);
+    const data = await apiPost<{ comment: PageComment }>(`${PAGES_API_BASE}/docs/${docId}/comments`, {
+      ...payload,
+      spaceId: resolveReviewScope(payload.spaceId),
+    });
     return data.comment;
   },
 
@@ -91,8 +111,12 @@ export const comments = {
     docId: string,
     commentId: string,
     payload: { content?: string; status?: 'open' | 'resolved' } | string,
+    scopeId?: string,
   ): Promise<PageComment> => {
-    const body = typeof payload === 'string' ? { content: payload } : payload;
+    const body = {
+      ...(typeof payload === 'string' ? { content: payload } : payload),
+      spaceId: resolveReviewScope(scopeId),
+    };
     const data = await apiPatch<{ comment: PageComment }>(
       `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}`,
       body,
@@ -100,21 +124,21 @@ export const comments = {
     return data.comment;
   },
 
-  deleteComment: async (docId: string, commentId: string): Promise<void> => {
-    await apiDelete(`${PAGES_API_BASE}/docs/${docId}/comments/${commentId}`);
+  deleteComment: async (docId: string, commentId: string, scopeId?: string): Promise<void> => {
+    await apiDelete(`${PAGES_API_BASE}/docs/${docId}/comments/${commentId}${buildQuery({ spaceId: resolveReviewScope(scopeId) })}`);
   },
 
-  deleteReply: async (docId: string, commentId: string, replyId: string): Promise<PageComment> => {
+  deleteReply: async (docId: string, commentId: string, replyId: string, scopeId?: string): Promise<PageComment> => {
     const data = await apiDelete<{ comment: PageComment }>(
-      `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}/replies/${replyId}`,
+      `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}/replies/${replyId}${buildQuery({ spaceId: resolveReviewScope(scopeId) })}`,
     );
     return data.comment;
   },
 
-  addReply: async (docId: string, commentId: string, content: string): Promise<PageComment> => {
+  addReply: async (docId: string, commentId: string, content: string, scopeId?: string): Promise<PageComment> => {
     const data = await apiPost<{ comment: PageComment }>(
       `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}/replies`,
-      { content },
+      { content, spaceId: resolveReviewScope(scopeId) },
     );
     return data.comment;
   },
@@ -124,28 +148,29 @@ export const comments = {
     commentId: string,
     replyId: string,
     content: string,
+    scopeId?: string,
   ): Promise<PageComment> => {
     const data = await apiPatch<{ comment: PageComment }>(
       `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}/replies/${replyId}`,
-      { content },
+      { content, spaceId: resolveReviewScope(scopeId) },
     );
     return data.comment;
   },
 
-  resolveComment: async (docId: string, commentId: string, resolved: boolean): Promise<PageComment> => {
+  resolveComment: async (docId: string, commentId: string, resolved: boolean, scopeId?: string): Promise<PageComment> => {
     const data = await apiPatch<{ comment: PageComment }>(
       `${PAGES_API_BASE}/docs/${docId}/comments/${commentId}/resolve`,
-      { resolved },
+      { resolved, spaceId: resolveReviewScope(scopeId) },
     );
     return data.comment;
   },
 };
 
 export const suggestions = {
-  getSuggestions: async (docId: string, status?: SuggestionStatus): Promise<PageSuggestion[]> => {
+  getSuggestions: async (docId: string, status?: SuggestionStatus, scopeId?: string): Promise<PageSuggestion[]> => {
     if (!docId) return [];
     try {
-      const queryStr = status ? `?status=${status}` : '';
+      const queryStr = buildQuery({ status, spaceId: resolveReviewScope(scopeId) });
       const data = await apiGet<{ suggestions: PageSuggestion[] }>(
         `${PAGES_API_BASE}/docs/${docId}/suggestions${queryStr}`,
         { silent: true },
@@ -164,6 +189,7 @@ export const suggestions = {
       headers,
       ...body
     } = payload;
+    const scopedBody = { ...body, spaceId: resolveReviewScope(payload.spaceId) };
     const resolvedHeaders: Record<string, string> = {
       ...(headers ?? {}),
       ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
@@ -175,7 +201,7 @@ export const suggestions = {
     const data = hasRequestOptions
       ? await apiPost<{ suggestion: PageSuggestion }>(
           `${PAGES_API_BASE}/docs/${pageId}/suggestions`,
-          body,
+          scopedBody,
           {
             ...(Object.keys(resolvedHeaders).length > 0 ? { headers: resolvedHeaders } : {}),
             ...(resolvedIdempotencyKey ? { idempotencyKey: resolvedIdempotencyKey } : {}),
@@ -184,7 +210,7 @@ export const suggestions = {
         )
       : await apiPost<{ suggestion: PageSuggestion }>(
           `${PAGES_API_BASE}/docs/${pageId}/suggestions`,
-          body,
+          scopedBody,
         );
     return data.suggestion;
   },
@@ -192,62 +218,68 @@ export const suggestions = {
   acceptSuggestion: async (
     docId: string,
     suggestionId: string,
+    scopeId?: string,
   ): Promise<{ ok: boolean; suggestion: PageSuggestion; page: Page }> => {
     return await apiPost<{ ok: boolean; suggestion: PageSuggestion; page: Page }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/${suggestionId}/accept`,
-      {},
+      { spaceId: resolveReviewScope(scopeId) },
     );
   },
 
   rejectSuggestion: async (
     docId: string,
     suggestionId: string,
+    scopeId?: string,
   ): Promise<{ ok: boolean; suggestion: PageSuggestion }> => {
     return await apiPost<{ ok: boolean; suggestion: PageSuggestion }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/${suggestionId}/reject`,
-      {},
+      { spaceId: resolveReviewScope(scopeId) },
     );
   },
 
   acceptAllSuggestions: async (
     docId: string,
+    scopeId?: string,
   ): Promise<{ ok: boolean; acceptedCount: number; page?: Page }> => {
     return await apiPost<{ ok: boolean; acceptedCount: number; page?: Page }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`,
-      { action: 'accept' },
+      { action: 'accept', spaceId: resolveReviewScope(scopeId) },
     );
   },
 
-  rejectAllSuggestions: async (docId: string): Promise<{ ok: boolean; rejectedCount: number }> => {
+  rejectAllSuggestions: async (docId: string, scopeId?: string): Promise<{ ok: boolean; rejectedCount: number }> => {
     return await apiPost<{ ok: boolean; rejectedCount: number }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`,
-      { action: 'reject' },
+      { action: 'reject', spaceId: resolveReviewScope(scopeId) },
     );
   },
 
   acceptSelectedSuggestions: async (
     docId: string,
     suggestionIds: string[],
+    scopeId?: string,
   ): Promise<{ ok: boolean; acceptedCount: number; page?: Page }> => {
     return await apiPost<{ ok: boolean; acceptedCount: number; page?: Page }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`,
-      { action: 'accept', suggestionIds },
+      { action: 'accept', suggestionIds, spaceId: resolveReviewScope(scopeId) },
     );
   },
 
   rejectSelectedSuggestions: async (
     docId: string,
     suggestionIds: string[],
+    scopeId?: string,
   ): Promise<{ ok: boolean; rejectedCount: number }> => {
     return await apiPost<{ ok: boolean; rejectedCount: number }>(
       `${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`,
-      { action: 'reject', suggestionIds },
+      { action: 'reject', suggestionIds, spaceId: resolveReviewScope(scopeId) },
     );
   },
 
   batchResolve: async (
     docId: string,
     payload: { action: 'accept' | 'reject'; suggestionIds?: string[] },
+    scopeId?: string,
   ): Promise<{
     ok: boolean;
     action: 'accept' | 'reject';
@@ -256,13 +288,18 @@ export const suggestions = {
     rejectedCount: number;
     page?: Page;
   }> => {
-    return await apiPost(`${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`, payload);
+    return await apiPost(`${PAGES_API_BASE}/docs/${docId}/suggestions/batch-resolve`, {
+      ...payload,
+      spaceId: resolveReviewScope(scopeId),
+    });
   },
 };
 
 export const review = {
-  getReviewStatus: async (_spaceId: string, docId: string): Promise<ReviewStatusResponse> => {
-    return await apiGet<ReviewStatusResponse>(`${PAGES_API_BASE}/docs/${docId}/review-status`);
+  getReviewStatus: async (spaceId: string, docId: string): Promise<ReviewStatusResponse> => {
+    return await apiGet<ReviewStatusResponse>(
+      `${PAGES_API_BASE}/docs/${docId}/review-status${buildQuery({ spaceId: resolveReviewScope(spaceId) })}`,
+    );
   },
 
   getProjectOverview: async (
@@ -291,13 +328,13 @@ export const review = {
   },
 
   updateReviewStatus: async (
-    _spaceId: string,
+    spaceId: string,
     docId: string,
     payload: { status: ReviewStatus; notes?: string; deadline?: string },
   ): Promise<ReviewStatusResponse> => {
     return await apiPost<ReviewStatusResponse>(
       `${PAGES_API_BASE}/docs/${docId}/review-status`,
-      payload,
+      { ...payload, spaceId: resolveReviewScope(spaceId) },
     );
   },
 };

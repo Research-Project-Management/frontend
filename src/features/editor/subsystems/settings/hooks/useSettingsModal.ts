@@ -5,7 +5,8 @@
  */
 
 import { useState, useMemo, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useQuery } from '@tanstack/react-query';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
@@ -14,31 +15,31 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { filesQuery, pageQuery } from '@/features/editor/core/queries/document.queries';
 import { usePageActions } from '@/features/editor/core/queries/usePageActions';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
+import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 
 export type SettingsView = 'compiler' | 'editor' | 'github' | 'dictionary';
 
 export function useSettingsModal() {
   const params = useParams<{ pageId?: string; projectId?: string }>();
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.projectId;
+  const scopeOverrides = {
+    spaceKind: isPersonalRoute ? ('personal' as const) : undefined,
+    spaceId: isPersonalRoute ? user?.id : undefined,
+    projectId: isPersonalRoute ? undefined : params?.projectId,
+  };
   const currentPage = usePageStore((s) => s.currentPage);
   const pageId = usePageStore(
     (s) =>
-      resolveEditorScopeFromState(s, {
-        projectId: params?.projectId,
-        pageId: params?.pageId,
-      }).rootPageId,
+      resolveEditorScopeFromState(s, { ...scopeOverrides, pageId: params?.pageId }).rootPageId,
   );
   const projectId = usePageStore(
     (s) =>
-      resolveEditorScopeFromState(s, {
-        projectId: params?.projectId,
-        pageId: params?.pageId,
-      }).projectId,
+      resolveEditorScopeFromState(s, { ...scopeOverrides, pageId: params?.pageId }).projectId,
   );
   const spaceId = usePageStore((s) => {
-    const scope = resolveEditorScopeFromState(s, {
-      projectId: params?.projectId,
-      pageId: params?.pageId,
-    });
+    const scope = resolveEditorScopeFromState(s, { ...scopeOverrides, pageId: params?.pageId });
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
   });
   const projectTitle = currentPage?.title || 'page';

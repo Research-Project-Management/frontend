@@ -77,16 +77,6 @@ const RAW_TOUR_STEPS: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="nav-ai"]',
-    popover: {
-      title: 'AI',
-      description:
-        'Ask grounded questions from your library, synthesize papers, and refine drafts.',
-      side: 'right',
-      align: 'start',
-    },
-  },
-  {
     element: '[data-tour="nav-library"]',
     popover: {
       title: 'Library',
@@ -109,9 +99,19 @@ const RAW_TOUR_STEPS: DriveStep[] = [
   {
     element: '[data-tour="nav-pages"]',
     popover: {
-      title: 'Pages',
+      title: 'Writing',
       description:
         'Write research notes and collaborative LaTeX pages with live PDF preview.',
+      side: 'right',
+      align: 'start',
+    },
+  },
+  {
+    element: '[data-tour="nav-ai"]',
+    popover: {
+      title: 'AI',
+      description:
+        'Ask grounded questions from your library, synthesize papers, and refine drafts.',
       side: 'right',
       align: 'start',
     },
@@ -167,7 +167,10 @@ export function useProductTour(
       onDestroyed: () => {
         markProductTourCompleted(userId);
         if (userId) {
+          // Persist completion server-side so other devices don't replay the
+          // tour; retry once on a transient failure.
           void completeProductTourSetup()
+            .catch(() => completeProductTourSetup())
             .then(() => {
               onCompleted?.();
             })

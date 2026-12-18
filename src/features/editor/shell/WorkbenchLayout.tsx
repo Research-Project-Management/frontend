@@ -19,7 +19,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -41,6 +41,8 @@ import { getActiveEditorEngine } from '../core/bus/engine-registry';
 import { keybindingCoordinator } from '@/features/editor/subsystems/keybinding';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import { resolveCitationScope } from '@/features/editor/subsystems/citation';
+import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';
@@ -117,6 +119,7 @@ function ConnectedWordCountModal({ open, projectId, rootPageId, engine }: Connec
 
 export function WorkbenchLayout() {
   const router = useRouter();
+  const pathname = usePathname();
   const { projectId: routeProjectId, pageId, draftId } = useParams<{
     projectId?: string;
     pageId?: string;
@@ -126,14 +129,21 @@ export function WorkbenchLayout() {
   const storeProjectId = usePageStore((s) => s.projectId);
   const spaceId = usePageStore((s) => s.spaceId);
   const spaceType = usePageStore((s) => s.spaceType);
-  const { libraryScope } = resolveCitationScope({
-    spaceType,
-    routeProjectId,
-    storeProjectId: storeProjectId || undefined,
-    storeSpaceId: spaceId || undefined,
-  });
-  const hasWorkspaceScope = Boolean(routeProjectId || storeProjectId || spaceId);
+  const { user } = useAuth();
+  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !routeProjectId;
+  const scopedProjectId = isPersonalRoute ? undefined : routeProjectId || storeProjectId || undefined;
+  const personalSpaceId = user?.id || (spaceType === 'personal' ? spaceId : undefined);
+  const scopedSpaceId = isPersonalRoute
+    ? personalSpaceId
+    : routeProjectId || storeProjectId || spaceId || undefined;
   const rootPageId = pageId ?? draftId ?? null;
+  const { libraryScope } = resolveCitationScope({
+    spaceType: isPersonalRoute ? 'personal' : spaceType,
+    routeProjectId: isPersonalRoute ? undefined : routeProjectId,
+    storeProjectId: isPersonalRoute ? undefined : storeProjectId || undefined,
+    storeSpaceId: isPersonalRoute ? personalSpaceId : spaceId || undefined,
+  });
+  const hasWorkspaceScope = Boolean(routeProjectId || storeProjectId || spaceId || rootPageId);
 
   // Ensure active document and workspace store are always hydrated even in viewer-only or history modes
   useActiveDocument();
@@ -332,7 +342,7 @@ export function WorkbenchLayout() {
       {wordCountOpen && (
         <ConnectedWordCountModal
           open={wordCountOpen}
-          projectId={routeProjectId || storeProjectId || undefined}
+          projectId={scopedProjectId}
           rootPageId={rootPageId || currentPageId || null}
           engine={engine}
         />
@@ -364,7 +374,7 @@ export function WorkbenchLayout() {
           initialTab={tableWizardTab}
           initialLatex={tableWizardInitialLatex}
           pageId={rootPageId || currentPageId || null}
-          spaceId={routeProjectId || storeProjectId || spaceId || null}
+          spaceId={scopedSpaceId || null}
           onInsert={(latexCode) => {
             editorCommandBus.dispatch({ type: 'editor:insert-text', text: latexCode });
             editorCommandBus.dispatch({ type: 'editor:focus' });
@@ -382,7 +392,7 @@ export function WorkbenchLayout() {
             }
           }}
           pageId={rootPageId || currentPageId || null}
-          spaceId={routeProjectId || storeProjectId || spaceId || null}
+          spaceId={scopedSpaceId || null}
           onInsert={(latexCode) => {
             editorCommandBus.dispatch({ type: 'editor:insert-text', text: latexCode });
             editorCommandBus.dispatch({ type: 'editor:focus' });
@@ -400,7 +410,7 @@ export function WorkbenchLayout() {
             }
           }}
           parentPageId={rootPageId || currentPageId || ''}
-          spaceId={routeProjectId || storeProjectId || spaceId || null}
+          spaceId={scopedSpaceId || null}
           onInsert={(latexCode) => {
             editorCommandBus.dispatch({ type: 'editor:insert-text', text: latexCode });
             editorCommandBus.dispatch({ type: 'editor:focus' });

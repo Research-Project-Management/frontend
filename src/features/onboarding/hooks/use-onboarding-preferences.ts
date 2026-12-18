@@ -24,7 +24,6 @@ export function useOnboardingPreferences(enabled = true) {
     isOnboardingCompleted: onboarding?.completed === true,
     isTourCompleted: onboarding?.tourCompleted === true,
     isTourPending:
-      onboarding?.tourPending === true ||
-      (onboarding?.completed === true && onboarding?.tourCompleted !== true),
+      onboarding?.tourPending === true && onboarding?.tourCompleted !== true,
   };
 }

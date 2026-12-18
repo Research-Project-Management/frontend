@@ -43,7 +43,6 @@ const SymbolPalette = dynamic(
 import { useActiveDocument } from '@/features/editor/core/queries/useActiveDocument';
 import {
   useWorkspaceStore,
-  usePageStore,
   editorCommandBus,
   sessionCoordinator,
   isPrimaryModKey,
@@ -51,7 +50,7 @@ import {
   lruDocumentCache,
   type DocumentConflict,
 } from '@/features/editor/core';
-import { extractProjectId } from '@/features/editor/domain/types/core.types';
+import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 
 interface EmptyEditorStateProps {
   onOpenDefaultFile?: () => void;
@@ -215,9 +214,8 @@ export function EditorArea() {
     }
   }, [pageId, selectFile]);
 
-  const storeSpaceId = usePageStore((s) => s.spaceId);
-  const effectiveProjectId =
-    storeSpaceId || extractProjectId(activePage) || extractProjectId(parentPage) || pageId;
+  const editorScope = useEditorScope({ pageId });
+  const effectiveProjectId = editorScope.projectId || pageId;
 
   // Surface remote-vs-local conflicts with visual inspection & merge dialog
   const [activeConflict, setActiveConflict] = React.useState<DocumentConflict | null>(null);

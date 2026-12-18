@@ -45,7 +45,6 @@ import {
   useDocumentCollaborationStore,
 } from '@/features/editor/core';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
-import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import { Button } from '@/shared/components/ui/button';
 
 export function getInitials(name?: string): string {
@@ -73,11 +72,9 @@ export function CollaboratorAvatarStack({
   const params = useParams<{ projectId?: string; pageId?: string }>();
   const storeActivePageId = usePageStore((s) => s.activeDocId);
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? null);
-  const currentPageProjectId = usePageStore((s) => extractProjectId(s.currentPage) ?? null);
-  const storeProjectId = usePageStore((s) => s.spaceId || s.projectId);
 
   const pageId = storeActivePageId || currentPageId || params?.pageId || null;
-  const projectId = params?.projectId || storeProjectId || currentPageProjectId || null;
+  const projectId = params?.projectId || null;
 
   const { data: presenceData } = useCollaborationPresence(pageId, projectId);
   const realtimeStatus = useDocumentCollaborationStore((s) => s.realtimeStatus);

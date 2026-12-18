@@ -20,6 +20,21 @@ export type TemplateCategory =
   | 'thesis'
   | 'other';
 
+/** Human-readable labels for the compact template UI. */
+export const TEMPLATE_CATEGORY_LABELS: Record<TemplateCategory, string> = {
+  journal: 'Journal article',
+  conference: 'Conference paper',
+  book: 'Book',
+  letter: 'Letter',
+  assignment: 'Assignment',
+  poster: 'Poster',
+  presentation: 'Presentation',
+  report: 'Report',
+  cv: 'CV / resume',
+  thesis: 'Thesis',
+  other: 'Other',
+};
+
 export type TemplateScope = 'personal' | 'project';
 
 export type TemplateCompiler = 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';

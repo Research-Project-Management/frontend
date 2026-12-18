@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -47,7 +47,6 @@ type NavItem = {
 
 export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const queryClient = useQueryClient();
-  const router = useRouter();
   const params = useParams<{ projectId?: string }>();
   const pathname = usePathname();
   const [workOpen, setWorkOpen] = useState(true);
@@ -310,13 +309,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
           <>
             <button
               type="button"
-              onClick={() => {
-                if (pathname === '/work-items' || pathname.startsWith('/work-items/')) {
-                  emitAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL);
-                } else {
-                  router.push('/work-items?create=1');
-                }
-              }}
+              onClick={() => emitAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL)}
               className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-13 font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
             >
               <WorkItemsIcon className="size-4 shrink-0 text-foreground" />

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { FileCode2, type LucideProps } from 'lucide-react';
+import { PenLine, type LucideProps } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface WikiIconProps extends LucideProps {}
@@ -14,7 +14,7 @@ export function WikiIcon({
   ...props
 }: WikiIconProps) {
   return (
-    <FileCode2
+    <PenLine
       size={size}
       className={cn('size-4 shrink-0 text-current', className)}
       {...props}

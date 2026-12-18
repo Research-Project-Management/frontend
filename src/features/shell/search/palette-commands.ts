@@ -156,11 +156,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
       icon: AddWorkItemIcon,
       shortcut: ['N', 'I'],
       perform: () => {
-        if (pathname === workItemsBasePath || pathname.startsWith(`${workItemsBasePath}/`)) {
-          emitEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL);
-        } else {
-          pushRoute(`${workItemsBasePath}?create=1`);
-        }
+        emitEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL);
       },
     },
     {

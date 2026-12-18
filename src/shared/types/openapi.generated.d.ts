@@ -503,74 +503,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/memory": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List workspace memory preferences for a space */
-        get: operations["WorkspaceController_listMemory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/memory/keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Clear all workspace memory preferences in a space */
-        delete: operations["WorkspaceController_clearMemoryKeys"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/memory/keys/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete one workspace memory preference by key */
-        delete: operations["WorkspaceController_deleteMemoryKey"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/memory/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upsert one workspace memory preference */
-        put: operations["WorkspaceController_upsertMemory"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/ai/memory/{spaceId}": {
         parameters: {
             query?: never;
@@ -2900,23 +2832,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pages/spaces/{spaceId}/docs/{pageId}/favorite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Toggle personal favorite status for a page */
-        put: operations["PageController_setPageFavorite"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pages/spaces/{spaceId}/docs/{pageId}/labels": {
         parameters: {
             query?: never;
@@ -2934,6 +2849,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/spaces/{spaceId}/docs/{pageId}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Toggle sidebar pin status for a page */
+        put: operations["PageController_setPagePin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/spaces/{spaceId}/docs/{pageId}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Toggle personal star status for a page */
+        put: operations["PageController_setPageStar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pages/spaces/{spaceId}/export/zip": {
         parameters: {
             query?: never;
@@ -2943,23 +2892,6 @@ export interface paths {
         };
         /** Export complete page workspace as a PKZIP archive */
         get: operations["ExportImportController_exportProjectZip"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/pages/spaces/{spaceId}/favorites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List current user favorite page IDs in a space */
-        get: operations["PageController_getFavoritePageIds"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3237,6 +3169,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/spaces/{spaceId}/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current user pinned page IDs in a space */
+        get: operations["PageController_getPinnedPageIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pages/spaces/{spaceId}/replace": {
         parameters: {
             query?: never;
@@ -3334,6 +3283,23 @@ export interface paths {
         post?: never;
         /** Remove a custom word from the project dictionary */
         delete: operations["SpellingController_unlearnWord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/spaces/{spaceId}/stars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current user starred page IDs in a space */
+        get: operations["PageController_getStarredPageIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11093,18 +11059,22 @@ export interface components {
              */
             labelIds?: string[];
             /**
-             * @description List of enabled feature modules in this project (work_items, cycles, views, pages)
+             * @description List of enabled project-space modules. Core key `pages` is displayed as Writing.
              * @default [
-             *       "work_items",
-             *       "cycles",
-             *       "views",
-             *       "pages"
+             *       "overview",
+             *       "analytics",
+             *       "work-items",
+             *       "milestones",
+             *       "pages",
+             *       "chat"
              *     ]
              * @example [
-             *       "work_items",
-             *       "cycles",
-             *       "views",
-             *       "pages"
+             *       "overview",
+             *       "analytics",
+             *       "work-items",
+             *       "milestones",
+             *       "pages",
+             *       "chat"
              *     ]
              */
             modules: string[];
@@ -11182,7 +11152,7 @@ export interface components {
             description?: string;
             labelIds?: string[];
             /** @enum {string} */
-            status?: "draft" | "published" | "archived";
+            status?: "draft" | "ready" | "archived";
             /** @description Page title */
             title?: string;
         };
@@ -11425,7 +11395,6 @@ export interface components {
             labels?: components["schemas"]["PageLabelResponseDto"][];
             mainFile: components["schemas"]["PageMainFileResponseDto"];
             mainFileId: string;
-            projectId: string;
             /** @example 1 */
             rev?: number;
             rootPageId: string;
@@ -13715,22 +13684,6 @@ export interface components {
             total: number;
             userId: string;
         };
-        MemoryClearResponseDto: {
-            deleted_count: number;
-        };
-        MemoryDeleteResponseDto: {
-            deleted: boolean;
-            key: string;
-        };
-        MemoryEntryResponseDto: {
-            key: string;
-            updated_at?: string;
-            value: string;
-        };
-        MemoryListResponseDto: {
-            entries: components["schemas"]["MemoryEntryResponseDto"][];
-            space_id: string;
-        };
         MergeAuditTrailResponseDto: {
             backfilledFields: string[];
             /** @example 1 */
@@ -14080,7 +14033,6 @@ export interface components {
             page: components["schemas"]["PageDocumentViewDto"];
             pageId: string;
             path?: string;
-            projectId?: string;
             /** @description Free-form ranges (comments, tracked changes, metadata). */
             ranges?: {
                 [key: string]: unknown;
@@ -14100,26 +14052,18 @@ export interface components {
             mainFile: components["schemas"]["PageMainFileResponseDto"];
             mainFileId: string;
             pageId: string;
-            projectId: string;
             /** @example 1 */
             rev: number;
             rootPageId: string;
             sizeBytes?: number | null;
             spaceId: string;
-            /** @example published */
+            /** @example ready */
             status: string;
             title: string;
             /** Format: date-time */
             updatedAt: string;
             /** @example 1 */
             version: number;
-        };
-        PageFavoriteIdsResponseDto: {
-            pageIds: string[];
-        };
-        PageFavoriteResponseDto: {
-            isFavorite: boolean;
-            pageId: string;
         };
         PageFileListResponseDto: {
             files: components["schemas"]["PageFileResponseDto"][];
@@ -14170,7 +14114,6 @@ export interface components {
             compiler: string;
             description: string;
             id: string;
-            projectId: string;
             rootDocId: string | null;
             spaceId: string;
             /** @example en_US */
@@ -14182,6 +14125,20 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        PagePinIdsResponseDto: {
+            pageIds: string[];
+        };
+        PagePinResponseDto: {
+            isPinned: boolean;
+            pageId: string;
+        };
+        PageStarIdsResponseDto: {
+            pageIds: string[];
+        };
+        PageStarResponseDto: {
+            isStarred: boolean;
+            pageId: string;
         };
         PageSuccessResponseDto: {
             /** @example true */
@@ -14199,7 +14156,6 @@ export interface components {
             mainFile: components["schemas"]["PageMainFileResponseDto"];
             mainFileId: string;
             pdfThumbnail?: string;
-            projectId: string;
             /** @example 1 */
             rev: number;
             rootDocId?: string | null;
@@ -14711,10 +14667,12 @@ export interface components {
             members?: components["schemas"]["ProjectMemberSummaryDto"][];
             /**
              * @example [
-             *       "work_items",
-             *       "cycles",
-             *       "views",
-             *       "pages"
+             *       "overview",
+             *       "analytics",
+             *       "work-items",
+             *       "milestones",
+             *       "pages",
+             *       "chat"
              *     ]
              */
             modules: string[];
@@ -15441,7 +15399,6 @@ export interface components {
         RestoredPageDto: {
             content?: string;
             id: string;
-            projectId: string;
             title?: string | null;
         };
         ResumeDto: Record<string, never>;
@@ -15604,6 +15561,8 @@ export interface components {
             fileId: string;
             isRootDoc: boolean;
             path: string;
+            /** @enum {string} */
+            reviewStatus: "draft" | "in_review" | "changes_requested" | "approved" | "submitted" | "locked";
             suggestions: components["schemas"]["SuggestionResponseDto"][];
             title: string;
         };
@@ -15974,9 +15933,13 @@ export interface components {
              */
             assigneeIds: string[];
         };
-        SetPageFavoriteDto: {
-            /** @description Whether the page is marked as a personal favorite */
-            isFavorite?: boolean;
+        SetPagePinDto: {
+            /** @description Whether the page is pinned to the current user sidebar */
+            isPinned?: boolean;
+        };
+        SetPageStarDto: {
+            /** @description Whether the page is starred by the current user */
+            isStarred?: boolean;
         };
         SetProjectLeadDto: {
             /** @description Existing project member assigned as the research lead */
@@ -16726,7 +16689,6 @@ export interface components {
             id: string;
             labels: components["schemas"]["PageLabelResponseDto"][];
             pdfThumbnail?: string;
-            projectId: string;
             spaceId: string;
             /** @example draft */
             status: string;
@@ -16885,7 +16847,7 @@ export interface components {
             /** @description Spell check language code (e.g. en_US) */
             spellLang?: string;
             /** @enum {string} */
-            status?: "draft" | "published" | "archived";
+            status?: "draft" | "ready" | "archived";
             /** @description TeX Live distribution version (e.g. 2025) */
             texlive?: string;
             /** @description Updated page title */
@@ -16917,7 +16879,7 @@ export interface components {
             /** @description Spell check language code (e.g. en_US) */
             spellLang?: string;
             /** @enum {string} */
-            status?: "draft" | "published" | "archived";
+            status?: "draft" | "ready" | "archived";
             /** @description TeX Live distribution version (e.g. 2025) */
             texlive?: string;
             /** @description Updated page title */
@@ -17035,18 +16997,22 @@ export interface components {
              */
             labelIds?: string[];
             /**
-             * @description List of enabled feature modules in this project (work_items, cycles, views, pages)
+             * @description List of enabled project-space modules. Core key `pages` is displayed as Writing.
              * @default [
-             *       "work_items",
-             *       "cycles",
-             *       "views",
-             *       "pages"
+             *       "overview",
+             *       "analytics",
+             *       "work-items",
+             *       "milestones",
+             *       "pages",
+             *       "chat"
              *     ]
              * @example [
-             *       "work_items",
-             *       "cycles",
-             *       "views",
-             *       "pages"
+             *       "overview",
+             *       "analytics",
+             *       "work-items",
+             *       "milestones",
+             *       "pages",
+             *       "chat"
              *     ]
              */
             modules: string[];
@@ -17295,13 +17261,12 @@ export interface components {
             description: string;
             hash?: string | null;
             id: string;
-            projectId?: string;
             /** @example 1 */
             rev?: number;
             rootDocId?: string | null;
             spaceId?: string;
             spellLang?: string;
-            /** @example published */
+            /** @example ready */
             status: string;
             texlive?: string;
             title: string;
@@ -17362,7 +17327,6 @@ export interface components {
              */
             targetBibFile: string;
         };
-        UpsertMemoryDto: Record<string, never>;
         UserConnectionContextDto: {
             mutualFriendsCount: number;
             sharedProjects: string[];
@@ -18948,126 +18912,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AiHealthResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    WorkspaceController_listMemory: {
-        parameters: {
-            query: {
-                spaceId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MemoryListResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    WorkspaceController_clearMemoryKeys: {
-        parameters: {
-            query: {
-                spaceId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MemoryClearResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    WorkspaceController_deleteMemoryKey: {
-        parameters: {
-            query: {
-                spaceId: string;
-            };
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MemoryDeleteResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    WorkspaceController_upsertMemory: {
-        parameters: {
-            query: {
-                spaceId: string;
-            };
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertMemoryDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MemoryEntryResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -23400,39 +23244,6 @@ export interface operations {
             };
         };
     };
-    PageController_setPageFavorite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spaceId: string;
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetPageFavoriteDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PageFavoriteResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
     PageController_replacePageLabels: {
         parameters: {
             query?: never;
@@ -23456,6 +23267,72 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PageLabelsResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    PageController_setPagePin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPagePinDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PagePinResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    PageController_setPageStar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPageStarDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageStarResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -23495,34 +23372,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    PageController_getFavoritePageIds: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spaceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PageFavoriteIdsResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
             };
         };
     };
@@ -24037,6 +23886,34 @@ export interface operations {
             };
         };
     };
+    PageController_getPinnedPageIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PagePinIdsResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
     SearchReplaceController_replaceDocuments: {
         parameters: {
             query: {
@@ -24242,6 +24119,34 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UnlearnWordResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    PageController_getStarredPageIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PageStarIdsResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;

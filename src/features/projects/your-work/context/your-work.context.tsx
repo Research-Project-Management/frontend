@@ -1,8 +1,10 @@
 'use client';
 
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { useYourWork } from '../hooks/use-your-work';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 import {
   calculateStatusBreakdown,
   calculatePriorityBreakdown,
@@ -69,9 +71,12 @@ export interface YourWorkContextType {
 const YourWorkContext = createContext<YourWorkContextType | null>(null);
 
 export function YourWorkProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const activeSpaceProjectId =
-    activeSpace.type === 'project' ? activeSpace.spaceId : null;
+    !isPersonalSpaceRoute(pathname) && activeSpace.type === 'project'
+      ? activeSpace.spaceId
+      : null;
 
   const [selectedProjectId, setSelectedProjectIdState] = useState<string | null>(
     activeSpaceProjectId

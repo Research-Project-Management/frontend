@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpen, type LucideProps } from 'lucide-react';
+import { LibraryBig, type LucideProps } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface LibraryIconProps extends LucideProps {}
@@ -14,7 +14,7 @@ export function LibraryIcon({
   ...props
 }: LibraryIconProps) {
   return (
-    <BookOpen
+    <LibraryBig
       size={size}
       className={cn('size-4 shrink-0 text-current', className)}
       {...props}

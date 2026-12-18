@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  FileText,
   MoreHorizontal,
   ExternalLink,
   Pencil,
@@ -12,6 +11,7 @@ import {
   Archive,
   Trash2,
   Star,
+  Pin,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -30,14 +30,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
-import type { Page, PageStatus } from '@/features/pages/types/page.types';
-import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
+import { WRITING_DOCUMENT_TYPE_LABELS, WRITING_DOCUMENT_TYPE_UNCLASSIFIED_LABEL, type Page, type PageStatus } from '@/features/pages/types/page.types';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 
 interface CardProps {
   page: Page;
+  isProjectMode?: boolean;
+  needsReview?: boolean;
+  isPinned?: boolean;
+  onTogglePin?: (pageId: string, isPinned: boolean) => void;
   onEdit?: (page: Page) => void;
   isStarred?: boolean;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
@@ -78,6 +81,10 @@ function extractSnippet(content?: unknown): string | null {
 
 export const Card = React.memo(function Card({
   page,
+  isProjectMode = false,
+  needsReview = false,
+  isPinned = false,
+  onTogglePin,
   onEdit,
   isStarred = false,
   onToggleStar,
@@ -99,7 +106,6 @@ export const Card = React.memo(function Card({
   );
   const isArchived = page.status === 'archived';
   const labels = page.labels ?? [];
-  const badgeSpaceId = params?.projectId || 'personal';
 
   const handleCopyLink = () => {
     setIsMenuOpen(false);
@@ -138,7 +144,7 @@ export const Card = React.memo(function Card({
       }}
       className="group/card relative flex flex-col rounded-md border border-border bg-card text-card-foreground hover:border-foreground/30 transition-colors duration-150 cursor-pointer overflow-hidden select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      {/* ── Document Cover / LaTeX Paper Sheet Preview ── */}
+      {/* ── Document cover preview ── */}
       <div className="relative aspect-[16/9] w-full bg-canvas border-b border-border p-3.5 flex flex-col justify-between overflow-hidden select-none">
         {thumbnailUrl ? (
           <img
@@ -149,18 +155,8 @@ export const Card = React.memo(function Card({
         ) : (
           /* Academic Page Sheet Surface (No nested card border or shadow) */
           <div className="w-full h-full flex flex-col justify-between select-none">
-            {/* Paper Header: LaTeX badge & title bar */}
+            {/* Paper preview surface */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between pr-6">
-                <div className="flex items-center gap-1.5 text-11 font-mono font-medium text-muted-foreground">
-                  <FileText className="size-3 text-muted-foreground" strokeWidth={1.5} />
-                  <span>LaTeX</span>
-                </div>
-                <ExperimentSyncBadge
-                  pageId={page.id}
-                  spaceId={badgeSpaceId}
-                />
-              </div>
               <div className="h-1.5 w-3/4 bg-foreground/15 rounded-full" />
               <div className="h-1 w-1/2 bg-foreground/10 rounded-full" />
             </div>
@@ -196,7 +192,7 @@ export const Card = React.memo(function Card({
               <Button variant="ghost" size="icon"
                 type="button"
                 className={cn(
-                  "p-0 relative size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-2 md:before:hidden",
+                  "p-0 relative size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-2 md:before:hidden",
                   isMenuOpen
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -229,7 +225,7 @@ export const Card = React.memo(function Card({
                 className="cursor-pointer gap-2 text-12"
               >
                 <Pencil className="size-3.5 text-muted-foreground" />
-                <span>Edit page</span>
+                <span>Edit details</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={handleCopyLink}
@@ -238,6 +234,18 @@ export const Card = React.memo(function Card({
                 <Link2 className="size-3.5 text-muted-foreground" />
                 <span>Copy link</span>
               </DropdownMenuItem>
+              {onTogglePin && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setIsMenuOpen(false);
+                    onTogglePin(page.id, !isPinned);
+                  }}
+                  className="cursor-pointer gap-2 text-12"
+                >
+                  <Pin className="size-3.5 text-muted-foreground" />
+                  <span>{isPinned ? 'Unpin from sidebar' : 'Pin to sidebar'}</span>
+                </DropdownMenuItem>
+              )}
               {onDuplicatePage && (
                 <DropdownMenuItem
                   onSelect={handleDuplicate}
@@ -263,7 +271,7 @@ export const Card = React.memo(function Card({
                   className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
                 >
                   <Trash2 className="size-3.5" />
-                  <span>Delete</span>
+                  <span>Move to trash</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -281,6 +289,7 @@ export const Card = React.memo(function Card({
             >
               {page.title}
             </h2>
+            <div className="flex items-center gap-1 shrink-0">
             {onToggleStar && (
               <Button variant="ghost" size="icon"
                 type="button"
@@ -304,7 +313,17 @@ export const Card = React.memo(function Card({
                 />
               </Button>
             )}
+            </div>
           </div>
+
+          <span className="text-11 text-muted-foreground">
+            {page.documentType
+              ? WRITING_DOCUMENT_TYPE_LABELS[page.documentType]
+              : WRITING_DOCUMENT_TYPE_UNCLASSIFIED_LABEL}
+          </span>
+          {isProjectMode && needsReview && (
+            <span className="text-11 text-warning">Needs review</span>
+          )}
 
           <p className="text-12 text-muted-foreground line-clamp-2 leading-relaxed min-h-[2rem]">
             {snippet || 'No content yet'}
@@ -343,9 +362,9 @@ export const Card = React.memo(function Card({
           </div>
         )}
 
-        {/* Card Footer: Author + Formatted Date */}
+        {/* Card Footer: project contributor + formatted date */}
         <div className="flex items-center justify-between pt-2 border-t border-border/50 text-11 text-muted-foreground">
-          <div className="flex items-center gap-1.5 min-w-0 max-w-[130px]">
+          {isProjectMode ? <div className="flex items-center gap-1.5 min-w-0 max-w-[130px]">
             {authorName?.trim() ? (
               <>
                 {page.author?.avatar ? (
@@ -364,12 +383,9 @@ export const Card = React.memo(function Card({
             ) : (
               <span className="text-muted-foreground/60">—</span>
             )}
-          </div>
+          </div> : <span />}
 
           <div className="flex items-center gap-2 shrink-0">
-            {thumbnailUrl && (
-              <ExperimentSyncBadge pageId={page.id} spaceId={badgeSpaceId} />
-            )}
             <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
               {page.updatedAt ? formatDate(page.updatedAt) : '—'}
             </span>

@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { PageService } from '../services/page.service';
-import type { CreatePageInput, PageStatus } from '../types/page.types';
+import type { CreatePageInput, PageStatus, WritingDocumentType } from '../types/page.types';
 import { toast } from 'sonner';
 
 export const pageKeys = {
@@ -10,6 +10,7 @@ export const pageKeys = {
     [...pageKeys.all, 'space', spaceId, { status, search }] as const,
   trash: (spaceId: string) => [...pageKeys.all, 'trash', spaceId] as const,
   favorites: (spaceId: string) => [...pageKeys.all, 'favorites', spaceId] as const,
+  pins: (spaceId: string) => [...pageKeys.all, 'pins', spaceId] as const,
   reviewOverview: (spaceId: string) =>
     [...pageKeys.all, 'review-overview', spaceId] as const,
   detail: (pageId: string) => [...pageKeys.all, 'detail', pageId] as const,
@@ -19,6 +20,14 @@ export const pageFavoritesQueryOptions = (spaceId: string) =>
   queryOptions({
     queryKey: pageKeys.favorites(spaceId),
     queryFn: () => PageService.getFavoriteIds(spaceId),
+    enabled: Boolean(spaceId),
+    staleTime: 30_000,
+  });
+
+export const pagePinsQueryOptions = (spaceId: string) =>
+  queryOptions({
+    queryKey: pageKeys.pins(spaceId),
+    queryFn: () => PageService.getPinnedIds(spaceId),
     enabled: Boolean(spaceId),
     staleTime: 30_000,
   });
@@ -65,7 +74,7 @@ export const usePageActions = () => {
   const preArchiveStatusRef = useRef<Map<string, Exclude<PageStatus, 'archived'>>>(new Map());
 
   const rememberPreArchiveStatus = useCallback((pageId: string, status?: PageStatus) => {
-    if (status === 'published' || status === 'draft') {
+    if (status === 'ready' || status === 'draft') {
       preArchiveStatusRef.current.set(pageId, status);
     }
   }, []);
@@ -143,6 +152,7 @@ export const usePageActions = () => {
       spaceId,
       title,
       status,
+      documentType,
       description,
       labelIds,
     }: {
@@ -150,10 +160,11 @@ export const usePageActions = () => {
       spaceId?: string;
       title: string;
       status: PageStatus;
+      documentType: WritingDocumentType | null;
       description: string;
       labelIds?: string[];
     }) => {
-      const updated = await PageService.update(pageId, { title, status, description });
+      const updated = await PageService.update(pageId, { title, status, documentType, description });
       if (spaceId && labelIds) {
         await PageService.replaceLabels(spaceId, pageId, labelIds);
       }
@@ -198,6 +209,28 @@ export const usePageActions = () => {
     },
   });
 
+  const togglePin = useMutation({
+    mutationFn: ({ spaceId, pageId, isPinned }: { spaceId: string; pageId: string; isPinned: boolean }) =>
+      PageService.setPin(spaceId, pageId, isPinned),
+    onMutate: async ({ spaceId, pageId, isPinned }) => {
+      const key = pageKeys.pins(spaceId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<string[]>(key) ?? [];
+      const next = isPinned
+        ? Array.from(new Set([pageId, ...previous]))
+        : previous.filter((id) => id !== pageId);
+      queryClient.setQueryData(key, next);
+      return { key, previous };
+    },
+    onError: (error: Error, _vars, context) => {
+      if (context?.key) queryClient.setQueryData(context.key, context.previous);
+      toast.error(error.message || 'Failed to update pin', { id: 'page-action' });
+    },
+    onSettled: (_data, _err, variables) => {
+      void queryClient.invalidateQueries({ queryKey: pageKeys.pins(variables.spaceId) });
+    },
+  });
+
   const toggleArchive = useCallback(
     (pageId: string, currentStatus?: PageStatus) => {
       const isArchived = currentStatus === 'archived';
@@ -221,6 +254,7 @@ export const usePageActions = () => {
     updateStatus,
     savePage,
     toggleStar,
+    togglePin,
     rememberPreArchiveStatus,
     consumeRestoreStatus,
     toggleArchive,

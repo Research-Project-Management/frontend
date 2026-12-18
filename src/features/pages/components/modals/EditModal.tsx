@@ -16,7 +16,14 @@ import { Label } from '@/shared/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import { usePageActions } from '@/features/pages/hooks/use-page';
-import type { Page, PageLabelItem, PageStatus } from '@/features/pages/types/page.types';
+import {
+  WRITING_DOCUMENT_TYPE_LABELS,
+  WRITING_DOCUMENT_TYPE_UNCLASSIFIED_LABEL,
+  type Page,
+  type PageLabelItem,
+  type PageStatus,
+  type WritingDocumentType,
+} from '@/features/pages/types/page.types';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 interface EditModalProps {
@@ -29,15 +36,15 @@ interface EditModalProps {
 
 type EditablePageStatus = PageStatus;
 
-const EDITABLE_PAGE_STATUSES: readonly EditablePageStatus[] = ['draft', 'published', 'archived'];
+const EDITABLE_PAGE_STATUSES: readonly EditablePageStatus[] = ['draft', 'ready', 'archived'];
 
 const STATUS_CONFIG: Record<EditablePageStatus, { label: string; color: string }> = {
   draft: {
     label: 'Draft',
     color: 'var(--warning)',
   },
-  published: {
-    label: 'Published',
+  ready: {
+    label: 'Ready',
     color: 'var(--success)',
   },
   archived: {
@@ -56,7 +63,10 @@ export function EditModal({
   const { savePage } = usePageActions();
   const [title, setTitle] = useState(() => page?.title || '');
   const [status, setStatus] = useState<EditablePageStatus>(() =>
-    page?.status === 'archived' || page?.status === 'published' ? page.status : 'draft',
+    page?.status === 'archived' || page?.status === 'ready' ? page.status : 'draft',
+  );
+  const [documentType, setDocumentType] = useState<WritingDocumentType | null>(
+    () => page?.documentType ?? null,
   );
   const [description, setDescription] = useState(() => page?.description || '');
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>(() =>
@@ -102,6 +112,7 @@ export function EditModal({
         spaceId: spaceId || undefined,
         title: title.trim(),
         status,
+        documentType,
         description: description.trim(),
         labelIds: selectedLabelIds,
       });
@@ -309,6 +320,25 @@ export function EditModal({
                 </div>
               </PopoverContent>
             </Popover>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="edit-writing-document-type" className="text-12 font-medium text-foreground">
+              Document type
+            </Label>
+            <select
+              id="edit-writing-document-type"
+              value={documentType ?? ''}
+              onChange={(event) =>
+                setDocumentType((event.target.value || null) as WritingDocumentType | null)
+              }
+              className="h-8 rounded-md border border-border bg-background px-2.5 text-13 text-foreground outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value="">{WRITING_DOCUMENT_TYPE_UNCLASSIFIED_LABEL}</option>
+              {Object.entries(WRITING_DOCUMENT_TYPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
           </div>
 
           {/* Selected Label Chips (below toolbar) */}

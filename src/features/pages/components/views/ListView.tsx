@@ -14,6 +14,7 @@ import {
   Archive,
   Trash2,
   Star,
+  Pin,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -34,13 +35,16 @@ import {
 } from '@/shared/components/ui/alert-dialog';
 import { usePageActions } from '@/features/pages/hooks/use-page';
 import type { Page, PageStatus } from '@/features/pages/types/page.types';
-import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 
 interface ListViewProps {
   pages: Page[];
+  isProjectMode?: boolean;
+  needsReviewPageIds?: Set<string>;
+  pinnedPageIds?: Set<string>;
+  onTogglePin?: (pageId: string, isPinned: boolean) => void;
   onEdit?: (page: Page) => void;
   starredPageIds?: Set<string>;
   onToggleStar?: (pageId: string, isStarred: boolean) => void;
@@ -49,6 +53,10 @@ interface ListViewProps {
 
 export const ListView = React.memo(function ListView({
   pages,
+  isProjectMode = false,
+  needsReviewPageIds,
+  pinnedPageIds,
+  onTogglePin,
   onEdit,
   starredPageIds,
   onToggleStar,
@@ -134,16 +142,16 @@ export const ListView = React.memo(function ListView({
       <table className="w-full min-w-[780px] table-fixed text-left border-collapse">
         {/* Proportions: 46% Title | 10% Status | 15% Author | 15% Labels | 10% Updated | 4% Actions */}
         <colgroup>
-          <col style={{ width: '46%' }} />
-          <col style={{ width: '10%' }} />
-          <col style={{ width: '15%' }} />
-          <col style={{ width: '15%' }} />
-          <col style={{ width: '10%' }} />
+          <col style={{ width: isProjectMode ? '38%' : '48%' }} />
+          <col style={{ width: isProjectMode ? '12%' : '16%' }} />
+          {isProjectMode && <col style={{ width: '15%' }} />}
+          <col style={{ width: isProjectMode ? '17%' : '20%' }} />
+          <col style={{ width: isProjectMode ? '14%' : '12%' }} />
           <col style={{ width: '4%' }} />
         </colgroup>
 
         <thead className="sticky top-0 z-10 bg-background select-none">
-          <tr className="h-8 text-12 font-medium text-muted-foreground border-b border-border">
+          <tr className="h-8 text-foreground font-medium text-12">
             {/* Title */}
             <th
               tabIndex={0}
@@ -155,7 +163,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('title');
                 }
               }}
-              className="px-4 min-w-[260px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="px-4 min-w-[260px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
                 <span>Page</span>
@@ -174,7 +182,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('status');
                 }
               }}
-              className="px-3 min-w-[100px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="px-3 min-w-[100px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
                 <span>Status</span>
@@ -182,7 +190,7 @@ export const ListView = React.memo(function ListView({
               </div>
             </th>
 
-            {/* Author */}
+            {isProjectMode && (
             <th
               tabIndex={0}
               aria-sort={sortColumn === 'author' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
@@ -193,16 +201,17 @@ export const ListView = React.memo(function ListView({
                   handleSort('author');
                 }
               }}
-              className="px-3 min-w-[140px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="px-3 min-w-[140px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-left bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center gap-1.5">
-                <span>Author</span>
+                <span>Last edited by</span>
                 {renderSortIndicator('author')}
               </div>
             </th>
+            )}
 
             {/* Labels */}
-            <th className="px-3 min-w-[180px] h-8 align-middle text-muted-foreground select-none text-left border-b border-border">
+            <th className="px-3 min-w-[180px] h-8 py-0 align-middle font-medium text-foreground select-none text-left bg-background border-b border-border">
               <span>Labels</span>
             </th>
 
@@ -217,7 +226,7 @@ export const ListView = React.memo(function ListView({
                   handleSort('updatedAt');
                 }
               }}
-              className="px-3 min-w-[110px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-right border-b border-border outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="px-3 min-w-[110px] h-8 py-0 align-middle font-medium cursor-pointer text-foreground select-none text-right bg-background border-b border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
             >
               <div className="flex items-center justify-end gap-1.5">
                 <span>Updated</span>
@@ -226,21 +235,21 @@ export const ListView = React.memo(function ListView({
             </th>
 
             {/* Actions Header */}
-            <th className="px-2 min-w-[44px] h-8 align-middle text-right border-b border-border" />
+            <th className="px-2 min-w-[44px] h-8 py-0 align-middle text-right bg-background border-b border-border" />
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-border/60">
+        <tbody className="divide-y divide-border">
           {sortedPages.map((page) => {
             const linkHref = buildPageEditorHref(page, params?.projectId ?? null);
             const labels = page.labels ?? [];
             const authorName = page.author?.name;
             const isArchived = page.status === 'archived';
-            const isPublished = page.status === 'published';
+            const isReady = page.status === 'ready';
             const displayStatus = isArchived
               ? 'Archived'
-              : isPublished
-                ? 'Published'
+              : isReady
+                ? 'Ready'
                 : 'Draft';
 
             return (
@@ -258,43 +267,42 @@ export const ListView = React.memo(function ListView({
                     router.push(linkHref);
                   }
                 }}
-                className="cursor-pointer transition-colors duration-150 group select-none h-10 hover:bg-muted/40 outline-none focus-visible:bg-muted/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                className="cursor-pointer group select-none text-13 h-8 hover:bg-muted outline-none focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 {/* 1. Title Column */}
-                <td className="px-4 h-10 py-0 align-middle min-w-0">
+                <td className="px-4 h-8 py-0 align-middle min-w-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                    <span className="truncate text-13 font-medium text-foreground">
+                    <span className="truncate text-13 font-normal text-foreground">
                       {page.title}
                     </span>
                   </div>
                 </td>
 
                 {/* 2. Status Column */}
-                <td className="px-3 h-10 py-0 align-middle">
-                  <div className="inline-flex items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 text-12 text-muted-foreground">
+                <td className="px-3 h-8 py-0 align-middle">
+                  <div className="inline-flex items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-12 text-foreground min-w-0">
                       <span
                         className={cn(
                           'size-1.5 rounded-full shrink-0',
                           isArchived
                             ? 'bg-muted-foreground/60'
-                            : isPublished
+                            : isReady
                               ? 'bg-success'
                               : 'bg-warning',
                         )}
                       />
                       <span className="truncate">{displayStatus}</span>
                     </span>
-                    <ExperimentSyncBadge
-                      pageId={page.id}
-                      spaceId={params?.projectId || 'personal'}
-                    />
+                    {isProjectMode && needsReviewPageIds?.has(page.id) && (
+                      <span className="text-11 text-warning shrink-0">Needs review</span>
+                    )}
                   </div>
                 </td>
 
-                {/* 3. Author Column */}
-                <td className="px-3 h-10 py-0 align-middle truncate font-normal">
+                {/* 3. Project-only contributor column */}
+                {isProjectMode && <td className="px-3 h-8 py-0 align-middle truncate font-normal">
                   <div className="flex items-center gap-2 min-w-0">
                     {authorName?.trim() ? (
                       <>
@@ -309,7 +317,7 @@ export const ListView = React.memo(function ListView({
                             {authorName.trim().charAt(0).toUpperCase()}
                           </span>
                         )}
-                        <span className="truncate text-12 text-foreground/85 font-normal">
+                        <span className="truncate text-12 text-foreground font-normal">
                           {authorName.trim()}
                         </span>
                       </>
@@ -317,10 +325,10 @@ export const ListView = React.memo(function ListView({
                       <span className="text-muted-foreground/40 text-12 font-normal">—</span>
                     )}
                   </div>
-                </td>
+                </td>}
 
                 {/* 4. Labels Column */}
-                <td className="px-3 h-10 py-0 align-middle">
+                <td className="px-3 h-8 py-0 align-middle">
                   <div className="flex items-center justify-between gap-1.5 min-w-0 overflow-hidden">
                     {labels.length > 0 ? (
                       (() => {
@@ -330,7 +338,7 @@ export const ListView = React.memo(function ListView({
                         const labelColor = labelObj?.color || 'var(--primary)';
                         return (
                           <>
-                            <span className="inline-flex items-center gap-1.5 min-w-0 text-12 text-foreground/85">
+                            <span className="inline-flex items-center gap-1.5 min-w-0 text-12 text-foreground">
                               <span
                                 className="size-1.5 rounded-full shrink-0"
                                 style={{ backgroundColor: labelColor }}
@@ -352,12 +360,12 @@ export const ListView = React.memo(function ListView({
                 </td>
 
                 {/* 5. Updated Column */}
-                <td className="px-3 h-10 py-0 align-middle text-right text-12 font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                <td className="px-3 h-8 py-0 align-middle text-right text-12 font-mono tabular-nums text-foreground font-normal whitespace-nowrap">
                   {page.updatedAt ? formatDate(page.updatedAt) : '—'}
                 </td>
 
                 {/* 6. Actions Column */}
-                <td className="px-2 h-10 py-0 align-middle text-right">
+                <td className="px-2 h-8 py-0 align-middle text-right">
                   <div
                     className="flex items-center justify-end gap-0.5"
                     onClick={(e) => e.stopPropagation()}
@@ -394,7 +402,7 @@ export const ListView = React.memo(function ListView({
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon"
                           type="button"
-                          className="p-0 relative size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                          className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                           aria-label={`Options for ${page.title}`}
                         >
                           <MoreHorizontal className="size-3.5 shrink-0" />
@@ -417,7 +425,7 @@ export const ListView = React.memo(function ListView({
                           className="cursor-pointer gap-2 text-12"
                         >
                           <Pencil className="size-3.5 text-muted-foreground" />
-                          <span>Edit page</span>
+                          <span>Edit details</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onSelect={() => {
@@ -428,6 +436,19 @@ export const ListView = React.memo(function ListView({
                           <Link2 className="size-3.5 text-muted-foreground" />
                           <span>Copy link</span>
                         </DropdownMenuItem>
+                        {onTogglePin && (
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              onTogglePin(page.id, !(pinnedPageIds?.has(page.id) ?? false))
+                            }
+                            className="cursor-pointer gap-2 text-12"
+                          >
+                            <Pin className="size-3.5 text-muted-foreground" />
+                            <span>
+                              {pinnedPageIds?.has(page.id) ? 'Unpin from sidebar' : 'Pin to sidebar'}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           onSelect={() => duplicatePage.mutate(page.id)}
                           className="cursor-pointer gap-2 text-12"
@@ -448,7 +469,7 @@ export const ListView = React.memo(function ListView({
                           className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
-                          <span>Delete</span>
+                          <span>Move to trash</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

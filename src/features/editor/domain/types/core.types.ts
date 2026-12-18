@@ -68,7 +68,7 @@ export type DocumentContent =
       content?: string;
     };
 
-type PageStatus = 'draft' | 'published' | 'archived';
+type PageStatus = 'draft' | 'ready' | 'archived';
 
 interface PageAuthor {
   id: string;

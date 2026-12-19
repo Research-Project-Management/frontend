@@ -321,7 +321,13 @@ export function TemplatesView({
 
       {displayedTemplates.length === 0 ? (
         <PagesEmptyState
-          variant={effectiveSearch ? 'search' : 'templates'}
+          variant={
+            effectiveSearch || selectedCategories.length > 0
+              ? 'search'
+              : activeTab === 'system'
+                ? 'system-templates'
+                : 'templates'
+          }
           searchQuery={effectiveSearch || (selectedCategories.length > 0 ? selectedCategories.join(', ') : '')}
           isProjectMode={isProjectMode}
         />

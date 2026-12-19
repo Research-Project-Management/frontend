@@ -2543,23 +2543,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pages/docs/{pageId}/deleted-files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List soft-deleted files in a page/project */
-        get: operations["PageController_getDeletedFiles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pages/docs/{pageId}/duplicate": {
         parameters: {
             query?: never;
@@ -11551,22 +11534,6 @@ export interface components {
             states: components["schemas"]["WorkItemStateDto"][];
             /** @example true */
             success: boolean;
-        };
-        DeletedPageFileListResponseDto: {
-            files: components["schemas"]["DeletedPageFileResponseDto"][];
-        };
-        DeletedPageFileResponseDto: {
-            /** Format: date-time */
-            createdAt: string;
-            id: string;
-            pageId: string;
-            path?: string | null;
-            size?: number;
-            title?: string | null;
-            /** @enum {string} */
-            type: "DOC" | "FILE";
-            /** Format: date-time */
-            updatedAt: string;
         };
         DeletedResponseDto: {
             /** @example true */
@@ -22664,34 +22631,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PageSuccessResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    PageController_getDeletedFiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DeletedPageFileListResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;

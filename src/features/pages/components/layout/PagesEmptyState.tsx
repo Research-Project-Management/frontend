@@ -25,6 +25,7 @@ export interface PagesEmptyStateProps {
     | 'starred'
     | 'needs-review'
     | 'templates'
+    | 'system-templates'
     | 'archived'
     | 'trash';
   isProjectMode?: boolean;
@@ -38,6 +39,7 @@ type PagesEmptyVariant =
   | 'starred'
   | 'needs-review'
   | 'templates'
+  | 'system-templates'
   | 'archived'
   | 'trash';
 
@@ -101,12 +103,16 @@ export function PagesEmptyState({
       case 'templates':
         return {
           illustration: PagesTemplatesStackIllustration,
-          title: isProjectMode
-            ? 'No project templates yet'
-            : 'No personal templates yet',
+          title: isProjectMode ? 'No project templates yet' : 'No templates yet',
           description: isProjectMode
-            ? 'Save a page from this project as a reusable template for your team. System templates are always available under Add page → From template.'
-            : 'Save any personal page as a reusable template. System templates are always available under Add page → From template.',
+            ? 'Save a page from this project as a reusable template for your team, or browse built-in templates in the System templates tab.'
+            : 'Save any page as a reusable template, or browse built-in templates in the System templates tab.',
+        };
+      case 'system-templates':
+        return {
+          illustration: PagesTemplatesStackIllustration,
+          title: 'No system templates available',
+          description: 'Built-in templates will appear here once configured.',
         };
       case 'archived':
         return {

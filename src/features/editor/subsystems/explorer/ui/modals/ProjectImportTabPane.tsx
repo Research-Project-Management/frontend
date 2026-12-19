@@ -15,6 +15,16 @@ import {
   resolveEditorScopeFromState,
   usePageStore,
 } from '@/features/editor/core';
+import {
+  FIELD_GROUP_CLASS,
+  FIELD_INPUT_CLASS,
+  FIELD_LABEL_CLASS,
+  FIELD_SELECT_TRIGGER_CLASS,
+  PANE_BODY_CLASS,
+  PANE_CANCEL_BUTTON_CLASS,
+  PANE_FOOTER_CLASS,
+  PANE_SUBMIT_BUTTON_CLASS,
+} from './add-files-pane.styles';
 
 export interface ProjectImportTabPaneProps {
   parentPageId: string | null;
@@ -138,7 +148,6 @@ export function ProjectImportTabPane({
 
       invalidateFileTreeQueries(queryClient, {
         parentPageId: parentPageId || undefined,
-        includeDeleted: false,
       });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
 
@@ -156,11 +165,11 @@ export function ProjectImportTabPane({
 
   return (
     <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between">
-      <div className="space-y-4">
-        <div className="space-y-1.5 pt-1">
+      <div className={PANE_BODY_CLASS}>
+        <div className={`${FIELD_GROUP_CLASS} pt-1`}>
           <label
             htmlFor="import-source-page"
-            className="text-12 font-medium text-foreground"
+            className={FIELD_LABEL_CLASS}
           >
             Source page <span className="text-destructive">*</span>
           </label>
@@ -189,7 +198,7 @@ export function ProjectImportTabPane({
             searchAriaLabel="Search source pages"
             triggerAriaLabel="Source page"
             listboxAriaLabel="Available source pages"
-            triggerClassName="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60"
+            triggerClassName={FIELD_SELECT_TRIGGER_CLASS}
             onValueChange={(nextPageId) => {
               const matched = candidatePages.find((p) => p.id === nextPageId);
               setSourcePageId(nextPageId);
@@ -200,10 +209,10 @@ export function ProjectImportTabPane({
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className={FIELD_GROUP_CLASS}>
           <label
             htmlFor="import-source-file"
-            className="text-12 font-medium text-foreground"
+            className={FIELD_LABEL_CLASS}
           >
             File to import <span className="text-destructive">*</span>
           </label>
@@ -228,7 +237,7 @@ export function ProjectImportTabPane({
             searchAriaLabel="Filter files to import"
             triggerAriaLabel="File to import"
             listboxAriaLabel="Files in selected page"
-            triggerClassName="h-8 w-full text-12 bg-muted/40 rounded-md border-border/60"
+            triggerClassName={FIELD_SELECT_TRIGGER_CLASS}
             onValueChange={(nextFileId) => {
               setSourceFileId(nextFileId);
               const found = candidateFiles.find((f) => f.key === nextFileId);
@@ -239,10 +248,10 @@ export function ProjectImportTabPane({
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className={FIELD_GROUP_CLASS}>
           <label
             htmlFor="import-target-filename"
-            className="text-12 font-medium text-foreground"
+            className={FIELD_LABEL_CLASS}
           >
             Target path in this page
           </label>
@@ -252,19 +261,19 @@ export function ProjectImportTabPane({
             value={targetName}
             onChange={(e) => setTargetName(e.target.value)}
             placeholder="e.g. chapters/related-work.tex"
-            className="h-8 text-12 bg-muted/40 rounded-md border-border/60 shadow-none focus:bg-background"
+            className={FIELD_INPUT_CLASS}
           />
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-border mt-6">
+      <div className={PANE_FOOTER_CLASS}>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={onClose}
           disabled={isImporting}
-          className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
+          className={PANE_CANCEL_BUTTON_CLASS}
         >
           Cancel
         </Button>
@@ -272,7 +281,7 @@ export function ProjectImportTabPane({
           type="submit"
           size="sm"
           disabled={isImporting || !sourceFileId}
-          className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md bg-primary hover:bg-primary-hover text-primary-foreground shadow-none gap-1.5"
+          className={PANE_SUBMIT_BUTTON_CLASS}
         >
           {isImporting && (
             <Loader2

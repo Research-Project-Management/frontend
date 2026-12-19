@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import {
@@ -52,6 +53,7 @@ export function AddFilesModal({
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {title}
           </DialogTitle>
+          <DialogDescription className="sr-only">{title}</DialogDescription>
           <Button variant="ghost"
             type="button"
             onClick={handleClose}

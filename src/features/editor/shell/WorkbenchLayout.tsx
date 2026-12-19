@@ -10,7 +10,7 @@
  * - PrimarySidebar: FileTree, Project Search, Outline, Citations, Review, Chat, AI.
  * - EditorArea: Tab bar, scoped format toolbar, CodeMirror 6 / Visual Editor.
  * - Viewer: PDF.js previewer, scoped zoom & sync toolbar, and CompilerLogs.
- * - Modals: Settings, WordCount, DeletedFiles.
+ * - Modals: Settings, WordCount.
  *
  * NOTE: 0 dependencies on legacy sub-features/ directory.
  */

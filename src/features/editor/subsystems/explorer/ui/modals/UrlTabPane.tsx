@@ -13,6 +13,15 @@ import {
   usePageStore,
   resolveEditorScopeFromState,
 } from '@/features/editor/core';
+import {
+  FIELD_GROUP_CLASS,
+  FIELD_INPUT_CLASS,
+  FIELD_LABEL_CLASS,
+  PANE_BODY_CLASS,
+  PANE_CANCEL_BUTTON_CLASS,
+  PANE_FOOTER_CLASS,
+  PANE_SUBMIT_BUTTON_CLASS,
+} from './add-files-pane.styles';
 
 export interface UrlTabPaneProps {
   parentPageId: string | null;
@@ -55,7 +64,6 @@ export function UrlTabPane({
 
       invalidateFileTreeQueries(queryClient, {
         parentPageId: parentPageId || undefined,
-        includeDeleted: false,
       });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
 
@@ -78,9 +86,9 @@ export function UrlTabPane({
       onSubmit={handleSubmit}
       className="flex-1 flex flex-col justify-between"
     >
-      <div className="space-y-4">
-        <div className="space-y-1.5 pt-1">
-          <label htmlFor="import-url-input" className="text-12 font-medium text-foreground">
+      <div className={PANE_BODY_CLASS}>
+        <div className={`${FIELD_GROUP_CLASS} pt-1`}>
+          <label htmlFor="import-url-input" className={FIELD_LABEL_CLASS}>
             URL to fetch file from <span className="text-destructive">*</span>
           </label>
           <Input
@@ -90,13 +98,13 @@ export function UrlTabPane({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/paper/references.bib"
-            className="h-8 text-12 bg-muted/40 rounded-md border-border/60 focus:bg-background"
+            className={FIELD_INPUT_CLASS}
             autoFocus
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="import-url-filename" className="text-12 font-medium text-foreground">
+        <div className={FIELD_GROUP_CLASS}>
+          <label htmlFor="import-url-filename" className={FIELD_LABEL_CLASS}>
             File name
           </label>
           <Input
@@ -105,19 +113,19 @@ export function UrlTabPane({
             value={filename}
             onChange={(e) => setFilename(e.target.value)}
             placeholder="e.g. references.bib"
-            className="h-8 text-12 bg-muted/40 rounded-md border-border/60 focus:bg-background"
+            className={FIELD_INPUT_CLASS}
           />
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-border mt-6">
+      <div className={PANE_FOOTER_CLASS}>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={onClose}
           disabled={isImporting}
-          className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
+          className={PANE_CANCEL_BUTTON_CLASS}
         >
           Cancel
         </Button>
@@ -125,7 +133,7 @@ export function UrlTabPane({
           type="submit"
           size="sm"
           disabled={isImporting || !url.trim()}
-          className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md bg-primary hover:bg-primary-hover text-primary-foreground shadow-none gap-1.5"
+          className={PANE_SUBMIT_BUTTON_CLASS}
         >
           {isImporting && (
             <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" strokeWidth={1.5} />

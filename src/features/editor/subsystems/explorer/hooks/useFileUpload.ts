@@ -259,7 +259,7 @@ export function useFileUpload({
         batchRemaining = Math.max(0, batchRemaining - 1);
         setUploadingCount((prev) => Math.max(0, prev - 1));
         if (batchRemaining === 0 && parentPageId) {
-          invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
+          invalidateFileTreeQueries(queryClient, { parentPageId });
           editorCommandBus.dispatch({ type: 'filetree:updated' });
           if (folderUploadedCount > 0) {
             toast.success(
@@ -378,7 +378,7 @@ export function useFileUpload({
             });
           }
         }
-        invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
+        invalidateFileTreeQueries(queryClient, { parentPageId });
         editorCommandBus.dispatch({ type: 'filetree:updated' });
       })();
     }
@@ -404,7 +404,7 @@ export function useFileUpload({
       setUploadingCount(remaining);
       if (remaining === 0) {
         if (parentPageId) {
-          invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
+          invalidateFileTreeQueries(queryClient, { parentPageId });
           editorCommandBus.dispatch({ type: 'filetree:updated' });
         }
         if (uploadedCount > 0) {

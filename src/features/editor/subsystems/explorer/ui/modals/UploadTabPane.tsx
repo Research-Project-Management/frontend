@@ -5,6 +5,7 @@ import { UploadCloud, FolderUp } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { extractDroppedFileItems } from './directory-reader';
+import { PANE_CANCEL_BUTTON_CLASS, PANE_FOOTER_CLASS } from './add-files-pane.styles';
 
 export interface UploadTabPaneProps {
   mode?: 'files' | 'folder';
@@ -152,13 +153,13 @@ export function UploadTabPane({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+        <div className={PANE_FOOTER_CLASS}>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="text-13 h-8 px-3.5 cursor-pointer"
+            className={PANE_CANCEL_BUTTON_CLASS}
           >
             Cancel
           </Button>

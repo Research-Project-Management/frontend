@@ -22,7 +22,6 @@ import {
   Link2,
   ListFilter,
   Plus,
-  RotateCcw,
   Upload,
 } from 'lucide-react';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
@@ -31,7 +30,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -182,23 +180,9 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                   className="flex items-center gap-2 cursor-pointer text-xs"
                 >
                   <Library className="size-3.5 text-foreground" strokeWidth={1.5} />
-                  <span>Add from Library</span>
+                  <span>Add citations from Library</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator />
-
-                <DropdownMenuItem
-                  onClick={() =>
-                    editorCommandBus.dispatch({
-                      type: 'dialog:open',
-                      dialog: 'deleted-files',
-                    })
-                  }
-                  className="flex items-center gap-2 cursor-pointer text-xs"
-                >
-                  <RotateCcw className="size-3.5 text-foreground" strokeWidth={1.5} />
-                  <span>Deleted files</span>
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 

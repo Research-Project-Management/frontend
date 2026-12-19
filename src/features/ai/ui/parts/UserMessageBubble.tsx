@@ -266,7 +266,7 @@ export function UserMessageBubble({
       {(hasContent || onUndo || relativeTime) && (
         <div
           className={cn(
-            'absolute top-full right-0 z-10 flex items-center justify-end gap-1 pt-0.5 px-0.5 select-none transition-opacity duration-150',
+            'relative flex h-6 w-full items-center justify-end gap-1 px-0.5 select-none transition-opacity duration-150',
             keepToolbarVisible
               ? 'opacity-100 pointer-events-auto'
               : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none group-hover/user-msg:opacity-100 group-hover/user-msg:pointer-events-auto group-focus-within/user-msg:opacity-100 group-focus-within/user-msg:pointer-events-auto',

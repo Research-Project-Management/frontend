@@ -364,7 +364,7 @@ export default function SpaceSwitcher() {
           )}
 
           {/* ── 3. Footer Actions (Create project, Invites & Sign out) ── */}
-          <div className="border-t border-border">
+          <div className={projects.length > 0 ? 'border-t border-border/60' : undefined}>
             <Button variant="ghost"
               type="button"
               onClick={() => {

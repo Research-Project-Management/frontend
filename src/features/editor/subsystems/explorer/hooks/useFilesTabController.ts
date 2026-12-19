@@ -99,7 +99,6 @@ export function useFilesTabController() {
 
   const [isFileTreeOpen, setIsFileTreeOpen] = useState(true);
   const [isAddFilesModalOpen, setIsAddFilesModalOpen] = useState(false);
-  const [isDeletedFilesOpen, setIsDeletedFilesOpen] = useState(false);
   const [addFilesTab, setAddFilesTab] = useState<AddFilesTab>('upload');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -273,9 +272,6 @@ export function useFilesTabController() {
           setAddFilesTab('upload');
         }
         setIsAddFilesModalOpen(true);
-      } else if (cmd.dialog === 'deleted-files') {
-        setIsFileTreeOpen(true);
-        setIsDeletedFilesOpen(true);
       } else if (cmd.dialog === 'new-file') {
         handleStartCreateFile('');
       } else if (cmd.dialog === 'new-folder') {
@@ -524,7 +520,7 @@ export function useFilesTabController() {
     () => ({
       pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
       configuredMainFile, activeOutlineFileName, isFileTreeOpen, setIsFileTreeOpen,
-      isAddFilesModalOpen, setIsAddFilesModalOpen, isDeletedFilesOpen, setIsDeletedFilesOpen,
+      isAddFilesModalOpen, setIsAddFilesModalOpen,
       addFilesTab, renamingId, setRenamingId,
       renameValue, setRenameValue, fileFilter, setFileFilter, isCreatingFile, setIsCreatingFile,
       isCreatingFolder, setIsCreatingFolder, setCreateParentFolderPath, newFileName, setNewFileName,
@@ -542,7 +538,7 @@ export function useFilesTabController() {
     [
       pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
       configuredMainFile, activeOutlineFileName, isFileTreeOpen, isAddFilesModalOpen,
-      isDeletedFilesOpen, addFilesTab,
+      addFilesTab,
       renamingId, renameValue, fileFilter, isCreatingFile, isCreatingFolder, newFileName,
       newFolderName, fileToDelete, isLoading, isFilesError, filesError, projectFilesLoading,
       createFileMutation.isPending, createFolder.isPending, deletePageMutation.isPending,

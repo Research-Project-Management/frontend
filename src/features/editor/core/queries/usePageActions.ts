@@ -57,7 +57,6 @@ export function usePageActions() {
       if (!variables.skipInvalidation) {
         invalidateFileTreeQueries(queryClient, {
           parentPageId: variables.parentPageId,
-          includeDeleted: false,
         });
         editorCommandBus.dispatch({ type: 'filetree:updated', payload: { action: 'create', file: newFile } });
       }
@@ -80,7 +79,6 @@ export function usePageActions() {
       invalidateFileTreeQueries(queryClient, {
         parentPageId: targetPageId,
         pageId: targetPageId,
-        includeDeleted: false,
         includeRootDoc: true,
         includeProjects: false,
       });
@@ -177,7 +175,6 @@ export function usePageActions() {
       invalidateFileTreeQueries(queryClient, {
         parentPageId,
         pageId: variables.pageId,
-        includeDeleted: false,
       });
 
       // Synchronize open tabs across projects
@@ -245,7 +242,7 @@ export function usePageActions() {
     },
     onSuccess: () => {
       const parentPageId = usePageStore.getState().rootPageId || usePageStore.getState().currentPage?.id;
-      invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
+      invalidateFileTreeQueries(queryClient, { parentPageId });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
     },
   });

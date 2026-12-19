@@ -14,7 +14,6 @@ export const pageKeys = {
       : (['pages', 'bootstrap', targetId, fileId || 'root'] as const),
   detail: (pageId: string) => ['pages', 'detail', pageId] as const,
   files: (pageId: string) => ['pages', 'detail', pageId, 'files'] as const,
-  deletedFiles: (pageId: string) => ['pages', 'detail', pageId, 'deleted-files'] as const,
 };
 
 export const fileTreeKeys = {
@@ -35,7 +34,6 @@ export const fileTreeKeys = {
 export interface InvalidateFileTreeOptions {
   parentPageId?: string | null;
   pageId?: string | null;
-  includeDeleted?: boolean;
   includeRootDoc?: boolean;
   includeProjects?: boolean;
 }
@@ -58,12 +56,11 @@ export function invalidateFileTreeQueries(
   const {
     parentPageId,
     pageId,
-    includeDeleted = true,
     includeRootDoc = false,
     includeProjects = true,
   } = options ?? {};
 
-  const dedupKey = `${parentPageId ?? '*'}|${pageId ?? '*'}|${includeDeleted ? 1 : 0}|${includeRootDoc ? 1 : 0}|${includeProjects ? 1 : 0}`;
+  const dedupKey = `${parentPageId ?? '*'}|${pageId ?? '*'}|${includeRootDoc ? 1 : 0}|${includeProjects ? 1 : 0}`;
   const now = Date.now();
   let clientMap = recentInvalidationTimestamps.get(queryClient);
   if (!clientMap) {
@@ -87,15 +84,9 @@ export function invalidateFileTreeQueries(
   }
   if (pageId) {
     void queryClient.invalidateQueries({ queryKey: pageKeys.detail(pageId) });
-    if (includeDeleted) {
-      void queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(pageId) });
-    }
   }
   if (parentPageId) {
     void queryClient.invalidateQueries({ queryKey: pageKeys.files(parentPageId) });
-    if (includeDeleted) {
-      void queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(parentPageId) });
-    }
   }
   if (!pageId && !parentPageId) {
     void queryClient.invalidateQueries({ queryKey: pageKeys.all });

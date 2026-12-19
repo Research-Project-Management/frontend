@@ -35,7 +35,6 @@ export type DialogName =
   | 'rename-symbol'
   | 'rename-citation'
   | 'suggest-edit'
-  | 'deleted-files'
   | 'add-files'
   | 'template-gallery'
   | 'history'

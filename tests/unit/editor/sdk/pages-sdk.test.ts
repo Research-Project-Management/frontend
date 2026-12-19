@@ -11,7 +11,6 @@ import {
 } from '@/features/editor/core';
 import { normalizeSpellCheckLanguage } from '@/features/editor/core/store/settings.store';
 import { hydrateEditorBootstrap } from '@/features/editor/core/queries/bootstrap.queries';
-import { pageKeys } from '@/features/editor/core/queries/document.queries';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { resolveCitationScope } from '@/features/editor/subsystems/citation';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -143,14 +142,8 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(hydrated.pageId).toBe('existing-page-2');
     });
 
-    it('compiler.listAuxFiles unwraps { success, data: { files } } and pageKeys.deletedFiles exposes canonical key', async () => {
+    it('compiler.listAuxFiles unwraps { success, data: { files } }', async () => {
       expect('getMetricsSummary' in pagesService.compiler).toBe(false);
-      expect(pageKeys.deletedFiles('proj-page-123')).toEqual([
-        'pages',
-        'detail',
-        'proj-page-123',
-        'deleted-files',
-      ]);
 
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         jsonResponse({

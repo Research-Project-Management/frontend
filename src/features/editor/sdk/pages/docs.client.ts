@@ -184,43 +184,6 @@ export const docs = {
     return res?.pages ?? [];
   },
 
-  getDeletedFiles: async (
-    pageId: string,
-  ): Promise<
-    Array<{
-      id: string;
-      pageId: string;
-      title: string;
-      path: string | null;
-      type: 'DOC' | 'FILE';
-      size?: number;
-      createdAt: string;
-      updatedAt: string;
-    }>
-  > => {
-    if (!pageId) return [];
-    try {
-      const res = await apiGet<{
-        files?: Array<{
-          id: string;
-          pageId: string;
-          title: string;
-          path: string | null;
-          type: 'DOC' | 'FILE';
-          size?: number;
-          createdAt: string;
-          updatedAt: string;
-        }>;
-      }>(`${PAGES_API_BASE}/docs/${encodeURIComponent(pageId)}/deleted-files`, {
-        silent: true,
-      });
-      return Array.isArray(res?.files) ? res.files : [];
-    } catch (_err) {
-      // Return empty list when deleted-files lookup fails silently
-      return [];
-    }
-  },
-
   replaceLabels: (spaceId: string, pageId: string, labelIds: string[]) => {
     const targetScope = !spaceId ? 'personal' : spaceId;
     return apiPut<{ labels: Array<{ id: string; name: string; color: string }> }>(

@@ -70,7 +70,7 @@ export function CitationModal({
       >
         <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-border flex items-center justify-between shrink-0 bg-background">
           <DialogTitle className="text-sm font-semibold text-foreground tracking-tight">
-            Add from Library
+            Add citations from Library
           </DialogTitle>
 
           <DialogClose asChild>

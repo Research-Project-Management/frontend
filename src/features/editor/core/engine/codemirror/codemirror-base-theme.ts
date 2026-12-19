@@ -280,7 +280,7 @@ export const visualModeTheme = EditorView.theme({
     color: 'var(--foreground)',
   },
   '.cm-scroller': {
-    backgroundColor: 'var(--canvas)',
+    backgroundColor: 'var(--editor-gutter, #EEF6FF)',
   },
   '.cm-gutters': {
     display: 'none !important',
@@ -300,6 +300,8 @@ export const visualModeTheme = EditorView.theme({
     maxWidth: '740px',
     minHeight: '100%',
     margin: '0 auto',
+    borderLeft: '1px solid var(--editor-gutter-border, #CFE3FA)',
+    borderRight: '1px solid var(--editor-gutter-border, #CFE3FA)',
     padding: '16px clamp(16px, 4%, 36px) 64px',
     boxSizing: 'border-box',
   },

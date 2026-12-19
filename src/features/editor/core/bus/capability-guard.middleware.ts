@@ -32,7 +32,6 @@ type CommandCapabilityPolicy = 'read' | 'mutate' | 'compile' | 'panel' | 'dialog
 
 const DIALOG_CAPABILITY_POLICY: Readonly<Record<DialogName, DialogCapabilityPolicy>> = {
   'word-count': 'read',
-  'deleted-files': 'read',
   history: 'read',
   'quick-open': 'read',
   shortcuts: 'read',

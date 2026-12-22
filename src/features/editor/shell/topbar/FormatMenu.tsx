@@ -122,7 +122,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
 
       <MenubarContent
         align="start"
-        className="w-72 min-w-[280px] p-1 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 text-xs select-none"
+        className="w-72 min-w-[280px] select-none"
       >
         {/* 1. Basic Inline Formatting */}
         <MenubarItem
@@ -250,7 +250,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
 
         {isBibFile && (
           <>
-            <MenubarSeparator className="my-1 bg-border" />
+            <MenubarSeparator />
             <MenubarItem
               disabled={isLocked}
               onClick={handleFormatBib}

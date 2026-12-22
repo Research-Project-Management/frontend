@@ -178,7 +178,7 @@ export function SnapshotFileView({
               <span>
                 {confirmRestore
                   ? `Confirm restore ${activeFile.split('/').pop() || 'file'}`
-                  : 'Restore this file'}
+                   : 'Restore this version'}
               </span>
             </Button>
             {confirmRestore && (

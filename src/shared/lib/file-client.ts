@@ -5,7 +5,6 @@
  */
 
 import { API_BASE_URL } from '@/config/env';
-import { apiPost } from '@/shared/lib/api';
 import { getAuthToken } from '@/shared/lib/token-storage';
 import {
   buildUploadFingerprint,
@@ -277,35 +276,10 @@ export async function uploadFileXhr(payload: FileUploadPayload): Promise<string>
   return result.url;
 }
 
-const PUBLIC_ASSET_PREFIXES = new Set(['user/avatars', 'user/covers', 'projects/covers']);
-
-async function uploadPublicAsset(
-  file: File,
-  signal?: AbortSignal,
-): Promise<{ url: string; fileId: string }> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const res = await apiPost<{ url: string; key?: string }>('/api/v1/files/public/upload', formData, {
-    signal,
-  });
-  const resolved = resolveFileUrl(res.url) ?? res.url;
-  return {
-    url: resolved,
-    fileId: res.key || res.url,
-  };
-}
-
 export async function uploadFileWithDetails(
   payload: FileUploadPayload,
 ): Promise<{ url: string; fileId: string }> {
   const { file, prefix, signal, onProgress } = payload;
-  if (prefix && PUBLIC_ASSET_PREFIXES.has(prefix)) {
-    onProgress?.(50);
-    const uploaded = await uploadPublicAsset(file, signal);
-    onProgress?.(100);
-    return uploaded;
-  }
-
   const { spaceId } = parseScopeFromPayload(payload);
 
   const result = await smartUpload(file, {
@@ -331,6 +305,6 @@ export async function uploadGenericFile(
   file: File,
   _scopePrefix: string = 'flux',
 ): Promise<string> {
-  const uploaded = await uploadPublicAsset(file);
+  const uploaded = await uploadFileWithDetails({ file, prefix: _scopePrefix });
   return uploaded.url;
 }

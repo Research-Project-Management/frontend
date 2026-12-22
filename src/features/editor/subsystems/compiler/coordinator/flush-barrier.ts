@@ -6,33 +6,54 @@
  * - Solves compilation-time inconsistency between dirty editor memory buffers and persistent storage.
  * - Synchronously commits debounced drafts into local storage (IndexedDB) to guard against crashes.
  * - Synchronizes active editor in-memory content to LRU model and dirty registry.
- * - Triggers non-blocking remote autosave in background without delaying compilation pipeline.
+ * - Waits for remote persistence before allowing the compilation pipeline to proceed.
  */
 
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { getAllRegisteredEngines } from '@/features/editor/core/bus/engine-registry';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
+import type { CompileReport, DiagnosticsSummary } from '@/features/editor/domain/types/compiler.types';
 
 export interface FlushBarrierResult {
   dirtyFileCount: number;
   activeFlushed: boolean;
-  timedOut?: boolean;
+  flushSucceeded: boolean;
+  failedFileIds: string[];
 }
 
-const DEFAULT_BARRIER_TIMEOUT_MS = 1500;
+export function createFlushFailureReport(
+  failedFileIds: string[],
+  mainFile: string,
+  summary: DiagnosticsSummary,
+): CompileReport {
+  const fileNames = failedFileIds.map((fileId) =>
+    lruDocumentCache.getModel(fileId)?.filePath || fileId,
+  );
+  const message = `Could not save the latest changes in ${fileNames.join(', ')}. Your edits are still in the editor. Try again after syncing.`;
+  return {
+    outcome: 'clsi-unavailable',
+    errorMessage: message,
+    diagnostics: [],
+    summary: { ...summary },
+    validationIssues: [],
+    logText: message,
+    logMeta: null,
+    compiledAt: null,
+    mainFile,
+  };
+}
 
 /**
  * Pre-compilation flush barrier:
  * 1. Synchronizes all mounted editor in-memory text buffers (primary & secondary split panes)
  *    plus explicit active document content with LRU cache and dirty store.
- * 2. Awaits remote autosave flush (up to DEFAULT_BARRIER_TIMEOUT_MS = 1500ms) so normal
- *    network flushes complete before compileLatex starts without hanging indefinitely.
+ * 2. Awaits persistence completion. A compile must not start against a partially
+ *    saved project snapshot.
  */
 export async function executeFlushBarrier(
   activeFileId?: string,
   activeContent?: string,
-  timeoutMs: number = DEFAULT_BARRIER_TIMEOUT_MS,
 ): Promise<FlushBarrierResult> {
   // 1. Synchronize all mounted editor engines (primary + secondary split panes)
   let activeFlushed = false;
@@ -63,27 +84,34 @@ export async function executeFlushBarrier(
     }
   }
 
-  // 3. Await remote autosave with bounded barrier timeout so normal network flushes finish before compileLatex
-  let timedOut = false;
-  const flushPromise = sessionCoordinator.flushAllPending().catch(() => null);
-  const hasWork = sessionCoordinator.hasDirtyDocuments();
-  if (hasWork && timeoutMs > 0) {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    try {
-      const timeoutPromise = new Promise<'timeout'>((resolve) => {
-        timer = setTimeout(() => resolve('timeout'), timeoutMs);
-      });
-      const winner = await Promise.race([flushPromise, timeoutPromise]);
-      if (winner === 'timeout') {
-        timedOut = true;
-      }
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  } else {
-    await flushPromise;
+  // A manual compile is an explicit request to build the latest saved text.
+  // Realtime flushFile acknowledges queueing, not server persistence, so wait
+  // until the collaboration provider confirms each captured document version.
+  const capturedVersions = new Map<string, number>(
+    lruDocumentCache.getDirtyModels().map((model) => [model.fileId, lruDocumentCache.getContentVersion(model.fileId)]),
+  );
+  const flushResult = await sessionCoordinator.flushAllPending();
+
+  const failedFileIds = [...new Set([
+    ...flushResult.results.filter((result) => !result.success).map((result) => result.fileId),
+  ])];
+  const realtimeFileIds = [...capturedVersions.keys()].filter((fileId) =>
+    sessionCoordinator.isRealtimeConnected(fileId),
+  );
+  if (realtimeFileIds.length > 0) {
+    const acked = await sessionCoordinator.waitForRealtimePersistence(
+      realtimeFileIds,
+      capturedVersions,
+      12_000,
+    );
+    failedFileIds.push(...acked.failedFileIds);
   }
 
   const dirtyFileCount = useCompileStore.getState().getDirtyFiles().length;
-  return { dirtyFileCount, activeFlushed, timedOut };
+  return {
+    dirtyFileCount,
+    activeFlushed,
+    flushSucceeded: failedFileIds.length === 0,
+    failedFileIds: [...new Set(failedFileIds)],
+  };
 }

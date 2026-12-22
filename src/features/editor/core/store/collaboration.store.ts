@@ -28,6 +28,8 @@ export interface DocumentCollaborationState {
   // Realtime Connection Status
   realtimeStatus: ConnectionStatus | null;
   setRealtimeStatus: (status: ConnectionStatus | null) => void;
+  realtimeSessionEstablished: boolean;
+  setRealtimeSessionEstablished: (established: boolean) => void;
 
   // Collaborator Presence
   collaborators: CollaboratorPresenceInfo[];
@@ -46,6 +48,8 @@ export const useDocumentCollaborationStore = create<DocumentCollaborationState>(
 
   realtimeStatus: null,
   setRealtimeStatus: (realtimeStatus) => set({ realtimeStatus }),
+  realtimeSessionEstablished: false,
+  setRealtimeSessionEstablished: (realtimeSessionEstablished) => set({ realtimeSessionEstablished }),
 
   collaborators: [],
   setCollaborators: (collaborators) => set({ collaborators }),

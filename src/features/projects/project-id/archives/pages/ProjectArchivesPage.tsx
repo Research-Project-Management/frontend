@@ -18,6 +18,8 @@ import {
   ArchivedWorkItemRow,
 } from '../components/ArchiveRowItem';
 import { useProjectArchives } from '../hooks/use-project-archives';
+import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 import type {
   ArchivedWorkItem,
 } from '../types/archive.types';
@@ -25,6 +27,11 @@ import type {
 export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ projectId?: string }>();
   const projectId = spaceId || params?.projectId || '';
+  const { permissions } = useProjectDetails(projectId === 'personal' ? '' : projectId);
+  const canMoveToTrash = projectId === 'personal' || hasProjectPermission(
+    permissions,
+    PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
+  );
   const queryClient = useQueryClient();
 
   const activeTab = 'work-items' as const;
@@ -196,11 +203,14 @@ export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
         priorityFilter={priorityFilter}
         selectedCount={selectedIds.size}
         isMutating={isMutating}
+        canMoveToTrash={canMoveToTrash}
         onSearchChange={setSearchInput}
         onPriorityFilterChange={setPriorityFilter}
         onClearSelection={() => setSelectedIds(new Set())}
         onBulkRestore={handleBulkRestore}
-        onBulkDelete={() => setDeleteDialogOpen(true)}
+        onBulkDelete={() => {
+          if (canMoveToTrash) setDeleteDialogOpen(true);
+        }}
       />
 
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">

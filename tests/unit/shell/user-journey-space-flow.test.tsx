@@ -173,7 +173,7 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     window.addEventListener(APP_EVENTS.OPEN_CREATE_PROJECT, eventSpy);
 
     const { unmount } = renderWithQuery(<HomeProjectsSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
     expect(eventSpy).toHaveBeenCalledTimes(1);
     unmount();
 

@@ -228,11 +228,15 @@ export const compiler = {
   fetchArtifactBlob: async (
     artifactUrlOrPath: string,
     signal?: AbortSignal,
+    options?: { spaceId?: string },
   ): Promise<{ url: string; blob: Blob } | null> => {
     if (!artifactUrlOrPath?.trim()) return null;
     try {
+      const scopedArtifactUrl = options?.spaceId
+        ? `${artifactUrlOrPath}${artifactUrlOrPath.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(options.spaceId)}`
+        : artifactUrlOrPath;
       const res = await rawFetch(
-        resolveArtifactRequestUrl(artifactUrlOrPath),
+        resolveArtifactRequestUrl(scopedArtifactUrl),
         'GET',
         undefined,
         { silent: true, signal },
@@ -240,7 +244,7 @@ export const compiler = {
       if (!res.ok) return null;
       const rawBlob = await res.blob();
       if (!rawBlob) return null;
-      const pathOnly = artifactUrlOrPath.split('?')[0].toLowerCase();
+      const pathOnly = scopedArtifactUrl.split('?')[0].toLowerCase();
       if (pathOnly.endsWith('.pdf') && rawBlob.size === 0) return null;
       const typedBlob =
         rawBlob.type === 'application/pdf' || !pathOnly.endsWith('.pdf')
@@ -399,7 +403,8 @@ export const downloadAllArtifactsZipUrl = (
 export const fetchArtifactBlob = (
   artifactUrlOrPath: string,
   signal?: AbortSignal,
-) => compiler.fetchArtifactBlob(artifactUrlOrPath, signal);
+  options?: { spaceId?: string },
+) => compiler.fetchArtifactBlob(artifactUrlOrPath, signal, options);
 
 export const fetchWordCount = async (
   source: string,

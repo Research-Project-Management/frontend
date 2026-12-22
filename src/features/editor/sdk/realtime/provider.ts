@@ -45,17 +45,18 @@ import {
 } from './sync-session.machine';
 import { OutboxBatcher } from './outbox-batcher';
 import { buildYjsIdbName } from './yjs-idb-janitor';
-
+import { NAMESPACES } from '@/shared/realtime/config';
+import { socketPool } from '@/shared/realtime/socket-pool';
 export * from './awareness-sync';
-
 export class YjsSocketIOProvider {
   public doc: Y.Doc;
   public yText: Y.Text;
   public awareness: Awareness;
   public readonly spaceId: string;
   public readonly pageId: string;
-
   private socket: Socket | null = null;
+  private socketCleanup: (() => void) | null = null;
+  private usingSocketPool = false;
   private options: YjsSocketIOProviderOptions;
   private commandBus?: IEditorCommandBus;
   private socketToClientIdMap = new Map<string, number>();
@@ -73,7 +74,6 @@ export class YjsSocketIOProvider {
   private crossTabBridge: YjsCrossTabBridge | null = null;
   private indexeddbPersistence: IndexeddbPersistence | null = null;
   private currentRole: CrossTabProviderRole = 'standalone';
-
   private statusListeners = new Set<(status: ConnectionStatus) => void>();
   private syncedListeners = new Set<(synced: boolean) => void>();
   private collaboratorsListeners = new Set<(collaborators: CollaborationPresence[]) => void>();
@@ -84,7 +84,6 @@ export class YjsSocketIOProvider {
     | ((changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void)
     | null = null;
   private readonly docReplacedListeners = new Set<(provider: YjsSocketIOProvider) => void>();
-
   public get status(): ConnectionStatus {
     const { phase } = this.sessionMachine.state;
     if (this.currentRole === 'follower' && phase !== 'evicted' && phase !== 'destroyed') {
@@ -293,7 +292,10 @@ export class YjsSocketIOProvider {
 
   private connect(): void {
     try {
-      this.socket = createRealtimeSocketInstance(this.options);
+      this.usingSocketPool = !this.options.socketFactory;
+      this.socket = this.usingSocketPool
+        ? socketPool.acquire(NAMESPACES.PAGES, this.options.user?.id)
+        : createRealtimeSocketInstance(this.options);
       this.registerSocketEvents();
       if (typeof window !== 'undefined' && !this.networkUnsubscriber) {
         this.networkUnsubscriber = subscribeNetworkStatus((online) => {
@@ -322,7 +324,8 @@ export class YjsSocketIOProvider {
 
   private registerSocketEvents(): void {
     if (!this.socket) return;
-    registerProviderSocketListeners(this.socket, {
+    this.socketCleanup?.();
+    this.socketCleanup = registerProviderSocketListeners(this.socket, {
       spaceId: this.spaceId, pageId: this.pageId,
       isDestroyed: () => this.isDestroyed,
       canJoinDocRoom: () => canJoinDocRoom(this.sessionMachine.state),
@@ -563,7 +566,18 @@ export class YjsSocketIOProvider {
     this.outbox.dispose();
     this.networkUnsubscriber?.();
     this.networkUnsubscriber = null;
-    if (this.socket) emitSocketDisconnectAndLeave(this.socket, this.spaceId, this.pageId, shouldEmitDocLeave);
+    if (this.socket) {
+      const socket = this.socket;
+      emitSocketDisconnectAndLeave(socket, this.spaceId, this.pageId, shouldEmitDocLeave, false);
+      this.socketCleanup?.();
+      this.socketCleanup = null;
+      if (this.usingSocketPool) {
+        socketPool.release(NAMESPACES.PAGES);
+      } else {
+        socket.disconnect();
+      }
+    }
+    this.usingSocketPool = false;
     this.socket = null;
     this.crossTabBridge?.dispose();
     this.crossTabBridge = null;

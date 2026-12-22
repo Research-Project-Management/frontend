@@ -1,28 +1,65 @@
 /* --------------------------------------------------------------------------
+   EDITOR CONTENT SEMANTIC PALETTE
+   Content roles are intentionally derived from Flux tokens so light/dark mode
+   stays coherent without turning the Visual Editor into a second code theme.
+   -------------------------------------------------------------------------- */
+.page-editor-view {
+  --editor-content-body-ink: var(--foreground);
+  --editor-content-heading-ink: var(--foreground);
+  --editor-content-heading-accent: var(--primary);
+  --editor-content-muted-ink: var(--muted-foreground);
+  --editor-content-reference-ink: var(--primary);
+  --editor-content-reference-surface: color-mix(in srgb, var(--primary) 8%, var(--canvas));
+  --editor-content-reference-border: color-mix(in srgb, var(--primary) 28%, var(--border));
+  --editor-content-math-ink: color-mix(in srgb, var(--primary) 78%, var(--foreground));
+  --editor-content-math-surface: color-mix(in srgb, var(--primary) 8%, var(--canvas));
+  --editor-content-math-border: color-mix(in srgb, var(--primary) 30%, var(--border));
+  --editor-content-code-ink: var(--foreground);
+  --editor-content-code-surface: var(--muted);
+  --editor-content-list-ink: color-mix(in srgb, var(--primary) 68%, var(--muted-foreground));
+  --editor-content-quote-ink: var(--muted-foreground);
+  --editor-content-quote-surface: color-mix(in srgb, var(--muted) 40%, transparent);
+  --editor-content-quote-border: color-mix(in srgb, var(--muted-foreground) 42%, var(--border));
+  --editor-content-caption-ink: var(--muted-foreground);
+  --editor-content-chip-ink: var(--muted-foreground);
+  --editor-content-chip-surface: var(--surface);
+  --editor-content-chip-border: var(--border);
+  --editor-content-table-header-surface: color-mix(in srgb, var(--muted) 55%, var(--canvas));
+  --editor-content-ai-ink: var(--ai);
+  --editor-content-error-ink: var(--destructive);
+  --editor-content-warning-ink: var(--warning);
+}
+
+/* --------------------------------------------------------------------------
    CODEMIRROR 6 MERGE VIEW OVERFLOW
    Ensures merge view editors do not clip positioned overlays, markers, and tooltips.
    -------------------------------------------------------------------------- */
-.cm-history-wrapper .cm-mergeViewEditor,
-.cm-mergeViewEditor {
-  overflow: visible !important;
+.page-editor-view .cm-history-wrapper .cm-mergeViewEditor,
+.page-editor-view .cm-mergeViewEditor {
+  overflow: visible;
 }
 
 /* --------------------------------------------------------------------------
    CODEMIRROR 6 FOCUS OUTLINE SUPPRESSION
    Suppresses CodeMirror's built-in 1px dotted outline when editor receives focus.
    -------------------------------------------------------------------------- */
-.cm-editor,
-.cm-editor.cm-focused,
-.cm-editor:focus,
-.cm-editor:focus-visible,
-.cm-scroller,
-.cm-scroller:focus,
-.cm-scroller:focus-visible,
-.cm-content,
-.cm-content:focus,
-.cm-content:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+.page-editor-view .cm-editor,
+.page-editor-view .cm-editor.cm-focused,
+.page-editor-view .cm-editor:focus,
+.page-editor-view .cm-editor:focus-visible,
+.page-editor-view .cm-scroller,
+.page-editor-view .cm-scroller:focus,
+.page-editor-view .cm-scroller:focus-visible,
+.page-editor-view .cm-content,
+.page-editor-view .cm-content:focus,
+.page-editor-view .cm-content:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.page-editor-view .cm-editor:focus-within {
+  outline: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: -1px;
 }
 
 /* --------------------------------------------------------------------------
@@ -31,25 +68,25 @@
    into Stickies, AI Companion, inline diffs, or modal code editors.
    -------------------------------------------------------------------------- */
 .page-editor-view .cm-editor {
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  padding-top: 0 !important;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  padding-top: 0;
 }
 
 .page-editor-view .cm-editor .cm-scroller {
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-  scrollbar-gutter: auto !important;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-button {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar {
@@ -58,26 +95,26 @@
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-track {
-  background: transparent !important;
+  background: transparent;
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb {
-  background-color: transparent !important;
-  border-radius: 9999px !important;
+  background-color: transparent;
+  border-radius: 9999px;
   transition: background-color 0.2s ease;
 }
 
 .page-editor-view .cm-editor:hover .cm-scroller::-webkit-scrollbar-thumb,
 .page-editor-view .cm-editor .cm-scroller:hover::-webkit-scrollbar-thumb {
-  background-color: var(--border) !important;
+  background-color: var(--border);
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover {
-  background-color: var(--muted-foreground) !important;
+  background-color: var(--muted-foreground);
 }
 
 .page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-corner {
-  background: transparent !important;
+  background: transparent;
 }
 
 @supports not selector(::-webkit-scrollbar) {
@@ -91,31 +128,31 @@
 }
 
 .page-editor-view .cm-editor .cm-content {
-  flex-grow: 1 !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  padding-top: 0 !important;
-  padding-bottom: 32px !important;
+  flex-grow: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 32px;
 }
 
 .page-editor-view .cm-editor .cm-content.cm-lineWrapping {
-  flex-shrink: 1 !important;
+  flex-shrink: 1;
 }
 
 .page-editor-view .cm-editor .cm-gutters {
-  padding-top: 0 !important;
-  align-self: stretch !important;
-  height: auto !important;
+  padding-top: 0;
+  align-self: stretch;
+  height: auto;
 }
 
-.page-editor-view .cm-editor .cm-line {
-  box-sizing: border-box !important;
-  padding: 0 8px !important;
+:where(.page-editor-view .cm-editor .cm-line) {
+  box-sizing: border-box;
+  padding-inline: 8px;
 }
 
-.page-editor-view .cm-editor .cm-activeLine {
-  box-sizing: border-box !important;
-  padding: 0 8px !important;
+:where(.page-editor-view .cm-editor .cm-activeLine) {
+  box-sizing: border-box;
+  padding-inline: 8px;
 }
 
 :where(.page-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLine {
@@ -129,24 +166,24 @@
 }
 
 /* Visual mode hidden lines & zero-height gutters */
-.cm-editor .cm-line.cm-visual-hidden-line,
-.cm-editor .cm-line.cm-visual-comment-hidden {
-  height: 0 !important;
-  min-height: 0 !important;
-  max-height: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  line-height: 0 !important;
-  font-size: 0 !important;
-  overflow: hidden !important;
-  border: 0 !important;
+.page-editor-view .cm-editor .cm-line.cm-visual-hidden-line,
+.page-editor-view .cm-editor .cm-line.cm-visual-comment-hidden {
+  height: 0;
+  min-height: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  line-height: 0;
+  font-size: 0;
+  overflow: hidden;
+  border: 0;
 }
 
-.cm-editor .cm-gutterElement[style*="height: 0px"] {
-  visibility: hidden !important;
-  overflow: hidden !important;
+.page-editor-view .cm-editor .cm-gutterElement[style*="height: 0px"] {
+  visibility: hidden;
+  overflow: hidden;
 }
 
 /* --------------------------------------------------------------------------
@@ -154,18 +191,18 @@
    Standard sr-only positioning preserves 100% screen reader accessibility
    while keeping the element within normal layout coordinates (0, 0).
    -------------------------------------------------------------------------- */
-.cm-announced {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border-width: 0 !important;
+.page-editor-view .cm-announced {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -352,10 +389,10 @@
 }
 
 .cm-ySelectionCaret:hover .cm-ySelectionCaretInfo {
-  opacity: 1 !important;
-  transform: translateY(0) !important;
-  pointer-events: auto !important;
-  animation: none !important;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  animation: none;
 }
 
 /* ── SyncTeX Reverse Jump & Diagnostic Error Line Pulse ── */
@@ -399,14 +436,14 @@
 }
 
 .cm-synctex-flash {
-  position: relative !important;
-  animation: cm-synctex-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  border-radius: 2px !important;
-  transition: background-color 0.3s ease-out !important;
+  position: relative;
+  animation: cm-synctex-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border-radius: 2px;
+  transition: background-color 0.3s ease-out;
 }
 
 .cm-error-line {
-  position: relative !important;
-  animation: cm-error-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  border-radius: 2px !important;
+  position: relative;
+  animation: cm-error-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border-radius: 2px;
 }

@@ -36,6 +36,7 @@ export interface ArchiveHeaderToolbarProps {
   priorityFilter: string | null;
   selectedCount: number;
   isMutating: boolean;
+  canMoveToTrash?: boolean;
   onSearchChange: (value: string) => void;
   onPriorityFilterChange: (priority: string | null) => void;
   onClearSelection: () => void;
@@ -49,6 +50,7 @@ export function ArchiveHeaderToolbar({
   priorityFilter,
   selectedCount,
   isMutating,
+  canMoveToTrash = true,
   onSearchChange,
   onPriorityFilterChange,
   onClearSelection,
@@ -125,7 +127,7 @@ export function ArchiveHeaderToolbar({
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={isMutating}
+                disabled={isMutating || !canMoveToTrash}
                 onClick={onBulkDelete}
                 className="h-7 px-2 text-12 font-medium text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 cursor-pointer"
               >

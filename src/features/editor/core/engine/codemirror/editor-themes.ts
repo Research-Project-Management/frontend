@@ -23,7 +23,7 @@ const autoThemeStyle = EditorView.theme({
     borderLeftColor: 'var(--foreground, #212121)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: 'var(--editor-selection, #bfdbfe) !important',
+    backgroundColor: 'var(--editor-selection, #bfdbfe)',
   },
   '.cm-gutters': {
     backgroundColor: 'var(--editor-gutter, #EEF6FF)',
@@ -39,24 +39,24 @@ const autoThemeStyle = EditorView.theme({
     fontWeight: '600',
   },
   '.cm-latex-env-name, .cm-latex-ref-key': {
-    color: 'var(--editor-syntax-env, #C2610C)',
+    color: 'var(--editor-code-environment-ink, #9A6700)',
   },
   '.cm-latex-math-delim': {
-    color: 'var(--editor-syntax-math-delim, #0969DA)',
+    color: 'var(--editor-code-math-delimiter-ink, #0969DA)',
     fontWeight: '500',
   },
   '.cm-latex-math-body, .cm-latex-math-body *': {
-    color: 'var(--editor-syntax-math-body, #6E40C9)',
+    color: 'var(--editor-code-math-ink, #0550AE)',
   },
 });
 
 const autoHighlightStyle = HighlightStyle.define([
-  { tag: t.comment, color: 'var(--editor-syntax-comment, #6E7781)', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-syntax-command, #212121)' },
-  { tag: [t.string, t.special(t.string)], color: 'var(--editor-syntax-string, #1A7F37)' },
-  { tag: [t.number, t.atom], color: 'var(--editor-syntax-env, #C2610C)' },
-  { tag: [t.variableName, t.propertyName], color: 'var(--editor-syntax-math-body, #6E40C9)' },
-  { tag: [t.bracket, t.punctuation], color: 'var(--editor-syntax-bracket, #57606A)' },
+  { tag: t.comment, color: 'var(--editor-code-comment-ink, #6E7781)', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #1A7F37)' },
+  { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #9A6700)' },
+  { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #0550AE)' },
+  { tag: [t.bracket, t.punctuation], color: 'var(--editor-code-punctuation-ink, #57606A)' },
 ]);
 
 const autoTheme: Extension = [
@@ -67,14 +67,14 @@ const autoTheme: Extension = [
 // ── 2. Flux LaTeX Light (Default LaTeX Light) ────────────────────────────────
 const latexLightStyle = EditorView.theme({
   '&': {
-    color: '#212121',
-    backgroundColor: '#FCFCFB',
+    color: 'var(--foreground, #212121)',
+    backgroundColor: 'var(--editor-bg, var(--canvas, #FCFCFB))',
   },
   '.cm-content': {
-    caretColor: '#212121',
+    caretColor: 'var(--foreground, #212121)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#c8e1ff !important',
+    backgroundColor: '#c8e1ff',
   },
   '.cm-gutters': {
     backgroundColor: '#EEF6FF',
@@ -90,24 +90,24 @@ const latexLightStyle = EditorView.theme({
     fontWeight: '600',
   },
   '.cm-latex-env-name, .cm-latex-ref-key': {
-    color: '#C2610C',
+    color: 'var(--editor-code-environment-ink, #9A6700)',
   },
   '.cm-latex-math-delim': {
-    color: '#0969DA',
+    color: 'var(--editor-code-math-delimiter-ink, #0969DA)',
     fontWeight: '500',
   },
   '.cm-latex-math-body, .cm-latex-math-body *': {
-    color: '#6E40C9',
+    color: 'var(--editor-code-math-ink, #0550AE)',
   },
 });
 
 const latexLightHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#6E7781', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: '#212121' },
-  { tag: [t.string, t.special(t.string)], color: '#1A7F37' },
-  { tag: [t.number, t.atom], color: '#C2610C' },
-  { tag: [t.variableName, t.propertyName], color: '#6E40C9' },
-  { tag: [t.bracket, t.punctuation], color: '#57606A' },
+  { tag: t.comment, color: 'var(--editor-code-comment-ink, #6E7781)', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)', fontWeight: '500' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #1A7F37)' },
+  { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #9A6700)' },
+  { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #0550AE)' },
+  { tag: [t.bracket, t.punctuation], color: 'var(--editor-code-punctuation-ink, #57606A)' },
 ]);
 
 const latexLightTheme: Extension = [
@@ -118,14 +118,14 @@ const latexLightTheme: Extension = [
 // ── 3. Flux LaTeX Dark ───────────────────────────────────────────────────────
 const latexDarkStyle = EditorView.theme({
   '&': {
-    color: '#E6EDF3',
-    backgroundColor: '#1A1A22',
+    color: 'var(--foreground, #F0F0F0)',
+    backgroundColor: 'var(--editor-bg, var(--canvas, #1A1A22))',
   },
   '.cm-content': {
-    caretColor: '#F0F0F0',
+    caretColor: 'var(--foreground, #F0F0F0)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#264f78 !important',
+    backgroundColor: '#264f78',
   },
   '.cm-gutters': {
     backgroundColor: '#131B2E',
@@ -141,23 +141,23 @@ const latexDarkStyle = EditorView.theme({
     fontWeight: '600',
   },
   '.cm-latex-env-name, .cm-latex-ref-key': {
-    color: '#F59E0B',
+    color: 'var(--editor-code-environment-ink, #D29922)',
   },
   '.cm-latex-math-delim': {
-    color: '#58A6FF',
+    color: 'var(--editor-code-math-delimiter-ink, #58A6FF)',
     fontWeight: '500',
   },
   '.cm-latex-math-body, .cm-latex-math-body *': {
-    color: '#BC8CFF',
+    color: 'var(--editor-code-math-ink, #A5D6FF)',
   },
 }, { dark: true });
 
 const latexDarkHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#8A8A8E', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: '#E6EDF3' },
-  { tag: [t.string, t.special(t.string)], color: '#3FB950' },
-  { tag: [t.number, t.atom], color: '#F59E0B' },
-  { tag: [t.variableName, t.propertyName], color: '#BC8CFF' },
+  { tag: t.comment, color: 'var(--editor-code-comment-ink, #8A8A8E)', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #79B8FF)', fontWeight: '500' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #3FB950)' },
+  { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #D29922)' },
+  { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #A5D6FF)' },
   { tag: [t.bracket, t.punctuation], color: '#8B949E' },
 ]);
 
@@ -176,7 +176,7 @@ const draculaStyle = EditorView.theme({
     caretColor: '#f8f8f0',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#44475a !important',
+    backgroundColor: '#44475a',
   },
   '.cm-gutters': {
     backgroundColor: '#21222c',
@@ -216,7 +216,7 @@ const monokaiStyle = EditorView.theme({
     caretColor: '#f8f8f0',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#49483e !important',
+    backgroundColor: '#49483e',
   },
   '.cm-gutters': {
     backgroundColor: '#22231e',
@@ -256,7 +256,7 @@ const solarizedLightStyle = EditorView.theme({
     caretColor: '#586e75',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#eee8d5 !important',
+    backgroundColor: '#eee8d5',
   },
   '.cm-gutters': {
     backgroundColor: '#eee8d5',
@@ -296,7 +296,7 @@ const solarizedDarkStyle = EditorView.theme({
     caretColor: '#93a1a1',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#073642 !important',
+    backgroundColor: '#073642',
   },
   '.cm-gutters': {
     backgroundColor: '#073642',
@@ -336,7 +336,7 @@ const githubLightStyle = EditorView.theme({
     caretColor: '#0969da',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#b6e3ff !important',
+    backgroundColor: '#b6e3ff',
   },
   '.cm-gutters': {
     backgroundColor: '#f6f8fa',
@@ -377,7 +377,7 @@ const githubDarkStyle = EditorView.theme({
     caretColor: '#58a6ff',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#3b5070 !important',
+    backgroundColor: '#3b5070',
   },
   '.cm-gutters': {
     backgroundColor: '#161b22',

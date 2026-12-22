@@ -42,7 +42,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const searchParams = useSearchParams();
   const initialSearchQuery = searchParams.get("q") || searchParams.get("search") || undefined;
   const { name: activeSpaceName } = useActiveLibrarySpace();
-  const { canEditItem: canEdit } = useLibraryPermissions();
+  const { canEditItem: canEdit, canAnnotate = false } = useLibraryPermissions();
   const { state, actions } = useReader(paperId, onBack);
   const {
     spaceId, isProject, rawProjectId, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
@@ -428,17 +428,20 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
       onRetry: actions.handleRetryPdf,
       attachmentId: effectiveAttachmentId || undefined, spaceId,
       onAskAi: handleAskAiWithSelection,
-      onAddToNote: handleAddToNoteAndExitReadingMode,
-      onAnnotate: handleAnnotateWithLock, annotations,
-      onDeleteAnnotation: handleDeleteAnnotationProp, onUpdateAnnotation: handleUpdateAnnotationProp,
+      onAddToNote: canEdit ? handleAddToNoteAndExitReadingMode : undefined,
+      onAnnotate: canAnnotate ? handleAnnotateWithLock : undefined, annotations,
+      onDeleteAnnotation: canAnnotate ? handleDeleteAnnotationProp : undefined,
+      onUpdateAnnotation: canAnnotate ? handleUpdateAnnotationProp : undefined,
       fulltext, paper: paper || undefined, zoom, onZoomChange: handleSetCustomZoom,
       onSelectFitMode: setFitMode, rotation, themeMode, interactionMode, activeColor,
-      activeTool, onSelectColor: setActiveColor, onSelectTool: setActiveTool,
+      activeTool,
+      onSelectColor: canAnnotate ? setActiveColor : undefined,
+      onSelectTool: canAnnotate ? setActiveTool : undefined,
       viewMode, fitMode,
     }),
     [
       pdfBlobUrl, pdfLoading, pdfError, actions.handleRetryPdf, effectiveAttachmentId, spaceId,
-      handleAskAiWithSelection, handleAddToNoteAndExitReadingMode,
+      handleAskAiWithSelection, handleAddToNoteAndExitReadingMode, canEdit, canAnnotate,
       handleAnnotateWithLock, annotations, handleDeleteAnnotationProp, handleUpdateAnnotationProp,
       fulltext, paper, zoom, handleSetCustomZoom, setFitMode, rotation, themeMode, interactionMode,
       activeColor, activeTool, setActiveColor, setActiveTool,
@@ -499,9 +502,10 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
           canNavigateForward={forwardHistory.length > 0} onNavigateForward={handleNavigateForward}
           splitMode={splitMode} onSelectSplitMode={handleSelectSplitMode}
           interactionMode={interactionMode} onSelectInteractionMode={setInteractionMode}
-          activeTool={activeTool} onSelectTool={setActiveTool}
-          activeColor={activeColor} onSelectColor={setActiveColor}
-          isToolLocked={isToolLocked} onToggleToolLocked={handleToggleToolLocked}
+          activeTool={activeTool} onSelectTool={canAnnotate ? setActiveTool : undefined}
+          activeColor={activeColor} onSelectColor={canAnnotate ? setActiveColor : undefined}
+          isToolLocked={isToolLocked} onToggleToolLocked={canAnnotate ? handleToggleToolLocked : undefined}
+          canAnnotate={canAnnotate}
           zoom={zoom} onZoomIn={handleZoomIn} onZoomOut={handleZoomOut}
           onSetZoom={handleSetCustomZoom} onFitWidth={handleFitWidth}
           rotation={rotation} onRotate={handleRotate} onRotateCcw={handleRotateCcw}
@@ -522,16 +526,16 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
             fulltext={fulltext} paper={paper} spaceId={spaceId} attachmentId={effectiveAttachmentId}
             pdfBlobUrl={pdfBlobUrl} pdfDocument={sharedPdfDocument}
             selectedIds={selectedAnnotationIds} onSelectIds={setSelectedAnnotationIds}
-            onToggleSelect={handleToggleSelectAnnotation} onBatchChangeColor={handleBatchChangeColor}
-            onBatchDelete={handleBatchDelete} onBatchAddToNote={handleBatchAddToNote}
+            onToggleSelect={handleToggleSelectAnnotation} onBatchChangeColor={canAnnotate ? handleBatchChangeColor : undefined}
+            onBatchDelete={canAnnotate ? handleBatchDelete : undefined} onBatchAddToNote={canEdit ? handleBatchAddToNote : undefined}
             annotations={annotations} annotationsCount={annotations.length}
             isLoadingAnnotations={isLoadingAnnotations} isAnnotationsError={isAnnotationsError}
             onRefetchAnnotations={refetchAnnotations} isUpdatingAnnotation={isUpdatingAnnotation}
             isExtractingNotes={isExtractingNotes} isImportingAnnotations={isImportingAnnotations}
-            onImportExternalAnnotations={importExternal} pdfOutline={pdfOutline}
-            onAddToNote={handleAddToNoteAndExitReadingMode} onAskAi={handleAskAiWithSelection}
-            onUpdateAnnotation={handleUpdateAnnotationProp} onDeleteAnnotation={deleteAnnotation}
-            onExtractNotes={extractNotes}
+            onImportExternalAnnotations={canEdit ? importExternal : undefined} pdfOutline={pdfOutline}
+            onAddToNote={canEdit ? handleAddToNoteAndExitReadingMode : undefined} onAskAi={handleAskAiWithSelection}
+            onUpdateAnnotation={canAnnotate ? handleUpdateAnnotationProp : undefined} onDeleteAnnotation={canAnnotate ? deleteAnnotation : undefined}
+            onExtractNotes={canEdit ? extractNotes : undefined}
             onRotatePageRight={handleRotate} onRotatePageLeft={handleRotateCcw}
           />
         )}
@@ -541,9 +545,9 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
           zoom={zoom} activeColor={activeColor} onSelectColor={setActiveColor}
           annotations={annotations} onOutlineLoad={setPdfOutline} targetPage={targetPage}
           onVisiblePageChange={actions.setVisiblePage} onTotalPagesChange={actions.setNumPages}
-          onAddToNote={handleAddToNoteAndExitReadingMode} onAskAi={handleAskAiWithSelection}
-          onAnnotate={handleAnnotateWithLock} onUpdateAnnotation={handleUpdateAnnotationProp}
-          onDeleteAnnotation={handleDeleteAnnotationProp} onEpubPageChange={handleEpubPageChange}
+          onAddToNote={canEdit ? handleAddToNoteAndExitReadingMode : undefined} onAskAi={handleAskAiWithSelection}
+          onAnnotate={canAnnotate ? handleAnnotateWithLock : undefined} onUpdateAnnotation={canAnnotate ? handleUpdateAnnotationProp : undefined}
+          onDeleteAnnotation={canAnnotate ? handleDeleteAnnotationProp : undefined} onEpubPageChange={handleEpubPageChange}
           isSearchOpen={isSearchOpen} onCloseSearch={handleCloseSearch} initialSearchQuery={initialSearchQuery}
           splitMode={splitMode} sharedViewerProps={sharedViewerProps} baseViewerProps={baseViewerProps}
           sharedPdfDocument={sharedPdfDocument} onDocumentLoad={setSharedPdfDocument}

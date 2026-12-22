@@ -182,14 +182,18 @@ export function EditorPane({
 
   const collabEnabled = Boolean(fileId && projectId && !isAsset);
   // Realtime Yjs collaboration
-  const { yText, awareness, status: realtimeStatus } = useEditorCollaboration({
+  const { yText, awareness, isSynced: realtimeSynced, status: realtimeStatus } = useEditorCollaboration({
     projectId,
     fileId,
     initialValue: rawContent,
     enabled: collabEnabled,
   });
 
-  const isRealtimeConnected = Boolean(yText) && realtimeStatus === 'connected';
+  // A non-empty initial Yjs text can exist before the server sync completes.
+  // Treating that state as persisted realtime would skip REST autosave and lose
+  // the first edit after opening a newly created page.
+  const isRealtimeConnected =
+    Boolean(yText) && realtimeStatus === 'connected' && realtimeSynced;
 
   React.useEffect(() => {
     if (!fileId) return;
@@ -201,10 +205,20 @@ export function EditorPane({
     useDocumentCollaborationStore
       .getState()
       .setRealtimeStatus(collabEnabled ? realtimeStatus : null);
+    if (collabEnabled && realtimeStatus === 'connected') {
+      useDocumentCollaborationStore.getState().setRealtimeSessionEstablished(true);
+    }
     return () => {
       useDocumentCollaborationStore.getState().setRealtimeStatus(null);
     };
   }, [isActivePane, collabEnabled, realtimeStatus]);
+
+  React.useEffect(() => {
+    if (!isActivePane || !collabEnabled || !fileId) return undefined;
+    return () => {
+      useDocumentCollaborationStore.getState().setRealtimeSessionEstablished(false);
+    };
+  }, [collabEnabled, fileId, isActivePane]);
 
   const handleSyncFocus = () => {
     onFocusPane?.();

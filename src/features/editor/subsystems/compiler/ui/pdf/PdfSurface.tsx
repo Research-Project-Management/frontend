@@ -298,7 +298,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       );
       onJumpToSource(
         resolved?.sourcePath ?? null,
-        resolved?.line ?? 1,
+        resolved?.line ?? 0,
         pageNum,
         ptX,
         ptY,

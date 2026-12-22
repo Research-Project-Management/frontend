@@ -224,6 +224,8 @@ export function TimelineSidebar({
           />
         ) : (
           filteredVersions.map((v) => {
+            const isCurrentState =
+              filter === 'all' && v.version === versions[0]?.version;
             const isTarget = selectedTargetVersion === v.version;
             const isCustomBase = customBaseVersion === v.version;
             const isInCustomRange =
@@ -261,9 +263,16 @@ export function TimelineSidebar({
               >
                 {/* Top Row: Timestamp & Actions Menu */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground truncate">
-                    {formatVersionTime(v.createdAt)}
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs font-medium text-foreground truncate">
+                      {formatVersionTime(v.createdAt)}
+                    </span>
+                    {isCurrentState && (
+                      <span className="shrink-0 rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        Current state
+                      </span>
+                    )}
+                  </div>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -325,17 +334,23 @@ export function TimelineSidebar({
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            disabled={!canRestoreVersion}
-                            title={!canRestoreVersion ? restoreDisabledReason : undefined}
+                            disabled={!canRestoreVersion || isCurrentState}
+                            title={
+                              isCurrentState
+                                ? 'This is already the current project state.'
+                                : !canRestoreVersion
+                                  ? restoreDisabledReason
+                                  : undefined
+                            }
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (!canRestoreVersion) return;
+                              if (!canRestoreVersion || isCurrentState) return;
                               onRestoreVersion(v.version);
                             }}
                             className="gap-2 cursor-pointer"
                           >
                             <RotateCcw className="size-3.5 text-muted-foreground" />
-                            <span>Restore to this version</span>
+                            <span>Restore project to this version</span>
                           </DropdownMenuItem>
                         </>
                       )}

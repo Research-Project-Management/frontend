@@ -355,6 +355,7 @@ export function mapStoredMessagesToFlux(
       sources,
       actions,
       widgets: widgets && widgets.length > 0 ? widgets : undefined,
+      answer: msg.answer,
       agent: msg.agent,
       createdAt: msg.createdAt,
     };

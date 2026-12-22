@@ -32,6 +32,8 @@ import {
   resolveStateTitle,
 } from '../types/state.types';
 import { StateIcon } from '../components/state/StateIcon';
+import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 
 export const STATE_PALETTE = [
   { id: 'slate', value: '#8A9093', label: 'Slate' },
@@ -179,6 +181,11 @@ function StateInlineForm({
 export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ projectId?: string }>();
   const projectId = spaceId || params?.projectId || '';
+  const { permissions } = useProjectDetails(projectId);
+  const canManageSettings = hasProjectPermission(
+    permissions,
+    PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
+  );
 
   const {
     states,
@@ -403,6 +410,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleStartAdd(groupKey)}
+                      disabled={!canManageSettings}
                       className="relative size-7 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                       aria-label={`Add state to ${groupConfig.label}`}
                     >
@@ -492,6 +500,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
                                   <Button
                                     type="button"
                                     onClick={() => handleSetDefault(s)}
+                                    disabled={!canManageSettings}
                                     variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent relative text-12 text-muted-foreground hover:text-foreground mr-1.5 font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 before:absolute before:-inset-1 md:before:hidden"
                                   >
                                     Mark as default
@@ -500,6 +509,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
                                 <Button
                                   type="button"
                                   onClick={() => handleStartEdit(s)}
+                                  disabled={!canManageSettings}
                                   variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                                   aria-label="Edit state"
                                 >
@@ -507,7 +517,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
                                 </Button>
                                 <Button
                                   type="button"
-                                  disabled={s.isDefault || states.length <= 1}
+                                  disabled={!canManageSettings || s.isDefault || states.length <= 1}
                                   onClick={() => handleOpenDeleteModal(s)}
                                   variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                                   aria-label="Delete state"

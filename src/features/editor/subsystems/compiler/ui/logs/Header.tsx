@@ -11,6 +11,7 @@ export interface CompilerLogsHeaderProps {
   onStopCompilation?: () => void;
   onClose?: () => void;
   totalErrors?: number;
+  suppressedCascadeCount?: number;
   currentErrorIdx?: number;
   onPrevError?: () => void;
   onNextError?: () => void;
@@ -22,6 +23,7 @@ export function CompilerLogsHeader({
   onStopCompilation,
   onClose,
   totalErrors = 0,
+  suppressedCascadeCount = 0,
   currentErrorIdx = 0,
   onPrevError,
   onNextError,
@@ -72,6 +74,14 @@ export function CompilerLogsHeader({
               <ChevronRight className="size-3.5" />
             </Button>
           </div>
+          {suppressedCascadeCount > 0 && (
+            <span
+              className="rounded-sm bg-muted px-1.5 py-0.5 text-11 font-medium text-muted-foreground"
+              title="Follow-up diagnostics hidden because they came from the first error"
+            >
+              {suppressedCascadeCount} related hidden
+            </span>
+          )}
         </div>
       )}
     </header>

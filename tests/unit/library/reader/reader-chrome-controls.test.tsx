@@ -89,6 +89,34 @@ describe('Reader Chrome Controls (Toolbar, Thumbnails & Multi-Tab Topbar)', () =
       fireEvent.click(screen.getByLabelText('Lock tool'));
       expect(onToggleToolLocked).toHaveBeenCalledTimes(1);
     });
+
+    it('hides annotation controls when the active role cannot annotate', () => {
+      render(
+        <TooltipProvider>
+          <ReaderToolbar
+            isSidebarOpen={true}
+            onToggleSidebar={vi.fn()}
+            visiblePage={1}
+            numPages={10}
+            onNavigateToPage={vi.fn()}
+            activeTool="highlight"
+            onSelectTool={vi.fn()}
+            activeColor="#ffd400"
+            isToolLocked={false}
+            onToggleToolLocked={vi.fn()}
+            canAnnotate={false}
+            zoom={1}
+            onZoomIn={vi.fn()}
+            onZoomOut={vi.fn()}
+            isInspectorOpen={false}
+            onToggleInspector={vi.fn()}
+          />
+        </TooltipProvider>,
+      );
+
+      expect(screen.queryByLabelText('Highlight text')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Lock tool')).not.toBeInTheDocument();
+    });
   });
 
   describe('ReaderThumbnailsPanel Context Menu', () => {

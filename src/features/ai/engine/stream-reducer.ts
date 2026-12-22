@@ -195,6 +195,7 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
           ...state.message,
           parts: [...parts],
           sources,
+          answer: ev.answer ?? state.message.answer,
           widgets: collectWidgets(parts),
           agent: ev.agent ?? state.message.agent,
           traceId: nextTraceId ?? state.message.traceId,

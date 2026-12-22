@@ -226,6 +226,30 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
       expect(barrierRes.activeFlushed).toBe(true);
     });
 
+    it('uses persisted page compiler configuration instead of a stale global engine preference', async () => {
+      useSettingsStore.getState().setEngine('xelatex');
+      usePageStore.getState().setPageBuildConfig({ compiler: 'pdflatex' });
+      let observedEngine: string | undefined;
+
+      compilerCoordinator.setCompilerEngine({
+        compile: async (payload) => {
+          observedEngine = payload.engine;
+          return {
+            success: true,
+            pdfUrl: 'blob:http://localhost/document.pdf',
+            synctexMap: null,
+            logs: 'Output written on main.pdf.',
+            compiledAt: new Date(),
+            diagnostics: [],
+          };
+        },
+        cancelInFlightCompile: vi.fn(),
+      });
+
+      expect(await compilerCoordinator.compile()).toBe(true);
+      expect(observedEngine).toBe('pdflatex');
+    });
+
     it('transitions flushing -> compiling -> done, handles mid-compile stop(), and supersedes double compile()', async () => {
       const observedStatuses: string[] = [];
       const unsub = useCompileStore.subscribe((s, prev) => {

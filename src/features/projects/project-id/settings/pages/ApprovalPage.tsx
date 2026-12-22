@@ -13,6 +13,8 @@ import { StateIcon } from '../components/state/StateIcon';
 import { useStateSettings } from '../hooks/use-state-settings';
 import { ApprovalService } from '../services/approval.service';
 import { resolveStateTitle } from '../types/state.types';
+import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 
 /**
  * Project-level transition approval configuration surface.
@@ -22,6 +24,11 @@ import { resolveStateTitle } from '../types/state.types';
  */
 export default function ApprovalPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const { permissions } = useProjectDetails(projectId);
+  const canManageSettings = hasProjectPermission(
+    permissions,
+    PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
+  );
   const { states, isLoading } = useStateSettings(projectId);
   const queryClient = useQueryClient();
   const [fromStateId, setFromStateId] = useState('');
@@ -144,7 +151,7 @@ export default function ApprovalPage() {
                     <Switch
                       size="sm"
                       checked={rule.enabled}
-                      disabled={updateRuleMutation.isPending || deleteRuleMutation.isPending}
+                      disabled={!canManageSettings || updateRuleMutation.isPending || deleteRuleMutation.isPending}
                       onCheckedChange={(enabled) => updateRuleMutation.mutate({ ruleId: rule.id, enabled })}
                       aria-label={`Toggle approval for ${rule.fromState.name} to ${rule.toState.name}`}
                     />
@@ -152,7 +159,7 @@ export default function ApprovalPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={updateRuleMutation.isPending || deleteRuleMutation.isPending}
+                      disabled={!canManageSettings || updateRuleMutation.isPending || deleteRuleMutation.isPending}
                       onClick={() => deleteRuleMutation.mutate(rule.id)}
                       aria-label={`Delete approval rule from ${rule.fromState.name} to ${rule.toState.name}`}
                       className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
@@ -214,7 +221,7 @@ export default function ApprovalPage() {
               <Button
                 type="button"
                 size="sm"
-                disabled={!canCreateRule || createRuleMutation.isPending}
+                disabled={!canManageSettings || !canCreateRule || createRuleMutation.isPending}
                 onClick={() => createRuleMutation.mutate()}
                 className="h-9 px-3 text-12 font-medium"
               >

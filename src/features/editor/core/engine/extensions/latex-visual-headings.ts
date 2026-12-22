@@ -104,6 +104,7 @@ const INLINE_CMD_PREFIX_REGEX = /\\(textbf|textit|emph|underline|texttt|textsc)\
 const INLINE_LABEL_REGEX = /\\label\{([^{}]*)\}/g;
 const INLINE_INPUT_REGEX = /\\(?:input|include)\{([^{}]*)\}/g;
 const INLINE_TEXTCOLOR_PREFIX_REGEX = /\\textcolor(?:\[[^\]]*\])?\{[^{}]*\}\{/g;
+const PRESENTATION_TOKEN_REGEX = /\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|bfseries|itshape|mdseries|rmfamily|sffamily|ttfamily|centering|hfill|quad|qquad|faPhone|faEnvelope|faLinkedin|faGithub|faGlobe)\b/g;
 
 class LabelTagWidget extends WidgetType {
   constructor(readonly label: string) {
@@ -219,29 +220,33 @@ const visualHeadingsTheme = EditorView.theme({
     fontSize: '1.5rem',
     fontWeight: '600',
     letterSpacing: '-0.02em',
-    color: 'var(--foreground)',
+    color: 'var(--editor-content-heading-accent)',
   },
   '.cm-visual-heading-h1': {
     fontSize: '1.3rem',
     fontWeight: '600',
     letterSpacing: '-0.015em',
-    color: 'var(--foreground)',
+    color: 'var(--editor-content-heading-ink)',
   },
   '.cm-visual-heading-h2': {
     fontSize: '1.15rem',
     fontWeight: '600',
     letterSpacing: '-0.01em',
-    color: 'var(--foreground)',
+    color: 'var(--editor-content-heading-ink)',
   },
   '.cm-visual-heading-h3': {
     fontSize: '1.05rem',
     fontWeight: '600',
-    color: 'var(--foreground)',
+    color: 'var(--editor-content-heading-ink)',
   },
   '.cm-visual-heading-paragraph': {
     fontSize: '1rem',
     fontWeight: '600',
     fontStyle: 'italic',
+    color: 'var(--editor-content-body-ink)',
+  },
+  '.cm-visual-paragraph': {
+    color: 'var(--editor-content-body-ink)',
   },
 
   '.cm-visual-bold-text': {
@@ -258,7 +263,8 @@ const visualHeadingsTheme = EditorView.theme({
     fontFamily:
       'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     fontSize: '0.9em',
-    backgroundColor: 'var(--muted)',
+    color: 'var(--editor-content-code-ink)',
+    backgroundColor: 'var(--editor-content-code-surface)',
     padding: '0 4px',
     borderRadius: '4px',
   },
@@ -275,9 +281,9 @@ const visualHeadingsTheme = EditorView.theme({
     lineHeight: '1.4',
     fontFamily:
       'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-    color: 'var(--muted-foreground)',
-    backgroundColor: 'var(--canvas)',
-    border: '1px solid var(--border)',
+    color: 'var(--editor-content-chip-ink)',
+    backgroundColor: 'var(--editor-content-chip-surface)',
+    border: '1px solid var(--editor-content-chip-border)',
     borderRadius: '4px',
     verticalAlign: 'middle',
   },
@@ -288,8 +294,9 @@ const visualHeadingsTheme = EditorView.theme({
     fontSize: '13px',
     fontFamily:
       'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-    color: 'var(--primary)',
-    backgroundColor: 'color-mix(in srgb, var(--primary) 6%, transparent)',
+    color: 'var(--editor-content-reference-ink)',
+    backgroundColor: 'var(--editor-content-reference-surface)',
+    borderColor: 'var(--editor-content-reference-border)',
     borderRadius: '4px',
   },
 });
@@ -451,6 +458,20 @@ class VisualHeadingsPlugin {
               from: line.from + labelMatch.index,
               to: line.from + labelMatch.index + labelMatch[0].length,
               deco: Decoration.replace({ widget: new LabelTagWidget(labelVal) }),
+            });
+          }
+        }
+
+        // Presentation-only commands should not dominate Visual Mode. They remain
+        // in the source buffer and reappear when the cursor enters the line.
+        if (!view.state.selection.ranges.some((range) => range.from <= line.to && range.to >= line.from)) {
+          PRESENTATION_TOKEN_REGEX.lastIndex = 0;
+          let presentationMatch: RegExpExecArray | null;
+          while ((presentationMatch = PRESENTATION_TOKEN_REGEX.exec(lineText)) !== null) {
+            pending.push({
+              from: line.from + presentationMatch.index,
+              to: line.from + presentationMatch.index + presentationMatch[0].length,
+              deco: DECO_SYNTAX_HIDE,
             });
           }
         }

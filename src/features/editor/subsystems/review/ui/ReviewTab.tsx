@@ -152,7 +152,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
         scope={scope}
         fileNamesById={fileNamesById}
         onReopenComment={(commentId) => {
-          if (pageId) {
+          if (!isReadOnly && pageId) {
             resolveCommentMutate({
               pageId,
               commentId,
@@ -248,8 +248,8 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
                     key={s.id}
                     suggestion={s}
                     onNavigate={handleNavigateToLine}
-                    onAccept={handleAcceptSuggestion}
-                    onReject={handleRejectSuggestion}
+                    onAccept={isReadOnly ? undefined : handleAcceptSuggestion}
+                    onReject={isReadOnly ? undefined : handleRejectSuggestion}
                     isAccepting={pendingSuggestionAction === 'accept' && pendingSuggestionId === s.id}
                     isRejecting={pendingSuggestionAction === 'reject' && pendingSuggestionId === s.id}
                     isHighlighted={highlightId === s.id}
@@ -267,7 +267,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
                       projectId={projectId}
                       currentUserId={user?.id}
                       onNavigate={comment.line != null ? handleNavigateToLine : undefined}
-                      onToggleResolve={handleToggleResolveComment}
+                      onToggleResolve={isReadOnly ? undefined : handleToggleResolveComment}
                       onDeleteComment={handleDeleteCommentCard}
                       onDeleteReply={handleDeleteReplyCard}
                       isResolving={resolvingCommentId === comment.id}
@@ -290,7 +290,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
           projectId={projectId}
           showResolved={showResolved}
           onNavigateToFile={handleNavigateToFileAndLine}
-          onToggleResolveComment={handleToggleResolveComment}
+          onToggleResolveComment={isReadOnly ? undefined : handleToggleResolveComment}
           onDeleteComment={handleDeleteCommentCard}
           onDeleteReply={handleDeleteReplyCard}
           resolvingCommentId={resolvingCommentId}

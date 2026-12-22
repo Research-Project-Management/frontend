@@ -16,7 +16,7 @@
 
 import React, { useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { FileCode, Loader2, WifiOff } from 'lucide-react';
+import { CloudOff, FileCode, Loader2 } from 'lucide-react';
 
 import {
   Tooltip,
@@ -46,6 +46,7 @@ import {
 } from '@/features/editor/core';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { Button } from '@/shared/components/ui/button';
+import { useOnlineStatus } from '@/shared/lib/network';
 
 export function getInitials(name?: string): string {
   if (!name || !name.trim()) return '?';
@@ -78,6 +79,10 @@ export function CollaboratorAvatarStack({
 
   const { data: presenceData } = useCollaborationPresence(pageId, projectId);
   const realtimeStatus = useDocumentCollaborationStore((s) => s.realtimeStatus);
+  const realtimeSessionEstablished = useDocumentCollaborationStore(
+    (s) => s.realtimeSessionEstablished,
+  );
+  const isOnline = useOnlineStatus();
   const currentUserId = getCachedUser()?.id ?? null;
 
   const collaborators = useMemo(() => {
@@ -86,7 +91,9 @@ export function CollaboratorAvatarStack({
   }, [propCollaborators, presenceData, currentUserId]);
 
   const showConnectionBadge =
-    realtimeStatus === 'connecting' || realtimeStatus === 'disconnected';
+    isOnline &&
+    realtimeSessionEstablished &&
+    (realtimeStatus === 'connecting' || realtimeStatus === 'disconnected');
 
   if ((!collaborators || collaborators.length === 0) && !showConnectionBadge) {
     return null;
@@ -131,28 +138,33 @@ export function CollaboratorAvatarStack({
             <div
               role="status"
               aria-live="polite"
+              aria-label={
+                realtimeStatus === 'disconnected'
+                  ? 'Realtime sync paused. Local edits are preserved.'
+                  : 'Connecting to realtime sync. Local edits are preserved.'
+              }
               tabIndex={0}
               data-testid="realtime-connection-badge"
               className={cn(
                 'inline-flex items-center gap-1 h-6 px-2 rounded-md border text-11 font-medium outline-none focus-visible:ring-1 focus-visible:ring-ring',
                 realtimeStatus === 'disconnected'
-                  ? 'bg-destructive/10 text-destructive border-destructive/30'
+                  ? 'bg-muted/70 text-muted-foreground border-border'
                   : 'bg-warning/15 text-warning border-warning/30',
               )}
             >
               {realtimeStatus === 'disconnected' ? (
-                <WifiOff className="size-3 shrink-0" />
+                <CloudOff className="size-3 shrink-0" />
               ) : (
                 <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" />
               )}
               <span>
-                {realtimeStatus === 'disconnected' ? 'Offline' : 'Reconnecting'}
+                {realtimeStatus === 'disconnected' ? 'Sync paused' : 'Reconnecting'}
               </span>
             </div>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={8} className="max-w-[240px] text-xs">
             {realtimeStatus === 'disconnected'
-              ? 'Realtime connection lost. Local edits are preserved and will sync when reconnected.'
+              ? 'Realtime sync is paused. Local edits are preserved and will sync automatically when the connection returns.'
               : 'Connecting to realtime session. Local edits are preserved and will sync automatically.'}
           </TooltipContent>
         </Tooltip>

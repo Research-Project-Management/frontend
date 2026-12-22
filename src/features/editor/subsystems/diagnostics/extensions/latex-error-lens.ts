@@ -269,19 +269,16 @@ const errorLensTheme = EditorView.baseTheme({
   },
   // Line highlighting with subtle 1px hairline indicator (Craft Floor compliant)
   '.cm-error-lens-line-error': {
-    backgroundColor: 'color-mix(in srgb, var(--destructive) 4.5%, transparent) !important',
+    backgroundColor: 'color-mix(in srgb, var(--destructive) 4.5%, transparent)',
     boxShadow: 'inset 1px 0 0 0 var(--destructive)',
-    borderLeft: 'none !important',
   },
   '.cm-error-lens-line-warning': {
-    backgroundColor: 'color-mix(in srgb, var(--warning) 4.5%, transparent) !important',
+    backgroundColor: 'color-mix(in srgb, var(--warning) 4.5%, transparent)',
     boxShadow: 'inset 1px 0 0 0 var(--warning)',
-    borderLeft: 'none !important',
   },
   '.cm-error-lens-line-info': {
-    backgroundColor: 'color-mix(in srgb, var(--primary) 4.5%, transparent) !important',
+    backgroundColor: 'color-mix(in srgb, var(--primary) 4.5%, transparent)',
     boxShadow: 'inset 1px 0 0 0 var(--primary)',
-    borderLeft: 'none !important',
   },
 });
 

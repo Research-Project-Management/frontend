@@ -88,6 +88,7 @@ interface ReaderToolbarProps {
   onToggleInspector: () => void;
   isReadingMode?: boolean;
   onToggleReadingMode?: () => void;
+  canAnnotate?: boolean;
 }
 
 const ANNOTATION_TOOLS: Array<{
@@ -175,6 +176,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
   onToggleInspector,
   isReadingMode = false,
   onToggleReadingMode,
+  canAnnotate = true,
 }: ReaderToolbarProps) {
   const [pageInput, setPageInput] = useState(String(visiblePage));
 
@@ -359,34 +361,38 @@ export const ReaderToolbar = memo(function ReaderToolbar({
           <Hand className="size-3.5 shrink-0" strokeWidth={1.5} />
         </ToolbarIconButton>
 
-        <div className="w-px h-3.5 bg-border mx-0.5" />
+        {canAnnotate && (
+          <>
+            <div className="w-px h-3.5 bg-border mx-0.5" />
 
-        {ANNOTATION_TOOLS.map(({ id, label, shortcut, icon: Icon }) => (
-          <ToolbarIconButton
-            key={id}
-            onClick={() => handleToolClick(id)}
-            active={activeTool === id && interactionMode === "select"}
-            ariaLabel={label}
-            tooltip={shortcut}
-          >
-            <Icon className="size-3.5 shrink-0" strokeWidth={1.5} />
-            {id === "highlight" && (
-              <span
-                className="absolute bottom-1 w-3 h-0.5 rounded-full"
-                style={{ backgroundColor: activeColor }}
-              />
-            )}
-          </ToolbarIconButton>
-        ))}
+            {ANNOTATION_TOOLS.map(({ id, label, shortcut, icon: Icon }) => (
+              <ToolbarIconButton
+                key={id}
+                onClick={() => handleToolClick(id)}
+                active={activeTool === id && interactionMode === "select"}
+                ariaLabel={label}
+                tooltip={shortcut}
+              >
+                <Icon className="size-3.5 shrink-0" strokeWidth={1.5} />
+                {id === "highlight" && (
+                  <span
+                    className="absolute bottom-1 w-3 h-0.5 rounded-full"
+                    style={{ backgroundColor: activeColor }}
+                  />
+                )}
+              </ToolbarIconButton>
+            ))}
 
-        <div className="w-px h-3.5 bg-border mx-0.5" />
+            <div className="w-px h-3.5 bg-border mx-0.5" />
 
-        <ReaderColorPickerDropdown
-          activeColor={activeColor}
-          onSelectColor={onSelectColor}
-        />
+            <ReaderColorPickerDropdown
+              activeColor={activeColor}
+              onSelectColor={onSelectColor}
+            />
+          </>
+        )}
 
-        {onToggleToolLocked && (
+        {canAnnotate && onToggleToolLocked && (
           <ToolbarIconButton
             onClick={onToggleToolLocked}
             ariaLabel={isToolLocked ? "Unlock tool" : "Lock tool"}

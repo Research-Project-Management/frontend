@@ -96,10 +96,10 @@ export function buildCollaboratorCursorCss(): string {
     }
 
     .cm-ySelectionCaret:hover .cm-ySelectionCaretInfo {
-      opacity: 1 !important;
-      transform: translateY(0) !important;
-      pointer-events: auto !important;
-      animation: none !important;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      animation: none;
     }
   `;
 }

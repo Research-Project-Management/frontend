@@ -10,11 +10,21 @@ import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+import {
+  hasProjectPermission,
+  PROJECT_PERMISSION,
+} from '@/features/projects/shell/utils/project-permission.util';
 import { CloseoutService } from '../services/closeout.service';
 
 export default function CloseoutPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const queryClient = useQueryClient();
+  const { permissions } = useProjectDetails(projectId);
+  const canManageCloseout = hasProjectPermission(
+    permissions,
+    PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
+  );
   const query = useQuery({
     queryKey: ['project-closeout', projectId],
     queryFn: () => CloseoutService.get(projectId),
@@ -36,6 +46,7 @@ export default function CloseoutPage() {
             projectId={projectId}
             closeout={query.data.closeout}
             isCompleted={query.data.projectState?.group === 'completed'}
+            canManageCloseout={canManageCloseout}
             queryClient={queryClient}
           />
         ) : (
@@ -50,11 +61,13 @@ function CloseoutEditor({
   projectId,
   closeout,
   isCompleted,
+  canManageCloseout,
   queryClient,
 }: {
   projectId: string;
   closeout: Awaited<ReturnType<typeof CloseoutService.get>>['closeout'];
   isCompleted: boolean;
+  canManageCloseout: boolean;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
   const [summary, setSummary] = useState(closeout?.summary ?? '');
@@ -96,28 +109,33 @@ function CloseoutEditor({
       <section className="space-y-4 rounded-md border border-border bg-background p-5">
         <label className="block space-y-1.5">
           <span className="text-12 font-medium text-foreground">Final summary</span>
-          <Textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Summarize what the project established." rows={5} />
+          <Textarea disabled={!canManageCloseout} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Summarize what the project established." rows={5} />
         </label>
         <label className="block space-y-1.5">
           <span className="text-12 font-medium text-foreground">Outcomes and conclusions</span>
-          <Textarea value={outcomes} onChange={(event) => setOutcomes(event.target.value)} placeholder="Capture conclusions, limitations, and next steps." rows={5} />
+          <Textarea disabled={!canManageCloseout} value={outcomes} onChange={(event) => setOutcomes(event.target.value)} placeholder="Capture conclusions, limitations, and next steps." rows={5} />
         </label>
         <label className="block space-y-1.5">
           <span className="text-12 font-medium text-foreground">Deliverables</span>
           <span className="block text-12 text-muted-foreground">One deliverable per line.</span>
-          <Textarea value={deliverables} onChange={(event) => setDeliverables(event.target.value)} placeholder="Final paper\nDataset\nReproducible experiment" rows={5} />
+          <Textarea disabled={!canManageCloseout} value={deliverables} onChange={(event) => setDeliverables(event.target.value)} placeholder="Final paper\nDataset\nReproducible experiment" rows={5} />
         </label>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="outline" size="sm" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate(false)}>
+          <Button type="button" variant="outline" size="sm" disabled={!canManageCloseout || saveMutation.isPending} onClick={() => saveMutation.mutate(false)}>
             Save draft
           </Button>
-          <Button type="button" size="sm" disabled={!isCompleted || saveMutation.isPending} onClick={() => saveMutation.mutate(true)}>
+          <Button type="button" size="sm" disabled={!canManageCloseout || !isCompleted || saveMutation.isPending} onClick={() => saveMutation.mutate(true)}>
             {hasCloseout ? 'Update closeout' : 'Complete closeout'}
           </Button>
         </div>
         {!isCompleted && (
           <p className="text-right text-12 text-muted-foreground">
             Move the project to Completed before completing its closeout.
+          </p>
+        )}
+        {!canManageCloseout && (
+          <p className="text-right text-12 text-muted-foreground">
+            You can view this closeout record, but only project managers can edit it.
           </p>
         )}
       </section>

@@ -280,22 +280,24 @@ export function findMathSpans(rawText: string, offset: number): MathSpan[] {
 const visualMathTheme = EditorView.theme({
   '.cm-visual-math-inline': {
     display: 'inline-block', padding: '0 3px', margin: '0 1px', borderRadius: '4px', cursor: 'pointer',
-    backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)',
+    color: 'var(--editor-content-math-ink)',
+    backgroundColor: 'var(--editor-content-math-surface)',
     border: '1px solid transparent', verticalAlign: 'baseline',
     '&:hover': {
-      backgroundColor: 'var(--muted)',
-      borderColor: 'var(--border)',
+      backgroundColor: 'var(--editor-content-math-surface)',
+      borderColor: 'var(--editor-content-math-border)',
     },
     '&:focus-visible': { outline: '1.5px solid var(--ring)', outlineOffset: '1px' },
   },
   '.cm-visual-math-display': {
     display: 'flex', justifyContent: 'center', padding: '12px 16px', margin: '8px 0', borderRadius: '6px',
     maxWidth: '100%', overflowX: 'auto', boxSizing: 'border-box',
-    cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--muted) 35%, transparent)',
-    border: '1px solid var(--border)',
+    cursor: 'pointer', color: 'var(--editor-content-math-ink)',
+    backgroundColor: 'var(--editor-content-math-surface)',
+    border: '1px solid var(--editor-content-math-border)',
     '&:hover': {
-      backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)',
-      borderColor: 'color-mix(in srgb, var(--foreground) 25%, transparent)',
+      backgroundColor: 'var(--editor-content-math-surface)',
+      borderColor: 'var(--editor-content-math-border)',
     },
     '&:focus-visible': { outline: '1.5px solid var(--ring)', outlineOffset: '1px' },
   },

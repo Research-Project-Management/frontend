@@ -6,6 +6,7 @@
  */
 
 import { logger } from '@/shared/lib/logger';
+import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import {
   lruDocumentCache,
   type DocumentModelState,
@@ -23,17 +24,16 @@ import {
   flushYjsProvider,
   evictYjsProviderByDocId,
 } from '@/features/editor/sdk/realtime';
-import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
-import {
-  editorCommandBus,
-} from '../bus/command-bus';
+import { editorCommandBus } from '../bus/command-bus';
 import {
   getAllRegisteredEngines,
   getEditorEngineForFile,
   getActiveEditorEngine,
 } from '../bus/engine-registry';
 import type { DocumentConflictCoordinator } from './document-conflict.coordinator';
-
+import { fetchLatestConflictSnapshot } from './conflict-snapshot';
+import { clearWorkspaceTabDirty } from './workspace-tab-state';
+export { clearWorkspaceTabDirty } from './workspace-tab-state';
 export { DeletedDocTombstoneRegistry, DELETED_DOC_TOMBSTONE_TTL_MS, MAX_DELETED_DOC_TOMBSTONES };
 
 const TRANSIENT_ERROR_MSG_REGEX =
@@ -44,7 +44,7 @@ export interface DocumentPersistencePort {
   updateContent(
     fileId: string,
     content: string,
-    options?: { expectedRev?: number; expectedVersion?: number },
+    options?: { expectedRev?: number; expectedVersion?: number; spaceId?: string },
   ): Promise<unknown>;
   getById?(
     fileId: string,
@@ -61,12 +61,7 @@ export function shouldUseRealtimePersistence(input: {
   isProviderConnected: boolean;
   isProviderSynced?: boolean;
 }): boolean {
-  return (
-    input.hasYText &&
-    input.isOnline &&
-    input.isProviderConnected &&
-    (input.isProviderSynced ?? true)
-  );
+  return input.hasYText && input.isOnline && input.isProviderConnected && (input.isProviderSynced ?? true);
 }
 
 import {
@@ -83,21 +78,6 @@ function isTransientSaveError(err: unknown): boolean {
   }
   if (status !== undefined) return false;
   return err instanceof Error && TRANSIENT_ERROR_MSG_REGEX.test(err.message);
-}
-
-export function clearWorkspaceTabDirty(fileId: string, projectId?: string): void {
-  const wsState = useWorkspaceStore.getState();
-  const scopes = projectId
-    ? [projectId, ...Object.keys(wsState.tabsByProject)]
-    : Object.keys(wsState.tabsByProject);
-  const visited = new Set<string>();
-  for (const scope of scopes) {
-    if (!scope || visited.has(scope)) continue;
-    visited.add(scope);
-    if (wsState.tabsByProject[scope]?.some((t) => t.id === fileId && t.isDirty)) {
-      wsState.markTabDirty(scope, fileId, false);
-    }
-  }
 }
 
 interface SaveVersionMeta {
@@ -118,10 +98,20 @@ export async function persistWithRetry(
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      const modelSpaceId = lruDocumentCache.getModel(fileId)?.spaceId;
       const res =
         expectedRev !== undefined
-          ? await adapter.updateContent(fileId, sentContent, { expectedRev })
-          : await adapter.updateContent(fileId, sentContent);
+          ? await adapter.updateContent(fileId, sentContent, {
+              expectedRev,
+              ...(modelSpaceId
+                ? { spaceId: modelSpaceId }
+                : {}),
+            })
+          : await adapter.updateContent(fileId, sentContent, {
+              ...(modelSpaceId
+                ? { spaceId: modelSpaceId }
+                : {}),
+            });
       let resolvedRev: number | undefined;
       if (res && typeof res === 'object') {
         type MetaCarrier = SaveVersionMeta & { page?: SaveVersionMeta; doc?: SaveVersionMeta };
@@ -194,22 +184,6 @@ export async function finalizeSuccessfulSave(
     host.scheduleAutoSave(fileId, host.autoSaveDelay);
   }
   return false;
-}
-
-async function fetchLatestConflictSnapshot(
-  adapter: DocumentPersistencePort,
-  fileId: string,
-): Promise<{ content?: string; rev?: number }> {
-  if (typeof adapter.getById !== 'function') return {};
-  const latest = await adapter.getById(fileId);
-  if (!latest || typeof latest !== 'object') return {};
-  const content =
-    typeof latest.content === 'string'
-      ? latest.content
-      : Array.isArray(latest.lines)
-        ? latest.lines.join('\n')
-        : undefined;
-  return { content, rev: typeof latest.rev === 'number' ? latest.rev : undefined };
 }
 
 export async function handleSaveConflictOrError(

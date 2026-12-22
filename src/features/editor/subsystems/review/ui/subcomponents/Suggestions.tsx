@@ -26,8 +26,8 @@ const REVIEW_CARD_CONTAINMENT_STYLE: React.CSSProperties = {
 export interface SuggestionCardProps {
   suggestion: PageSuggestion;
   onNavigate?: (line: number) => void;
-  onAccept: (id: string) => void;
-  onReject: (id: string) => void;
+  onAccept?: (id: string) => void;
+  onReject?: (id: string) => void;
   isAccepting?: boolean;
   isRejecting?: boolean;
   isHighlighted?: boolean;
@@ -132,7 +132,7 @@ export const SuggestionCard = React.memo(function SuggestionCard({
       )}
 
       {/* Accept / Reject Actions */}
-      {isPending ? (
+      {isPending && onAccept && onReject ? (
         <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-border">
           <Button variant="ghost"
             type="button"
@@ -153,7 +153,7 @@ export const SuggestionCard = React.memo(function SuggestionCard({
         </div>
       ) : (
         <div className="pt-1 text-11 text-muted-foreground text-right italic">
-          Status: <span className="font-medium capitalize">{suggestion.status}</span>
+          {isPending ? 'Pending review' : <>Status: <span className="font-medium capitalize">{suggestion.status}</span></>}
         </div>
       )}
     </div>

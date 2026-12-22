@@ -193,7 +193,7 @@ export function DiffPane({
                       ? `Confirm restore ${activeFileDiff.path.split('/').pop() || 'file'}`
                       : activeFileDiff.status === 'deleted'
                         ? 'Restore deleted file'
-                        : 'Restore this file'}
+                         : 'Restore this version'}
                   </span>
                 </Button>
 

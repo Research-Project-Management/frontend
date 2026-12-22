@@ -33,6 +33,7 @@ import { TodoPart } from './TodoPart';
 import { ToolTraceGroup } from './ToolPart';
 import { UserMessageBubble } from './UserMessageBubble';
 import { WidgetsPart } from './WidgetsPart';
+import { AnswerBlocks } from './AnswerBlocks';
 
 export interface MessageCodeActions {
   hasSelection?: boolean;
@@ -301,6 +302,7 @@ export const MessageParts = memo(function MessageParts({
     () => groupPartsChronologically(effectiveParts),
     [effectiveParts],
   );
+  const answerBlocks = message.answer?.blocks?.length ? message.answer.blocks : null;
 
   if (isUser) {
     return (
@@ -375,6 +377,7 @@ export const MessageParts = memo(function MessageParts({
               );
 
             case 'text':
+              if (answerBlocks) return null;
               return (
                 <div
                   key={`text-${idx}`}
@@ -442,6 +445,8 @@ export const MessageParts = memo(function MessageParts({
               return null;
           }
         })}
+
+        {answerBlocks && <AnswerBlocks blocks={answerBlocks} />}
 
         {!isStreaming &&
           message.stopReason &&

@@ -107,7 +107,7 @@ export function Topbar() {
             </TooltipContent>
           </Tooltip>
 
-          {/* Desktop Menubar (File, Edit, Insert, View, Format, Help) */}
+          {/* Desktop Menubar: editor actions plus the Help placeholder. */}
           <Menubar className="h-7 border-none bg-transparent p-0 gap-0.5 shadow-none hidden lg:flex text-12">
             <FileMenu />
             <EditMenu />

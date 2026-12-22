@@ -29,6 +29,7 @@ import {
   type ResearchSubfield,
 } from '../../../shell/types/research.types';
 import { fetchResearchDomainOptions } from '../services/research-taxonomy.service';
+import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 
 function readResearchProfile(settings: Record<string, unknown>): ProjectResearchProfile {
   const raw = settings.researchProfile;
@@ -320,6 +321,8 @@ export function useGeneral(projectId: string) {
 
   return {
     project,
+    canEdit: hasProjectPermission(project?.permissions, PROJECT_PERMISSION.PROJECT_UPDATE),
+    canDelete: hasProjectPermission(project?.permissions, 'project:delete'),
     isLoading,
     isError,
     // React Hook Form instance & bindings

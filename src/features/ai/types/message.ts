@@ -50,6 +50,39 @@ export interface SourceItem {
   sourceType?: string;
 }
 
+export type AnswerBlockType =
+  | 'paragraph'
+  | 'bullets'
+  | 'steps'
+  | 'table'
+  | 'code'
+  | 'quote'
+  | 'callout'
+  | 'question';
+
+export interface AnswerBlock {
+  id: string;
+  type: AnswerBlockType;
+  content: unknown;
+  claim_ids?: string[];
+}
+
+export interface AnswerEnvelope {
+  schema_version: 'chat.answer.v1';
+  stance:
+    | 'supported'
+    | 'mixed'
+    | 'insufficient_evidence'
+    | 'refused'
+    | 'needs_clarification';
+  summary: string;
+  blocks: AnswerBlock[];
+  claims?: Array<{ id: string; text: string; support: string; citation_ids?: string[] }>;
+  citations?: SourceItem[];
+  uncertainty?: { level: string; reason: string; user_action: string } | null;
+  follow_up?: { kind: string; question?: string | null; options?: string[] } | null;
+}
+
 export type HitlInterruptKind = 'approval' | 'clarification';
 
 export interface TodoItem {
@@ -264,4 +297,5 @@ export interface FluxMessage {
   errorSource?: AgentErrorSource;
   createdAt?: string;
   selectionContext?: SelectionContextSnapshot;
+  answer?: AnswerEnvelope;
 }

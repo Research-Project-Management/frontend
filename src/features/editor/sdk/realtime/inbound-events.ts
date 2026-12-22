@@ -324,7 +324,6 @@ export interface SocketListenerCallbacks {
   readonly onUserLeft: (data: { userId?: string; socketId?: string }) => void;
   readonly onRelayableEvent: (eventName: string, data: unknown) => void;
 }
-
 const AUTH_CONNECT_ERROR_PATTERN = /unauthoriz|jwt|token|expired|auth/i;
 
 function isAuthConnectError(err: unknown): boolean {
@@ -337,9 +336,15 @@ function isAuthConnectError(err: unknown): boolean {
   }
   return false;
 }
+type SocketEventHandler = Parameters<Socket['on']>[1];
 
-export function registerProviderSocketListeners(socket: Socket, cb: SocketListenerCallbacks): void {
+export function registerProviderSocketListeners(socket: Socket, cb: SocketListenerCallbacks): () => void {
   let authRefreshInFlight = false;
+  const cleanups: Array<() => void> = [];
+  const bind = (eventName: string, handler: SocketEventHandler): void => {
+    socket.on(eventName, handler);
+    cleanups.push(() => socket.off(eventName, handler));
+  };
   const joinRunner = createRoomJoinHandshakeRunner(socket, {
     spaceId: cb.spaceId,
     pageId: cb.pageId,
@@ -352,18 +357,16 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
     onInitiateYjsSync: cb.onInitiateYjsSync,
     syncReadOnly: (spaceId, access) => syncReadOnlyFromJoinAccess(spaceId, access),
   });
-
-  socket.on('connect', () => {
+  bind('connect', () => {
     if (cb.isDestroyed() || !cb.canJoinDocRoom()) return;
     cb.onConnected();
     joinRunner.run();
   });
-
-  socket.on('disconnect', () => {
+  bind('disconnect', () => {
     joinRunner.clear();
     if (!cb.isDestroyed()) cb.onDisconnect();
   });
-  socket.on('connect_error', (err: unknown) => {
+  bind('connect_error', (err: unknown) => {
     if (cb.isDestroyed()) return;
     cb.onConnectError();
     if (!authRefreshInFlight && isAuthConnectError(err)) {
@@ -384,9 +387,9 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
         });
     }
   });
-  socket.on('error', (err: unknown) => { if (!cb.isDestroyed()) cb.onSocketError?.(err); });
+  bind('error', (err: unknown) => { if (!cb.isDestroyed()) cb.onSocketError?.(err); });
 
-  socket.on('doc:sync:update', (payload: { spaceId?: string; docId: string; data: Uint8Array | ArrayLike<number> }) => {
+  bind('doc:sync:update', (payload: { spaceId?: string; docId: string; data: Uint8Array | ArrayLike<number> }) => {
     const isScopeAlias = cb.spaceId === 'personal' || cb.spaceId === cb.pageId;
     if (
       cb.isDestroyed() ||
@@ -398,34 +401,35 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
     }
     cb.onSyncUpdate(payload);
   });
-
-  socket.on('doc:sync:step2', (payload: { docId: string; data: Uint8Array | ArrayLike<number> }) => {
+  bind('doc:sync:step2', (payload: { docId: string; data: Uint8Array | ArrayLike<number> }) => {
     if (!cb.isDestroyed() && payload.docId === cb.pageId && payload.data) cb.onSyncStep2(payload);
   });
-
-  socket.on('doc:cursor', (data: RemoteCursorPayload) => {
+  bind('doc:cursor', (data: RemoteCursorPayload) => {
     if (!cb.isDestroyed() && (!data.docId || data.docId === cb.pageId)) cb.onRemoteCursor(data);
   });
-  socket.on('doc:user-joined', (data: RemoteUserJoinedPayload) => {
+  bind('doc:user-joined', (data: RemoteUserJoinedPayload) => {
     if (!cb.isDestroyed() && data.socketId !== socket.id) cb.onUserJoined(data);
   });
-  socket.on('doc:user-left', (data: { userId?: string; socketId?: string }) => {
+  bind('doc:user-left', (data: { userId?: string; socketId?: string }) => {
     if (!cb.isDestroyed()) cb.onUserLeft(data);
   });
-  socket.on('project:user-joined', (data: RemoteUserJoinedPayload) => {
+  bind('project:user-joined', (data: RemoteUserJoinedPayload) => {
     if (!cb.isDestroyed() && data && data.socketId !== socket.id) cb.onUserJoined(data);
   });
-  socket.on('project:user-left', (data: { userId?: string; socketId?: string }) => {
+  bind('project:user-left', (data: { userId?: string; socketId?: string }) => {
     if (!cb.isDestroyed()) cb.onUserLeft(data);
   });
-
   for (const eventName of FORWARDED_SERVER_EVENTS) {
-    socket.on(eventName, (data: unknown) => {
+    bind(eventName, (data: unknown) => {
       if (!cb.isDestroyed()) cb.onRelayableEvent(eventName, data);
     });
   }
-}
 
+  return () => {
+    joinRunner.clear();
+    for (const cleanup of cleanups.splice(0)) cleanup();
+  };
+}
 export interface CrossTabBridgeHost {
   readonly spaceId: string;
   readonly pageId: string;
@@ -452,7 +456,6 @@ export interface CrossTabBridgeHost {
   readonly emitCollaborators?: (collaborators: CollaborationPresence[]) => void;
   readonly dispatchInboundServerEvent: (eventName: string, payload: unknown) => void;
 }
-
 export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCrossTabBridge {
   const bridge = new YjsCrossTabBridge({
     spaceId: host.spaceId,
@@ -525,7 +528,6 @@ export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCr
   });
   return bridge;
 }
-
 export function resolveCrossTabTransportConfig(options: YjsSocketIOProviderOptions): {
   canBroadcast: boolean;
   resolvedLocks: YjsSocketIOProviderOptions['locksApi'];
@@ -545,14 +547,12 @@ export function resolveCrossTabTransportConfig(options: YjsSocketIOProviderOptio
       (options.enableCrossTabMultiplexing !== false && !hasCustomTestSocket));
   return { canBroadcast, resolvedLocks, useMultiplexing };
 }
-
 export function createRealtimeSocketInstance(options: YjsSocketIOProviderOptions): Socket {
   const rawBase = (options.baseUrl || getRealtimeBaseUrl() || '').replace(/\/$/, '');
   const socketUrl = rawBase ? `${rawBase}${NAMESPACES.PAGES}` : NAMESPACES.PAGES;
   const user = options.user;
   const socketOpts = {
     ...TRANSPORT_DEFAULTS,
-    transports: ['polling', 'websocket'],
     timeout: 10_000,
     auth: (cb: (data: Record<string, unknown>) => void) => {
       cb({
@@ -566,29 +566,31 @@ export function createRealtimeSocketInstance(options: YjsSocketIOProviderOptions
   };
   return options.socketFactory?.(socketUrl, socketOpts) ?? io(socketUrl, socketOpts);
 }
-
 function performSocketDisconnectAndLeave(
   socket: Socket,
   spaceId: string,
   pageId: string,
   shouldEmitDocLeave: boolean,
+  disconnect: boolean,
 ): void {
   if (socket.connected) {
     if (shouldEmitDocLeave) socket.emit('doc:leave', { spaceId, docId: pageId });
     socket.emit('project:leave', { spaceId });
   }
-  socket.removeAllListeners();
-  socket.disconnect();
+  if (disconnect) {
+    socket.removeAllListeners();
+    socket.disconnect();
+  }
 }
-
 export function emitSocketDisconnectAndLeave(
   socket: Socket,
   spaceId: string,
   pageId: string,
   shouldEmitDocLeave: boolean,
+  disconnect = true,
 ): void {
   try {
-    performSocketDisconnectAndLeave(socket, spaceId, pageId, shouldEmitDocLeave);
+    performSocketDisconnectAndLeave(socket, spaceId, pageId, shouldEmitDocLeave, disconnect);
   } catch (_err) {
     // Socket cleanup error ignored on unmount
   }

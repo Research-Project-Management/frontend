@@ -149,6 +149,7 @@ export {
   type DocumentPersistencePort,
   type DocumentSessionOptions,
   type DocumentConflict,
+  type DocumentFlushResult,
   type ConflictListener,
 } from './coordinator/session.coordinator';
 

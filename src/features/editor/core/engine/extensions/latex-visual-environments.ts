@@ -57,6 +57,8 @@ class ListMarkerWidget extends WidgetType {
 const ENV_CHECKPOINT_STRIDE = 256;
 const BEGIN_ENV_RE = /^\s*\\begin\{(quote|itemize|enumerate|description)\}\s*(?:%.*)?$/;
 const END_ENV_RE = /^\s*\\end\{(quote|itemize|enumerate|description)\}\s*(?:%.*)?$/;
+const CENTER_BEGIN_RE = /^\s*\\begin\{center\}\s*(?:%.*)?$/;
+const CENTER_END_RE = /^\s*\\end\{center\}\s*(?:%.*)?$/;
 const ITEM_LINE_RE = /^(\s*\\item(?:\[([^\]]*)\])?(?:\s+|$))/;
 const FULL_COMMENT_LINE_RE = /^\s*%.*$/;
 
@@ -254,6 +256,19 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
     }
 
     const isCursorOnLine = selection.from <= line.to && selection.to >= line.from;
+
+    // Center is a presentation wrapper, not document content. Keep it in the
+    // lossless buffer, but remove the raw environment chrome from Visual Mode.
+    if (CENTER_BEGIN_RE.test(text) || CENTER_END_RE.test(text)) {
+      if (!isCursorOnLine) {
+        pending.push({ from: line.from, to: line.from, deco: DECO_HIDDEN_LINE });
+        if (line.to > line.from) {
+          pending.push({ from: line.from, to: line.to, deco: DECO_SYNTAX_HIDE });
+        }
+      }
+      continue;
+    }
+
     const beginMatch = text.includes('\\begin{') ? BEGIN_ENV_RE.exec(text) : null;
     if (beginMatch && isEnvKind(beginMatch[1])) {
       stack.push({ kind: beginMatch[1], counter: 0 });
@@ -381,15 +396,16 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
 
 const visualEnvironmentsTheme = EditorView.theme({
   '.cm-visual-comment-text': {
-    color: 'color-mix(in srgb, var(--success) 55%, var(--muted-foreground))',
+    color: 'var(--editor-content-muted-ink)',
+    fontStyle: 'italic',
   },
   '.cm-line.cm-visual-quote-line': {
-    borderLeft: '1px solid var(--border)',
+    borderLeft: '1px solid var(--editor-content-quote-border)',
     paddingLeft: '16px',
     marginLeft: '4px',
-    color: 'var(--muted-foreground)',
+    color: 'var(--editor-content-quote-ink)',
     fontStyle: 'italic',
-    backgroundColor: 'color-mix(in oklch, var(--muted) 40%, transparent)',
+    backgroundColor: 'var(--editor-content-quote-surface)',
   },
   '.cm-line.cm-visual-list-line': { paddingLeft: '24px' },
   '.cm-line.cm-visual-list-d2': { paddingLeft: '42px' },
@@ -399,14 +415,14 @@ const visualEnvironmentsTheme = EditorView.theme({
     display: 'inline-block',
     minWidth: '1.1em',
     fontWeight: '600',
-    color: 'var(--muted-foreground)',
+    color: 'var(--editor-content-list-ink)',
     userSelect: 'none',
     marginRight: '4px',
   },
   '.cm-visual-list-term': {
     display: 'inline-block',
     fontWeight: '600',
-    color: 'var(--foreground)',
+    color: 'var(--editor-content-body-ink)',
     marginRight: '6px',
   },
 });

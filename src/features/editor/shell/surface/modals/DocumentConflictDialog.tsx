@@ -3,14 +3,13 @@
 /**
  * DocumentConflictDialog.tsx
  *
- * Modal for resolving concurrent document conflicts between local uncommitted edits
- * and incoming remote server updates.
+ * Review surface for a document that needs reconciliation before it can be saved.
  *
  * Provides:
  * - Summary metrics (added/removed lines, character delta via computeUnsyncedEditDiffSummary)
  * - Visual Diff inspection comparing local and remote versions
- * - Interactive Merge Editor allowing custom 3-way resolution before committing
- * - 3 Resolution actions: Keep Local, Take Remote, Apply Merge
+ * - Interactive Merge Editor allowing a deliberate custom resolution
+ * - Safe actions that preserve the local draft until the user chooses a version
  */
 
 import React, { useState, useMemo } from 'react';
@@ -23,8 +22,6 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
-import { Badge } from '@/shared/components/ui/badge';
-import { AlertTriangle, GitMerge, FileText, CheckCircle2 } from 'lucide-react';
 import {
   computeUnsyncedEditDiffSummary,
   type UnsyncedEditDiffSummary,
@@ -72,72 +69,79 @@ export function DocumentConflictDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose?.()}>
       <DialogContent
-        className="w-[95vw] sm:max-w-3xl max-h-[85vh] flex flex-col text-foreground bg-background border border-border shadow-raised-200 p-6 rounded-md overflow-hidden"
+        className="w-[95vw] sm:max-w-4xl max-h-[85vh] flex flex-col gap-0 text-foreground bg-background border border-border shadow-raised-200 p-0 rounded-md overflow-hidden"
         data-testid="document-conflict-dialog"
         onEscapeKeyDown={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => e.preventDefault()}
       >
-        <DialogHeader className="shrink-0 space-y-1 pr-6">
-          <div className="flex items-center gap-2 text-warning">
-            <AlertTriangle className="size-5 shrink-0" />
-            <DialogTitle className="text-15 font-semibold text-foreground tracking-tight">
-              Document conflict detected
-            </DialogTitle>
-          </div>
+        <DialogHeader className="shrink-0 space-y-1 px-6 pt-6 pb-4">
+          <DialogTitle className="text-15 font-semibold text-foreground tracking-tight">
+            Changes need review
+          </DialogTitle>
           <DialogDescription className="text-12 text-muted-foreground">
-            File <span className="font-semibold text-foreground">{fileName}</span> was updated on the server while you have unsaved local changes. Compare both versions and choose how to resolve.
+            A newer saved version of <span className="font-medium text-foreground">{fileName}</span> is available while your local edits are still unsaved. Your local changes are preserved until you choose how to continue.
           </DialogDescription>
         </DialogHeader>
 
         {diffSummary && (
-          <div className="flex flex-wrap items-center gap-2 py-1 text-xs shrink-0" data-testid="conflict-diff-metrics">
-            <Badge variant="outline" className="bg-success/10 text-success border-success/30 font-mono">
-              +{diffSummary.addedLines} lines in your local version
-            </Badge>
-            <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30 font-mono">
-              −{diffSummary.removedLines} lines from server
-            </Badge>
-            <span className="text-muted-foreground text-11">
-              Delta: {diffSummary.charDelta >= 0 ? `+${diffSummary.charDelta}` : diffSummary.charDelta} chars
-            </span>
+          <div
+            className="mx-6 mb-4 grid shrink-0 grid-cols-3 divide-x rounded-md border border-border bg-muted/20"
+            data-testid="conflict-diff-metrics"
+          >
+            <div className="px-3 py-2">
+              <div className="text-11 text-muted-foreground">Local changes</div>
+              <div className="mt-0.5 font-mono text-12 text-success">+{diffSummary.addedLines} lines</div>
+            </div>
+            <div className="px-3 py-2">
+              <div className="text-11 text-muted-foreground">Latest saved version</div>
+              <div className="mt-0.5 font-mono text-12 text-foreground">−{diffSummary.removedLines} lines</div>
+            </div>
+            <div className="px-3 py-2">
+              <div className="text-11 text-muted-foreground">Character delta</div>
+              <div className="mt-0.5 font-mono text-12 text-foreground">
+                {diffSummary.charDelta >= 0 ? `+${diffSummary.charDelta}` : diffSummary.charDelta}
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Tab Switcher */}
-        <div className="grid w-full grid-cols-2 shrink-0 bg-muted p-1 rounded-md mt-2">
-          <Button variant="ghost"
+        <div className="mx-6 flex shrink-0 border-b border-border" role="tablist" aria-label="Conflict resolution view">
+          <Button
+            variant="ghost"
             type="button"
             data-testid="tab-diff"
+            role="tab"
+            aria-selected={activeTab === 'diff'}
             onClick={() => setActiveTab('diff')}
-            className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
+            className={`h-8 rounded-none border-b-2 px-3 text-12 font-medium transition-colors ${
               activeTab === 'diff'
-                ? 'bg-background text-foreground border border-border/60'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <FileText className="size-3.5" />
             Diff Preview
           </Button>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             type="button"
             data-testid="tab-merge"
+            role="tab"
+            aria-selected={activeTab === 'merge'}
             onClick={() => setActiveTab('merge')}
-            className={`h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3 flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded font-medium transition-colors cursor-pointer ${
+            className={`h-8 rounded-none border-b-2 px-3 text-12 font-medium transition-colors ${
               activeTab === 'merge'
-                ? 'bg-background text-foreground border border-border/60'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            <GitMerge className="size-3.5" />
             Merge Editor
           </Button>
         </div>
 
         {activeTab === 'diff' ? (
-          <div className="flex-1 min-h-0 overflow-y-auto mt-2 border rounded-md p-3 bg-muted/20 font-mono text-xs space-y-1">
+          <div className="mx-6 mt-4 flex-1 min-h-0 overflow-y-auto rounded-md border border-border bg-muted/20 p-3 font-mono text-xs space-y-1">
             {diffSummary?.identical ? (
-              <div className="flex items-center justify-center h-32 text-muted-foreground gap-2">
-                <CheckCircle2 className="size-4 text-success" />
+              <div className="flex items-center justify-center h-32 text-muted-foreground">
                 Both versions have identical content.
               </div>
             ) : (
@@ -169,10 +173,10 @@ export function DocumentConflictDialog({
             )}
           </div>
         ) : (
-          <div className="flex-1 min-h-0 flex flex-col gap-2 mt-2">
+          <div className="mx-6 mt-4 flex-1 min-h-0 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <span className="text-11 text-muted-foreground">
-                Edit merged content before saving:
+                Review the combined content before saving:
               </span>
               <div className="flex items-center gap-1.5">
                 <Button
@@ -206,8 +210,12 @@ export function DocumentConflictDialog({
           </div>
         )}
 
-        <DialogFooter className="mt-4 shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-between gap-2">
+        <DialogFooter className="mt-4 shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-between gap-2 border-t border-border px-6 py-4">
           <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col justify-center gap-0.5 sm:mr-2">
+              <span className="text-11 text-muted-foreground">Nothing is overwritten automatically.</span>
+              <span className="text-11 text-muted-foreground">Choose a version or review the changes.</span>
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -222,22 +230,27 @@ export function DocumentConflictDialog({
               type="button"
               variant="outline"
               size="sm"
-              className="text-xs text-destructive hover:bg-destructive/10 h-8 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+              className="text-xs h-8 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
               onClick={() => onResolve('take-remote')}
               data-testid="btn-take-remote"
             >
-              Take server version
+              Use latest version
             </Button>
           </div>
           <Button
             type="button"
             size="sm"
             className="text-xs bg-primary text-primary-foreground hover:bg-primary/90 h-8 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
-            onClick={() => onResolve('custom-merge', mergedText)}
+            onClick={() => {
+              if (activeTab === 'diff') {
+                setActiveTab('merge');
+                return;
+              }
+              onResolve('custom-merge', mergedText);
+            }}
             data-testid="btn-apply-merge"
           >
-            <GitMerge className="size-3.5 mr-1" />
-            Apply merged version
+            {activeTab === 'diff' ? 'Review and merge' : 'Save merged changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -217,7 +217,7 @@ export function EditorArea() {
   const editorScope = useEditorScope({ pageId });
   const effectiveProjectId = editorScope.projectId || pageId;
 
-  // Surface remote-vs-local conflicts with visual inspection & merge dialog
+  // Surface divergent local/server drafts for deliberate review.
   const [activeConflict, setActiveConflict] = React.useState<DocumentConflict | null>(null);
   const [symbolPaletteOpen, setSymbolPaletteOpen] = React.useState(false);
 

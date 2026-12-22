@@ -12,7 +12,7 @@
 import React, { useEffect, useMemo, useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { RotateCcw, Loader2, ArrowLeft, Download, Files, History } from 'lucide-react';
+import { RotateCcw, Loader2, ArrowLeft, Files, History } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -175,6 +175,7 @@ export function HistoryPage({
     },
     onRestoredFile: () => {
       state.setConfirmFileRestore(false);
+      handleBackToEditor();
     },
   });
 
@@ -286,7 +287,7 @@ export function HistoryPage({
       className="flex flex-col w-full h-dvh bg-background overflow-hidden select-none font-sans"
     >
       {/* Top Header Bar */}
-      <header className="flex items-center justify-between px-3 sm:px-4 h-11 border-b border-border bg-background shrink-0 select-none gap-3">
+      <header className="flex items-center px-3 sm:px-4 h-11 border-b border-border bg-background shrink-0 select-none gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -308,35 +309,6 @@ export function HistoryPage({
           )}
         </div>
 
-        {state.targetVersion != null && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={actions.isDownloadingZip}
-              className="h-7 px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-              onClick={() => void actions.downloadZip(state.targetVersion!)}
-            >
-              {actions.isDownloadingZip ? (
-                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <Download className="size-3.5" />
-              )}
-              <span className="hidden sm:inline">Download</span>
-            </Button>
-            {canRestoreFullVersion && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer"
-                onClick={() => state.requestRestoreVersion(state.targetVersion!)}
-              >
-                <RotateCcw className="size-3.5" />
-                <span className="hidden sm:inline">Restore</span>
-              </Button>
-            )}
-          </div>
-        )}
       </header>
 
       {/* Project Restore Confirmation Bar */}

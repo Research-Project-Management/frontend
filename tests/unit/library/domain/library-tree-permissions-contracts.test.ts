@@ -188,6 +188,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       expect(perms.canManageCollections).toBe(true);
       expect(perms.canImport).toBe(true);
       expect(perms.canExport).toBe(true);
+      expect(perms.canAnnotate).toBe(true);
 
       const target = getScopeTarget(userScope);
       expect(target.isProject).toBe(false);
@@ -242,6 +243,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       expect(perms.canManageCollections).toBe(true);
       expect(perms.canImport).toBe(true);
       expect(perms.canExport).toBe(true);
+      expect(perms.canAnnotate).toBe(true);
 
       // Verify Backend effectivePermissions tokens (library:upload, library:update, library:annotate)
       const tokenPerms = getLibraryPermissions(contributorScope, {
@@ -271,6 +273,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       const perms = getLibraryPermissions(reviewerScope);
       expect(perms.canRead).toBe(true);
       expect(perms.canExport).toBe(true);
+      expect(perms.canAnnotate).toBe(true);
       expect(perms.canCreateItem).toBe(false);
       expect(perms.canEditItem).toBe(false);
       expect(perms.canDeleteItem).toBe(false);

@@ -211,20 +211,22 @@ export const CommentCard = React.memo(function CommentCard({
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0">
-          <Button variant="ghost"
-            type="button"
-            onClick={handleToggleStatus}
-            disabled={isResolving}
-            title={isResolved ? 'Reopen comment' : 'Resolve comment'}
-            aria-label={isResolved ? 'Reopen comment' : 'Resolve comment'}
-            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
-          >
-            {isResolving && (
-              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-            )}
-            {!isResolving && isResolved && <RotateCcw className="size-3.5" />}
-            {!isResolving && !isResolved && <Check className="size-3.5" />}
-          </Button>
+          {onToggleResolve && (
+            <Button variant="ghost"
+              type="button"
+              onClick={handleToggleStatus}
+              disabled={isResolving}
+              title={isResolved ? 'Reopen comment' : 'Resolve comment'}
+              aria-label={isResolved ? 'Reopen comment' : 'Resolve comment'}
+              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-1 text-inherit whitespace-normal p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+            >
+              {isResolving && (
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+              )}
+              {!isResolving && isResolved && <RotateCcw className="size-3.5" />}
+              {!isResolving && !isResolved && <Check className="size-3.5" />}
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

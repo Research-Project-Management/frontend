@@ -19,6 +19,8 @@ export default function GeneralPage() {
 
   const {
     project,
+    canEdit,
+    canDelete,
     isLoading,
     isError,
     name,
@@ -103,6 +105,7 @@ export default function GeneralPage() {
             avatar={avatar}
             cover={cover}
             isArchived={isArchived}
+            canEdit={canEdit}
             isUploading={isUploading}
             onSelectAvatar={handleSelectAvatar}
             onSelectCover={handleSelectCover}
@@ -125,6 +128,7 @@ export default function GeneralPage() {
             targetDate={targetDate}
             lead={lead}
             isSaving={isSaving}
+            canEdit={canEdit}
             hasChanges={hasChanges}
             errors={errors}
             onNameChange={setName}
@@ -143,6 +147,7 @@ export default function GeneralPage() {
           <GeneralDanger
             projectName={project?.name || name}
             onDeleteProject={deleteProj}
+            canDelete={canDelete}
             isDeleting={isDeleting}
           />
         </div>

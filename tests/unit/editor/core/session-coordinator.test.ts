@@ -207,7 +207,7 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
 
       sessionCoordinator.setRealtimeConnected(id, false);
       await vi.advanceTimersByTimeAsync(2500);
-      expect(spy).toHaveBeenCalledWith(id, 'typed while connected');
+      expect(spy).toHaveBeenCalledWith(id, 'typed while connected', expect.any(Object));
       sessionCoordinator.closeTab(id);
     });
 
@@ -276,7 +276,7 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
         expect(lruDocumentCache.getModel(keepId)?.content).toBe('local master edit');
         expect(lruDocumentCache.getModel(keepId)?.isDirty).toBe(true);
         await vi.advanceTimersByTimeAsync(1200);
-        expect(updateSpy).toHaveBeenCalledWith(keepId, 'local master edit');
+        expect(updateSpy).toHaveBeenCalledWith(keepId, 'local master edit', expect.any(Object));
 
         // 2. take-remote
         const remoteId = nextId('take-remote');
@@ -317,7 +317,7 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
         expect(lruDocumentCache.getModel(mergeId)?.isDirty).toBe(true);
         expect(sessionCoordinator.getFsmState(mergeId)).toBe('dirty');
         await vi.advanceTimersByTimeAsync(1200);
-        expect(updateSpy).toHaveBeenCalledWith(mergeId, merged);
+        expect(updateSpy).toHaveBeenCalledWith(mergeId, merged, expect.any(Object));
       } finally {
         unsubBus();
       }
@@ -379,7 +379,11 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
         .mockResolvedValue(undefined as never);
       lruDocumentCache.updateContent('file-a', 'Dirty REST edit before SPA route change', true);
       workspaceCoordinator.resetAllState({ skipFlush: false });
-      expect(teardownSpy).toHaveBeenCalledWith('file-a', 'Dirty REST edit before SPA route change');
+      expect(teardownSpy).toHaveBeenCalledWith(
+        'file-a',
+        'Dirty REST edit before SPA route change',
+        expect.any(Object),
+      );
       expect(lruDocumentCache.hasModel('file-a')).toBe(false);
     });
   });

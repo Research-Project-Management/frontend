@@ -58,7 +58,7 @@ export const editorBaseTheme = EditorView.theme({
     padding: '0',
   },
   '.cm-gutterElement': {
-    display: 'flex !important',
+    display: 'flex',
     alignItems: 'flex-start',
     overflow: 'hidden',
     color: 'var(--muted-foreground, #57606a)',
@@ -66,8 +66,8 @@ export const editorBaseTheme = EditorView.theme({
     boxSizing: 'border-box',
   },
   '.cm-gutterElement[style*="height: 0px"]': {
-    visibility: 'hidden !important',
-    overflow: 'hidden !important',
+    visibility: 'hidden',
+    overflow: 'hidden',
   },
   '.cm-gutter.cm-foldGutter': {
     width: '12px',
@@ -107,7 +107,7 @@ export const editorBaseTheme = EditorView.theme({
     opacity: '0.45',
   },
   '.cm-fold-marker.cm-fold-open:hover': {
-    opacity: '1 !important',
+    opacity: '1',
     color: 'var(--foreground)',
     backgroundColor: 'var(--muted, rgba(125, 125, 125, 0.2))',
   },
@@ -116,7 +116,7 @@ export const editorBaseTheme = EditorView.theme({
     color: 'var(--foreground)',
   },
   '.cm-fold-marker.cm-fold-closed:hover': {
-    opacity: '1 !important',
+    opacity: '1',
     backgroundColor: 'var(--muted)',
   },
   '.cm-foldGutter span': {
@@ -282,15 +282,15 @@ export const visualModeTheme = EditorView.theme({
   '.cm-scroller': {
     backgroundColor: 'var(--editor-gutter, #EEF6FF)',
   },
-  '.cm-gutters': {
-    display: 'none !important',
+  '&.cm-editor.cm-visual-mode-root .cm-gutters': {
+    display: 'none',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
     backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)',
     borderRadius: '4px',
   },
   '.cm-content': {
-    fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif !important',
+    fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif',
     fontSize: '15px',
     fontWeight: '400',
     lineHeight: '1.7',
@@ -306,7 +306,7 @@ export const visualModeTheme = EditorView.theme({
     boxSizing: 'border-box',
   },
   '.cm-line': {
-    fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif !important',
+    fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif',
   },
 });
 

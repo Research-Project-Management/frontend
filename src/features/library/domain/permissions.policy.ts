@@ -30,18 +30,20 @@ const CAP_BIT = {
   COLLECTIONS: 1 << 5,
   IMPORT: 1 << 6,
   EXPORT: 1 << 7,
-  ALL: 0xff,
+  ANNOTATE: 1 << 8,
+  ALL: 0x1ff,
 } as const;
 
 const ROLE_MASK: Readonly<Record<ProjectRole, number>> = {
-  reviewer: CAP_BIT.READ | CAP_BIT.EXPORT,
+  reviewer: CAP_BIT.READ | CAP_BIT.EXPORT | CAP_BIT.ANNOTATE,
   contributor:
     CAP_BIT.READ |
     CAP_BIT.CREATE |
     CAP_BIT.EDIT |
     CAP_BIT.COLLECTIONS |
     CAP_BIT.IMPORT |
-    CAP_BIT.EXPORT,
+    CAP_BIT.EXPORT |
+    CAP_BIT.ANNOTATE,
   coordinator:
     CAP_BIT.READ |
     CAP_BIT.CREATE |
@@ -49,7 +51,8 @@ const ROLE_MASK: Readonly<Record<ProjectRole, number>> = {
     CAP_BIT.DELETE |
     CAP_BIT.COLLECTIONS |
     CAP_BIT.IMPORT |
-    CAP_BIT.EXPORT,
+    CAP_BIT.EXPORT |
+    CAP_BIT.ANNOTATE,
   owner: CAP_BIT.ALL,
 };
 
@@ -62,6 +65,7 @@ const CAP_DESCRIPTORS: ReadonlyArray<readonly [keyof LibraryPermissions, number]
   ['canManageCollections', CAP_BIT.COLLECTIONS],
   ['canImport', CAP_BIT.IMPORT],
   ['canExport', CAP_BIT.EXPORT],
+  ['canAnnotate', CAP_BIT.ANNOTATE],
 ];
 
 function maskToPermissions(mask: number): LibraryPermissions {
@@ -74,6 +78,7 @@ function maskToPermissions(mask: number): LibraryPermissions {
     canManageCollections: (mask & CAP_BIT.COLLECTIONS) !== 0,
     canImport: (mask & CAP_BIT.IMPORT) !== 0,
     canExport: (mask & CAP_BIT.EXPORT) !== 0,
+    canAnnotate: (mask & CAP_BIT.ANNOTATE) !== 0,
   };
 }
 
@@ -85,7 +90,7 @@ const TOKEN_GRANT_MASK: Readonly<Record<string, number>> = {
   'project:*': CAP_BIT.ALL,
   'library:read': CAP_BIT.READ | CAP_BIT.EXPORT,
   'library:view': CAP_BIT.READ,
-  'library:annotate': CAP_BIT.READ,
+  'library:annotate': CAP_BIT.ANNOTATE,
   'project:read': CAP_BIT.READ,
   'library:upload': CAP_BIT.CREATE | CAP_BIT.IMPORT,
   'library:create': CAP_BIT.CREATE | CAP_BIT.IMPORT,
@@ -102,6 +107,7 @@ const TOKEN_GRANT_MASK: Readonly<Record<string, number>> = {
   'library:import': CAP_BIT.IMPORT,
   'library:sync': CAP_BIT.IMPORT | CAP_BIT.EXPORT,
   'library:export': CAP_BIT.EXPORT,
+  canannotate: CAP_BIT.ANNOTATE,
 };
 
 const OVERRIDE_KEY_BIT: Readonly<Record<string, number>> = {

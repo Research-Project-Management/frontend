@@ -12,6 +12,7 @@ interface GeneralBannerProps {
   cover?: string | null;
   isArchived?: boolean;
   isUploading: boolean;
+  canEdit?: boolean;
   onSelectAvatar: (value: string) => void;
   onSelectCover: (coverUrl: string) => void;
   onUploadCustomCover: (file: File) => Promise<void>;
@@ -24,6 +25,7 @@ export function GeneralBanner({
   cover,
   isArchived = false,
   isUploading,
+  canEdit = true,
   onSelectAvatar,
   onSelectCover,
   onUploadCustomCover,
@@ -61,6 +63,7 @@ export function GeneralBanner({
           <IconPicker currentValue={avatar} onSelect={onSelectAvatar}>
             <Button variant="ghost"
               type="button"
+              disabled={!canEdit}
               aria-label="Change project icon"
               title="Change icon"
               className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0 hover:bg-transparent cursor-pointer group relative block shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
@@ -93,6 +96,7 @@ export function GeneralBanner({
         >
           <Button
             type="button"
+            disabled={!canEdit || isUploading}
             variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-3 text-inherit hover:bg-transparent justify-start relative h-7 px-3 rounded-md bg-white/95 hover:bg-white text-zinc-900 text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden"
           >
             <span>Change cover</span>

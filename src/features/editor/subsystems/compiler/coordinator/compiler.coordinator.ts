@@ -6,7 +6,7 @@ import { synctexMapRegistry } from '@/features/editor/core/store/synctex-map.reg
 import { logger } from '@/shared/lib/logger';
 import { CompilePipeline, type CompilerDiagnostic, type CompilerPort } from './pipeline';
 import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler.types';
-import { executeFlushBarrier } from './flush-barrier';
+import { createFlushFailureReport, executeFlushBarrier } from './flush-barrier';
 import { resolveForwardDetail, resolveForward, resolveReverse, type SyncTeXMap } from '../synctex/synctex';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
@@ -300,9 +300,19 @@ export class CompilerCoordinator {
       extractDocumentContentString(activeDoc?.content);
 
     try {
-      await executeFlushBarrier(effectiveActiveFileId, currentVal);
+      const barrier = await executeFlushBarrier(effectiveActiveFileId, currentVal);
       if (currentController.signal.aborted || this.activeRunId !== runId) {
         return this.abortRun(runId, currentController, resolvedMainFile);
+      }
+      if (!barrier.flushSucceeded) {
+        compileStore.dispatchCompileEvent({
+          type: 'RUN_SETTLED',
+          runId,
+          report: createFlushFailureReport(barrier.failedFileIds, resolvedMainFile, EMPTY_SUMMARY),
+        });
+        editorCommandBus.dispatch({ type: 'compiler:finished', success: false, aborted: false });
+        this.finalizeRun(runId, currentController);
+        return false;
       }
 
       compileStore.dispatchCompileEvent({ type: 'FLUSH_COMPLETE', runId });
@@ -313,7 +323,13 @@ export class CompilerCoordinator {
       const pinnedMainFile = compileStore.pinnedMainFile || explicitOverrideMain || null;
 
       const dagResult = updateDagNodesAndAliases({
-        pageStore, effectiveActiveFileId, activeDoc, activeTitle, currentVal, preferredMainFile, pinnedMainFile,
+        pageStore,
+        effectiveActiveFileId,
+        activeDoc,
+        activeTitle,
+        currentVal: lruDocumentCache.getContent(effectiveActiveFileId) ?? currentVal,
+        preferredMainFile,
+        pinnedMainFile,
       });
       const { allFilePathsById, rootFileId, scopedFiles, hasCycleWarning, liveEngineBuffers } = dagResult;
       resolvedMainFile = dagResult.resolvedMainFile;
@@ -326,7 +342,7 @@ export class CompilerCoordinator {
       const snapshot = createCompilationSnapshot({
         rootFileId: safeRootFileId,
         resolvedMainFile,
-        activeContentOverride: currentVal,
+        activeContentOverride: lruDocumentCache.getContent(effectiveActiveFileId) ?? currentVal,
         liveEngineBuffersOverride: liveEngineBuffers,
       });
       const res = await this.compilerEngine.compile({
@@ -335,7 +351,15 @@ export class CompilerCoordinator {
         mainFile: resolvedMainFile,
         source: snapshot.source,
         files: snapshot.files,
-        engine: this.options.getEngine?.() || settingsStore.engine || DEFAULT_COMPILER_ENGINE,
+        // The document's persisted build configuration is authoritative for a
+        // compile. The global settings store is only a fallback for documents
+        // that predate persisted compiler metadata. This keeps a document from
+        // silently switching engines when a stale UI preference is restored.
+        engine:
+          this.options.getEngine?.() ||
+          pageStore.pageBuildConfig?.compiler ||
+          settingsStore.engine ||
+          DEFAULT_COMPILER_ENGINE,
         texLiveVersion: this.options.getTexLiveVersion?.() || settingsStore.texLiveVersion,
         draft: options?.draft ?? settingsStore.compileMode === 'draft',
         useCache: options?.forceClean ? false : settingsStore.useCache,
@@ -343,7 +367,7 @@ export class CompilerCoordinator {
         stopOnFirstError: settingsStore.stopOnFirstError,
         priority: isAutoCompileReason ? 'auto' : 'manual',
         dirtyFiles: buildCompileDirtyFilesPayload(
-          snapshot.dirtyFileIds, allFilePathsById, snapshot.files, compileStore.dirtyContentMap,
+          lruDocumentCache.getDirtyFileIds(), allFilePathsById, snapshot.files, compileStore.dirtyContentMap,
         ),
         signal: currentController.signal,
         onPhaseChange: (phase: string) => {

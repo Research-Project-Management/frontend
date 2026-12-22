@@ -81,6 +81,8 @@ describe('CollaboratorAvatarStack - Real-Time Presence & Jump Subsystem', () => 
   beforeEach(() => {
     cleanup();
     useDocumentCollaborationStore.getState().clearCollaborators();
+    useDocumentCollaborationStore.getState().setRealtimeStatus(null);
+    useDocumentCollaborationStore.getState().setRealtimeSessionEstablished(false);
     vi.clearAllMocks();
   });
 
@@ -128,6 +130,25 @@ describe('CollaboratorAvatarStack - Real-Time Presence & Jump Subsystem', () => 
         </TooltipProvider>
       );
       expect(container.firstChild).toBeNull();
+    });
+
+    it('describes a realtime disconnect as paused sync instead of browser offline', () => {
+      useDocumentCollaborationStore.getState().setRealtimeStatus('disconnected');
+      useDocumentCollaborationStore.getState().setRealtimeSessionEstablished(true);
+
+      render(
+        <TooltipProvider>
+          <CollaboratorAvatarStack collaborators={[]} />
+        </TooltipProvider>
+      );
+
+      const badge = screen.getByTestId('realtime-connection-badge');
+      expect(badge).toHaveTextContent('Sync paused');
+      expect(badge).not.toHaveTextContent('Offline');
+      expect(badge).toHaveAttribute(
+        'aria-label',
+        'Realtime sync paused. Local edits are preserved.'
+      );
     });
   });
 

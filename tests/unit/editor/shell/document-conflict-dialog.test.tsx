@@ -28,8 +28,8 @@ describe('DocumentConflictDialog Component', () => {
     );
 
     expect(screen.getByTestId('document-conflict-dialog')).toBeDefined();
-    expect(screen.getByText('Document conflict detected')).toBeDefined();
-    expect(screen.getByText('main.tex')).toBeDefined();
+    expect(screen.getByText('Changes need review')).toBeDefined();
+    expect(screen.getByText(/main\.tex/)).toBeDefined();
     expect(screen.getByTestId('conflict-diff-metrics')).toBeDefined();
     expect(screen.getByTestId('btn-keep-local')).toBeDefined();
     expect(screen.getByTestId('btn-take-remote')).toBeDefined();
@@ -79,7 +79,7 @@ describe('DocumentConflictDialog Component', () => {
     expect(onResolve).toHaveBeenCalledWith('take-remote');
   });
 
-  it('switches to Merge Editor tab, allows editing, and calls onResolve with "custom-merge"', () => {
+  it('opens Merge Editor before allowing a custom merge to be saved', () => {
     const onResolve = vi.fn();
     render(
       <DocumentConflictDialog
@@ -90,8 +90,8 @@ describe('DocumentConflictDialog Component', () => {
       />
     );
 
-    // Switch to Merge Editor tab
-    fireEvent.click(screen.getByTestId('tab-merge'));
+    // The primary action on the diff view opens Merge Editor first.
+    fireEvent.click(screen.getByTestId('btn-apply-merge'));
 
     const textarea = screen.getByTestId('conflict-merge-textarea') as HTMLTextAreaElement;
     expect(textarea.value).toBe(mockConflict.localContent);
@@ -100,7 +100,7 @@ describe('DocumentConflictDialog Component', () => {
     fireEvent.change(textarea, { target: { value: 'Resolved Combined Content' } });
     expect(textarea.value).toBe('Resolved Combined Content');
 
-    // Click Apply Merge button
+    // Save the reviewed merge.
     fireEvent.click(screen.getByTestId('btn-apply-merge'));
     expect(onResolve).toHaveBeenCalledWith('custom-merge', 'Resolved Combined Content');
   });

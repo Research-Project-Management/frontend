@@ -86,9 +86,12 @@ export const restoreProjectApi = (projectId: string) =>
 
 export const toggleProjectFavoriteApi = (
   projectId: string,
-  _isFavorite?: boolean,
+  isFavorite?: boolean,
 ) =>
-  apiPost<{ isFavorite: boolean }>(`/api/v1/projects/${projectId}/favorite/toggle`);
+  apiPost<{ isFavorite: boolean }>(
+    `/api/v1/projects/${projectId}/favorite/toggle`,
+    isFavorite === undefined ? undefined : { isFavorite },
+  );
 
 export const fetchProjectMembers = (projectId: string) =>
   apiGet<{ members: ProjectMember[] }>(`/api/v1/projects/${projectId}/members`);

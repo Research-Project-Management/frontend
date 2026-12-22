@@ -14,7 +14,7 @@ import { test, expect } from './fixtures/editor.fixture';
 test.describe('Word Count Dialog (TeXcount Metrics)', () => {
   test('should open Word Count dialog and display accurate TeXcount statistics', async ({ page, editor }) => {
     // 1. Navigate to editor route
-    await page.goto('/editor/page-paper-001', { waitUntil: 'domcontentloaded' });
+    await page.goto('/writing/page-paper-001', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[role="tab"]:has-text("main.tex"), button:has-text("main.tex")').first()).toBeVisible({ timeout: 20000 });
 
     // 2. Open Word Count via File menu
@@ -35,7 +35,7 @@ test.describe('Word Count Dialog (TeXcount Metrics)', () => {
     const tabList = dialog.locator('[role="tablist"]');
     await expect(tabList).toBeVisible();
     await expect(dialog.locator('[role="tab"]:has-text("main.tex"), [role="tab"]:has-text("Current File")')).toBeVisible();
-    await expect(dialog.locator('[role="tab"]:has-text("Project")')).toBeVisible();
+    await expect(dialog.locator('[role="tab"]:has-text("All files")')).toBeVisible();
 
     // 5. Verify Total words primary row
     await expect(dialog.locator('text=Total words').first()).toBeVisible();
@@ -49,10 +49,10 @@ test.describe('Word Count Dialog (TeXcount Metrics)', () => {
       'Words outside text',
       'Characters without spaces',
       'Characters with spaces',
-      'Number of headers',
-      'Number of floats/tables/figures',
-      'Number of math inlines',
-      'Number of math displayed',
+      'Section headers',
+      'Figures & tables',
+      'Inline math',
+      'Display equations',
     ];
 
     for (const cat of expectedCategories) {

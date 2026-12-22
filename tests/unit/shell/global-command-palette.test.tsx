@@ -241,7 +241,7 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
     // Press Backspace when empty returns cleanly to Root View without closing dialog
     const subInput = screen.getByPlaceholderText('Open a milestone...');
     fireEvent.keyDown(subInput, { key: 'Backspace' });
-    await waitFor(() => expect(screen.getByPlaceholderText('Search')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByPlaceholderText('Search or run a command…')).toBeInTheDocument());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     // Enter Theme sub-view and change theme
@@ -293,7 +293,7 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
 
     renderPalette();
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    const input = await screen.findByPlaceholderText('Search');
+    const input = await screen.findByPlaceholderText('Search or run a command…');
 
     fireEvent.change(input, { target: { value: 'theme' } });
 

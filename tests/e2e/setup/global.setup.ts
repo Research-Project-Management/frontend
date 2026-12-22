@@ -10,7 +10,7 @@ import path from 'path';
  * execute as an authenticated owner without redundant login flows.
  */
 
-setup('configure authenticated owner storage state', async ({}) => {
+setup('configure authenticated owner storage state', async () => {
   const authDir = path.resolve(process.cwd(), 'tests/e2e/.auth');
   if (!fs.existsSync(authDir)) {
     fs.mkdirSync(authDir, { recursive: true });
@@ -70,7 +70,7 @@ setup('configure authenticated owner storage state', async ({}) => {
     ],
     origins: [
       {
-        origin: 'http://127.0.0.1:2915',
+        origin: 'http://127.0.0.1:18295',
         localStorage: [
           {
             name: 'accessToken',

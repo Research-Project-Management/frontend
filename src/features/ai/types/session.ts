@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import type { FluxMessageRole, MessageAttachment, ResponseWidget, SourceItem, AgentAction } from './message';
+import type {
+  AgentAction,
+  AnswerEnvelope,
+  FluxMessageRole,
+  MessageAttachment,
+  ResponseWidget,
+  SourceItem,
+} from './message';
 
 export const messageAttachmentSchema = z.object({
   id: z.string(),
@@ -27,6 +34,7 @@ export interface StoredChatMessage {
   agent?: string;
   createdAt?: string;
   parts?: unknown[];
+  answer?: AnswerEnvelope;
 }
 
 export interface ChatSession {

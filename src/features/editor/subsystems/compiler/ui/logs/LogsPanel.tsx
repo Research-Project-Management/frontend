@@ -109,6 +109,7 @@ export function CompilerLogs({
         onStopCompilation={onStopCompilation}
         onClose={onClose}
         totalErrors={s.parsed.errors.length}
+        suppressedCascadeCount={s.compileReport?.summary?.suppressedCascadeCount ?? 0}
         currentErrorIdx={s.currentErrorIdx}
         onPrevError={s.handlePrevError}
         onNextError={s.handleNextError}

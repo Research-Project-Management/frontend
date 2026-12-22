@@ -393,7 +393,7 @@ export const visualFloatsTheme = EditorView.theme({
     display: 'inline-flex', alignItems: 'center', height: '24px',
     fontSize: '11px', fontWeight: '500', padding: '0 8px', borderRadius: '4px',
     border: '1px solid var(--border)', backgroundColor: 'var(--background)',
-    color: 'var(--foreground)', cursor: 'pointer', flexShrink: '0',
+    color: 'var(--editor-content-body-ink)', cursor: 'pointer', flexShrink: '0',
     transition: 'background-color 120ms ease',
   },
   '.cm-visual-float-edit-btn:hover, .cm-visual-float-wizard-btn:hover': {
@@ -410,17 +410,17 @@ export const visualFloatsTheme = EditorView.theme({
   '.cm-visual-figure-icon': {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     width: '32px', height: '32px', borderRadius: '6px', backgroundColor: 'var(--background)',
-    border: '1px solid var(--border)', color: 'var(--muted-foreground)', flexShrink: '0',
+    border: '1px solid var(--border)', color: 'var(--editor-content-muted-ink)', flexShrink: '0',
   },
   '.cm-visual-figure-info': { minWidth: '0', display: 'flex', flexDirection: 'column', gap: '2px' },
-  '.cm-visual-figure-path': { fontSize: '13px', fontWeight: '600', color: 'var(--foreground)', wordBreak: 'break-all' },
+  '.cm-visual-figure-path': { fontSize: '13px', fontWeight: '600', color: 'var(--editor-content-body-ink)', wordBreak: 'break-all' },
   '.cm-visual-figure-thumb-wrap': { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' },
   '.cm-visual-figure-thumb': { maxHeight: '220px', maxWidth: '100%', objectFit: 'contain', borderRadius: '6px' },
-  '.cm-visual-float-caption': { fontSize: '13px', lineHeight: '1.45', color: 'var(--muted-foreground)' },
+  '.cm-visual-float-caption': { fontSize: '13px', lineHeight: '1.45', color: 'var(--editor-content-caption-ink)' },
   '.cm-visual-table-scroll': { overflowX: 'auto' },
   '.cm-visual-table': {
     width: '100%', borderCollapse: 'collapse', fontSize: '13px',
-    fontVariantNumeric: 'tabular-nums', color: 'var(--foreground)',
+    fontVariantNumeric: 'tabular-nums', color: 'var(--editor-content-body-ink)',
   },
   '.cm-visual-table th, .cm-visual-table td': { padding: '6px 10px' },
   '.cm-visual-table th[contenteditable="true"], .cm-visual-table td[contenteditable="true"]': {
@@ -433,6 +433,10 @@ export const visualFloatsTheme = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--primary) 6%, transparent)',
   },
   '.cm-visual-table th': { fontWeight: '600' },
+  '.cm-visual-table thead th': {
+    backgroundColor: 'var(--editor-content-table-header-surface)',
+    color: 'var(--editor-content-body-ink)',
+  },
   '.cm-visual-table-booktabs thead th': {
     borderTop: '2px solid var(--foreground)', borderBottom: '1px solid var(--muted-foreground)',
   },

@@ -296,7 +296,9 @@ export const CompilePipeline = {
         artifactUrl &&
         typeof pagesService.compiler.fetchArtifactBlob === 'function'
       ) {
-        resolvedPdf = await pagesService.compiler.fetchArtifactBlob(artifactUrl, currentSignal);
+        resolvedPdf = await pagesService.compiler.fetchArtifactBlob(artifactUrl, currentSignal, {
+          spaceId: projectId,
+        });
       }
 
       if (currentSignal.aborted) {

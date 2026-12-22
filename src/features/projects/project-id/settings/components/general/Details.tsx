@@ -46,6 +46,7 @@ interface GeneralDetailsProps {
     avatar?: string | null;
   } | null;
   isSaving: boolean;
+  canEdit?: boolean;
   hasChanges: boolean;
   errors?: Record<string, { message?: string } | undefined>;
   onNameChange: (val: string) => void;
@@ -100,6 +101,7 @@ export function GeneralDetails({
   targetDate,
   lead,
   isSaving,
+  canEdit = true,
   hasChanges,
   errors,
   onNameChange,
@@ -140,7 +142,7 @@ export function GeneralDetails({
     : 'PI';
 
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!canEdit} className="min-w-0 border-0 p-0 m-0 space-y-5">
       {/* 1. Full-width Name */}
       <div className="space-y-1.5">
         <Label htmlFor="project-general-name" className="text-12 font-medium text-foreground">
@@ -524,6 +526,6 @@ export function GeneralDetails({
           <span className="italic tabular-nums">Created on {formattedCreated}</span>
         </div>
       </div>
-    </div>
+    </fieldset>
   );
 }

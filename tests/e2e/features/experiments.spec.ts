@@ -9,8 +9,8 @@ async function setupExperimentsApiMocks(page: Page): Promise<void> {
   const futureExp = Math.floor(Date.now() / 1000) + 86400 * 7;
   const payload = Buffer.from(
     JSON.stringify({
-      sub: 'user-academic-001',
-      id: 'user-academic-001',
+      sub: SPACE_ID,
+      id: SPACE_ID,
       email: 'alan@flux.academic',
       name: 'Dr. Alan Turing',
       exp: futureExp,
@@ -18,7 +18,7 @@ async function setupExperimentsApiMocks(page: Page): Promise<void> {
   ).toString('base64');
   const mockJwt = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.signature`;
   const mockUser = {
-    id: 'user-academic-001',
+    id: SPACE_ID,
     name: 'Dr. Alan Turing',
     email: 'alan@flux.academic',
     role: 'owner',
@@ -50,7 +50,29 @@ async function setupExperimentsApiMocks(page: Page): Promise<void> {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: mockUser }),
+        body: JSON.stringify({ success: true, data: { user: mockUser } }),
+      });
+      return;
+    }
+
+    if (url.includes('/users/settings')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          settings: {
+            preferences: {
+              onboarding: {
+                completed: true,
+                completedAt: new Date().toISOString(),
+                skipped: false,
+                citationStyle: 'ieee',
+                researchFields: ['computer-systems'],
+              },
+            },
+          },
+        }),
       });
       return;
     }
@@ -265,8 +287,10 @@ test.describe('Experiments Level 4 Research Workbench E2E', () => {
     if (await filterBtn.isVisible()) {
       await filterBtn.click();
       await expect(
-        page.getByPlaceholder(/metrics\.val_loss < 0\.25/i),
+        page.getByPlaceholder('Filter options...'),
       ).toBeVisible();
+      await page.getByRole('button', { name: 'Filter experiment runs' }).click();
+      await page.getByRole('button', { name: 'Display options' }).click();
       await expect(page.getByText(/Collapse DDP workers/i)).toBeVisible();
     }
 

@@ -100,7 +100,7 @@ export class EditorPageObject {
    * Navigate to the page editor route
    */
   async goto(projectId: string, pageId: string) {
-    await this.page.goto(`/editor/${pageId}`, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(`/writing/${pageId}`, { waitUntil: 'domcontentloaded' });
     // Wait for the main editor container to be visible
     await expect(this.cmEditor.or(this.page.locator('.cm-editor'))).toBeVisible({ timeout: 15000 });
   }

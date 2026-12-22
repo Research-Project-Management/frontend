@@ -61,8 +61,18 @@ export interface SpellingExtensionOptions {
 }
 
 function defaultGetSpaceId(explicitSpaceId?: string): string {
-  if (explicitSpaceId?.trim()) return explicitSpaceId.trim();
-  const scope = resolveEditorScopeFromState(usePageStore.getState());
+  const pageState = usePageStore.getState();
+  const scope = resolveEditorScopeFromState(pageState);
+  const explicit = explicitSpaceId?.trim();
+
+  // EditorPane keeps the root page id in `projectId` for collaboration even
+  // in Personal Space. Spelling is space-scoped, so never send that page id
+  // to the project-guarded endpoint when the active editor scope is personal.
+  if (scope.spaceKind === 'personal' && explicit &&
+      (pageState.rootPageId === explicit || pageState.activeDocId === explicit)) {
+    return scope.spaceId;
+  }
+  if (explicit) return explicit;
   return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
 }
 

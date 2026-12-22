@@ -157,7 +157,10 @@ export function TemplatesView({
 }: TemplatesViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<TemplateScopeTab>('custom');
+  // The built-in catalog is the primary entry point. Custom templates remain
+  // available as a secondary scope, but an empty custom scope must not make
+  // the system catalog look missing on first open.
+  const [activeTab, setActiveTab] = useState<TemplateScopeTab>('system');
   const [instantiatingId, setInstantiatingId] = useState<string | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<TemplateSummary | null>(null);
   const [pendingDeleteTemplate, setPendingDeleteTemplate] = useState<TemplateSummary | null>(null);

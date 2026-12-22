@@ -85,6 +85,7 @@ function createSingleResolutionHook(action: 'accept' | 'reject') {
         onSettled: (_data, _err, vars) => {
           void queryClient.invalidateQueries({ queryKey: ['page-suggestions', vars.pageId] });
           void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+          void queryClient.invalidateQueries({ queryKey: ['pages', 'review-overview'] });
           void queryClient.invalidateQueries({ queryKey: ['pages', 'detail', vars.pageId] });
         },
       },
@@ -111,6 +112,7 @@ function createBulkResolutionHook(action: 'accept' | 'reject') {
         onSettled: (_data, _err, variables) => {
           void queryClient.invalidateQueries({ queryKey: ['page-suggestions', variables.pageId] });
           void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+          void queryClient.invalidateQueries({ queryKey: ['pages', 'review-overview'] });
           void queryClient.invalidateQueries({ queryKey: ['pages', 'detail', variables.pageId] });
         },
       },

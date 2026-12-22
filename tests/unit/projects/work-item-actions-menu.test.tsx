@@ -247,7 +247,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     expect(screen.getByText(/Created on/i)).toBeInTheDocument();
 
     const h4Headings = screen.getAllByRole('heading', { level: 4 }).map((el) => el.textContent);
-    expect(h4Headings).toEqual(['Delete']);
+    expect(h4Headings).toEqual(['Move to trash']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(onDiscard).toHaveBeenCalledTimes(1);

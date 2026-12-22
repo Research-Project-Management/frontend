@@ -73,6 +73,31 @@ export async function setupEditorApiMocks(page: Page) {
       value: mockJwt,
       url: 'http://localhost:2915',
     },
+    {
+      name: 'accessToken',
+      value: mockJwt,
+      url: 'http://127.0.0.1:18295',
+    },
+    {
+      name: 'token',
+      value: mockJwt,
+      url: 'http://127.0.0.1:18295',
+    },
+    {
+      name: 'flux_token',
+      value: mockJwt,
+      url: 'http://127.0.0.1:18295',
+    },
+    {
+      name: 'accessToken',
+      value: mockJwt,
+      url: 'http://localhost:18295',
+    },
+    {
+      name: 'token',
+      value: mockJwt,
+      url: 'http://localhost:18295',
+    },
   ]);
 
   // 2. Pre-inject localStorage session state before client script evaluation
@@ -90,8 +115,8 @@ export async function setupEditorApiMocks(page: Page) {
         localStorage.setItem('flux_token', token);
         localStorage.setItem('flux_cached_user', JSON.stringify(user));
         localStorage.setItem('user', JSON.stringify(user));
-        // Also set base URL override to 2915 so all API calls stay within origin
-        localStorage.setItem('FLUX_API_BASE_URL', 'http://127.0.0.1:2915');
+        // Keep API calls on the local backend used by this E2E run.
+        localStorage.setItem('FLUX_API_BASE_URL', 'http://127.0.0.1:18300');
       } catch {
         // ignore storage access errors in restricted contexts
       }
@@ -133,7 +158,7 @@ export async function setupEditorApiMocks(page: Page) {
     });
   });
 
-  await page.route(/\/auth\/user|\/auth\/me/, async (route) => {
+  await page.route(/\/(?:auth\/user|auth\/me|users\/me)/, async (route) => {
     if (isStaticAsset(route.request().url())) return route.continue();
     await route.fulfill({
       status: 200,
@@ -143,6 +168,28 @@ export async function setupEditorApiMocks(page: Page) {
         user: MOCK_USER,
         success: true,
         data: { user: MOCK_USER, ...MOCK_USER },
+      }),
+    });
+  });
+
+  await page.route(/\/users\/settings(?:\?.*)?$/, async (route) => {
+    if (isStaticAsset(route.request().url())) return route.continue();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        settings: {
+          preferences: {
+            onboarding: {
+              completed: true,
+              completedAt: new Date().toISOString(),
+              skipped: false,
+              citationStyle: 'ieee',
+              researchFields: ['computer-systems'],
+            },
+          },
+        },
       }),
     });
   });

@@ -124,7 +124,7 @@ test.describe('Editor Zero-Mock Live Integration Suite', () => {
       page.getByRole('button', { name: 'Sign in', exact: true }).click(),
     ]);
 
-    const editorPath = `/pages/${pageId}`;
+    const editorPath = `/writing/${pageId}`;
     const editorRes = await page.goto(editorPath, { waitUntil: 'domcontentloaded' });
     expect(editorRes?.status()).toBe(200);
 
@@ -164,10 +164,10 @@ test.describe('Editor Zero-Mock Live Integration Suite', () => {
     expect(compileResponse.status()).toBe(200);
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20000 });
 
-    const previewRes = await page.goto(`/pages/${pageId}/preview`, { waitUntil: 'domcontentloaded' });
+    const previewRes = await page.goto(`/writing/${pageId}/preview`, { waitUntil: 'domcontentloaded' });
     expect(previewRes?.status()).toBe(200);
 
-    const historyRes = await page.goto(`/pages/${pageId}/history`, { waitUntil: 'domcontentloaded' });
+    const historyRes = await page.goto(`/writing/${pageId}/history`, { waitUntil: 'domcontentloaded' });
     expect(historyRes?.status()).toBe(200);
 
     expect(pageErrors).toEqual([]);

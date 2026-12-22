@@ -47,7 +47,7 @@ export const docs = {
   updateContent: async (
     docId: string,
     content: string,
-    options?: { expectedRev?: number; expectedVersion?: number },
+    options?: { expectedRev?: number; expectedVersion?: number; spaceId?: string },
   ): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
     const payload = {
@@ -55,7 +55,8 @@ export const docs = {
       ...(options?.expectedRev !== undefined ? { expectedRev: options.expectedRev } : {}),
       ...(options?.expectedVersion !== undefined ? { expectedVersion: options.expectedVersion } : {}),
     };
-    const res = await apiPut<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}`, payload);
+    const query = options?.spaceId ? `?spaceId=${encodeURIComponent(options.spaceId)}` : '';
+    const res = await apiPut<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}${query}`, payload);
     return res.page;
   },
 

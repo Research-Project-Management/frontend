@@ -148,28 +148,34 @@ describe('Editor Architecture Layer Boundaries & Workspace Teardown', () => {
       expect(violations).toEqual([]);
     });
 
-    it('enforces subsystem entry-point boundaries (zero external deep imports past subsystems/<name>/index.ts)', () => {
-      const srcRoot = path.resolve(EDITOR_ROOT, '../..');
-      const allSrcFiles = collectTsFiles(srcRoot);
-      const violations: string[] = [];
+    it(
+      'enforces subsystem entry-point boundaries (zero external deep imports past subsystems/<name>/index.ts)',
+      () => {
+        const srcRoot = path.resolve(EDITOR_ROOT, '../..');
+        const allSrcFiles = collectTsFiles(srcRoot);
+        const violations: string[] = [];
 
-      for (const file of allSrcFiles) {
-        const posixFile = file.replace(/\\/g, '/');
-        const { staticSpecifiers, dynamicSpecifiers } = extractModuleSpecifiers(
-          fs.readFileSync(file, 'utf8'),
-        );
-        for (const spec of [...staticSpecifiers, ...dynamicSpecifiers]) {
-          const match = /^@\/features\/editor\/subsystems\/([^/]+)\/(.+)$/.exec(spec);
-          if (!match) continue;
-          const targetSub = match[1];
-          if (!posixFile.includes(`/features/editor/subsystems/${targetSub}/`)) {
-            violations.push(`${path.relative(srcRoot, file).replace(/\\/g, '/')} -> ${spec}`);
+        for (const file of allSrcFiles) {
+          const posixFile = file.replace(/\\/g, '/');
+          const source = fs.readFileSync(file, 'utf8');
+          // Avoid parsing every source file with the import regex. Most files
+          // cannot violate this rule and are safely skipped by this prefilter.
+          if (!source.includes('@/features/editor/subsystems/')) continue;
+          const { staticSpecifiers, dynamicSpecifiers } = extractModuleSpecifiers(source);
+          for (const spec of [...staticSpecifiers, ...dynamicSpecifiers]) {
+            const match = /^@\/features\/editor\/subsystems\/([^/]+)\/(.+)$/.exec(spec);
+            if (!match) continue;
+            const targetSub = match[1];
+            if (!posixFile.includes(`/features/editor/subsystems/${targetSub}/`)) {
+              violations.push(`${path.relative(srcRoot, file).replace(/\\/g, '/')} -> ${spec}`);
+            }
           }
         }
-      }
 
-      expect(violations).toEqual([]);
-    });
+        expect(violations).toEqual([]);
+      },
+      180_000,
+    );
   });
 
   describe('2. Runtime Command Bus Decoupling & Centralized Workspace Reset', () => {

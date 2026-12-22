@@ -17,7 +17,7 @@
 
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -28,6 +28,7 @@ import { ActivityBar } from './ActivityBar';
 import Topbar from './Topbar';
 import { PrimarySidebar } from './PrimarySidebar';
 import { buildPageScopeHref } from '../core/coordinator/editor-scope';
+import { pagesService } from '@/features/editor/core/sdk';
 import { EditorArea } from '@/features/editor/shell/surface/EditorArea';
 
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
@@ -315,6 +316,34 @@ export function WorkbenchLayout() {
       );
     });
   }, [currentPageId, rootPageId, routeProjectId, router]);
+
+  // Persisted editor changes become history checkpoints after a short idle window.
+  // This keeps history useful without creating a version for every keystroke.
+  const historyCheckpointTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!scopedSpaceId) return undefined;
+
+    const scheduleCheckpoint = () => {
+      if (historyCheckpointTimer.current) {
+        clearTimeout(historyCheckpointTimer.current);
+      }
+      historyCheckpointTimer.current = setTimeout(() => {
+        historyCheckpointTimer.current = null;
+        void pagesService.history
+          .flushHistory(scopedSpaceId, rootPageId ? { pageId: rootPageId } : undefined)
+          .catch(() => null);
+      }, 3500);
+    };
+
+    const unsubscribe = editorCommandBus.subscribe('document:persisted', scheduleCheckpoint);
+    return () => {
+      unsubscribe();
+      if (historyCheckpointTimer.current) {
+        clearTimeout(historyCheckpointTimer.current);
+        historyCheckpointTimer.current = null;
+      }
+    };
+  }, [rootPageId, scopedSpaceId]);
 
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
   const isEditorOnly = layout === 'editor-only';

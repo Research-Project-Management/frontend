@@ -7,7 +7,7 @@
  * Location: `features/editor/subsystems/compiler/ui/hooks/useViewerSyncTeX.ts`
  */
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { usePageStore, useWorkspaceStore, type EditorTab, editorCommandBus, getActiveEditorEngine, workspaceCoordinator } from '@/features/editor/core';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';
 import { useViewerStore } from '@/features/editor/subsystems/compiler/store/viewer.store';
@@ -73,6 +73,12 @@ export function useViewerSyncTeX({
     pageDimensions?.heightPt && pageDimensions.heightPt > 0
       ? pageDimensions.heightPt
       : DEFAULT_PDF_PAGE_HEIGHT_PT;
+  const lastRemoteReverseAtRef = useRef(0);
+  const remoteReverseCacheRef = useRef<{
+    key: string;
+    at: number;
+    result: { sourcePath: string | null; line: number } | null;
+  } | null>(null);
 
   const findPageByBasename = useCallback(
     (basename: string) => {
@@ -200,14 +206,27 @@ export function useViewerSyncTeX({
       let targetLine = line;
 
       // 1. Primary Authority: Backend SyncTeX reverse resolution when page & coordinates are provided
-      if ((pageId || projectId) && pageNum && x !== undefined && y !== undefined && (!targetPath || targetLine < 1)) {
-        // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
-        const remoteRes = await compilerCoordinator
-          .resolveReverseRemote(projectId || 'personal', pageNum, x, y, pageId || undefined)
-          .catch(() => null);
-        if (remoteRes && remoteRes.line) {
-          targetPath = remoteRes.sourcePath;
-          targetLine = remoteRes.line;
+      if ((pageId || projectId) && pageNum && x !== undefined && y !== undefined && targetLine < 1) {
+        const requestKey = `${pageId || projectId}:${pageNum}:${Math.round(x)}:${Math.round(y)}`;
+        const now = Date.now();
+        const cached = remoteReverseCacheRef.current;
+        if (cached && cached.key === requestKey && now - cached.at < 1000) {
+          const cachedResult = cached.result;
+          if (cachedResult?.line) {
+            targetPath = cachedResult.sourcePath;
+            targetLine = cachedResult.line;
+          }
+        } else if (now - lastRemoteReverseAtRef.current >= 200) {
+          lastRemoteReverseAtRef.current = now;
+          // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
+          const remoteRes = await compilerCoordinator
+            .resolveReverseRemote(projectId || 'personal', pageNum, x, y, pageId || undefined)
+            .catch(() => null);
+          remoteReverseCacheRef.current = { key: requestKey, at: Date.now(), result: remoteRes };
+          if (remoteRes?.line) {
+            targetPath = remoteRes.sourcePath;
+            targetLine = remoteRes.line;
+          }
         }
       }
 

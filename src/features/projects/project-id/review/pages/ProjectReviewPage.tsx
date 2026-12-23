@@ -1,14 +1,16 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CircleHelp, MessageSquare, ShieldCheck, X } from 'lucide-react';
+import { Check, CircleHelp, MessageSquare, SquareCheckBig, X } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageContent, PageLayout } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/button';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ApprovalService } from '../../settings/services/approval.service';
 
 export default function ProjectReviewPage() {
@@ -42,31 +44,63 @@ export default function ProjectReviewPage() {
 
   return (
     <PageLayout>
-      <PageHeader title="Review" icon={ShieldCheck} />
+      <PageHeader title="Review" icon={SquareCheckBig} />
       <PageContent maxWidth="lg">
         <div className="space-y-5">
-          <div>
-            <div className="flex items-center gap-1 rounded-md border border-border p-1">
-              <button type="button" onClick={() => setView('pending')} className={`rounded px-2.5 py-1 text-12 ${view === 'pending' ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'}`}>Pending</button>
-              <button type="button" onClick={() => setView('decided')} className={`rounded px-2.5 py-1 text-12 ${view === 'decided' ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'}`}>Decided</button>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-14 font-semibold text-foreground">
+                {view === 'pending' ? 'Pending transition requests' : 'Decided transition requests'}
+              </h2>
+              <p className="mt-0.5 text-12 text-muted-foreground">
+                {view === 'pending'
+                  ? 'Approve a requested transition or send the Work Item back for changes.'
+                  : 'Review the decisions and notes recorded for previous requests.'}
+              </p>
             </div>
-            <h2 className="text-16 font-semibold text-foreground">
-              {view === 'pending' ? 'Pending transition requests' : 'Decided transition requests'}
-            </h2>
-            <p className="mt-1 text-13 text-muted-foreground">
-              {view === 'pending' ? 'Approve a requested transition or send the Work Item back for changes.' : 'Review the decisions and notes recorded for previous requests.'}
-            </p>
+
+            <div className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/30 p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setView('pending')}
+                className={`rounded-sm px-2.5 py-1 text-12 transition-colors cursor-pointer ${
+                  view === 'pending'
+                    ? 'bg-background font-medium text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Pending
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('decided')}
+                className={`rounded-sm px-2.5 py-1 text-12 transition-colors cursor-pointer ${
+                  view === 'decided'
+                    ? 'bg-background font-medium text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Decided
+              </button>
+            </div>
           </div>
 
           {requestsQuery.isLoading ? (
-            <div className="rounded-md border border-border px-5 py-8 text-center text-13 text-muted-foreground">
-              Loading review requests…
+            <div className="space-y-3">
+              {[0, 1, 2].map((idx) => (
+                <Skeleton key={idx} className="h-28 w-full rounded-md" />
+              ))}
             </div>
           ) : requests.length === 0 ? (
-            <div className="rounded-md border border-border px-5 py-10 text-center">
-              <CircleHelp className="mx-auto size-5 text-muted-foreground" strokeWidth={1.6} />
-              <p className="mt-2 text-13 text-muted-foreground">No {view} review requests.</p>
-            </div>
+            <EmptyState
+              variant="default"
+              title={`No ${view} review requests`}
+              description={
+                view === 'pending'
+                  ? 'Transition requests awaiting your review will appear here.'
+                  : 'Completed review decisions will appear here.'
+              }
+            />
           ) : (
             <div className="space-y-3">
               {requests.map((request) => (

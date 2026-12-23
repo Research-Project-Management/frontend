@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronDown,
   PlusCircle,
@@ -92,6 +92,8 @@ function SpaceSquareIcon({
 export default function SpaceSwitcher() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryProjectId = searchParams.get('project');
   const params = useParams<{ projectId?: string }>();
   const { user, logout } = useAuth();
   const { projects = [], isLoading: isLoadingProjects, isError: isProjectsError } = useProjects();
@@ -147,7 +149,7 @@ export default function SpaceSwitcher() {
 
   // Sync URL [projectId] param and personal /settings routes with useSpaceStore
   React.useEffect(() => {
-    const urlSpaceId = params?.projectId;
+    const urlSpaceId = params?.projectId || queryProjectId;
     if (urlSpaceId && urlSpaceId !== 'personal' && urlSpaceId !== 'pages') {
       const matched = projects.find((p) => p.id === urlSpaceId);
       const currentName = activeSpace.type === 'project' ? activeSpace.spaceName : undefined;
@@ -177,6 +179,7 @@ export default function SpaceSwitcher() {
     }
   }, [
     params?.projectId,
+    queryProjectId,
     pathname,
     projects,
     activeSpace,

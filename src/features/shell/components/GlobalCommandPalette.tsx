@@ -22,7 +22,7 @@ import {
   CommandList,
   CommandShortcut,
 } from '@/shared/components/ui/command';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import {
   Dialog,
   DialogContent,
@@ -302,7 +302,7 @@ export function GlobalCommandPalette() {
                 </CommandGroup>
               ))
             ) : showEmptySearchState ? (
-              <WorkspaceEmptyState
+              <EmptyState
                 variant="search"
                 isCompact
                 title="No matching results"

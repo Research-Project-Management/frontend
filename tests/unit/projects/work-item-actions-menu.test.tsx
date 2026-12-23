@@ -203,7 +203,6 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               isResearchDomainsLoading={false}
               createdAt="2026-10-01T00:00:00.000Z"
               lead={{ name: 'Dr. Minh' }}
-              status="active"
               priority="high"
               startDate="2026-10-01"
               targetDate="2027-06-30"
@@ -215,7 +214,6 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
               onInstitutionChange={vi.fn()}
               onResearchDomainsChange={vi.fn()}
               onResearchSubfieldsChange={vi.fn()}
-              onStatusChange={vi.fn()}
               onPriorityChange={vi.fn()}
               onStartDateChange={vi.fn()}
               onTargetDateChange={vi.fn()}
@@ -270,6 +268,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
       archivedAt: '2026-12-02T00:00:00.000Z',
       updatedAt: '2026-12-02T00:00:00.000Z',
       projectId: 'proj-1',
+      spaceId: 'proj-1',
       assignee: {
         id: 'u-1',
         name: 'Farah Patel',

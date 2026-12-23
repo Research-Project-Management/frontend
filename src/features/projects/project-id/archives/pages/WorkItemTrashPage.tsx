@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ProjectArchiveService } from '../services/archive.service';
 
 export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}) {
@@ -45,7 +45,7 @@ export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}
       </header>
       <div className="flex-1 overflow-y-auto p-4">
         {workItems.length === 0 ? (
-          <WorkspaceEmptyState title="Trash is empty" description="Deleted work items will appear here and can be restored." />
+          <EmptyState title="Trash is empty" description="Deleted work items will appear here and can be restored." />
         ) : (
           <div className="divide-y divide-border rounded-md border border-border">
             {workItems.map((item) => (

@@ -19,7 +19,7 @@ import {
   CommandShortcut,
 } from '@/shared/components/ui/command';
 import { ProjectAvatar } from '@/shared/components/icons';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { useTheme, type Theme } from '@/shared/providers/theme-provider';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { MilestoneService } from '@/features/projects/project-id/milestones/services/milestone.service';
@@ -158,7 +158,7 @@ export function PaletteSubViewList({
   );
 
   const renderEmpty = (title: string) => (
-    <WorkspaceEmptyState
+    <EmptyState
       variant="search"
       isCompact
       title={title}

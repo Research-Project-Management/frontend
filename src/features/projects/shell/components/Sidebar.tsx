@@ -7,13 +7,13 @@ import {
   ChevronDown,
   Home,
   UserStar,
-  Compass,
-  Flag,
-  BarChart3,
+  SquareActivity,
+  Diamond,
+  ChartPie,
   MessageSquare,
   PanelLeft,
+  SquareCheckBig,
   ShieldCheck,
-  ClipboardCheck,
   Archive,
   Trash2,
 } from 'lucide-react';
@@ -107,7 +107,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const personalWorkNavItems: NavItem[] = useMemo(
     () => [
       { label: 'Work items', icon: WorkItemsIcon, to: '/work-items', exact: false },
-      { label: 'Milestones', icon: Flag, to: '/milestones', exact: false },
+      { label: 'Milestones', icon: Diamond, to: '/milestones', exact: false },
       { label: 'Archives', icon: Archive, to: '/work-items/archives', exact: false },
       { label: 'Trash', icon: Trash2, to: '/work-items/trash', exact: false },
     ],
@@ -121,21 +121,45 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     const allItems: NavItem[] = [
       {
         label: 'Overview',
-        icon: Compass,
+        icon: SquareActivity,
         to: `/projects/${resolvedProjectId}/overview`,
         moduleKey: 'overview',
-      },
-      {
-        label: 'Analytics',
-        icon: BarChart3,
-        to: `/projects/${resolvedProjectId}/analytics`,
-        moduleKey: 'analytics',
       },
       {
         label: 'Work items',
         icon: WorkItemsIcon,
         to: `/projects/${resolvedProjectId}/work-items`,
         moduleKey: 'work-items',
+      },
+      {
+        label: 'Milestones',
+        icon: Diamond,
+        to: `/projects/${resolvedProjectId}/milestones`,
+        moduleKey: 'milestones',
+      },
+      {
+        label: 'Chat',
+        icon: MessageSquare,
+        to: `/projects/${resolvedProjectId}/chat`,
+        moduleKey: 'messages',
+      },
+      {
+        label: 'Analytics',
+        icon: ChartPie,
+        to: `/projects/${resolvedProjectId}/analytics`,
+        moduleKey: 'analytics',
+      },
+      {
+        label: 'Review',
+        icon: SquareCheckBig,
+        to: `/projects/${resolvedProjectId}/review`,
+        moduleKey: 'review',
+      },
+      {
+        label: 'Closeout',
+        icon: ShieldCheck,
+        to: `/projects/${resolvedProjectId}/closeout`,
+        moduleKey: 'closeout',
       },
       {
         label: 'Archives',
@@ -148,30 +172,6 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         icon: Trash2,
         to: `/projects/${resolvedProjectId}/work-items/trash`,
         moduleKey: 'trash',
-      },
-      {
-        label: 'Milestones',
-        icon: Flag,
-        to: `/projects/${resolvedProjectId}/milestones`,
-        moduleKey: 'milestones',
-      },
-      {
-        label: 'Chat',
-        icon: MessageSquare,
-        to: `/projects/${resolvedProjectId}/chat`,
-        moduleKey: 'messages',
-      },
-      {
-        label: 'Review',
-        icon: ShieldCheck,
-        to: `/projects/${resolvedProjectId}/review`,
-        moduleKey: 'review',
-      },
-      {
-        label: 'Closeout',
-        icon: ClipboardCheck,
-        to: `/projects/${resolvedProjectId}/closeout`,
-        moduleKey: 'closeout',
       },
     ];
 
@@ -289,11 +289,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                     >
                       <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
                       <span className="relative z-10 min-w-0 truncate tracking-tight">
-                        {item.label === 'Archives'
-                          ? 'Work item archives'
-                          : item.label === 'Trash'
-                            ? 'Work item trash'
-                            : item.label}
+                        {item.label}
                       </span>
                     </Link>
                     {item.moduleKey === 'messages' && active && resolvedProjectId && (

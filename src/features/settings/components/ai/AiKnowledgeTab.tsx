@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { getErrorMessage } from '@/shared/lib/utils';
 
 function formatDocSize(bytes?: number): string | null {
@@ -163,7 +163,7 @@ export function AiKnowledgeTab() {
           </div>
         ) : sortedDocuments.length === 0 ? (
           <div className="flex-1 flex items-center justify-center pb-12">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="ai"
               title="No knowledge files"
               description="Upload PDFs, papers, or notes so the assistant can reference them when answering questions."

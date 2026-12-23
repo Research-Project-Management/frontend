@@ -24,7 +24,7 @@ export function ProjectSidebarCard({
   return (
     <aside aria-label="Project details" className="space-y-4">
       {/* Details */}
-      <div className="rounded-md border border-border bg-card p-4 space-y-3">
+      <div className="p-4 space-y-3">
         <h2 className="text-13 font-semibold tracking-tight text-foreground">
           Details
         </h2>
@@ -83,7 +83,7 @@ export function ProjectSidebarCard({
       </div>
 
       {/* Contributors */}
-      <div className="rounded-md border border-border bg-card p-4 space-y-3">
+      <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-13 font-semibold tracking-tight text-foreground">
             Contributors ({members.length})
@@ -99,30 +99,40 @@ export function ProjectSidebarCard({
         {members.length === 0 ? (
           <p className="text-12 text-muted-foreground">No members</p>
         ) : (
-          <div className="divide-y divide-border/60">
-            {members.map((m) => (
-              <div
-                key={m.userId}
-                className="py-2 first:pt-0.5 last:pb-0 flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Avatar className="size-6 shrink-0">
-                    {m.avatarUrl && (
-                      <AvatarImage src={m.avatarUrl} alt={m.name} />
-                    )}
-                    <AvatarFallback className="text-10">
-                      {(m.name || 'M').slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="text-12 font-medium text-foreground truncate">
-                    {m.name}
+          <div className="space-y-2">
+            <div className="divide-y divide-border/60">
+              {members.slice(0, 5).map((m) => (
+                <div
+                  key={m.userId}
+                  className="py-2 first:pt-0.5 last:pb-0 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar className="size-6 shrink-0">
+                      {m.avatarUrl && (
+                        <AvatarImage src={m.avatarUrl} alt={m.name} />
+                      )}
+                      <AvatarFallback className="text-10">
+                        {(m.name || 'M').slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-12 font-medium text-foreground truncate">
+                      {m.name}
+                    </span>
+                  </div>
+                  <span className="text-11 text-muted-foreground capitalize shrink-0">
+                    {m.role}
                   </span>
                 </div>
-                <span className="text-11 text-muted-foreground capitalize shrink-0">
-                  {m.role}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+            {members.length > 5 && (
+              <Link
+                href={`/projects/${project.id}/settings/members`}
+                className="block pt-1 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                +{members.length - 5} more · View all {members.length}
+              </Link>
+            )}
           </div>
         )}
       </div>

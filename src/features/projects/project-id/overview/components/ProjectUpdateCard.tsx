@@ -13,12 +13,9 @@ export function ProjectUpdateCard({ update }: ProjectUpdateCardProps) {
       aria-label="Latest project update"
       className="rounded-md border border-border bg-card p-4 space-y-3"
     >
-      <div className="flex items-center gap-2">
-        <Clock3 className="size-4 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-13 font-semibold tracking-tight text-foreground">
-          Latest project update
-        </h2>
-      </div>
+      <h2 className="text-13 font-semibold tracking-tight text-foreground">
+        Latest project update
+      </h2>
 
       {update ? (
         <div className="space-y-1.5">

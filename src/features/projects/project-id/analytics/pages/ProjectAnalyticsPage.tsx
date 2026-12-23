@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { AttentionNeededCard } from '../components/AttentionNeededCard';
@@ -160,7 +160,7 @@ export function ProjectAnalyticsPage() {
       </header>
 
       {isError ? (
-        <WorkspaceErrorState
+        <ErrorState
           title="Unable to load project analytics"
           description={error?.message ?? 'Please try again.'}
           action={

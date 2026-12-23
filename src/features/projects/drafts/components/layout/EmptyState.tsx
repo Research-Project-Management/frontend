@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState as SharedEmptyState } from '@/shared/components/ui/EmptyState';
 
 const ILLUSTRATION_COLOR_TOKEN_MAP = {
   fill: {
@@ -295,7 +295,7 @@ export interface EmptyStateProps {
 
 export const EmptyState: React.FC<EmptyStateProps> = ({ className }) => {
   return (
-    <WorkspaceEmptyState
+    <SharedEmptyState
       title="Half-written work items"
       description="To try this out, start adding a work item and leave it mid-way or create your first draft. 😉"
       illustration={

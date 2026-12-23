@@ -276,8 +276,8 @@ export function GeneralDetails({
             value={institution}
             onChange={(e) => onInstitutionChange?.(e.target.value)}
             maxLength={150}
-            placeholder="e.g. AI & Systems Lab"
-            className="h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring"
+            placeholder="Enter institution or lab name"
+            className="h-9 text-13 rounded-md border-border bg-background px-3 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 

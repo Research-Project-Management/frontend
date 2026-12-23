@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Search, X, Loader2, MessageSquare, StickyNote } from 'lucide-react';
+import { Plus, Search, X, Loader2, MessageCircle, StickyNote } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useChatBadgeCounts } from '@/features/chat/hooks/use-chat-queries';
 import { useSticky } from '@/features/projects/stickies/hooks/use-sticky';
@@ -281,7 +281,7 @@ export default function StickyDock({
                     )}
                     aria-label="Chat"
                   >
-                    <MessageSquare className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
+                    <MessageCircle className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
                     {totalBadgeCount > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-primary text-primary-foreground font-mono text-9 font-semibold leading-none pointer-events-none">
                         {totalBadgeCount > 99 ? '99+' : totalBadgeCount}

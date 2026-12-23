@@ -50,16 +50,9 @@ export function ProjectAttentionCard({
       aria-label="Project attention"
       className="rounded-md border border-border bg-card p-4 space-y-3"
     >
-      <div className="flex items-center gap-2">
-        {items.length > 0 ? (
-          <AlertTriangle className="size-4 text-warning" aria-hidden="true" />
-        ) : (
-          <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-        )}
-        <h2 className="text-13 font-semibold tracking-tight text-foreground">
-          {items.length > 0 ? 'Needs attention' : 'Project health'}
-        </h2>
-      </div>
+      <h2 className="text-13 font-semibold tracking-tight text-foreground">
+        {items.length > 0 ? 'Needs attention' : 'Project health'}
+      </h2>
 
       {items.length === 0 ? (
         <p className="text-12 text-muted-foreground">

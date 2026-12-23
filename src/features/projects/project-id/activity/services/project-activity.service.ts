@@ -5,7 +5,9 @@ export interface ProjectActivityFilters {
   page?: number;
   limit?: number;
   entityType?: string;
+  entityTypes?: string[];
   actorId?: string;
+  actorIds?: string[];
   from?: string;
   to?: string;
 }
@@ -25,10 +27,14 @@ export const ProjectActivityService = {
     const params: Record<string, string | number> = {};
     if (filters.page !== undefined) params.page = filters.page;
     if (filters.limit !== undefined) params.limit = filters.limit;
-    if (filters.entityType && filters.entityType !== 'all') {
+    if (filters.entityTypes && filters.entityTypes.length > 0) {
+      params.entityTypes = filters.entityTypes.join(',');
+    } else if (filters.entityType && filters.entityType !== 'all') {
       params.entityType = filters.entityType;
     }
-    if (filters.actorId && filters.actorId !== 'all') {
+    if (filters.actorIds && filters.actorIds.length > 0) {
+      params.actorIds = filters.actorIds.join(',');
+    } else if (filters.actorId && filters.actorId !== 'all') {
       params.actorId = filters.actorId;
     }
     if (filters.from) params.from = filters.from;

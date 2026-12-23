@@ -6,7 +6,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { GeneralBanner } from '../components/general/Banner';
 import { GeneralDetails } from '../components/general/Details';
 import { GeneralDanger } from '../components/general/Danger';
@@ -85,7 +85,7 @@ export default function GeneralPage() {
       <PageLayout>
         <PageHeader title="General" icon={SlidersHorizontal} />
         <PageContent maxWidth="md">
-          <WorkspaceErrorState
+          <ErrorState
             title="Unable to load settings"
             description="Could not fetch project settings."
           />

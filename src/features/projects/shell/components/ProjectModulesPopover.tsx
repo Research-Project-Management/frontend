@@ -3,10 +3,10 @@
 import React from 'react';
 import {
   Flag,
-  MessageSquare,
+  MessageCircle,
   SlidersHorizontal,
-  ShieldCheck,
-  ClipboardCheck,
+  FileCheck2,
+  PackageCheck,
   Archive,
   Trash2,
 } from 'lucide-react';
@@ -47,26 +47,26 @@ const MODULE_OPTIONS: ModuleOption[] = [
   {
     id: 'chat',
     label: 'Chat',
-    icon: MessageSquare,
+    icon: MessageCircle,
   },
   {
     id: 'review',
     label: 'Review',
-    icon: ShieldCheck,
+    icon: FileCheck2,
   },
   {
     id: 'closeout',
     label: 'Closeout',
-    icon: ClipboardCheck,
+    icon: PackageCheck,
   },
   {
     id: 'archives',
-    label: 'Archived work items',
+    label: 'Archives',
     icon: Archive,
   },
   {
     id: 'trash',
-    label: 'Work item trash',
+    label: 'Trash',
     icon: Trash2,
   },
 ];

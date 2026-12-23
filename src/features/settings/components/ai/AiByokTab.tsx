@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import {
   Select,
   SelectContent,
@@ -307,7 +307,7 @@ export function AiByokTab() {
 
         {savedList.length === 0 ? (
           <div className="flex-1 flex items-center justify-center pb-12">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="ai"
               title="No API keys added"
               description="Using the default AI service. Add a personal key to route requests through your own provider account."

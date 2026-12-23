@@ -12,8 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -269,7 +269,7 @@ export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {
         {isLoading ? (
           <WorkspaceRowListSkeleton variant="work-items" rows={6} />
         ) : isError && milestones.length === 0 ? (
-          <WorkspaceErrorState
+          <ErrorState
             title="Unable to load milestones"
             error={error}
             action={
@@ -300,7 +300,7 @@ export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {
             </div>
           ) : (
             <div className="flex h-full min-h-[360px] items-center justify-center">
-              <WorkspaceEmptyState variant="milestones" />
+              <EmptyState variant="milestones" />
             </div>
           )
         ) : (

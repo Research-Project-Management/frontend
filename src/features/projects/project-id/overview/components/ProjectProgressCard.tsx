@@ -40,14 +40,11 @@ export function ProjectProgressCard({
   return (
     <section
       aria-label="Project progress"
-      className="rounded-md border border-border bg-card p-4"
+      className="p-4"
     >
-      <div className="flex items-center gap-2 mb-3">
-        <CheckCircle2 className="size-4 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-13 font-semibold tracking-tight text-foreground">
-          Project progress
-        </h2>
-      </div>
+      <h2 className="text-13 font-semibold tracking-tight text-foreground mb-3">
+        Project progress
+      </h2>
       <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
         {items.map(({ label, value, detail, href, icon: Icon }) => (
           <Link
@@ -60,7 +57,7 @@ export function ProjectProgressCard({
               <span className="text-11">{label}</span>
             </div>
             <p className="mt-1 text-xl font-semibold tabular-nums text-foreground group-hover:text-primary transition-colors">
-              {value}
+              {value.toLocaleString()}
             </p>
             <p className="text-11 text-muted-foreground">{detail}</p>
           </Link>

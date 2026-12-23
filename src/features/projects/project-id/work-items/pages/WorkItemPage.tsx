@@ -30,7 +30,7 @@ import type {
   Priority,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   WorkspaceRowListSkeleton,
   WorkspaceBoardSkeleton,
@@ -659,7 +659,7 @@ export function WorkItemPage({
             <WorkspaceBoardSkeleton columns={4} />
           )
         ) : isError && allItems.length === 0 ? (
-          <WorkspaceErrorState
+          <ErrorState
             title="Unable to load work items"
             error={error}
             action={

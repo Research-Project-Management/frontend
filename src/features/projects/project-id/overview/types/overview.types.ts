@@ -86,6 +86,8 @@ export interface ProjectOverview {
   milestoneFocus: OverviewMilestoneFocus[];
   latestProjectUpdate: OverviewProjectUpdate | null;
   experiments: OverviewExperimentSummary;
+  library?: { total: number };
+  pages?: { total: number };
 }
 
 export type ProjectOverviewData = ProjectOverview;

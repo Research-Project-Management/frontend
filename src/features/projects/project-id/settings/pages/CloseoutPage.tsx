@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, LockKeyhole } from 'lucide-react';
+import { CheckCircle2, Info, ShieldCheck } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { PageContent, PageLayout } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 import {
@@ -32,7 +33,7 @@ export default function CloseoutPage() {
   });
   return (
     <PageLayout>
-      <PageHeader title="Closeout" icon={ClipboardCheck} />
+      <PageHeader title="Closeout" icon={ShieldCheck} />
       <PageContent maxWidth="md">
         {query.isLoading ? (
           <div className="space-y-4">
@@ -50,7 +51,10 @@ export default function CloseoutPage() {
             queryClient={queryClient}
           />
         ) : (
-          <p className="text-13 text-muted-foreground">Unable to load closeout.</p>
+          <ErrorState
+            title="Unable to load closeout"
+            description="An issue occurred while loading closeout."
+          />
         )}
       </PageContent>
     </PageLayout>
@@ -90,55 +94,109 @@ function CloseoutEditor({
   });
 
   return (
-    <div className="space-y-6 pb-8">
-      <section className="rounded-md border border-border bg-background p-5">
-        <div className="flex items-start gap-3">
-          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
-          <div>
-            <h2 className="text-14 font-semibold text-foreground">
-              {hasCloseout ? 'Project closed out' : 'Closeout record'}
-            </h2>
-            <p className="mt-1 text-13 leading-5 text-muted-foreground">
-              Record the final outcome of the research project here. Saving a draft is
-              available at any time; completing closeout requires the Project state to be Completed.
-            </p>
-          </div>
-        </div>
-      </section>
+    <div className="space-y-6 pb-10">
+      <div className="space-y-1">
+        <h2 className="text-14 font-semibold text-foreground">
+          {hasCloseout ? 'Project closed out' : 'Closeout record'}
+        </h2>
+        <p className="text-12 text-muted-foreground leading-relaxed">
+          Record the final outcome of the research project. You can save a draft at any time.
+        </p>
+      </div>
 
-      <section className="space-y-4 rounded-md border border-border bg-background p-5">
+      {hasCloseout ? (
+        <div className="flex items-center justify-between gap-2.5 rounded-md border border-border bg-muted/30 px-3.5 py-2.5 text-12 text-foreground">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="size-4 shrink-0 text-success" strokeWidth={1.75} />
+            <span>This project has been closed out. You can still update the record below.</span>
+          </div>
+          {closeout?.closedAt && (
+            <span className="text-11 text-muted-foreground tabular-nums shrink-0">
+              {new Date(closeout.closedAt).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+          )}
+        </div>
+      ) : !isCompleted ? (
+        <div className="flex items-center gap-2.5 rounded-md border border-border bg-muted/30 px-3.5 py-2.5 text-12 text-muted-foreground">
+          <Info className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+          <span>Move the project state to Completed before completing its closeout.</span>
+        </div>
+      ) : null}
+
+      <div className="space-y-5">
         <label className="block space-y-1.5">
           <span className="text-12 font-medium text-foreground">Final summary</span>
-          <Textarea disabled={!canManageCloseout} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Summarize what the project established." rows={5} />
+          <Textarea
+            disabled={!canManageCloseout}
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            placeholder="Summarize what the project established..."
+            rows={4}
+            className="bg-background text-13 resize-y"
+          />
         </label>
+
         <label className="block space-y-1.5">
           <span className="text-12 font-medium text-foreground">Outcomes and conclusions</span>
-          <Textarea disabled={!canManageCloseout} value={outcomes} onChange={(event) => setOutcomes(event.target.value)} placeholder="Capture conclusions, limitations, and next steps." rows={5} />
+          <Textarea
+            disabled={!canManageCloseout}
+            value={outcomes}
+            onChange={(event) => setOutcomes(event.target.value)}
+            placeholder="Capture conclusions, limitations, and next steps..."
+            rows={4}
+            className="bg-background text-13 resize-y"
+          />
         </label>
+
         <label className="block space-y-1.5">
-          <span className="text-12 font-medium text-foreground">Deliverables</span>
-          <span className="block text-12 text-muted-foreground">One deliverable per line.</span>
-          <Textarea disabled={!canManageCloseout} value={deliverables} onChange={(event) => setDeliverables(event.target.value)} placeholder="Final paper\nDataset\nReproducible experiment" rows={5} />
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-12 font-medium text-foreground">Deliverables</span>
+            <span className="text-11 text-muted-foreground">One per line</span>
+          </div>
+          <Textarea
+            disabled={!canManageCloseout}
+            value={deliverables}
+            onChange={(event) => setDeliverables(event.target.value)}
+            placeholder={'Final paper\nDataset\nReproducible experiment'}
+            rows={4}
+            className="bg-background text-13 resize-y"
+          />
         </label>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="outline" size="sm" disabled={!canManageCloseout || saveMutation.isPending} onClick={() => saveMutation.mutate(false)}>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <p className="text-12 text-muted-foreground">
+          {!canManageCloseout
+            ? 'Only project managers can edit this closeout record.'
+            : ''}
+        </p>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!canManageCloseout || saveMutation.isPending}
+            onClick={() => saveMutation.mutate(false)}
+            className="h-8 px-3 text-12"
+          >
             Save draft
           </Button>
-          <Button type="button" size="sm" disabled={!canManageCloseout || !isCompleted || saveMutation.isPending} onClick={() => saveMutation.mutate(true)}>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canManageCloseout || !isCompleted || saveMutation.isPending}
+            onClick={() => saveMutation.mutate(true)}
+            className="h-8 px-3 text-12"
+          >
             {hasCloseout ? 'Update closeout' : 'Complete closeout'}
           </Button>
         </div>
-        {!isCompleted && (
-          <p className="text-right text-12 text-muted-foreground">
-            Move the project to Completed before completing its closeout.
-          </p>
-        )}
-        {!canManageCloseout && (
-          <p className="text-right text-12 text-muted-foreground">
-            You can view this closeout record, but only project managers can edit it.
-          </p>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

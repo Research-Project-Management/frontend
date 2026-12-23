@@ -11,8 +11,8 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { ProjectAvatar } from '@/shared/components/icons';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
@@ -106,7 +106,7 @@ export function ProjectInvitesModal({
             </div>
           ) : isError && invitations.length === 0 ? (
             <div className="h-full flex items-center justify-center">
-              <WorkspaceErrorState
+              <ErrorState
                 isCompact
                 title="Unable to load invitations"
                 error={error}
@@ -119,7 +119,7 @@ export function ProjectInvitesModal({
             </div>
           ) : invitations.length === 0 ? (
             <div className="h-full flex items-center justify-center">
-              <WorkspaceEmptyState
+              <EmptyState
                 isCompact
                 variant="projects"
                 title="No pending invitations"

@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ExperimentSdkIcon } from '@/shared/components/icons';
 import { useTokensCoordinator } from '@/features/experiments/subsystems/telemetry/core/token.coordinator';
@@ -129,7 +129,7 @@ export function ExperimentSdkDetailView({ onBack }: ExperimentSdkDetailViewProps
         {isLoading ? (
           <WorkspaceRowListSkeleton rows={4} variant="work-items" />
         ) : visibleTokens.length === 0 ? (
-          <WorkspaceEmptyState
+          <EmptyState
             variant="experiments"
             title="No active SDK tokens"
             description="Issue a scoped ingestion token to push runs, step metrics, and console logs from external Python scripts."

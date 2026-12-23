@@ -3,7 +3,7 @@
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState as SharedEmptyState } from '@/shared/components/ui/EmptyState';
 import {
   YourWorkSummaryIllustration,
   YourWorkAssignedIllustration,
@@ -122,7 +122,7 @@ export function EmptyState({
     ) : undefined;
 
   return (
-    <WorkspaceEmptyState
+    <SharedEmptyState
       title={displayTitle}
       description={displayDescription}
       illustration={

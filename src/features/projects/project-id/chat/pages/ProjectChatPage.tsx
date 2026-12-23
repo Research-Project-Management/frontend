@@ -7,8 +7,8 @@ import { Check, ChevronDown, Hash, Plus } from 'lucide-react';
 import { getChatLastChannelKey, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -195,7 +195,7 @@ export function ProjectChatPage() {
             }
           />
         ) : isChannelsError ? (
-          <WorkspaceErrorState
+          <ErrorState
             title="Unable to load discussions"
             error={channelsError}
             action={
@@ -205,7 +205,7 @@ export function ProjectChatPage() {
             }
           />
         ) : (
-          <WorkspaceEmptyState
+          <EmptyState
             variant="document"
             title="No discussions yet"
             description="Start conversations and share ideas with team members working on this project."

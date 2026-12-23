@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, Flag } from 'lucide-react';
+import { ArrowRight, CalendarDays, Flag } from 'lucide-react';
 import type { OverviewMilestoneFocus } from '../types/overview.types';
 
 interface MilestoneFocusCardProps {
@@ -42,7 +42,7 @@ export function MilestoneFocusCard({
           href={`/projects/${projectId}/milestones`}
           className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          View all
+          <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
 

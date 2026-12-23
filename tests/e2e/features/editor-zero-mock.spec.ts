@@ -124,6 +124,11 @@ test.describe('Editor Zero-Mock Live Integration Suite', () => {
       page.getByRole('button', { name: 'Sign in', exact: true }).click(),
     ]);
 
+    const skipOnboarding = page.getByRole('button', { name: 'Skip for now' });
+    if (await skipOnboarding.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await skipOnboarding.click();
+    }
+
     const editorPath = `/writing/${pageId}`;
     const editorRes = await page.goto(editorPath, { waitUntil: 'domcontentloaded' });
     expect(editorRes?.status()).toBe(200);

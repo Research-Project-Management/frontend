@@ -167,7 +167,6 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
         researchSubfields={[]}
         researchDomainOptions={[]}
         isResearchDomainsLoading={false}
-        status="active"
         priority="low"
         isSaving={false}
         hasChanges={false}

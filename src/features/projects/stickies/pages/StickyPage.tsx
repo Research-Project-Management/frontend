@@ -23,7 +23,7 @@ import {
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import TopBar from '../components/layout/TopBar';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 
 const copy = {
   title: "Stickies",
@@ -60,7 +60,7 @@ export default function StickyPage() {
         {state.status.isLoading ? (
           <WorkspaceCardGridSkeleton variant="stickies" count={10} />
         ) : state.items.length === 0 ? (
-          <WorkspaceEmptyState
+          <EmptyState
             variant={searchQuery ? 'search' : 'stickies'}
             title={searchQuery ? 'No stickies match your search' : 'No stickies yet'}
             description={

@@ -115,7 +115,6 @@ export function Item({
       <td className="py-2.5 px-4">
         <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
           {roleLabel}
-          {isLead && <Star className="size-3 text-primary fill-primary" aria-label="Project lead" />}
         </span>
       </td>
 

@@ -47,7 +47,7 @@ const ConfirmDeleteDialog = dynamic(
 );
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   Tag,
   Search,
@@ -614,7 +614,7 @@ export default function LabelPage() {
       <PageLayout>
         <PageHeader title="Labels" icon={Tag} />
         <PageContent maxWidth="lg">
-          <WorkspaceErrorState
+          <ErrorState
             title="Unable to load project labels"
             description="Could not fetch project labels."
           />

@@ -11,8 +11,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Progress } from '@/shared/components/ui/progress';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
@@ -70,7 +70,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load protocols"
         description="An error occurred while loading standardized lab protocols."
         error={error instanceof Error ? error : new Error('Failed to load protocols')}
@@ -81,7 +81,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   if (visibleProtocols.length === 0) {
     if (searchQuery.trim()) {
       return (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="search"
           title="No matching protocols"
           description="No lab protocols match your current search query."
@@ -89,7 +89,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
       );
     }
     return (
-      <WorkspaceEmptyState
+      <EmptyState
         variant="experiments"
         title="No research protocols defined"
         description="Document repeatable experimental procedures and step-by-step verification checklists."

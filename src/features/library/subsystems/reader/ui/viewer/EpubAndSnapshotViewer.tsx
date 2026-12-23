@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue } from 'react';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { cn } from '@/shared/lib/utils';
 import { useReaderDocumentBlobLoader } from '@/features/library/subsystems/reader/core/use-reader';
 import {
@@ -511,7 +511,7 @@ export function EpubAndSnapshotViewer({
               dangerouslySetInnerHTML={{ __html: renderedSnapshotHtml }}
             />
           ) : (
-            <WorkspaceEmptyState
+            <EmptyState
               variant="document"
               title="Empty snapshot content"
               description="This web snapshot does not contain any readable HTML content."

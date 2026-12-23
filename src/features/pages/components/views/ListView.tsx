@@ -139,14 +139,14 @@ export const ListView = React.memo(function ListView({
     <>
     <div className="flex-1 w-full overflow-x-auto select-none scrollbar-none pb-8 touch-pan-x">
       <table className="w-full min-w-[780px] table-fixed text-left border-collapse">
-        {/* Proportions: 46% Title | 10% Status | 15% Author | 15% Labels | 10% Updated | 4% Actions */}
+        {/* Proportions: 42% Title | 11% Status | 15% Author | 16% Labels | 12% Updated | 72px Actions */}
         <colgroup>
-          <col style={{ width: isProjectMode ? '38%' : '48%' }} />
-          <col style={{ width: isProjectMode ? '12%' : '16%' }} />
+          <col style={{ width: isProjectMode ? '42%' : '50%' }} />
+          <col style={{ width: isProjectMode ? '11%' : '14%' }} />
           {isProjectMode && <col style={{ width: '15%' }} />}
-          <col style={{ width: isProjectMode ? '17%' : '20%' }} />
-          <col style={{ width: isProjectMode ? '14%' : '12%' }} />
-          <col style={{ width: '4%' }} />
+          <col style={{ width: isProjectMode ? '16%' : '20%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '72px' }} />
         </colgroup>
 
         <thead className="sticky top-0 z-10 bg-card select-none">
@@ -234,7 +234,7 @@ export const ListView = React.memo(function ListView({
             </th>
 
             {/* Actions Header */}
-            <th className="px-2 min-w-[44px] h-8 py-0 align-middle text-right bg-card border-b border-border" />
+            <th className="px-2 min-w-[72px] h-8 py-0 align-middle text-right bg-card border-b border-border" />
           </tr>
         </thead>
 
@@ -383,8 +383,8 @@ export const ListView = React.memo(function ListView({
                         className={cn(
                           'p-0 size-6 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                           starredPageIds?.has(page.id)
-                            ? 'text-warning opacity-100 hover:bg-muted'
-                            : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:text-foreground hover:bg-muted',
+                            ? 'text-warning opacity-100 hover:bg-accent'
+                            : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:text-foreground hover:bg-accent',
                         )}
                       >
                         <Star
@@ -400,7 +400,7 @@ export const ListView = React.memo(function ListView({
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon"
                           type="button"
-                          className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
+                          className="p-0 relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-accent data-[state=open]:text-foreground transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                           aria-label={`Options for ${page.title}`}
                         >
                           <MoreHorizontal className="size-3.5 shrink-0" />

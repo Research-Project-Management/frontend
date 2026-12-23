@@ -18,7 +18,7 @@
 import React from 'react';
 import { FileCode2 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import {
   ResizablePanelGroup,
@@ -59,7 +59,7 @@ interface EmptyEditorStateProps {
 
 function EmptyEditorState({ onOpenDefaultFile, fileName = DEFAULT_MAIN_FILE }: EmptyEditorStateProps) {
   return (
-    <WorkspaceEmptyState
+    <EmptyState
       variant="document"
       title="No file open"
       description="Select a document from the Files explorer or reopen the default document to start writing."
@@ -276,7 +276,11 @@ export function EditorArea() {
   if (!activePage) {
     return (
       <div className="flex items-center justify-center h-full bg-canvas">
-        <p className="text-muted-foreground text-sm">Page not found</p>
+        <EmptyState
+          variant="files"
+          title="No file open"
+          description="Select or create a file in the explorer to start editing."
+        />
       </div>
     );
   }

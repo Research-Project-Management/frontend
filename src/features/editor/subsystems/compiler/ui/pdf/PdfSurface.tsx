@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * PdfSurface.tsx
@@ -26,8 +26,8 @@ import {
 } from '@/features/editor/subsystems/compiler/synctex/synctex';
 import { compilerCoordinator } from '@/features/editor/subsystems/compiler/coordinator/compiler.coordinator';
 import { cn } from '@/shared/lib/utils';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { useViewerStore } from '@/features/editor/subsystems/compiler/store/viewer.store';
 
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -356,7 +356,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       )}
     >
       {!pdfUrl ? (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="preview"
           className={invertColors ? 'dark bg-background text-foreground' : undefined}
         />
@@ -372,7 +372,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
             </div>
           }
           error={
-            <WorkspaceErrorState
+            <ErrorState
               title="Failed to load PDF file"
               description="An issue occurred while rendering the compiled document canvas."
               error={docLoadError ?? new Error('The compiled PDF document could not be decoded by the viewer engine.')}

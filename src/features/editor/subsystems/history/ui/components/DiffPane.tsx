@@ -8,8 +8,8 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import { cn } from '@/shared/lib/utils';
 import type { ProjectDiffResponse } from '@/features/editor/domain/types/history.types';
@@ -100,7 +100,7 @@ export function DiffPane({
   if (error) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <WorkspaceErrorState
+        <ErrorState
           title="Failed to load diff"
           description="Could not compute differences between the selected versions."
           error={toErrorProp(error)}
@@ -119,7 +119,7 @@ export function DiffPane({
   if (!diffData || diffData.files.length === 0) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <WorkspaceEmptyState
+        <EmptyState
           variant="document"
           title="No differences detected"
           description={
@@ -215,7 +215,7 @@ export function DiffPane({
         {/* Diff Viewer Area */}
         <div className="flex-1 p-3 overflow-hidden min-h-0">
           {!activeFileDiff ? (
-            <WorkspaceEmptyState
+            <EmptyState
               isCompact
               variant="document"
               title="No file selected"

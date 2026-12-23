@@ -15,7 +15,7 @@ import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptyState';
 import { EditTemplateModal } from '@/features/pages/components/modals/EditTemplateModal';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -268,7 +268,7 @@ export function TemplatesView({
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load templates"
         description="An issue occurred while loading templates. Please try again."
         error={error}

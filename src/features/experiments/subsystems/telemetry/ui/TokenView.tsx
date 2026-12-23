@@ -10,8 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { useTokensCoordinator } from '../core/token.coordinator';
 import { formatShortDate } from '../core/token.vm';
@@ -33,7 +33,7 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load SDK tokens"
         description="An error occurred while fetching ingestion tokens."
         error={error instanceof Error ? error : new Error('Failed to load tokens')}
@@ -44,7 +44,7 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
   if (visibleTokens.length === 0) {
     if (searchQuery.trim()) {
       return (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="search"
           title="No matching SDK tokens"
           description="No ingestion tokens match your current search query."
@@ -52,7 +52,7 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
       );
     }
     return (
-      <WorkspaceEmptyState
+      <EmptyState
         variant="experiments"
         title="No active SDK tokens"
         description="Issue a scoped ingestion token to push runs, step metrics, and console logs from external Python scripts."

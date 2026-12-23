@@ -20,6 +20,12 @@ export interface SdkSnippetParams {
   experimentId: string;
 }
 
+function requireApiBaseUrl(value: string): string {
+  const base = value.trim().replace(/\/$/, '');
+  if (!base) throw new Error('API base URL is required to build an SDK snippet');
+  return base;
+}
+
 export function filterTokens(
   tokens: readonly IngestionTokenItem[],
   query: string,
@@ -32,7 +38,7 @@ export function filterTokens(
 }
 
 export function buildPythonIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     `# Zero-dependency offline-spooled SDK: curl -fsSLO "${base}/api/v1/experiments/ingest/sdk/flux_exp.py"`,
     'import flux_exp',
@@ -57,7 +63,7 @@ export function buildPythonIngestionSnippet(params: SdkSnippetParams): string {
 }
 
 export function buildTypeScriptIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     `const FLUX_URL = "${base}/api/v1/experiments/ingest";`,
     `const HEADERS = { "Content-Type": "application/json", "x-experiment-token": "${params.token}" };`,
@@ -85,7 +91,7 @@ export function buildTypeScriptIngestionSnippet(params: SdkSnippetParams): strin
 }
 
 export function buildGoIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     'package main',
     '',
@@ -105,7 +111,7 @@ export function buildGoIngestionSnippet(params: SdkSnippetParams): string {
 }
 
 export function buildRustIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     'use reqwest::Client;',
     'use serde_json::json;',
@@ -122,7 +128,7 @@ export function buildRustIngestionSnippet(params: SdkSnippetParams): string {
 }
 
 export function buildCurlIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     `FLUX_URL="${base}/api/v1/experiments/ingest"`,
     `TOKEN="${params.token}"`,
@@ -147,7 +153,7 @@ export function buildCurlIngestionSnippet(params: SdkSnippetParams): string {
 }
 
 export function buildColabKaggleIngestionSnippet(params: SdkSnippetParams): string {
-  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  const base = requireApiBaseUrl(params.apiBaseUrl);
   return [
     `# Run inside Google Colab or Kaggle Notebook cell`,
     `!curl -fsSLO "${base}/api/v1/experiments/ingest/sdk/flux_exp.py"`,

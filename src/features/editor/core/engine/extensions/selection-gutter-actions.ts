@@ -225,9 +225,8 @@ function createSelectionGutterActionsPlugin() {
               ? coords.top - editorRect.top - pillHeight - gap
               : this.computeFallbackLineTop(view, pos) - pillHeight - gap;
 
-          const fitsBelow =
-            editorRect.height <= 0 || belowTop + pillHeight <= editorRect.height - 4;
-          const rawTop = fitsBelow ? belowTop : aboveTop;
+          const fitsAbove = aboveTop >= 4;
+          const rawTop = fitsAbove ? aboveTop : belowTop;
           const top =
             editorRect.height > 0
               ? Math.max(4, Math.min(rawTop, Math.max(4, editorRect.height - pillHeight - 4)))

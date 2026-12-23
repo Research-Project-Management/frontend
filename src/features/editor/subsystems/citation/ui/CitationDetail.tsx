@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import {
   formatCitationTypeBadge,
@@ -18,7 +18,7 @@ export function CitationDetailPane({ entry }: CitationDetailPaneProps) {
   if (!entry) {
     return (
       <aside className="hidden lg:flex lg:w-[300px] xl:w-[380px] max-w-[36%] shrink-0 min-w-0 flex-col items-center justify-center border-l border-border bg-muted/10 px-6 text-center select-none">
-        <WorkspaceEmptyState
+        <EmptyState
           variant="citations"
           isCompact
           title="No reference selected"

@@ -1,60 +1,18 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { LogAiFixPanel } from './AiFixPanel';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import { Button } from '@/shared/components/ui/button';
 
-function LogSeverityIcon({ type }: { type: 'error' | 'warning' | 'badbox' }) {
-  if (type === 'error') {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="size-3.5 shrink-0 text-destructive"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle cx="8" cy="8" r="6" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.4" />
-        <path d="M5.75 5.75L10.25 10.25M10.25 5.75L5.75 10.25" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (type === 'warning') {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="size-3.5 shrink-0 text-warning"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M8 2.4L13.6 12.6a.75.75 0 0 1-.65 1.1H3.05a.75.75 0 0 1-.65-1.1L8 2.4Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-        <path d="M8 6.2V9.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="8" cy="11.35" r="0.75" fill="currentColor" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className="size-3.5 shrink-0 text-muted-foreground"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M5.5 8H10.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
+const SEVERITY_ACCENT_CLASS: Record<'error' | 'warning' | 'badbox', string> = {
+  error: 'border-l-destructive',
+  warning: 'border-l-warning',
+  badbox: 'border-l-muted-foreground/40',
+};
 
 export interface CompilerLogEntryRowProps {
   id?: string;
@@ -145,46 +103,34 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
           : undefined
       }
       className={cn(
-        'flex flex-col gap-1.5 px-3 py-2.5 border-b border-border last:border-b-0 transition-colors',
+        'flex flex-col gap-1.5 px-3 py-2.5 border-b border-border border-l-2 last:border-b-0 transition-colors',
+        SEVERITY_ACCENT_CLASS[type],
         isClickable && 'cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/70 outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset',
       )}
     >
-      <div className="flex items-start gap-2">
-        <Button variant="ghost"
-          type="button"
-          aria-label={
-            hasExpandableContent
-              ? isExpanded
-                ? 'Collapse details'
-                : 'Expand details'
-              : type === 'error'
-                ? 'Error'
-                : type === 'warning'
-                  ? 'Warning'
-                  : 'Info'
-          }
-          aria-expanded={hasExpandableContent ? isExpanded : undefined}
-          title={
-            hasExpandableContent
-              ? isExpanded
-                ? 'Collapse details'
-                : 'Expand details'
-              : undefined
-          }
-          onClick={(e) => {
-            if (!hasExpandableContent) return;
-            e.stopPropagation();
-            handleToggleDetails();
-          }}
-          disabled={!hasExpandableContent}
-          className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal disabled:opacity-100 disabled:pointer-events-auto disabled:hover:bg-transparent', 'size-5 -ml-0.5 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0',
-            hasExpandableContent
-              ? 'cursor-pointer hover:bg-muted'
-              : 'cursor-default',
-          )}
-        >
-          <LogSeverityIcon type={type} />
-        </Button>
+      <div className="flex items-start gap-1.5">
+        {hasExpandableContent && (
+          <Button
+            variant="ghost"
+            type="button"
+            aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+            aria-expanded={isExpanded}
+            title={isExpanded ? 'Collapse details' : 'Expand details'}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleToggleDetails();
+            }}
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-muted-foreground hover:text-foreground whitespace-normal size-5 -ml-1 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0 cursor-pointer hover:bg-muted"
+          >
+            <ChevronRight
+              className={cn(
+                'size-3.5 transition-transform duration-150',
+                isExpanded && 'rotate-90',
+              )}
+              aria-hidden="true"
+            />
+          </Button>
+        )}
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">

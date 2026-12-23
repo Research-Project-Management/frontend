@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PdfViewer.tsx
  *
  * Full PDF Preview Container (Block 6: UI Features Layer).
@@ -43,7 +43,7 @@ import {
 import type { CompilerLogFocusTarget } from '@/features/editor/domain/types/compiler.types';
 
 import { cn } from '@/shared/lib/utils';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 
 import { PdfToolbar } from './PdfToolbar';
 import { PdfFindBar } from './PdfFindBar';
@@ -438,10 +438,10 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
                   aria-label="Native Browser PDF Viewer"
                   className="w-full h-full border-0"
                 >
-                  <WorkspaceEmptyState variant="preview" />
+                  <EmptyState variant="preview" />
                 </object>
               ) : (
-                <WorkspaceEmptyState variant="preview" />
+                <EmptyState variant="preview" />
               )}
             </div>
           ) : (

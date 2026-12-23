@@ -11,7 +11,7 @@ import React from 'react';
 import { ChevronRight, Download } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import type {
   LogEntry,
   ParsedLog,
@@ -129,7 +129,7 @@ export function CompilerLogs({
 
       {s.activeTab === 'all' && s.totalLogsCount === 0 && !log && !hasOutcomeBanner ? (
         <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center bg-transparent">
-          <WorkspaceEmptyState
+          <EmptyState
             variant="review"
             title="No compilation issues"
             description="Your document compiled cleanly with zero errors or warnings."
@@ -193,7 +193,7 @@ export function CompilerLogs({
 
             {s.activeTab === 'errors' && s.parsed.errors.length === 0 && (
               <div className="py-10">
-                <WorkspaceEmptyState
+                <EmptyState
                   variant="review"
                   isCompact
                   title="No compilation errors"
@@ -203,7 +203,7 @@ export function CompilerLogs({
             )}
             {s.activeTab === 'warnings' && s.displayedWarnings.length === 0 && (
               <div className="py-10">
-                <WorkspaceEmptyState
+                <EmptyState
                   variant="review"
                   isCompact
                   title="No compilation warnings"
@@ -213,7 +213,7 @@ export function CompilerLogs({
             )}
             {s.activeTab === 'info' && s.displayedBadBoxes.length === 0 && (
               <div className="py-10">
-                <WorkspaceEmptyState
+                <EmptyState
                   variant="review"
                   isCompact
                   title="No layout notices"
@@ -223,7 +223,7 @@ export function CompilerLogs({
             )}
             {s.activeTab === 'all' && s.totalLogsCount === 0 && !hasOutcomeBanner && (
               <div className="py-10">
-                <WorkspaceEmptyState
+                <EmptyState
                   variant="review"
                   isCompact
                   title="No compilation issues"

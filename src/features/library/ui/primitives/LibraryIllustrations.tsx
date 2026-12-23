@@ -6,7 +6,7 @@ import {
   ILLUSTRATION_COLOR_TOKEN_MAP,
   BaseSlabs,
   type TIllustrationAssetProps,
-} from "@/shared/components/ui/WorkspaceEmptyState";
+} from "@/shared/components/ui/EmptyState";
 import { WorkspaceRowListSkeleton } from "@/shared/components/layout/WorkspaceSkeleton";
 
 export function ContentSkeleton({ rowCount = 10 }: { rowCount?: number }) {

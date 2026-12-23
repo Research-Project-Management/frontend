@@ -6,8 +6,8 @@ import { RotateCw, RotateCcw } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { setupPdfWorker, getSharedPdfDocumentOptions, isPdfDocumentValid } from '@/shared/lib/pdfjs-worker';
 import { cn } from '@/shared/lib/utils';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -213,7 +213,7 @@ export function ThumbnailsView({
 
   if (totalPages === 0) {
     return (
-      <WorkspaceEmptyState
+      <EmptyState
         variant="document"
         title="No pages found"
         description="Unable to detect pages for thumbnail rendering."
@@ -294,7 +294,7 @@ export function ThumbnailsView({
         </div>
       }
       error={
-        <WorkspaceErrorState
+        <ErrorState
           title="Unable to load thumbnails"
           error="Failed to render PDF page previews."
         />

@@ -10,8 +10,8 @@ import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialo
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Progress } from '@/shared/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -65,7 +65,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load capsules"
         description="An error occurred while loading reproducibility capsules."
         error={error instanceof Error ? error : new Error('Failed to load capsules')}
@@ -76,7 +76,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
   if (visibleCapsules.length === 0) {
     if (searchQuery.trim()) {
       return (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="search"
           title="No matching capsules"
           description="No reproducibility capsules match your current search query."
@@ -84,7 +84,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
       );
     }
     return (
-      <WorkspaceEmptyState
+      <EmptyState
         variant="experiments"
         title="No reproducibility capsules"
         description="Package an experiment run with its Git commit, container image, Python, and CUDA runtime into an auditable capsule."

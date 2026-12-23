@@ -24,7 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { SidebarPanelHeader } from '@/features/editor/core/surface/SidebarPanelHeader';
 import { MentionRenderer, ResolvedCommentsIcon } from './Badges';
 import { Button } from '@/shared/components/ui/button';
@@ -298,7 +298,7 @@ export function EmptyReviewState({
   action,
 }: EmptyReviewStateProps) {
   return (
-    <WorkspaceEmptyState
+    <EmptyState
       variant="review"
       isCompact
       title={title}

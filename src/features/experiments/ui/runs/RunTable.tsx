@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { useFreezeRunCoordinator } from '../../core/coordinator/evaluation.coordinator';
 import {
   downloadRunsAsCsv,
@@ -235,7 +235,7 @@ export function RunTable({
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load experiment runs"
         description="A network or server error occurred while fetching experiment runs."
         error={error instanceof Error ? error : new Error('Failed to load runs')}

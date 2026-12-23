@@ -16,8 +16,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentItem } from '../../../types/group.types';
@@ -72,7 +72,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load sweeps"
         description="An error occurred while loading hyperparameter sweeps."
         error={error instanceof Error ? error : new Error('Failed to load sweeps')}
@@ -83,7 +83,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   if (visibleSweeps.length === 0) {
     if (Boolean(searchQuery.trim()) || effectiveMethod !== null) {
       return (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="search"
           title="No matching sweeps"
           description="No hyperparameter sweeps match your current search or method filter."
@@ -91,7 +91,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
       );
     }
     return (
-      <WorkspaceEmptyState
+      <EmptyState
         variant="experiments"
         title="No hyperparameter sweeps"
         description="Create a sweep to track Bayesian, grid, or random search trials against an objective metric."

@@ -5,7 +5,7 @@ import { GitMerge, Layers, CheckSquare, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   ContentSkeleton,
   DuplicatesStackIllustration,
@@ -325,7 +325,7 @@ export function DuplicatesContent({
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load duplicates"
         description="An issue occurred while scanning for duplicate references in your library."
         error={error || new Error('Internal Server Error')}

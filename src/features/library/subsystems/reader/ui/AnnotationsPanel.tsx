@@ -8,7 +8,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -416,7 +416,7 @@ export function AnnotationsPanel({
             <Loader2 className="size-4 animate-spin text-foreground" strokeWidth={1.5} />
           </div>
         ) : isError ? (
-          <WorkspaceErrorState
+          <ErrorState
             isCompact
             title="Unable to load annotations"
             description="Failed to load annotations for this document."

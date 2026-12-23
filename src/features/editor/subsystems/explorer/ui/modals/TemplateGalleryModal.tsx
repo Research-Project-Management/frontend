@@ -32,7 +32,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useTemplateGallery } from '../../hooks/useTemplateGallery';
@@ -257,7 +257,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   </div>
                 ) : g.items.length === 0 ? (
                   <div className="h-full flex items-center justify-center">
-                    <WorkspaceEmptyState
+                    <EmptyState
                       isCompact
                       variant="search"
                       title="No templates found"

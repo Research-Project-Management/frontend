@@ -25,7 +25,7 @@ import { ItemTable } from './ItemTable';
 import { DuplicatesContent } from '@/features/library/subsystems/curation/ui/DuplicatesContent';
 import { FeedViewContent } from '@/features/library/subsystems/feeds/ui/FeedViewContent';
 import { LibraryEmptyState } from './LibraryEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { BatchBar } from './BatchBar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
@@ -652,7 +652,7 @@ export function LibraryContent({
 
   if (isError) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to load references"
         description={
           isAccessDenied

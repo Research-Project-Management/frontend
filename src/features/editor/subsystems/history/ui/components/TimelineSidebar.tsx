@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import {
   DropdownMenu,
@@ -198,7 +198,7 @@ export function TimelineSidebar({
             ))}
           </div>
         ) : error ? (
-          <WorkspaceErrorState
+          <ErrorState
             isCompact
             title="Failed to load history"
             description="Could not fetch version history."
@@ -212,7 +212,7 @@ export function TimelineSidebar({
             }
           />
         ) : filteredVersions.length === 0 ? (
-          <WorkspaceEmptyState
+          <EmptyState
             isCompact
             variant="document"
             title="No versions found"

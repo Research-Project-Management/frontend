@@ -4,8 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { Award, Flag } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   Select,
   SelectContent,
@@ -134,7 +134,7 @@ export function CompareView({
   if (selectedRunIds.length < 2) {
     if (availableRuns.length < 2) {
       return (
-        <WorkspaceEmptyState
+        <EmptyState
           variant="experiments"
           title="Need at least two runs to compare"
           description="Log at least two experiment runs to evaluate metric deltas and hyperparameter diffs."
@@ -244,7 +244,7 @@ export function CompareView({
 
   if (isError || !data || !filtered) {
     return (
-      <WorkspaceErrorState
+      <ErrorState
         title="Unable to compute comparison"
         description="Failed to calculate metric deltas across selected runs."
         error={error instanceof Error ? error : new Error('Comparison failed')}

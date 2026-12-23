@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +79,7 @@ export function FeedItemInspector({
           )}
         </div>
         <div className="flex flex-1 items-center justify-center p-4">
-          <WorkspaceEmptyState
+          <EmptyState
             variant="document"
             title="No article selected"
             description="Select an article from the feed to view metadata and details."

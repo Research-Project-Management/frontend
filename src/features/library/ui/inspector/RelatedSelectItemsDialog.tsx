@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
 import type { Collection, Item } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
@@ -213,7 +213,7 @@ export function RelatedSelectItemsDialog({
               className="flex-1 overflow-y-auto px-2.5 py-2 min-h-0 thin-scrollbar"
             >
               {availableItems.length === 0 ? (
-                <WorkspaceEmptyState
+                <EmptyState
                   isCompact
                   variant="citations"
                   title="No references available"

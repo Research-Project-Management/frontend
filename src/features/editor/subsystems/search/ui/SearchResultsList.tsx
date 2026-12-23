@@ -14,8 +14,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { SEARCH_RESULTS_VIRTUAL_THRESHOLD } from '@/features/editor/domain/constants/editor.constants';
 import { extractMatchedHitSnippet } from '@/features/editor/domain/search/matched-hit-snippet';
 import { Button } from '@/shared/components/ui/button';
@@ -209,7 +209,7 @@ export function SearchResultsList({
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="py-12 px-2">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="search"
               isCompact
               title="Search project files"
@@ -302,7 +302,7 @@ export function SearchResultsList({
           )
         ) : isError ? (
           <div className="py-8 px-2">
-            <WorkspaceErrorState
+            <ErrorState
               isCompact
               title="Search failed"
               description="An issue occurred while searching project files."
@@ -311,7 +311,7 @@ export function SearchResultsList({
           </div>
         ) : (
           <div className="py-8 px-2">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="search"
               isCompact
               title="No results found"

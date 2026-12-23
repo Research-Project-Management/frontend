@@ -34,10 +34,11 @@ import {
   WorkspaceRowListSkeleton,
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { useIsTablet } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
+import { isApiError } from '@/shared/types/api.types';
 
 const CreateModal = dynamic(
   () => import('./components/modals/CreateModal').then((m) => m.CreateModal),
@@ -107,6 +108,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isPagesLoading,
     isError: isPagesError,
     error: pagesError,
+    refetch: refetchPages,
   } = useQuery(pagesQueryOptions(effectiveSpaceId));
 
   const {
@@ -114,6 +116,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isTrashLoading,
     isError: isTrashError,
     error: trashError,
+    refetch: refetchTrash,
   } = useQuery(trashPagesQueryOptions(effectiveSpaceId));
 
   const { data: starredPageIds = [] } = useQuery(
@@ -157,6 +160,9 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const isLoading = isTrashTab ? isTrashLoading : isPagesLoading;
   const isError = isTrashTab ? isTrashError : isPagesError;
   const error = isTrashTab ? trashError : pagesError;
+  const isRateLimited = isApiError(error) && error.statusCode === 429;
+  const hasCachedPages = !isTrashTab && pages.length > 0;
+  const refetchCurrentView = isTrashTab ? refetchTrash : refetchPages;
 
   const { data: projectScopedLabels = [] } = useProjectLabels(spaceId, 'page');
   const { data: personalScopedLabels = [] } = useLabels('page', undefined, {
@@ -452,6 +458,20 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           )}
 
           <PageContent maxWidth="full" noPadding className="pb-8">
+            {isRateLimited && hasCachedPages && (
+              <div className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-12 text-muted-foreground">
+                <span>The server is busy. Showing the latest saved pages.</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 shrink-0 px-2 text-12"
+                  onClick={() => void refetchCurrentView()}
+                >
+                  Try again
+                </Button>
+              </div>
+            )}
             {activeFilter === 'templates' ? (
               <WorkspaceViewTransition>
                 <TemplatesView
@@ -464,10 +484,14 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               </WorkspaceViewTransition>
             ) : isLoading ? (
               <WorkspaceRowListSkeleton variant="pages" rows={8} />
-            ) : isError ? (
-              <WorkspaceErrorState
-                title="Unable to load pages"
-                description="An issue occurred while loading pages. Please try again."
+            ) : isError && !(isRateLimited && hasCachedPages) ? (
+              <ErrorState
+                title={isRateLimited ? 'Pages are temporarily busy' : 'Unable to load pages'}
+                description={
+                  isRateLimited
+                    ? 'The server is handling too many requests right now. Your pages are safe; try again in a moment.'
+                    : 'An issue occurred while loading pages. Please try again.'
+                }
                 error={error}
               />
             ) : filteredPages.length === 0 ? (

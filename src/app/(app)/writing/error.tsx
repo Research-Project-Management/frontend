@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 
 export default function WritingRouteError({
   error,
@@ -15,7 +15,7 @@ export default function WritingRouteError({
   }, [error]);
 
   return (
-    <WorkspaceErrorState
+    <ErrorState
       title="Writing is currently unavailable"
       description="An issue occurred while loading research documents. Other modules remain safe."
       error={error}

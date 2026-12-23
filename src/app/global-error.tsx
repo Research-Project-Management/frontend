@@ -2,7 +2,7 @@
 
 import React from 'react';
 import '@/shared/styles/globals.css';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 
 export default function GlobalError({
   error,
@@ -16,7 +16,7 @@ export default function GlobalError({
         className="font-sans antialiased bg-background text-foreground min-h-dvh flex flex-col"
         suppressHydrationWarning
       >
-        <WorkspaceErrorState
+        <ErrorState
           isFullPage
           title="An unexpected error occurred"
           description="The application encountered an unexpected rendering error. Your saved data remains safe."

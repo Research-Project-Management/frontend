@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 
 export default function ProjectOverviewRouteError({
   error,
@@ -17,7 +17,7 @@ export default function ProjectOverviewRouteError({
   }, [error]);
 
   return (
-    <WorkspaceErrorState
+    <ErrorState
       title="Unable to load project overview"
       description="An issue occurred while loading this project's overview dashboard. Other project modules remain safe."
       error={error}

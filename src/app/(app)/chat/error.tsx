@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 
 export default function ChatRouteError({
   error,
@@ -15,7 +15,7 @@ export default function ChatRouteError({
   }, [error]);
 
   return (
-    <WorkspaceErrorState
+    <ErrorState
       title="Chat is currently unavailable"
       description="An issue occurred while loading messages and channels. Other spaces remain safe."
       error={error}

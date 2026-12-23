@@ -21,7 +21,7 @@ export type ConnectionStatus =
   | 'offline';
 
 export const TRANSPORT_DEFAULTS: Partial<ManagerOptions & SocketOptions> = {
-  path: '/socket.io',
+  path: '/socket.io/',
   transports: ['websocket', 'polling'],
   reconnection: true,
   reconnectionDelay: 1_000,

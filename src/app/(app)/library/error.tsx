@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { logger } from "@/shared/lib/logger";
-import { WorkspaceErrorState } from "@/shared/components/ui/WorkspaceErrorState";
+import { ErrorState } from "@/shared/components/ui/ErrorState";
 
 export default function LibraryRouteError({
   error,
@@ -17,7 +17,7 @@ export default function LibraryRouteError({
   }, [error]);
 
   return (
-    <WorkspaceErrorState
+    <ErrorState
       title="Library is currently unavailable"
       description="An issue occurred while loading your library references. Other data and modules remain safe."
       error={error}

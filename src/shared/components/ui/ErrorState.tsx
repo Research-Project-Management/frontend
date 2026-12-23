@@ -17,7 +17,7 @@ const ILLUSTRATION_COLOR_TOKEN_MAP = {
   },
 };
 
-import type { TIllustrationAssetProps } from './WorkspaceEmptyState';
+import type { TIllustrationAssetProps } from './EmptyState';
 
 /**
  * ErrorVerticalStackIllustration
@@ -227,7 +227,7 @@ export function ErrorVerticalStackIllustration({ className }: TIllustrationAsset
   );
 }
 
-export interface WorkspaceErrorStateProps {
+export interface ErrorStateProps {
   title?: string;
   description?: string;
   error?: Error | { message?: string; digest?: string; [key: string]: unknown } | string | null;
@@ -238,13 +238,13 @@ export interface WorkspaceErrorStateProps {
 }
 
 /**
- * WorkspaceErrorState
+ * ErrorState
  * Flat Precision SaaS Error Screen:
  * - 3D Isometric spatial illustration
  * - Clean seamless default canvas (zero harsh red alert boxes)
  * - Restrained typography and direct technical error diagnostics without action buttons
  */
-export function WorkspaceErrorState({
+export function ErrorState({
   title = 'An unexpected error occurred',
   description = 'This view encountered an issue while loading data. Navigation and other workspaces remain safe.',
   error,
@@ -252,7 +252,7 @@ export function WorkspaceErrorState({
   className,
   isFullPage = false,
   isCompact = false,
-}: WorkspaceErrorStateProps) {
+}: ErrorStateProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   // Extract human-readable or technical error details robustly across Error, Axios, or API response objects
@@ -387,4 +387,4 @@ export function WorkspaceErrorState({
   );
 }
 
-export default WorkspaceErrorState;
+export default ErrorState;

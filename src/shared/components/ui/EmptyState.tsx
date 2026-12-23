@@ -90,7 +90,7 @@ export interface WorkspaceEmptyAction {
   icon?: React.ReactNode | React.ComponentType<{ className?: string }>;
 }
 
-export interface WorkspaceEmptyStateProps {
+export interface EmptyStateProps {
   variant?: WorkspaceEmptyVariant;
   title?: string;
   description?: string | React.ReactNode;
@@ -101,12 +101,12 @@ export interface WorkspaceEmptyStateProps {
 }
 
 /**
- * WorkspaceEmptyState
+ * EmptyState
  * Canonical Flat Precision empty state primitive powered by the global
  * multi-style illustration registry (`@/shared/components/illustrations`).
  * Colors inherit `--illustration-*` tokens from `globals.css`.
  */
-export function WorkspaceEmptyState({
+export function EmptyState({
   variant = 'document',
   title: customTitle,
   description: customDescription,
@@ -114,7 +114,7 @@ export function WorkspaceEmptyState({
   illustration: customIllustration,
   className,
   isCompact = false,
-}: WorkspaceEmptyStateProps) {
+}: EmptyStateProps) {
   const resolvedVariant: EmptyStateVariant =
     variant === 'default' || !(variant in EMPTY_STATE_REGISTRY) ? 'document' : variant;
   const preset = EMPTY_STATE_REGISTRY[resolvedVariant];

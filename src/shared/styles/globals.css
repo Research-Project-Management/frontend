@@ -310,10 +310,10 @@
   --editor-gutter-border: #CFE3FA;
   --editor-active-line: #e2f2ff;
   --editor-active-line-gutter: #D6EAFF;
-  --editor-syntax-command: #212121;
-  --editor-syntax-env: #C2610C;
+  --editor-syntax-command: #0969DA;
+  --editor-syntax-env: #9A6700;
   --editor-syntax-math-delim: #0969DA;
-  --editor-syntax-math-body: #6E40C9;
+  --editor-syntax-math-body: #0550AE;
   --editor-syntax-bracket: #57606A;
   --editor-syntax-comment: #6E7781;
   --editor-syntax-string: #1A7F37;
@@ -476,10 +476,10 @@
   --editor-gutter-border: #1E2D4A;
   --editor-active-line: rgba(56, 189, 248, 0.12);
   --editor-active-line-gutter: rgba(56, 189, 248, 0.2);
-  --editor-syntax-command: #E6EDF3;
-  --editor-syntax-env: #F59E0B;
+  --editor-syntax-command: #79B8FF;
+  --editor-syntax-env: #D29922;
   --editor-syntax-math-delim: #58A6FF;
-  --editor-syntax-math-body: #BC8CFF;
+  --editor-syntax-math-body: #A5D6FF;
   --editor-syntax-bracket: #8B949E;
   --editor-syntax-comment: #8A8A8E;
   --editor-syntax-string: #3FB950;

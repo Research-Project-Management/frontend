@@ -4,14 +4,33 @@
    stays coherent without turning the Visual Editor into a second code theme.
    -------------------------------------------------------------------------- */
 .page-editor-view {
-  --editor-content-body-ink: var(--foreground);
-  --editor-content-heading-ink: var(--foreground);
-  --editor-content-heading-accent: var(--primary);
-  --editor-content-muted-ink: var(--muted-foreground);
-  --editor-content-reference-ink: var(--primary);
+  /* Shared editor roles. Code and Visual mode consume the same palette; only
+     the presentation strength differs between syntax and content surfaces. */
+  --editor-role-body-ink: var(--foreground);
+  --editor-role-muted-ink: var(--muted-foreground);
+  --editor-role-accent-ink: var(--primary);
+  --editor-role-reference-ink: var(--primary);
+  --editor-role-math-ink: color-mix(in srgb, var(--primary) 78%, var(--foreground));
+  --editor-role-success-ink: var(--success);
+  --editor-role-warning-ink: var(--warning);
+
+  --editor-code-body-ink: var(--editor-role-body-ink);
+  --editor-code-command-ink: var(--editor-syntax-command);
+  --editor-code-environment-ink: var(--editor-syntax-env);
+  --editor-code-math-ink: var(--editor-syntax-math-body);
+  --editor-code-math-delimiter-ink: var(--editor-syntax-math-delim);
+  --editor-code-comment-ink: var(--editor-syntax-comment);
+  --editor-code-string-ink: var(--editor-syntax-string);
+  --editor-code-punctuation-ink: var(--editor-syntax-bracket);
+
+  --editor-content-body-ink: var(--editor-role-body-ink);
+  --editor-content-heading-ink: var(--editor-role-body-ink);
+  --editor-content-heading-accent: var(--editor-role-accent-ink);
+  --editor-content-muted-ink: var(--editor-role-muted-ink);
+  --editor-content-reference-ink: var(--editor-role-reference-ink);
   --editor-content-reference-surface: color-mix(in srgb, var(--primary) 8%, var(--canvas));
   --editor-content-reference-border: color-mix(in srgb, var(--primary) 28%, var(--border));
-  --editor-content-math-ink: color-mix(in srgb, var(--primary) 78%, var(--foreground));
+  --editor-content-math-ink: var(--editor-role-math-ink);
   --editor-content-math-surface: color-mix(in srgb, var(--primary) 8%, var(--canvas));
   --editor-content-math-border: color-mix(in srgb, var(--primary) 30%, var(--border));
   --editor-content-code-ink: var(--foreground);

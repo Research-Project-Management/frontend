@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { attemptChunkLoadRecovery } from '@/shared/lib/chunk-reload';
 import { logger } from '@/shared/lib/logger';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 
 export default function AppRouteError({
   error,
@@ -17,7 +17,7 @@ export default function AppRouteError({
   }, [error]);
 
   return (
-    <WorkspaceErrorState
+    <ErrorState
       title="This view encountered an issue"
       description="Unable to load data for the current view. Navigation and other spaces remain safe."
       error={error}

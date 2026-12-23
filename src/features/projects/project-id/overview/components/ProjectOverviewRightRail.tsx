@@ -314,29 +314,28 @@ export function ProjectOverviewRightRail({
                         No links attached yet.
                       </p>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-0.5">
                         {resources?.links.map((item) => (
                           <div
                             key={item.id}
-                            className="group flex items-center justify-between gap-2 text-12"
+                            className="group flex items-center justify-between gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors text-13"
                           >
                             <a
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-1.5 min-w-0 text-foreground hover:text-primary truncate"
+                              className="flex items-center gap-2 min-w-0 text-foreground truncate"
                             >
                               <Link2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                               <span className="truncate">{item.title}</span>
-                              <ExternalLink className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                             </a>
                             <button
                               type="button"
                               onClick={() => removeResourceMutation.mutate(item.id)}
                               aria-label={`Remove ${item.title}`}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer shrink-0"
                             >
-                              <Trash2 className="size-3" aria-hidden="true" />
+                              <Trash2 className="size-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         ))}
@@ -396,17 +395,17 @@ export function ProjectOverviewRightRail({
                         No attachments yet
                       </p>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-0.5">
                         {resources?.attachments.map((item) => (
                           <div
                             key={item.id}
-                            className="group flex items-center justify-between gap-2 text-12"
+                            className="group flex items-center justify-between gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors text-13"
                           >
                             <a
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-1.5 min-w-0 text-foreground hover:text-primary truncate"
+                              className="flex items-center gap-2 min-w-0 text-foreground truncate"
                             >
                               <Paperclip className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                               <span className="truncate">{item.filename}</span>
@@ -415,9 +414,9 @@ export function ProjectOverviewRightRail({
                               type="button"
                               onClick={() => removeResourceMutation.mutate(item.id)}
                               aria-label={`Remove ${item.filename}`}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer shrink-0"
                             >
-                              <Trash2 className="size-3" aria-hidden="true" />
+                              <Trash2 className="size-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         ))}

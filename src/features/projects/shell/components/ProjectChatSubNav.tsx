@@ -212,7 +212,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
   };
 
   return (
-    <div className="mt-1 ml-2.5 pl-2.5 border-l border-border/70 flex flex-col gap-3 py-1">
+    <div className="flex flex-col gap-4 py-1">
       {/* 1. Project Channels */}
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between px-1.5 py-0.5">
@@ -388,11 +388,26 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
                 {infoChannel?.topic || 'No description'}
               </p>
             </div>
-            {typeof infoChannel?.memberCount === 'number' && (
-              <div className="pt-2 border-t border-border text-11 text-muted-foreground tabular-nums">
-                {infoChannel.memberCount} members
-              </div>
-            )}
+            <div className="pt-2 border-t border-border flex items-center justify-between gap-2 text-11 text-muted-foreground tabular-nums">
+              <span>
+                {typeof infoChannel?.memberCount === 'number'
+                  ? `${infoChannel.memberCount} members`
+                  : 'Project channel'}
+              </span>
+              {canManageChannels && infoChannel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = infoChannel;
+                    setInfoChannel(null);
+                    handleOpenEditChannel(target);
+                  }}
+                  className="text-11 font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
+                >
+                  Edit channel
+                </button>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>

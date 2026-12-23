@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Avatar,
   AvatarFallback,
@@ -35,13 +35,21 @@ interface RecentActivityCardProps {
   isLoading: boolean;
 }
 
+const VISIBLE_DEFAULT = 5;
+
 export function RecentActivityCard({
   activities,
   isLoading,
 }: RecentActivityCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const hasMore = activities.length > VISIBLE_DEFAULT;
+  const visibleActivities = expanded
+    ? activities
+    : activities.slice(0, VISIBLE_DEFAULT);
+
   return (
     <section aria-label="Activity" className="space-y-3">
-      <h3 className="text-13 font-semibold tracking-tight text-foreground pb-2.5 border-b border-border/60">
+      <h3 className="text-15 font-semibold tracking-tight text-foreground pb-2.5 border-b border-border/60">
         Activity
       </h3>
 
@@ -57,7 +65,7 @@ export function RecentActivityCard({
         </p>
       ) : (
         <div className="space-y-3">
-          {activities.map((act) => {
+          {visibleActivities.map((act) => {
             const name =
               act.actor?.name || act.actor?.profile?.name || 'Team member';
             const avatar =
@@ -71,7 +79,7 @@ export function RecentActivityCard({
               >
                 <Avatar className="size-6 shrink-0">
                   {avatar && <AvatarImage src={avatar} alt={name} />}
-                  <AvatarFallback className="text-[10px]">
+                  <AvatarFallback className="text-[11px]">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -87,6 +95,17 @@ export function RecentActivityCard({
               </div>
             );
           })}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              className="text-12 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer pt-1"
+            >
+              {expanded
+                ? 'Show less'
+                : `Show more (${activities.length - VISIBLE_DEFAULT})`}
+            </button>
+          )}
         </div>
       )}
     </section>

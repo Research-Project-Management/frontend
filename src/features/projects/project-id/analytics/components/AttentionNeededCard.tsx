@@ -17,7 +17,7 @@ export function AttentionNeededCard({
   return (
     <section
       aria-label="Attention needed"
-      className="rounded-md border border-border bg-card p-4 space-y-3"
+      className="space-y-3 pb-6 border-b border-border/60"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-13 font-semibold tracking-tight text-foreground">

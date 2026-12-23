@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { BarChart3, Copy, Download, FileText, Loader2 } from 'lucide-react';
+import { ChartPie, Copy, Download, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { WorkspaceViewTransition } from '@/shared/components/layout/WorkspaceSkeleton';
 import {
@@ -89,7 +89,7 @@ export function ProjectAnalyticsPage() {
         style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <BarChart3
+          <ChartPie
             className="size-4 text-foreground shrink-0"
             strokeWidth={1.75}
             aria-hidden="true"
@@ -170,57 +170,47 @@ export function ProjectAnalyticsPage() {
           }
         />
       ) : isLoadingSummary || !summary ? (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-6xl mx-auto space-y-4">
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+          <div className="max-w-5xl mx-auto space-y-6">
             <Skeleton className="h-24 w-full rounded-md" />
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <Skeleton className="h-64 lg:col-span-2 rounded-md" />
-              <Skeleton className="h-64 rounded-md" />
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <Skeleton className="h-56 rounded-md" />
-              <Skeleton className="h-56 rounded-md" />
-            </div>
+            <Skeleton className="h-72 w-full rounded-md" />
+            <Skeleton className="h-48 w-full rounded-md" />
+            <Skeleton className="h-56 w-full rounded-md" />
           </div>
         </div>
       ) : (
-        <WorkspaceViewTransition className="flex-1 overflow-y-auto p-4 sm:p-6 w-full">
-          <div className="max-w-6xl mx-auto space-y-4">
+        <WorkspaceViewTransition className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 w-full">
+          <div className="max-w-5xl mx-auto space-y-6">
             <HealthKpiStrip
               projectId={projectId}
               health={summary.health}
-              assets={summary.assets}
+              byStateGroup={breakdown?.byStateGroup ?? []}
+            />
+
+            <ThroughputChartCard
+              data={throughput}
+              range={range}
+              onRangeChange={setRange}
+              isLoading={isLoadingThroughput}
+            />
+
+            <MilestoneReadinessCard
+              projectId={projectId}
               milestones={summary.milestones}
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
-              <div className="lg:col-span-2">
-                <ThroughputChartCard
-                  data={throughput}
-                  range={range}
-                  onRangeChange={setRange}
-                  isLoading={isLoadingThroughput}
-                />
-              </div>
-              <MilestoneReadinessCard
-                projectId={projectId}
-                milestones={summary.milestones}
-              />
-            </div>
+            <AttentionNeededCard
+              projectId={projectId}
+              items={summary.attentionItems ?? []}
+            />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-              <AttentionNeededCard
-                projectId={projectId}
-                items={summary.attentionItems ?? []}
-              />
-              <BreakdownSection
-                data={breakdown}
-                milestones={summary.milestones}
-                selectedMilestoneId={milestoneId}
-                onMilestoneChange={setMilestoneId}
-                isLoading={isLoadingBreakdown}
-              />
-            </div>
+            <BreakdownSection
+              data={breakdown}
+              milestones={summary.milestones}
+              selectedMilestoneId={milestoneId}
+              onMilestoneChange={setMilestoneId}
+              isLoading={isLoadingBreakdown}
+            />
           </div>
         </WorkspaceViewTransition>
       )}

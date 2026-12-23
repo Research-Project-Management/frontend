@@ -1,7 +1,14 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import {
   ChartContainer,
   ChartTooltip,
@@ -17,9 +24,9 @@ import type {
 import { Button } from "@/shared/components/ui/button";
 
 const RANGES: readonly { value: ThroughputRange; label: string }[] = [
-  { value: '14d', label: '14d' },
-  { value: '30d', label: '30d' },
-  { value: '90d', label: '90d' },
+  { value: '14d', label: 'Last 14 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
 ];
 
 const THROUGHPUT_CONFIG: ChartConfig = {
@@ -41,58 +48,44 @@ export function ThroughputChartCard({
   isLoading,
 }: ThroughputChartCardProps) {
   const gradId = useId().replace(/:/g, '');
+  const [showTable, setShowTable] = useState(false);
 
   return (
     <section
       aria-label="Throughput"
-      className="rounded-md border border-border bg-card p-4 space-y-3"
+      className="space-y-3 pb-6 border-b border-border/60"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-4">
-          <h2 className="text-13 font-semibold tracking-tight text-foreground">
-            Throughput
-          </h2>
-          {data && (
-            <div className="flex items-center gap-3 text-11 text-muted-foreground tabular-nums">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="size-1.5 rounded-full bg-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
-                <span>Created {data.totals.created}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="size-1.5 rounded-full bg-primary shrink-0"
-                  aria-hidden="true"
-                />
-                <span>Completed {data.totals.completed}</span>
-              </span>
-            </div>
-          )}
-        </div>
+        <h2 className="text-15 font-semibold tracking-tight text-foreground">
+          Created vs Resolved
+        </h2>
 
-        <div
-          role="group"
-          aria-label="Time range"
-          className="inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5"
-        >
-          {RANGES.map((opt) => (
-            <Button
-              key={opt.value}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
               type="button"
-              onClick={() => onRangeChange(opt.value)}
-              variant="ghost" className={cn(
-                "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-background", 'px-2 py-0.5 text-11 font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
-                range === opt.value
-                  ? 'bg-background text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              aria-label="Select time range"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-12 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              {opt.label}
-            </Button>
-          ))}
-        </div>
+              <span>{RANGES.find((opt) => opt.value === range)?.label ?? range}</span>
+              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-36">
+            {RANGES.map((opt) => (
+              <DropdownMenuItem
+                key={opt.value}
+                onSelect={() => onRangeChange(opt.value)}
+                className={cn(
+                  'text-12 cursor-pointer',
+                  range === opt.value && 'font-medium bg-muted/60',
+                )}
+              >
+                {opt.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {isLoading ? (
@@ -101,7 +94,44 @@ export function ThroughputChartCard({
         <div className="h-56 flex items-center justify-center text-12 text-muted-foreground">
           No activity in this period
         </div>
+      ) : showTable ? (
+        <div className="space-y-2.5">
+          <div className="max-h-64 overflow-y-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="sticky top-0 bg-background">
+                <tr className="border-b border-border text-12 font-semibold text-foreground">
+                  <th className="py-2 pr-4 font-semibold">Date</th>
+                  <th className="py-2 px-4 font-semibold text-right">Resolved</th>
+                  <th className="py-2 pl-4 font-semibold text-right">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60 text-13">
+                {data.points.map((pt) => (
+                  <tr key={pt.bucket} className="hover:bg-muted/25">
+                    <td className="py-2 pr-4 tabular-nums text-foreground">
+                      {pt.bucket}
+                    </td>
+                    <td className="py-2 px-4 text-right tabular-nums text-foreground">
+                      {pt.completed}
+                    </td>
+                    <td className="py-2 pl-4 text-right tabular-nums text-foreground">
+                      {pt.created}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowTable(false)}
+            className="text-12 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            Hide data table
+          </button>
+        </div>
       ) : (
+        <div className="space-y-2.5">
         <ChartContainer config={THROUGHPUT_CONFIG} className="h-56">
           <AreaChart
             data={[...data.points]}
@@ -166,6 +196,34 @@ export function ThroughputChartCard({
             />
           </AreaChart>
         </ChartContainer>
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex items-center gap-4 text-12 text-muted-foreground tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2 rounded-sm bg-muted-foreground shrink-0"
+                aria-hidden="true"
+              />
+              <span>Created {data.totals.created}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2 rounded-sm bg-primary shrink-0"
+                aria-hidden="true"
+              />
+              <span>Completed {data.totals.completed}</span>
+            </span>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowTable(true)}
+              className="text-12 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              View data table
+            </button>
+          </div>
+        </div>
+        </div>
       )}
     </section>
   );

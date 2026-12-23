@@ -1,13 +1,19 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CircleHelp, MessageSquare, SquareCheckBig, X } from 'lucide-react';
+import { Check, ChevronDown, CircleHelp, MessageSquare, SquareCheckBig, X } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageContent, PageLayout } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
@@ -59,30 +65,33 @@ export default function ProjectReviewPage() {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/30 p-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setView('pending')}
-                className={`rounded-sm px-2.5 py-1 text-12 transition-colors cursor-pointer ${
-                  view === 'pending'
-                    ? 'bg-background font-medium text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Pending
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('decided')}
-                className={`rounded-sm px-2.5 py-1 text-12 transition-colors cursor-pointer ${
-                  view === 'decided'
-                    ? 'bg-background font-medium text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Decided
-              </button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-2.5 gap-1.5 text-12 font-medium cursor-pointer shrink-0"
+                >
+                  <span>{view === 'pending' ? 'Pending' : 'Decided'}</span>
+                  <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-32">
+                <DropdownMenuItem
+                  onSelect={() => setView('pending')}
+                  className={view === 'pending' ? 'font-medium bg-muted/60' : undefined}
+                >
+                  Pending
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setView('decided')}
+                  className={view === 'decided' ? 'font-medium bg-muted/60' : undefined}
+                >
+                  Decided
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {requestsQuery.isLoading ? (

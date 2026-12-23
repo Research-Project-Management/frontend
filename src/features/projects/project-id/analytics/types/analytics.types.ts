@@ -99,8 +99,11 @@ export interface MemberWorkloadItem {
   name: string;
   avatarUrl: string | null;
   total: number;
+  backlog?: number;
+  unstarted?: number;
   inProgress: number;
   completed: number;
+  cancelled?: number;
   overdue: number;
   pagesCount: number;
   libraryNotesCount: number;

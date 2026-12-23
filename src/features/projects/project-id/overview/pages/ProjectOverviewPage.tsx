@@ -289,7 +289,7 @@ export function ProjectOverviewPage() {
                 </div>
                 <div>
                   {overview.project.identifier && (
-                    <span className="inline-block px-1.5 py-0.5 rounded bg-muted text-11 font-mono font-medium text-muted-foreground">
+                    <span className="inline-block px-1.5 py-0.5 rounded bg-muted text-12 font-mono font-medium text-muted-foreground">
                       {overview.project.identifier}
                     </span>
                   )}
@@ -298,7 +298,7 @@ export function ProjectOverviewPage() {
                   {overview.project.name}
                 </h2>
                 {overview.project.description && (
-                  <p className="text-13 text-muted-foreground leading-relaxed max-w-2xl">
+                  <p className="text-14 text-muted-foreground leading-relaxed max-w-2xl">
                     {overview.project.description}
                   </p>
                 )}
@@ -309,7 +309,7 @@ export function ProjectOverviewPage() {
                 if (widgetId === 'status') {
                   return (
                     <section key="status" aria-label="Status" className="space-y-2.5">
-                      <h3 className="text-13 font-semibold tracking-tight text-foreground">
+                      <h3 className="text-15 font-semibold tracking-tight text-foreground">
                         Status
                       </h3>
                       <div className="rounded-lg border border-border bg-card grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
@@ -317,12 +317,27 @@ export function ProjectOverviewPage() {
                           href={`/projects/${projectId}/work-items`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
-                          <p className="text-12 text-muted-foreground">Work items</p>
+                          <p className="text-12 text-muted-foreground">Progress</p>
                           <p className="mt-1 text-20 font-semibold tabular-nums text-foreground">
-                            {workItemsTotal}
+                            {workItemsTotal > 0
+                              ? `${Math.round((workItemsCompleted / workItemsTotal) * 100)}%`
+                              : '0%'}
                           </p>
-                          <p className="mt-0.5 text-11 text-muted-foreground tabular-nums">
-                            {workItemsCompleted} completed
+                          <p className="mt-0.5 text-12 text-muted-foreground tabular-nums">
+                            {workItemsCompleted} of {workItemsTotal} completed
+                          </p>
+                        </Link>
+
+                        <Link
+                          href={`/projects/${projectId}/work-items`}
+                          className="p-4 hover:bg-muted/30 transition-colors"
+                        >
+                          <p className="text-12 text-muted-foreground">Open work</p>
+                          <p className="mt-1 text-20 font-semibold tabular-nums text-foreground">
+                            {Math.max(0, workItemsTotal - workItemsCompleted)}
+                          </p>
+                          <p className="mt-0.5 text-12 text-muted-foreground tabular-nums">
+                            {overview.workItems?.overdue ?? 0} overdue
                           </p>
                         </Link>
 
@@ -330,25 +345,12 @@ export function ProjectOverviewPage() {
                           href={`/projects/${projectId}/milestones`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
-                          <p className="text-12 text-muted-foreground">Milestones</p>
+                          <p className="text-12 text-muted-foreground">Active milestones</p>
                           <p className="mt-1 text-20 font-semibold tabular-nums text-foreground">
-                            {milestonesTotal}
+                            {overview.milestones?.active ?? 0}
                           </p>
-                          <p className="mt-0.5 text-11 text-muted-foreground tabular-nums">
-                            {milestonesCompleted} completed
-                          </p>
-                        </Link>
-
-                        <Link
-                          href={`/projects/${projectId}/experiments`}
-                          className="p-4 hover:bg-muted/30 transition-colors"
-                        >
-                          <p className="text-12 text-muted-foreground">Experiments</p>
-                          <p className="mt-1 text-20 font-semibold tabular-nums text-foreground">
-                            {experimentsTotal}
-                          </p>
-                          <p className="mt-0.5 text-11 text-muted-foreground tabular-nums">
-                            {experimentsRuns} runs · {failedRuns} failed
+                          <p className="mt-0.5 text-12 text-muted-foreground tabular-nums">
+                            {milestonesCompleted} of {milestonesTotal} completed
                           </p>
                         </Link>
                       </div>
@@ -363,7 +365,7 @@ export function ProjectOverviewPage() {
                       aria-label="Needs attention"
                       className="space-y-2.5"
                     >
-                      <h3 className="text-13 font-semibold tracking-tight text-foreground">
+                      <h3 className="text-15 font-semibold tracking-tight text-foreground">
                         Needs attention
                       </h3>
                       <div className="rounded-lg border border-border bg-card divide-y divide-border/60">

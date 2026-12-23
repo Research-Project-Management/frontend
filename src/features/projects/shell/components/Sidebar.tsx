@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   ChevronDown,
   Home,
   UserStar,
@@ -213,20 +214,50 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  const isProjectChatRoute = Boolean(
+    resolvedProjectId &&
+      pathname?.startsWith(`/projects/${resolvedProjectId}/chat`),
+  );
+  const [showProjectNavInChat, setShowProjectNavInChat] = useState(false);
+
+  useEffect(() => {
+    if (isProjectChatRoute) {
+      setShowProjectNavInChat(false);
+    }
+  }, [isProjectChatRoute]);
+
+  const showChatDrilldown = isProjectChatRoute && !showProjectNavInChat;
+
   return (
     <aside className="flex flex-col h-full w-full shrink-0 overflow-hidden bg-transparent select-none">
       {/* Topbar Header matching Library, Labs & Settings h-11 */}
       <div className="h-11 px-2.5 flex items-center shrink-0">
-        <div className="flex items-center justify-between h-8 px-1 font-semibold text-sm tracking-tight text-foreground select-none w-full">
-          <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground truncate max-w-[180px]">
-            {isProjectMode
-              ? activeProject?.name ||
-                (activeSpace.type === 'project' ? activeSpace.spaceName : undefined) ||
-                'Project'
-              : 'Personal'}
-          </span>
+        <div className="flex items-center justify-between h-8 font-semibold text-sm tracking-tight text-foreground select-none w-full">
+          {showChatDrilldown ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setShowProjectNavInChat(true)}
+                aria-label="Back to project"
+                className="size-7 rounded-md bg-muted/60 hover:bg-muted text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+              </button>
+              <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground truncate">
+                Chat
+              </span>
+            </div>
+          ) : (
+            <span className="min-w-0 flex-1 font-semibold text-15 tracking-tight text-foreground truncate">
+              {isProjectMode
+                ? activeProject?.name ||
+                  (activeSpace.type === 'project' ? activeSpace.spaceName : undefined) ||
+                  'Project'
+                : 'Personal'}
+            </span>
+          )}
           <div className="flex items-center gap-0.5 shrink-0">
-            {isProjectMode && resolvedProjectId ? (
+            {isProjectMode && resolvedProjectId && !showChatDrilldown ? (
               <ProjectModulesPopover projectId={resolvedProjectId} />
             ) : null}
             <Tooltip>
@@ -258,48 +289,56 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-1.5 p-2.5 pt-2.5 pb-1">
         {isProjectMode ? (
           /* ── PROJECT SPACE VIEW (100% Project-Scoped) ── */
-          <div className="shrink-0">
-            <nav className="flex flex-col gap-0.5" aria-label="Project modules">
-              {projectModuleItems.map((item) => {
-                const active = isItemActive(item);
-                return (
-                  <React.Fragment key={item.label}>
-                    <Link
-                      href={item.to}
-                      onMouseEnter={() => {
-                        if (item.moduleKey && resolvedProjectId) {
-                          prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
-                        } else {
-                          prefetchWorkspaceRoute(queryClient, item.to);
-                        }
-                      }}
-                      onFocus={() => {
-                        if (item.moduleKey && resolvedProjectId) {
-                          prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
-                        } else {
-                          prefetchWorkspaceRoute(queryClient, item.to);
-                        }
-                      }}
-                      className={cn(
-                        'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
-                        active
-                          ? 'bg-muted text-foreground font-medium'
-                          : 'text-foreground hover:bg-muted font-normal'
-                      )}
-                    >
-                      <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
-                      <span className="relative z-10 min-w-0 truncate tracking-tight">
-                        {item.label}
-                      </span>
-                    </Link>
-                    {item.moduleKey === 'messages' && active && resolvedProjectId && (
-                      <ProjectChatSubNav projectId={resolvedProjectId} />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </nav>
-          </div>
+          showChatDrilldown && resolvedProjectId ? (
+            <div className="min-h-0 flex-1">
+              <ProjectChatSubNav projectId={resolvedProjectId} />
+            </div>
+          ) : (
+            <div className="shrink-0">
+              <nav className="flex flex-col gap-0.5" aria-label="Project modules">
+                {projectModuleItems.map((item) => {
+                  const active = isItemActive(item);
+                  return (
+                    <React.Fragment key={item.label}>
+                      <Link
+                        href={item.to}
+                        onClick={() => {
+                          if (item.moduleKey === 'messages' && isProjectChatRoute) {
+                            setShowProjectNavInChat(false);
+                          }
+                        }}
+                        onMouseEnter={() => {
+                          if (item.moduleKey && resolvedProjectId) {
+                            prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
+                          } else {
+                            prefetchWorkspaceRoute(queryClient, item.to);
+                          }
+                        }}
+                        onFocus={() => {
+                          if (item.moduleKey && resolvedProjectId) {
+                            prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
+                          } else {
+                            prefetchWorkspaceRoute(queryClient, item.to);
+                          }
+                        }}
+                        className={cn(
+                          'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
+                          active
+                            ? 'bg-muted text-foreground font-medium'
+                            : 'text-foreground hover:bg-muted font-normal'
+                        )}
+                      >
+                        <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
+                        <span className="relative z-10 min-w-0 truncate tracking-tight">
+                          {item.label}
+                        </span>
+                      </Link>
+                    </React.Fragment>
+                  );
+                })}
+              </nav>
+            </div>
+          )
         ) : (
           /* ── PERSONAL SPACE (PRIVATE) VIEW ── */
           <>

@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import {
   Tooltip,
@@ -265,7 +265,7 @@ export function UploadedTab({
               ))}
             </div>
           ) : filteredUploaded.length === 0 ? (
-            <WorkspaceEmptyState
+            <EmptyState
               variant="document"
               title="No uploaded files"
               description="Upload PDFs, Word docs, images, spreadsheets, or code files to attach in this chat."

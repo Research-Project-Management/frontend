@@ -4,7 +4,6 @@ import React, { useState, useMemo, useRef, useEffect, KeyboardEvent } from 'reac
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
-  MessageSquare,
   X,
   Maximize2,
   ArrowLeft,
@@ -22,8 +21,8 @@ import { ConversationItem, FilterTab } from '../types/chat.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useChatStore } from '../store/chat.store';
 import { ConversationCallActions } from '@/features/call';
@@ -212,7 +211,6 @@ export default function FloatingChatWidget() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <MessageSquare className="size-4 text-foreground shrink-0" />
                 <span className="text-13 font-semibold text-foreground">Messages</span>
                 {totalBadgeCount > 0 && (
                   <span
@@ -329,7 +327,7 @@ export default function FloatingChatWidget() {
               <div className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
                 {filteredList.length === 0 ? (
                   <div className="py-8 px-2">
-                    <WorkspaceEmptyState
+                    <EmptyState
                       variant="search"
                       isCompact
                       title="No conversations"
@@ -489,7 +487,7 @@ function FloatingConversationView({
           </div>
         ) : isError ? (
           <div className="h-full flex items-center justify-center p-4">
-            <WorkspaceErrorState
+            <ErrorState
               title="Unable to load messages"
               description="Could not load message history."
               error={error}
@@ -497,7 +495,7 @@ function FloatingConversationView({
           </div>
         ) : flatMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="chat"
               isCompact
               title="No messages yet"

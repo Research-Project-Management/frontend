@@ -10,7 +10,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { useIsTablet } from '@/shared/hooks/use-media-query';
+import { useProjects } from '@/features/projects/shell/hooks/use-project';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { cn } from '@/shared/lib/utils';
 import { useActiveAiSpace } from '../../context/space';
 import { threadPool } from '../../engine/pool';
@@ -27,12 +35,16 @@ export function ChatSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const activeChatId = chatId ?? null;
-  const recentsId = useId();
+  const personalHistoryId = useId();
 
   const { spaceId: activeSpaceId } = useActiveAiSpace();
-  const { data: chats = [], isLoading: loading } = useAiSessions(activeSpaceId);
-  const renameMutation = useRenameAiSession(activeSpaceId);
-  const deleteMutation = useDeleteAiSession(activeSpaceId);
+  const querySpaceId = activeSpaceId || null;
+  const { data: chats = [], isLoading: loading } = useAiSessions(querySpaceId);
+  const renameMutation = useRenameAiSession(querySpaceId);
+  const deleteMutation = useDeleteAiSession(querySpaceId);
+  const { projects = [] } = useProjects();
+  const setPersonalSpace = useSpaceStore((state) => state.setPersonalSpace);
+  const setProjectSpace = useSpaceStore((state) => state.setProjectSpace);
 
   const isTablet = useIsTablet();
   const toggleSidebar = useAiUIStore((s) => s.toggleSidebar);
@@ -40,7 +52,8 @@ export function ChatSidebar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchVisible, setSearchVisible] = useState(false);
 
-  const [isRecentsCollapsed, setIsRecentsCollapsed] = useState(false);
+  const [isRecentsExpanded, setIsRecentsExpanded] = useState(true);
+  const [expandedWorkspaceIds, setExpandedWorkspaceIds] = useState<Set<string>>(() => new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const handleOpenSearch = () => {
@@ -50,23 +63,54 @@ export function ChatSidebar() {
     });
   };
 
-  const handleNewChat = () => {
+  const handleNewChatForSpace = (spaceId: string | null) => {
     threadPool
-      .get(`draft:workspace:${toCompanionSpaceKey(activeSpaceId)}`)
+      .get(`draft:workspace:${toCompanionSpaceKey(spaceId)}`)
       ?.reset();
-    if (pathname !== '/ai') {
-      router.push('/ai');
+    if (spaceId) {
+      const project = projects.find((item) => item.id === spaceId);
+      if (project) {
+        setProjectSpace({
+          id: project.id,
+          name: project.name || 'Untitled project',
+          avatar: project.avatar ?? null,
+        });
+      }
+      router.push(`/ai?project=${encodeURIComponent(spaceId)}`);
+    } else {
+      setPersonalSpace();
+      if (pathname !== '/ai') router.push('/ai');
     }
     if (isTablet) {
       setSidebarOpen(false);
     }
   };
 
+  const handleNewChat = () => handleNewChatForSpace(activeSpaceId);
+
   const handleSelectChat = (targetChatId: string) => {
     router.push(`/ai/${targetChatId}`);
     if (isTablet) {
       setSidebarOpen(false);
     }
+  };
+
+  const handleToggleProject = (projectId: string) => {
+    setExpandedWorkspaceIds((current) => {
+      const next = new Set(current);
+      if (next.has(projectId)) next.delete(projectId);
+      else next.add(projectId);
+      return next;
+    });
+  };
+
+  const toggleWorkspace = (workspaceId: string) => {
+    setExpandedWorkspaceIds((current) => {
+      const next = new Set(current);
+      if (next.has(workspaceId)) next.delete(workspaceId);
+      else next.add(workspaceId);
+      return next;
+    });
   };
 
   const handleRenameChat = async (targetChatId: string, title: string) => {
@@ -91,13 +135,18 @@ export function ChatSidebar() {
     );
   }, [chats, searchQuery]);
 
+  const activeProjects = useMemo(
+    () => projects.filter((project) => !project.isArchived),
+    [projects],
+  );
+
   return (
     <aside
       aria-label="AI conversations"
       className="fixed inset-y-0 left-0 z-50 lg:relative lg:inset-auto lg:z-auto w-60 max-w-[calc(100vw-3rem)] shrink-0 h-full border-r border-border bg-background shadow-raised-200 lg:shadow-none flex flex-col overflow-hidden select-none"
     >
       {/* Header */}
-      <div className="h-11 px-3.5 flex items-center justify-between">
+      <div className="h-11 px-3 flex items-center justify-between">
         <span className="text-13 font-semibold tracking-tight text-foreground">
           AI Assistant
         </span>
@@ -123,14 +172,42 @@ export function ChatSidebar() {
       <div className="px-3 py-1.5 flex items-center gap-2">
         {!isSearchVisible ? (
           <>
-            <Button variant="outline"
-              type="button"
-              onClick={handleNewChat}
-              className="flex-1 flex items-center justify-start gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
-              <span>New chat</span>
-            </Button>
+            <div className="group flex-1 flex items-center h-8 rounded-md border border-border bg-background overflow-hidden transition-colors hover:bg-muted">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={handleNewChat}
+                className="flex-1 h-full justify-start gap-2 rounded-none border-0 bg-transparent px-2.5 text-foreground text-13 font-medium hover:bg-transparent cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
+                <span>New chat</span>
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    className="size-8 shrink-0 rounded-none bg-transparent p-0 text-muted-foreground hover:bg-transparent hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    aria-label="Choose workspace for new chat"
+                  >
+                    <ChevronDown className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuItem onSelect={() => handleNewChatForSpace(null)}>
+                    Personal
+                  </DropdownMenuItem>
+                  {activeProjects.map((project) => (
+                    <DropdownMenuItem
+                      key={project.id}
+                      onSelect={() => handleNewChatForSpace(project.id)}
+                    >
+                      {project.name || 'Untitled project'}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
             <Tooltip>
               <TooltipTrigger asChild>
@@ -202,27 +279,27 @@ export function ChatSidebar() {
         )}
       </div>
 
-      {/* Recents Section */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2">
-        <Button variant="ghost"
+        <Button
+          variant="ghost"
           type="button"
-          aria-expanded={!isRecentsCollapsed}
-          aria-controls={!isRecentsCollapsed ? recentsId : undefined}
-          onClick={() => setIsRecentsCollapsed((prev) => !prev)}
-          className="h-auto gap-0 hover:bg-transparent has-[>svg]:px-1 flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          onClick={() => setIsRecentsExpanded((current) => !current)}
+          className="group h-8 w-full justify-between rounded-md px-1 text-13 font-normal text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors shrink-0"
+          aria-expanded={isRecentsExpanded}
+          aria-controls={personalHistoryId}
         >
           <span>Recents</span>
           <ChevronDown
             className={cn(
-              'size-3.5 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none',
-              isRecentsCollapsed && '-rotate-90',
+              'size-3.5 text-muted-foreground opacity-50 group-hover:opacity-100 transition-[transform,opacity] duration-150 motion-reduce:transition-none',
+              !isRecentsExpanded && '-rotate-90',
             )}
             aria-hidden="true"
           />
         </Button>
 
-        {!isRecentsCollapsed && (
-          <div id={recentsId} className="flex-1 overflow-y-auto mt-1.5 pb-3">
+        {isRecentsExpanded && (
+          <div id={personalHistoryId} className="flex-1 overflow-y-auto mt-1 pb-3">
             <SessionHistoryList
               chats={filteredChats}
               activeChatId={activeChatId}

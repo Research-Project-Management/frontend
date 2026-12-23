@@ -100,8 +100,15 @@ export function SessionHistoryList({
         aria-label="Loading conversations"
         className="space-y-1 py-1"
       >
-        {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-8 w-full rounded-md" />
+        {[
+          'w-4/5',
+          'w-3/5',
+          'w-11/12',
+          'w-2/3',
+        ].map((widthClass, i) => (
+          <div key={i} className="flex h-8 items-center px-2">
+            <Skeleton className={cn('h-3.5 rounded', widthClass)} />
+          </div>
         ))}
       </div>
     );
@@ -109,7 +116,7 @@ export function SessionHistoryList({
 
   if (chats.length === 0) {
     return (
-      <div className="py-6 px-2 text-center text-12 text-muted-foreground">
+      <div className="py-3 px-2 text-left text-12 text-muted-foreground">
         {searchQuery.trim() ? 'No matching chats' : 'No recent chats'}
       </div>
     );
@@ -128,8 +135,8 @@ export function SessionHistoryList({
             className={cn(
               'group relative flex h-8 items-center gap-1 rounded-md px-1 text-13',
               isActive
-                ? 'bg-muted text-foreground font-medium'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted font-normal',
+                ? 'bg-muted/60 text-foreground font-medium'
+                : 'text-foreground hover:text-foreground hover:bg-muted font-normal',
             )}
           >
             {isEditing ? (

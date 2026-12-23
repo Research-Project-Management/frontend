@@ -91,7 +91,7 @@ export function CompanionHistory({
   return (
     <div className="flex flex-col h-full bg-background select-none overflow-hidden">
       {/* Action Buttons Row */}
-      <div className="px-3 pt-2.5 pb-1.5 flex items-center gap-2 shrink-0">
+      <div className="px-3 py-1.5 flex items-center gap-2 shrink-0">
         {isSearchOpen ? (
           <>
             <Tooltip>
@@ -145,7 +145,8 @@ export function CompanionHistory({
           </>
         ) : (
           <>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={onNewChat}
               className="flex-1 flex items-center justify-start gap-2 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-foreground text-13 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -174,19 +175,20 @@ export function CompanionHistory({
         )}
       </div>
 
-      {/* Recents Collapsible List */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2 select-none">
-        <Button variant="ghost"
+      {/* Scoped Recents List */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2">
+        <Button
+          variant="ghost"
           type="button"
-          aria-expanded={isRecentsOpen}
-          aria-controls={isRecentsOpen ? recentsId : undefined}
           onClick={() => setIsRecentsOpen((v) => !v)}
-          className="h-auto gap-0 hover:bg-transparent has-[>svg]:px-1 flex items-center justify-between w-full py-1 px-1 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="group h-8 w-full justify-between rounded-md px-1 text-13 font-normal text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors shrink-0"
+          aria-expanded={isRecentsOpen}
+          aria-controls={recentsId}
         >
           <span>Recents</span>
           <ChevronDown
             className={cn(
-              'size-3.5 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none',
+              'size-3.5 text-muted-foreground opacity-50 group-hover:opacity-100 transition-[transform,opacity] duration-150 motion-reduce:transition-none',
               !isRecentsOpen && '-rotate-90',
             )}
             aria-hidden="true"
@@ -194,7 +196,7 @@ export function CompanionHistory({
         </Button>
 
         {isRecentsOpen && (
-          <div id={recentsId} className="flex-1 overflow-y-auto mt-1.5 pb-3">
+          <div id={recentsId} className="flex-1 overflow-y-auto mt-1 pb-3">
             <SessionHistoryList
               chats={filteredChats}
               activeChatId={activeChatId}

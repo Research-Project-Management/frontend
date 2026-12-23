@@ -7,7 +7,7 @@ import type {
   SourceItem,
   TodoItem,
   ToolSpillMeta,
-  AnswerEnvelope,
+  AIResponse,
 } from './message';
 
 export type AiStreamEvent =
@@ -20,7 +20,7 @@ export type AiStreamEvent =
       intent?: string;
       sources?: SourceItem[];
       widgets?: ResponseWidget[];
-      answer?: AnswerEnvelope;
+      response?: AIResponse;
     }
   | {
       type: 'block-start';

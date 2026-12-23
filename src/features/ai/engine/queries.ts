@@ -108,6 +108,14 @@ export function useAiSessions(spaceId?: string | null) {
   });
 }
 
+export function useAllAiSessions() {
+  return useQuery<ChatSession[]>({
+    queryKey: [...aiKeys.all, 'sessions', 'all'],
+    queryFn: () => fetchSessions(null, 'all'),
+    staleTime: 30_000,
+  });
+}
+
 export function useRenameAiSession(spaceId?: string | null) {
   const queryClient = useQueryClient();
   const normalized = normalizeSpaceId(spaceId) ?? null;

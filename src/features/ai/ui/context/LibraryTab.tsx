@@ -11,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -195,7 +195,7 @@ export function LibraryTab({
               ))}
             </div>
           ) : papers.length === 0 ? (
-            <WorkspaceEmptyState
+            <EmptyState
               variant="citations"
               title="No library items"
               description="Add items to your library or adjust your search."

@@ -6,7 +6,7 @@ import {
   Hash,
   Loader2,
   PanelLeft,
-  MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useChatStore } from '../store/chat.store';
@@ -23,8 +23,8 @@ import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.typ
 import { resolveChatSenderName } from '../domain/chat.domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
-import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   Tooltip,
   TooltipContent,
@@ -256,7 +256,7 @@ export function ChatWindow({
 
             <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-13 font-medium">
               <span className="text-foreground flex items-center gap-1.5 font-heading font-semibold">
-                <MessageSquare className="size-4 shrink-0 text-foreground" />
+                <MessageCircle className="size-4 shrink-0 text-foreground" />
                 <span>Messages</span>
               </span>
             </nav>
@@ -265,7 +265,7 @@ export function ChatWindow({
 
         {/* Empty State */}
         <div className="flex-1 flex items-center justify-center p-8 bg-background">
-          <WorkspaceEmptyState
+          <EmptyState
             variant="chat"
             title="Select a conversation to start"
             description="Choose a project channel, direct message, or group from the left panel to begin collaborating."
@@ -383,7 +383,7 @@ export function ChatWindow({
           </div>
         ) : isErrorMessages ? (
           <div className="h-full flex items-center justify-center p-6">
-            <WorkspaceErrorState
+            <ErrorState
               title="Unable to load messages"
               description="An error occurred while loading message history for this conversation."
               error={messagesError}
@@ -391,7 +391,7 @@ export function ChatWindow({
           </div>
         ) : flatMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center p-6 select-none">
-            <WorkspaceEmptyState
+            <EmptyState
               variant="chat"
               isCompact
               title={`Welcome to ${conversation.type === 'project_channel' ? `#${conversation.name}` : conversation.name}!`}

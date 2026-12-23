@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type {
   AgentAction,
-  AnswerEnvelope,
+  AIResponse,
   FluxMessageRole,
   MessageAttachment,
   ResponseWidget,
@@ -34,7 +34,7 @@ export interface StoredChatMessage {
   agent?: string;
   createdAt?: string;
   parts?: unknown[];
-  answer?: AnswerEnvelope;
+  response?: AIResponse;
 }
 
 export interface ChatSession {

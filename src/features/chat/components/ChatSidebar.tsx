@@ -13,7 +13,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/shared/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 
 interface ChatSidebarProps {
   conversations: {
@@ -556,7 +556,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
           filteredGroups.length === 0 &&
           filteredDirects.length === 0 && (
             <div className="py-6 px-3">
-              <WorkspaceEmptyState
+              <EmptyState
                 variant={searchQuery ? 'search' : 'chat'}
                 isCompact
                 title={searchQuery ? 'No matches found' : 'No conversations'}

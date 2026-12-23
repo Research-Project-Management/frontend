@@ -4,12 +4,14 @@ import { normalizeSpaceId } from './flux';
 
 export async function fetchSessions(
   spaceId?: string | null,
+  scope: 'all' | 'space' = 'space',
 ): Promise<ChatSession[]> {
   const params: Record<string, string> = {};
   const cleanSpaceId = normalizeSpaceId(spaceId);
   if (cleanSpaceId) {
     params.spaceId = cleanSpaceId;
   }
+  if (scope === 'all') params.scope = 'all';
 
   const data = await apiGet<ChatSession[] | { chats?: ChatSession[] }>(
     '/api/v1/ai/chats',

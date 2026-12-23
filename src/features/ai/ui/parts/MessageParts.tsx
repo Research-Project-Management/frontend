@@ -302,7 +302,9 @@ export const MessageParts = memo(function MessageParts({
     () => groupPartsChronologically(effectiveParts),
     [effectiveParts],
   );
-  const answerBlocks = message.answer?.blocks?.length ? message.answer.blocks : null;
+  const answerBlocks = message.response?.blocks?.length
+      ? message.response.blocks
+      : null;
 
   if (isUser) {
     return (

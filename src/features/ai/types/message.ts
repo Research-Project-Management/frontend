@@ -52,13 +52,21 @@ export interface SourceItem {
 
 export type AnswerBlockType =
   | 'paragraph'
+  | 'heading'
   | 'bullets'
   | 'steps'
   | 'table'
   | 'code'
   | 'quote'
   | 'callout'
-  | 'question';
+  | 'question'
+  | 'citation'
+  | 'warning'
+  | 'uncertainty'
+  | 'diff'
+  | 'approval'
+  | 'progress'
+  | 'error';
 
 export interface AnswerBlock {
   id: string;
@@ -67,20 +75,16 @@ export interface AnswerBlock {
   claim_ids?: string[];
 }
 
-export interface AnswerEnvelope {
-  schema_version: 'chat.answer.v1';
-  stance:
-    | 'supported'
-    | 'mixed'
-    | 'insufficient_evidence'
-    | 'refused'
-    | 'needs_clarification';
-  summary: string;
+export interface AIResponse {
+  kind: string;
+  status: 'completed' | 'interrupted' | 'error';
   blocks: AnswerBlock[];
   claims?: Array<{ id: string; text: string; support: string; citation_ids?: string[] }>;
   citations?: SourceItem[];
-  uncertainty?: { level: string; reason: string; user_action: string } | null;
-  follow_up?: { kind: string; question?: string | null; options?: string[] } | null;
+  validation?: Record<string, unknown>;
+  quality?: Record<string, unknown>;
+  provenance?: Record<string, unknown>;
+  error?: Record<string, unknown> | null;
 }
 
 export type HitlInterruptKind = 'approval' | 'clarification';
@@ -297,5 +301,5 @@ export interface FluxMessage {
   errorSource?: AgentErrorSource;
   createdAt?: string;
   selectionContext?: SelectionContextSnapshot;
-  answer?: AnswerEnvelope;
+  response?: AIResponse;
 }

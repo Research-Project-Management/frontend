@@ -24,7 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { cn } from '@/shared/lib/utils';
 import {
   ACCEPTED_FILE_TYPES,
@@ -262,7 +262,7 @@ export function KnowledgeDrawer({
                 ))}
               </div>
             ) : knowledgeDocs.length === 0 ? (
-              <WorkspaceEmptyState
+              <EmptyState
                 variant="document"
                 title="No knowledge documents"
                 description="Upload files to automatically index them into this space for AI."

@@ -7,7 +7,7 @@ import {
   Search,
   Check,
   X,
-  MessageSquare,
+  MessageCircle,
   Clock,
   Loader2,
 } from 'lucide-react';
@@ -34,7 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 
 type ModalTab = 'search' | 'requests' | 'friends';
 
@@ -265,7 +265,7 @@ export function FriendManagerModal() {
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="py-6 px-4">
-                  <WorkspaceEmptyState
+                  <EmptyState
                     variant="search"
                     isCompact
                     title={searchQuery.trim() ? 'No users found' : 'No suggestions'}
@@ -328,7 +328,7 @@ export function FriendManagerModal() {
                             className="h-7 text-12 px-2.5 rounded-md shadow-none"
                             onClick={() => handleStartChat(user.id)}
                           >
-                            <MessageSquare className="size-3 mr-1" />
+                            <MessageCircle className="size-3 mr-1" />
                             Message
                           </Button>
                         ) : status === 'pending' ? (
@@ -377,7 +377,7 @@ export function FriendManagerModal() {
                 </div>
               ) : incomingCount === 0 ? (
                 <div className="py-4 px-2">
-                  <WorkspaceEmptyState
+                  <EmptyState
                     variant="default"
                     isCompact
                     title="No friend requests"
@@ -511,7 +511,7 @@ export function FriendManagerModal() {
                     className="h-7 text-12 px-2.5 rounded-md shadow-none"
                     onClick={() => handleStartChat(item.friend.id)}
                   >
-                    <MessageSquare className="size-3 mr-1" />
+                    <MessageCircle className="size-3 mr-1" />
                     Message
                   </Button>
                 </div>

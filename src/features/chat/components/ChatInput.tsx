@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useState, useRef, useEffect, KeyboardEvent, DragEvent, ClipboardEvent } from 'react';
-import { Send, Paperclip, Smile, X, FileText, ImageIcon, Loader2, AlertCircle, FlaskConical } from 'lucide-react';
+import { Send, Paperclip, Plus, Smile, X, FileText, ImageIcon, Loader2, AlertCircle, FlaskConical } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useChatStore } from '../store/chat.store';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
 import { chatService, CHAT_UPLOAD_LIMITS } from '../services/chat.service';
 import { ChatExperimentPickerPopover } from './ChatExperimentPickerPopover';
+import { ChatResourcePickerDialog } from './ChatResourcePickerDialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import {
   Popover,
   PopoverContent,
@@ -52,6 +59,7 @@ export function ChatInput({
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isResourcePickerOpen, setIsResourcePickerOpen] = useState(false);
 
   const { replyingToMessage, setReplyingToMessage } = useChatStore();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -430,7 +438,7 @@ export function ChatInput({
       )}
 
       {/* 2-Tier Composer */}
-      <div className="flex flex-col rounded-md border border-border bg-card focus-within:border-ring/70 transition-colors">
+      <div className="flex flex-col rounded-lg border border-border bg-background focus-within:border-foreground/30 transition-colors">
         {/* Top Tier: Textarea */}
         <Textarea
           ref={textareaRef}
@@ -446,41 +454,38 @@ export function ChatInput({
               ? 'Drop files here to upload...'
               : 'Write a message...'
           }
-          className="field-sizing-fixed min-h-0 block rounded-none border-0 shadow-none focus-visible:ring-0 dark:bg-transparent w-full max-h-36 min-h-9 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none px-3 pt-2.5 pb-1.5 leading-relaxed"
+          className="field-sizing-fixed min-h-0 block rounded-none border-0 shadow-none focus-visible:ring-0 dark:bg-transparent w-full max-h-36 min-h-9 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none px-3 pt-2.5 pb-1 leading-relaxed"
         />
 
         {/* Bottom Tier: Actions + Send */}
-        <div className="flex items-center justify-between px-2 pb-2 pt-0.5">
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => fileInputRef.current?.click()}
-              className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              title="Attach file (max 50MB)"
-              aria-label="Attach file"
-            >
-              <Paperclip className="size-3.5" />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => imageInputRef.current?.click()}
-              className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              title="Attach image (max 20MB)"
-              aria-label="Attach image"
-            >
-              <ImageIcon className="size-3.5" />
-            </Button>
-
-            <ChatExperimentPickerPopover
-              projectId={projectId}
-              disabled={!conversationId}
-              onSelectRun={handleAttachExperimentRun}
-            />
+        <div className="flex items-center justify-between px-2 pb-2 pt-1">
+          <div className="flex items-center gap-0.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+                  title="Attach"
+                  aria-label="Attach"
+                >
+                  <Plus className="size-4" strokeWidth={1.75} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-48">
+                <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                  <Paperclip className="size-3.5 mr-2 text-muted-foreground" />
+                  <span>Upload file or image</span>
+                </DropdownMenuItem>
+                {projectId && (
+                  <DropdownMenuItem onSelect={() => setIsResourcePickerOpen(true)}>
+                    <FileText className="size-3.5 mr-2 text-muted-foreground" />
+                    <span>Attach from project</span>
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Popover>
               <PopoverTrigger asChild>
@@ -492,7 +497,7 @@ export function ChatInput({
                   title="Add emoji"
                   aria-label="Add emoji"
                 >
-                  <Smile className="size-3.5" />
+                  <Smile className="size-4" strokeWidth={1.75} />
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto p-2 grid grid-cols-5 gap-1 bg-popover border border-border shadow-overlay rounded-md">
@@ -534,6 +539,16 @@ export function ChatInput({
           </Button>
         </div>
       </div>
+      <ChatResourcePickerDialog
+        open={isResourcePickerOpen}
+        onOpenChange={setIsResourcePickerOpen}
+        projectId={projectId ?? undefined}
+        onSelect={(item) => {
+          const refText = `[${item.title}](${item.href})`;
+          setContent((prev) => (prev.trim() ? `${prev} ${refText}` : refText));
+          textareaRef.current?.focus();
+        }}
+      />
     </div>
   );
 }

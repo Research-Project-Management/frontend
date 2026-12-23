@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Search, X, Loader2, MessageCircle, StickyNote } from 'lucide-react';
+import { Plus, Search, X, Loader2, MessageSquare, StickyNote, Sparkles } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useChatBadgeCounts } from '@/features/chat/hooks/use-chat-queries';
 import { useSticky } from '@/features/projects/stickies/hooks/use-sticky';
@@ -243,17 +243,11 @@ export default function StickyDock({
                       }}
                       aria-label="AI Assistant"
                       className={cn(
-                        'p-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'p-0 gap-0 has-[>svg]:px-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         aiButtonActive && 'bg-muted'
                       )}
                     >
-                      <img
-                        src="/Chat.svg"
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        className="size-5 rounded-full object-contain shrink-0 select-none"
-                      />
+                      <Sparkles className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side={tooltipSide} sideOffset={12}>
@@ -276,12 +270,12 @@ export default function StickyDock({
                       }
                     }}
                     className={cn(
-                      'p-0 relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'p-0 gap-0 has-[>svg]:px-0 relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       (isFloatingChatOpen || isChatActive) && 'bg-muted'
                     )}
                     aria-label="Chat"
                   >
-                    <MessageCircle className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
+                    <MessageSquare className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
                     {totalBadgeCount > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-primary text-primary-foreground font-mono text-9 font-semibold leading-none pointer-events-none">
                         {totalBadgeCount > 99 ? '99+' : totalBadgeCount}
@@ -304,7 +298,7 @@ export default function StickyDock({
                       setIsPillOpen(false);
                     }}
                     className={cn(
-                      'p-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'p-0 gap-0 has-[>svg]:px-0 size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       (isModalOpen || Boolean(activeStickyId)) && 'bg-muted'
                     )}
                     aria-label="Your stickies"

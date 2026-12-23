@@ -18,7 +18,6 @@ import {
 import { useChatSocket } from '../realtime/useChatRealtime';
 import { MessageItem } from './MessageItem';
 import { ChatInput } from './ChatInput';
-import { ConversationCallActions } from '@/features/call';
 import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.types';
 import { resolveChatSenderName } from '../domain/chat.domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
@@ -359,8 +358,6 @@ export function ChatWindow({
             </div>
           </nav>
         </div>
-
-        <ConversationCallActions conversation={conversation} />
       </header>
 
       {/* Messages Scroll Area */}

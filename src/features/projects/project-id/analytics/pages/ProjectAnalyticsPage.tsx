@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ChartPie, Copy, Download, FileText, Loader2 } from 'lucide-react';
+import { SquareChartGantt, Copy, Download, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { WorkspaceViewTransition } from '@/shared/components/layout/WorkspaceSkeleton';
 import {
@@ -89,7 +89,7 @@ export function ProjectAnalyticsPage() {
         style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <ChartPie
+          <SquareChartGantt
             className="size-4 text-foreground shrink-0"
             strokeWidth={1.75}
             aria-hidden="true"

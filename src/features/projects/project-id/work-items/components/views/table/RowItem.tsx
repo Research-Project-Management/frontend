@@ -13,6 +13,7 @@ import {
   CornerDownRight,
   Paperclip,
   Link2,
+  User,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
@@ -232,7 +233,7 @@ export const RowItem = React.memo(function RowItem({
       aria-label={`Work item: ${item.title}`}
       className={cn(
         'group/row flex items-center h-9 border-b border-border hover:bg-muted/40 transition-colors duration-0 cursor-pointer text-13 select-none w-full relative outline-none focus-visible:ring-1 focus-visible:ring-ring',
-        isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+        isSelected && 'bg-primary/10 font-medium'
       )}
     >
       {/* 1. Identifier + Title Column (Frozen / Sticky Left, Expands Responsively) */}
@@ -244,9 +245,8 @@ export const RowItem = React.memo(function RowItem({
           left: 0,
         }}
         className={cn(
-          'sticky left-0 z-10 flex items-center pl-1 pr-3 h-full border-r border-border shadow-[6px_0_12px_-6px_rgba(0,0,0,0.12)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.45)] transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
-          isSelected && 'bg-primary/10 group-hover/row:bg-primary/15',
-          isSubItem && 'pl-5'
+          'sticky left-0 z-10 flex items-center pl-1.5 pr-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
+          isSelected && 'bg-primary/10 group-hover/row:bg-primary/15'
         )}
         onClick={(e) => {
           // If double click title cell, allow inline edit
@@ -260,7 +260,7 @@ export const RowItem = React.memo(function RowItem({
         <div
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            'mr-1 flex items-center shrink-0 transition-opacity',
+            'mr-1.5 flex items-center shrink-0 transition-opacity',
             isSelected
               ? 'opacity-100'
               : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
@@ -274,36 +274,16 @@ export const RowItem = React.memo(function RowItem({
           />
         </div>
 
-        {/* Subitem connector indicator */}
-        {isSubItem && (
-          <CornerDownRight className="size-3 text-muted-foreground/60 shrink-0 mr-1.5" />
-        )}
+        {/* Subitem connector indicator removed */}
 
-        {/* Parent item expand/collapse children toggle */}
-        {hasChildren && (
-          <Button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleExpandChildren?.(item.id);
-            }}
-            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0.5 text-inherit hover:bg-transparent p-0.5 -ml-1 mr-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-sm"
-            aria-label={isChildrenExpanded ? 'Collapse sub-items' : 'Expand sub-items'}
-          >
-            {isChildrenExpanded ? (
-              <ChevronDown className="size-3 shrink-0" />
-            ) : (
-              <ChevronRight className="size-3 shrink-0" />
-            )}
-          </Button>
-        )}
+        {/* Subitem expand/collapse removed — managed in detail modal */}
 
         {/* Identifier Badge */}
         {item.identifier && (
           <Button
             type="button"
             onClick={handleCopyIdentifier}
-            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent justify-start text-11 font-mono text-muted-foreground hover:text-foreground font-medium px-1 py-0.5 rounded-sm mr-1.5 shrink-0 transition-colors tabular-nums cursor-pointer min-w-[48px] text-left relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:pl-0 has-[>svg]:pr-1 text-inherit hover:bg-transparent justify-start text-12 font-mono text-muted-foreground hover:text-foreground font-medium pl-0 pr-1 py-0.5 rounded-sm mr-1.5 shrink-0 transition-colors tabular-nums cursor-pointer min-w-[48px] text-left relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
           >
             {item.identifier}
           </Button>
@@ -377,7 +357,7 @@ export const RowItem = React.memo(function RowItem({
                     <Button variant="ghost"
                       type="button"
                       disabled={isReadOnly}
-                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 text-foreground transition-colors w-full text-left truncate whitespace-nowrap cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                      className="h-auto px-1 py-0 gap-1.5 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-1 flex items-center text-xs hover:bg-transparent text-foreground transition-colors w-full text-left truncate whitespace-nowrap cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
                     >
                       <StatusIcon
                         id={item.columnId}
@@ -405,7 +385,7 @@ export const RowItem = React.memo(function RowItem({
                       onUpdateItem?.({ id: item.id, priority: newPriority })
                     }
                     isReadOnly={isReadOnly}
-                    actionBtnClass="w-full justify-start h-7 px-2 border-0 bg-transparent hover:bg-muted/80 shadow-none font-normal text-xs text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
+                    actionBtnClass="w-full justify-start h-7 px-1 has-[>svg]:px-1 border-0 bg-transparent hover:bg-transparent shadow-none font-normal text-xs text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
                   />
                 </div>
               )}
@@ -486,15 +466,18 @@ export const RowItem = React.memo(function RowItem({
                     onSelectDate={(dateStr) =>
                       onUpdateItem?.({ id: item.id, dueDate: dateStr || null })
                     }
-                    label={formattedDue || 'Due date'}
+                    label={formattedDue || '—'}
                     isReadOnly={isReadOnly}
                     actionBtnClass={cn(
-                      'h-7 px-2 text-11 font-mono tabular-nums border-0 bg-transparent shadow-none justify-start w-full cursor-pointer hover:bg-muted/80 whitespace-nowrap',
+                      'h-7 px-1 has-[>svg]:px-1 [&>svg]:hidden text-12 font-mono tabular-nums border-0 bg-transparent hover:bg-transparent shadow-none w-full cursor-pointer whitespace-nowrap',
                       formattedDue
-                        ? isOverdue
-                          ? 'text-destructive font-medium'
-                          : 'text-muted-foreground hover:text-foreground'
-                        : 'text-muted-foreground'
+                        ? cn(
+                            'justify-start',
+                            isOverdue
+                              ? 'text-destructive font-medium'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )
+                        : 'justify-center text-muted-foreground/60'
                     )}
                   />
                 </div>
@@ -517,7 +500,7 @@ export const RowItem = React.memo(function RowItem({
                       onUpdateItem?.({ id: item.id, labels: updated });
                     }}
                     isReadOnly={isReadOnly}
-                    actionBtnClass="h-7 px-2 text-12 border-0 shadow-none justify-start w-full bg-transparent hover:bg-muted/80 text-foreground cursor-pointer whitespace-nowrap"
+                    actionBtnClass="h-7 px-1 has-[>svg]:px-1 text-12 border-0 shadow-none justify-start w-full bg-transparent hover:bg-transparent text-foreground cursor-pointer whitespace-nowrap"
                   />
                 </div>
               )}
@@ -532,9 +515,14 @@ export const RowItem = React.memo(function RowItem({
                     onSelectDate={(dateStr) =>
                       onUpdateItem?.({ id: item.id, startDate: dateStr || null })
                     }
-                    label={formattedStart || 'Start date'}
+                    label={formattedStart || '—'}
                     isReadOnly={isReadOnly}
-                    actionBtnClass="h-7 px-2 text-11 font-mono tabular-nums border-0 shadow-none justify-start w-full bg-transparent hover:bg-muted/80 text-foreground cursor-pointer whitespace-nowrap"
+                    actionBtnClass={cn(
+                      'h-7 px-1 has-[>svg]:px-1 [&>svg]:hidden text-12 font-mono tabular-nums border-0 shadow-none w-full bg-transparent hover:bg-transparent cursor-pointer whitespace-nowrap',
+                      formattedStart
+                        ? 'justify-start text-foreground'
+                        : 'justify-center text-muted-foreground/60'
+                    )}
                   />
                 </div>
               )}
@@ -548,9 +536,12 @@ export const RowItem = React.memo(function RowItem({
 
               {/* CREATED BY CELL */}
               {p.key === 'createdBy' && (
-                <span className="text-xs text-foreground px-2 truncate" title={authorDisplayName}>
-                  {authorDisplayName}
-                </span>
+                <div className="flex items-center gap-1.5 px-1 min-w-0">
+                  <User className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <span className="text-xs text-foreground truncate" title={authorDisplayName}>
+                    {authorDisplayName}
+                  </span>
+                </div>
               )}
 
               {/* UPDATED ON CELL */}
@@ -565,10 +556,16 @@ export const RowItem = React.memo(function RowItem({
                 <Button
                   type="button"
                   onClick={() => onEditItem(item)}
-                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-1.5 px-2 py-1 rounded-md text-11 font-mono tabular-nums text-foreground hover:bg-muted/80 transition-colors"
+                  variant="ghost" className={cn(
+                    'h-auto px-1 py-1 gap-1.5 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex items-center w-full text-11 font-mono tabular-nums text-foreground transition-colors',
+                    attachmentsCount > 0 ? 'justify-start' : 'justify-center'
+                  )}
                 >
-                  <Paperclip className="size-3.5 shrink-0" />
-                  <span>{attachmentsCount > 0 ? attachmentsCount : '-'}</span>
+                  {attachmentsCount > 0 ? (
+                    <span>{attachmentsCount}</span>
+                  ) : (
+                    <span className="text-muted-foreground/60">—</span>
+                  )}
                 </Button>
               )}
 
@@ -577,10 +574,16 @@ export const RowItem = React.memo(function RowItem({
                 <Button
                   type="button"
                   onClick={() => onEditItem(item)}
-                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-1.5 px-2 py-1 rounded-md text-11 font-mono tabular-nums text-foreground hover:bg-muted/80 transition-colors"
+                  variant="ghost" className={cn(
+                    'h-auto px-1 py-1 gap-1.5 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex items-center w-full text-11 font-mono tabular-nums text-foreground transition-colors',
+                    attachmentsCount > 0 ? 'justify-start' : 'justify-center'
+                  )}
                 >
-                  <Layers className="size-3.5 shrink-0" />
-                  <span>{childCount > 0 ? `${childCount} sub-items` : '-'}</span>
+                  {childCount > 0 ? (
+                    <span>{childCount} sub-items</span>
+                  ) : (
+                    <span className="text-muted-foreground/60">—</span>
+                  )}
                 </Button>
               )}
 
@@ -589,10 +592,16 @@ export const RowItem = React.memo(function RowItem({
                 <Button
                   type="button"
                   onClick={() => onEditItem(item)}
-                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-1.5 px-2 py-1 rounded-md text-11 font-mono tabular-nums text-foreground hover:bg-muted/80 transition-colors"
+                  variant="ghost" className={cn(
+                    'h-auto px-1 py-1 gap-1.5 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1 text-inherit hover:bg-transparent flex items-center w-full text-11 font-mono tabular-nums text-foreground transition-colors',
+                    attachmentsCount > 0 ? 'justify-start' : 'justify-center'
+                  )}
                 >
-                  <Link2 className="size-3.5 shrink-0" />
-                  <span>{linksCount > 0 ? linksCount : '-'}</span>
+                  {linksCount > 0 ? (
+                    <span>{linksCount}</span>
+                  ) : (
+                    <span className="text-muted-foreground/60">—</span>
+                  )}
                 </Button>
               )}
             </div>

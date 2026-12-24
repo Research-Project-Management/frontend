@@ -498,8 +498,10 @@ export function CreateProjectModal({
                         <Button
                           type="button"
                           aria-label="Project priority"
-                          variant="ghost" className={cn(
-                            "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start", 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          variant="outline"
+                          size="sm"
+                          className={cn(
+                            'h-8 px-2.5 gap-1.5 text-12 font-normal cursor-pointer',
                             priority !== 'none' && 'font-medium',
                           )}
                         >

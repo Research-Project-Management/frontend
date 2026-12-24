@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Flag, Search, X } from 'lucide-react';
+import { Diamond, Search, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
@@ -227,7 +227,7 @@ export function MilestonePicker({
           )}
           title={selectedMilestone ? selectedMilestone.name : defaultLabel}
         >
-          <Flag className="size-3.5 shrink-0 text-foreground" />
+          <Diamond className="size-3.5 shrink-0 text-foreground" />
           <span className="truncate max-w-[140px]">
             {selectedMilestone ? selectedMilestone.name : defaultLabel}
           </span>

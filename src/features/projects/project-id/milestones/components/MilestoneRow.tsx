@@ -178,7 +178,6 @@ export function MilestoneRow({
                 isOverdue ? 'text-destructive font-medium' : 'text-muted-foreground',
               )}
             >
-              <Calendar className="size-3 shrink-0" />
               {formatDate(milestone.targetDate)}
             </span>
           ) : (

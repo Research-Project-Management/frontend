@@ -202,7 +202,7 @@ export function HeaderRow({
           flex: `2.4 1 ${titleWidth}px`,
           left: 0,
         }}
-        className="sticky left-0 z-30 flex items-center pl-1.5 pr-3 h-full border-r border-border shadow-[6px_0_12px_-6px_rgba(0,0,0,0.12)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.45)] group/header bg-background max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none"
+        className="sticky left-0 z-30 flex items-center pl-1.5 pr-3 h-full border-r border-border group/header bg-background max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none"
       >
         <div className="flex items-center w-full min-w-0">
           {onToggleSelectAll && (
@@ -283,7 +283,7 @@ export function HeaderRow({
         role="columnheader"
         aria-label="Actions"
         style={{ width: '48px', minWidth: '48px' }}
-        className="flex items-center justify-center h-full shrink-0"
+        className="sticky right-0 z-30 flex items-center justify-center h-full shrink-0 bg-background border-l border-border/60"
       >
         {onToggleProperty && (
           <ColumnPropertiesPopover

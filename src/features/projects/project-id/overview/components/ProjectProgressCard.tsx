@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Beaker, CheckCircle2, Flag, ListTodo } from 'lucide-react';
+import { Beaker, CheckCircle2, Diamond, ListTodo } from 'lucide-react';
 import type { ProjectOverview } from '../types/overview.types';
 
 interface ProjectProgressCardProps {
@@ -26,7 +26,7 @@ export function ProjectProgressCard({
       value: overview.milestones.total,
       detail: `${overview.milestones.completed} completed${overview.milestones.overdue ? ` · ${overview.milestones.overdue} overdue` : ''}`,
       href: `/projects/${projectId}/milestones`,
-      icon: Flag,
+      icon: Diamond,
     },
     {
       label: 'Experiments',

@@ -5,7 +5,7 @@ import {
   BookOpen,
   Calendar,
   FileText,
-  Flag,
+  Diamond,
   FlaskConical,
   Link2,
   ListTodo,
@@ -186,7 +186,7 @@ export function DetailModalActionBar({
                     onSelect={() => requestAnimationFrame(() => setOpenMilestonePopover(true))}
                     className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
                   >
-                    <Flag className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                    <Diamond className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
                     <span>Milestone</span>
                   </DropdownMenuItem>
                 )}

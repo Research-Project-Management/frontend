@@ -95,10 +95,7 @@ export const CalendarView = memo(function CalendarView({
   isAddingItem,
   isReadOnly,
 }: CalendarViewProps) {
-  const items = useMemo(() => {
-    const showChildren = displayOptions?.showChildWorkItems ?? false;
-    return showChildren ? propItems : propItems.filter((it) => !ItemHelpers.isChildItem(it));
-  }, [propItems, displayOptions?.showChildWorkItems]);
+  const items = propItems;
   const onAssignExistingItems = propOnAssignExistingItems || NOOP;
 
   const [currentMonth, setCurrentMonth] = useState(new Date());

@@ -342,15 +342,15 @@ export function ProjectOverviewPage() {
                         </Link>
 
                         <Link
-                          href={`/projects/${projectId}/milestones`}
+                          href={`/projects/${projectId}/experiments`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
-                          <p className="text-12 text-muted-foreground">Active milestones</p>
+                          <p className="text-12 text-muted-foreground">Experiments</p>
                           <p className="mt-1 text-20 font-semibold tabular-nums text-foreground">
-                            {overview.milestones?.active ?? 0}
+                            {experimentsTotal}
                           </p>
                           <p className="mt-0.5 text-12 text-muted-foreground tabular-nums">
-                            {milestonesCompleted} of {milestonesTotal} completed
+                            {experimentsRuns} runs · {failedRuns} failed
                           </p>
                         </Link>
                       </div>

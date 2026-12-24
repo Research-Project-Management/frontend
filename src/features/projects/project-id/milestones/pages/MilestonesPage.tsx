@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Check, Flag, ListFilter, Search, X } from 'lucide-react';
+import { Check, Diamond, ListFilter, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
@@ -161,7 +161,7 @@ export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {
             searchOpen && 'hidden sm:flex',
           )}
         >
-          <Flag className="size-4 text-foreground shrink-0" />
+          <Diamond className="size-4 text-foreground shrink-0" />
           <h1 className="text-13 font-semibold tracking-tight text-foreground truncate">
             Milestones
           </h1>
@@ -272,11 +272,6 @@ export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {
           <ErrorState
             title="Unable to load milestones"
             error={error}
-            action={
-              <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
-                Retry
-              </Button>
-            }
           />
         ) : milestones.length === 0 ? (
           hasActiveFilter ? (

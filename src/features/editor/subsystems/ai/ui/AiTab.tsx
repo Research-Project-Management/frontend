@@ -357,8 +357,16 @@ export default function AiTab() {
               .join('\n')
           : undefined;
 
-      const compileErrors = diagnosticsCoordinator
-        .getDiagnosticsForFile(activeFilePath)
+      const rawDiagnostics = diagnosticsCoordinator.getDiagnosticsForFile(activeFilePath);
+      const seenDiagnosticKeys = new Set<string>();
+      const compileErrors = [...rawDiagnostics]
+        .sort((a, b) => (a.severity === 'error' ? 0 : 1) - (b.severity === 'error' ? 0 : 1))
+        .filter((d) => {
+          const key = `${d.severity}:${d.message.trim()}`;
+          if (seenDiagnosticKeys.has(key)) return false;
+          seenDiagnosticKeys.add(key);
+          return true;
+        })
         .slice(0, 10)
         .map((d) => ({
           line: d.line,

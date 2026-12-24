@@ -21,12 +21,22 @@ export interface AiLatexGenerationOptions {
 }
 
 interface SyncChatResponseDto {
-  role?: string;
-  content?: string;
-  widgets?: Array<{
-    type?: string;
-    patches?: Array<{ replaceText?: string }>;
-  }>;
+  response?: {
+    summary?: string;
+    blocks?: Array<{ content?: string }>;
+  };
+}
+
+function extractSyncChatText(res: SyncChatResponseDto | null | undefined): string {
+  const envelope = res?.response;
+  if (!envelope) return '';
+  const blockText = envelope.blocks
+    ?.map((block) => (typeof block?.content === 'string' ? block.content : ''))
+    .filter(Boolean)
+    .join('\n\n')
+    .trim();
+  if (blockText) return blockText;
+  return typeof envelope.summary === 'string' ? envelope.summary.trim() : '';
 }
 
 export function stripLatexCodeFences(raw: string): string {
@@ -149,14 +159,7 @@ async function executeSyncLatexPrompt(params: {
       : {}),
   });
 
-  const rawContent =
-    res?.content?.trim() ||
-    res?.widgets
-      ?.find((w) => w?.type === 'editor_patches')
-      ?.patches?.map((p) => p?.replaceText || '')
-      .filter(Boolean)
-      .join('\n') ||
-    '';
+  const rawContent = extractSyncChatText(res);
 
   return stripLatexCodeFences(rawContent);
 }
@@ -250,7 +253,7 @@ export async function suggestLatexFix(
       },
     );
 
-    const parsed = parseJsonRecordFromAiResponse(res?.content || '');
+    const parsed = parseJsonRecordFromAiResponse(extractSyncChatText(res));
     if (!parsed) {
       return fallback;
     }

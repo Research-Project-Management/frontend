@@ -101,7 +101,17 @@ export function useCompilerLogsState({
     return parseLatexLog(log || '');
   }, [externalParsedLog, compileReport, storeParsedLog, storeDiagnostics, log]);
 
-  const [activeTab, setActiveTab] = useState<TabType>('all');
+  const [activeTab, setActiveTab] = useState<TabType>(() =>
+    parsed.errors.length > 0 ? 'errors' : 'all',
+  );
+  const prevErrorCountRef = useRef(parsed.errors.length);
+  useEffect(() => {
+    const prev = prevErrorCountRef.current;
+    prevErrorCountRef.current = parsed.errors.length;
+    if (prev === 0 && parsed.errors.length > 0) {
+      setActiveTab('errors');
+    }
+  }, [parsed.errors.length]);
   const [isRawLogsOpen, setIsRawLogsOpen] = useState(false);
 
   const suppressBadBoxes = useSettingsStore((s) => s.suppressBadBoxes);

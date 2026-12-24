@@ -65,12 +65,6 @@
   "src/features/library/ui/inspector/LibraryInspector.tsx": {
     "over-600-loc": 1
   },
-  "src/features/library/ui/inspector/RelatedSection.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/modals/ConditionRowEditor.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/library/ui/pages/LibraryPage.tsx": {
     "over-600-loc": 1
   },

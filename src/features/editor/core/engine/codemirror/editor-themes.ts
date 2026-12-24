@@ -52,7 +52,7 @@ const autoThemeStyle = EditorView.theme({
 
 const autoHighlightStyle = HighlightStyle.define([
   { tag: t.comment, color: 'var(--editor-code-comment-ink, #6E7781)', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.tagName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)' },
   { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #1A7F37)' },
   { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #9A6700)' },
   { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #0550AE)' },
@@ -103,7 +103,7 @@ const latexLightStyle = EditorView.theme({
 
 const latexLightHighlight = HighlightStyle.define([
   { tag: t.comment, color: 'var(--editor-code-comment-ink, #6E7781)', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)', fontWeight: '500' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.tagName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #0969DA)', fontWeight: '500' },
   { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #1A7F37)' },
   { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #9A6700)' },
   { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #0550AE)' },
@@ -154,11 +154,11 @@ const latexDarkStyle = EditorView.theme({
 
 const latexDarkHighlight = HighlightStyle.define([
   { tag: t.comment, color: 'var(--editor-code-comment-ink, #8A8A8E)', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #79B8FF)', fontWeight: '500' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.tagName, t.standard(t.name)], color: 'var(--editor-code-command-ink, #79B8FF)', fontWeight: '500' },
   { tag: [t.string, t.special(t.string)], color: 'var(--editor-code-string-ink, #3FB950)' },
   { tag: [t.number, t.atom], color: 'var(--editor-code-environment-ink, #D29922)' },
   { tag: [t.variableName, t.propertyName], color: 'var(--editor-code-math-ink, #A5D6FF)' },
-  { tag: [t.bracket, t.punctuation], color: '#8B949E' },
+  { tag: [t.bracket, t.punctuation], color: 'var(--editor-code-punctuation-ink, #8B949E)' },
 ]);
 
 const latexDarkTheme: Extension = [
@@ -197,7 +197,7 @@ const draculaHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#ff79c6', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#f1fa8c' },
   { tag: [t.number, t.atom], color: '#bd93f9' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#50fa7b', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#50fa7b', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#f8f8f2' },
 ]);
 
@@ -237,7 +237,7 @@ const monokaiHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#f92672', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#e6db74' },
   { tag: [t.number, t.atom], color: '#ae81ff' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#a6e22e', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#a6e22e', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#f8f8f2' },
 ]);
 
@@ -277,7 +277,7 @@ const solarizedLightHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#859900', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#2aa198' },
   { tag: [t.number, t.atom], color: '#d33682' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#268bd2', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#268bd2', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#657b83' },
 ]);
 
@@ -317,7 +317,7 @@ const solarizedDarkHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#859900', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#2aa198' },
   { tag: [t.number, t.atom], color: '#d33682' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#268bd2', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#268bd2', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#93a1a1' },
 ]);
 
@@ -358,7 +358,7 @@ const githubLightHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#cf222e', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#116329' },
   { tag: [t.number, t.atom], color: '#0550ae' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#0550ae', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#0550ae', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#24292f' },
 ]);
 
@@ -398,7 +398,7 @@ const githubDarkHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword], color: '#ff7b72', fontWeight: '600' },
   { tag: [t.string, t.special(t.string)], color: '#a5d6ff' },
   { tag: [t.number, t.atom], color: '#79c0ff' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#d2a8ff', fontWeight: '600' },
+  { tag: [t.macroName, t.tagName, t.standard(t.name)], color: '#d2a8ff', fontWeight: '600' },
   { tag: [t.bracket, t.punctuation], color: '#c9d1d9' },
 ]);
 

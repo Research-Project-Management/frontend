@@ -18,15 +18,15 @@ import { pagesService, filestore } from '@/features/editor/sdk/pages.service';
 import type { ImportZipResult } from '@/features/editor/sdk/pages/types';
 
 describe('Editor Archive Export & Import Pipeline', () => {
-  const origCreateObjectURL = globalThis.URL.createObjectURL;
-  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateObjectURL = globalThis.URL.createObjectURL.bind(globalThis.URL);
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL.bind(globalThis.URL);
   let origAppend: typeof document.body.appendChild;
   let origRemove: typeof document.body.removeChild;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    origAppend = document.body.appendChild;
-    origRemove = document.body.removeChild;
+    origAppend = document.body.appendChild.bind(document.body);
+    origRemove = document.body.removeChild.bind(document.body);
   });
 
   afterEach(() => {

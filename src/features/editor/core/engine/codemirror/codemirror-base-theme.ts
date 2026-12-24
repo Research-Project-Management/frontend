@@ -25,6 +25,10 @@ export const editorBaseTheme = EditorView.theme({
     minHeight: '0',
     height: '100%',
     backgroundColor: 'var(--editor-bg, var(--canvas, #FCFCFB))',
+    outline: 'none',
+  },
+  '&.cm-focused': {
+    outline: 'none',
   },
   '.cm-scroller': {
     flex: '1 1 0%',
@@ -39,6 +43,7 @@ export const editorBaseTheme = EditorView.theme({
     flexGrow: '1',
     minWidth: '0',
     boxSizing: 'border-box',
+    outline: 'none',
   },
   '.cm-line': {
     padding: '1px 8px',

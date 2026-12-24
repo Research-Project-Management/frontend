@@ -471,7 +471,7 @@ export function ProfileTab() {
             try {
               await deactivateAccount();
               toast.success('Account deactivated');
-              await logout?.();
+              logout?.();
             } catch (err: unknown) {
               toast.error(getErrorMessage(err) || 'Failed to deactivate account');
             }

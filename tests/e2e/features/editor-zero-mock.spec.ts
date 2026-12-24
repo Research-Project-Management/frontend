@@ -151,7 +151,6 @@ test.describe('Editor Zero-Mock Live Integration Suite', () => {
       { timeout: 6000 },
     ).catch((err) => {
       // Realtime WebSocket path syncs via Yjs frames without issuing a REST PUT.
-      void err;
     });
     await page.waitForTimeout(2500);
 

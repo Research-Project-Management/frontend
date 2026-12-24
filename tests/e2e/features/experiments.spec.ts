@@ -30,13 +30,11 @@ async function setupExperimentsApiMocks(page: Page): Promise<void> {
         localStorage.setItem('accessToken', token);
       } catch (err) {
         // Ignore restricted storage environments during initialization
-        void err;
       }
       try {
         localStorage.setItem('flux_cached_user', JSON.stringify(user));
       } catch (err) {
         // Ignore restricted storage environments during initialization
-        void err;
       }
     },
     { token: mockJwt, user: mockUser },

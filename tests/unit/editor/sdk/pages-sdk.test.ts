@@ -405,9 +405,9 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
           jsonResponse({
             success: true,
             data: {
-              role: 'assistant',
-              content: '```latex\n\\begin{equation}\nE = mc^2\n\\end{equation}\n```',
-              chatId: 'chat-1',
+              response: {
+                summary: '```latex\n\\begin{equation}\nE = mc^2\n\\end{equation}\n```',
+              },
             },
           }),
         );
@@ -650,11 +650,13 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
     it('always calls /api/v1/ai/chat/sync first and avoids false package/unicode clobbering', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         jsonResponse({
-          content: JSON.stringify({
-            explanation: 'Add graphicx to preamble for \\includegraphics.',
-            originalSnippet: '\\includegraphics{plot.png}',
-            fixedSnippet: '\\usepackage{graphicx}',
-          }),
+          response: {
+            summary: JSON.stringify({
+              explanation: 'Add graphicx to preamble for \\includegraphics.',
+              originalSnippet: '\\includegraphics{plot.png}',
+              fixedSnippet: '\\usepackage{graphicx}',
+            }),
+          },
         }),
       );
 

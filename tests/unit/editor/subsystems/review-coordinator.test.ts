@@ -356,7 +356,7 @@ describe('ReviewCoordinator, Track Changes SDK & Realtime Review Sync', () => {
 
       const list = await pagesService.suggestions.getSuggestions('page-1', 'pending');
       expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-        '/api/v1/pages/docs/page-1/suggestions?status=pending',
+        '/api/v1/pages/spaces/personal/docs/page-1/suggestions?status=pending',
       );
       expect(list).toHaveLength(1);
 

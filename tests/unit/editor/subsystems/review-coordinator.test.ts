@@ -362,19 +362,19 @@ describe('ReviewCoordinator, Track Changes SDK & Realtime Review Sync', () => {
 
       const accepted = await pagesService.suggestions.acceptSuggestion('page-1', 'sugg-1');
       expect(String(fetchSpy.mock.calls[1]?.[0])).toContain(
-        '/api/v1/pages/docs/page-1/suggestions/sugg-1/accept',
+        '/api/v1/pages/spaces/personal/docs/page-1/suggestions/sugg-1/accept',
       );
       expect(accepted.suggestion.status).toBe('accepted');
 
       const rejected = await pagesService.suggestions.rejectSuggestion('page-1', 'sugg-1');
       expect(String(fetchSpy.mock.calls[2]?.[0])).toContain(
-        '/api/v1/pages/docs/page-1/suggestions/sugg-1/reject',
+        '/api/v1/pages/spaces/personal/docs/page-1/suggestions/sugg-1/reject',
       );
       expect(rejected.suggestion.status).toBe('rejected');
 
       const acceptedAll = await pagesService.suggestions.acceptAllSuggestions('page-1');
       expect(String(fetchSpy.mock.calls[3]?.[0])).toContain(
-        '/api/v1/pages/docs/page-1/suggestions/batch-resolve',
+        '/api/v1/pages/spaces/personal/docs/page-1/suggestions/batch-resolve',
       );
       expect(acceptedAll.acceptedCount).toBe(2);
 

@@ -284,8 +284,16 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
         cancelled = true;
       };
     }
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({ block: 'nearest' });
+    const itemEl = activeItemRef.current;
+    const containerEl = outlineScrollRef.current;
+    if (itemEl && containerEl) {
+      const itemRect = itemEl.getBoundingClientRect();
+      const containerRect = containerEl.getBoundingClientRect();
+      if (itemRect.top < containerRect.top) {
+        containerEl.scrollTop -= containerRect.top - itemRect.top;
+      } else if (itemRect.bottom > containerRect.bottom) {
+        containerEl.scrollTop += itemRect.bottom - containerRect.bottom;
+      }
     }
     return undefined;
   }, [activeSectionIndex, isOutlineOpen, isVirtualized, rowVirtualizer]);

@@ -164,7 +164,9 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                         ? `Logs and output files (${warningCount} warning${warningCount > 1 ? 's' : ''})`
                         : 'Logs and output files'
                   }
-                  className={cn('px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal', 'size-7 relative flex items-center justify-center rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-[\'\']',
+                  className={cn(
+                    'px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal',
+                    'size-7 relative flex items-center justify-center rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-[\'\']',
                     showLog
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted',
@@ -174,14 +176,14 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                   {errorCount > 0 ? (
                     <span
                       data-testid="compiler-error-badge"
-                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-destructive text-destructive-foreground leading-none"
+                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-medium bg-destructive text-destructive-foreground leading-none tabular-nums"
                     >
                       {errorCount > 99 ? '99+' : errorCount}
                     </span>
                   ) : warningCount > 0 ? (
                     <span
                       data-testid="compiler-warning-badge"
-                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-warning text-warning-foreground leading-none"
+                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-medium bg-warning text-primary-foreground leading-none tabular-nums"
                     >
                       {warningCount > 99 ? '99+' : warningCount}
                     </span>
@@ -189,13 +191,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-                {showLog
-                  ? 'Back to PDF'
-                  : errorCount > 0
-                    ? `Logs (${errorCount} error${errorCount > 1 ? 's' : ''})`
-                    : warningCount > 0
-                      ? `Logs (${warningCount} warning${warningCount > 1 ? 's' : ''})`
-                      : 'Logs'}
+                {showLog ? 'Back to PDF' : 'Logs'}
               </TooltipContent>
             </Tooltip>
           </>

@@ -168,7 +168,14 @@ function buildCompilerDiagnosticsState(
   doc: Text,
   rawItems: EditorDiagnosticItem[],
 ): CompilerDiagnosticsState {
-  const compilerItems = rawItems.filter(isCompilerDiagnosticItem);
+  const compilerItems = rawItems.filter(
+    (item) =>
+      isCompilerDiagnosticItem(item) &&
+      typeof item.line === 'number' &&
+      !Number.isNaN(item.line) &&
+      item.line >= 1 &&
+      item.line <= doc.lines,
+  );
   if (compilerItems.length === 0) {
     return EMPTY_COMPILER_DIAG_STATE;
   }
@@ -340,7 +347,6 @@ function adaptCompilerRangeToLintDiagnostic(entry: CompilerDiagnosticRange): Dia
     from: entry.from,
     to: entry.to,
     severity,
-    source: entry.item.stale ? 'LaTeX Log · modified' : 'LaTeX Log',
     message: cleanCompilerMessage(entry.item.message) || entry.item.message,
     markClass: entry.item.stale ? 'cm-compiler-diag-stale' : undefined,
     actions: [
@@ -450,10 +456,9 @@ const SVG_INFO_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.or
 
 const unifiedLintGutterTheme = EditorView.theme({
   '.cm-gutter.cm-gutter-lint': { width: 'auto', minWidth: '0' },
-  '.cm-gutter.cm-gutter-lint .cm-gutterElement': { padding: '0 3px 0 1px', alignItems: 'center', justifyContent: 'center' },
+  '.cm-gutter.cm-gutter-lint .cm-gutterElement': { display: 'flex', padding: '0 3px 0 1px', alignItems: 'center', justifyContent: 'center' },
   '.cm-lint-marker': {
-    display: 'inline-block', width: '13px', height: '13px',
-    marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 13px) / 2)', cursor: 'pointer',
+    display: 'block', width: '13px', height: '13px', cursor: 'pointer',
     maskRepeat: 'no-repeat', maskPosition: 'center', maskSize: '13px 13px',
     WebkitMaskRepeat: 'no-repeat', WebkitMaskPosition: 'center', WebkitMaskSize: '13px 13px',
   },
@@ -472,16 +477,18 @@ const unifiedLintGutterTheme = EditorView.theme({
     borderRadius: '6px', boxShadow: 'var(--shadow-overlay)', fontFamily: 'var(--font-sans, system-ui, sans-serif)',
     fontSize: '12px', lineHeight: '1.45', maxWidth: '380px', overflow: 'hidden',
   },
-  '.cm-diagnostic': { padding: '6px 10px', borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: 'var(--border)' },
+  '.cm-diagnostic': { padding: '8px 10px', borderLeftWidth: '2px', borderLeftStyle: 'solid', borderLeftColor: 'var(--border)' },
   '.cm-diagnostic-error': { borderLeftColor: 'var(--destructive)' },
   '.cm-diagnostic-warning': { borderLeftColor: 'var(--warning)' },
   '.cm-diagnostic-info': { borderLeftColor: 'var(--primary)' },
+  '.cm-diagnosticText': { display: 'block' },
   '.cm-diagnosticAction': {
-    backgroundColor: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)',
-    borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: '500', marginLeft: '8px', cursor: 'pointer',
+    display: 'inline-flex', alignItems: 'center', backgroundColor: 'var(--background)', color: 'var(--foreground)',
+    border: '1px solid var(--border)', borderRadius: '4px', padding: '2px 8px', fontSize: '11px',
+    fontWeight: '500', marginLeft: '0', marginTop: '6px', cursor: 'pointer',
   },
-  '.cm-diagnosticAction:hover': { backgroundColor: 'var(--accent)' },
-  '.cm-diagnosticSource': { fontSize: '10.5px', color: 'var(--muted-foreground)', marginLeft: '6px' },
+  '.cm-diagnosticAction:hover': { backgroundColor: 'var(--muted)' },
+  '.cm-diagnosticSource': { display: 'none' },
 });
 
 export function createDiagnosticsGutter(options: DiagnosticsGutterOptions = {}): Extension {

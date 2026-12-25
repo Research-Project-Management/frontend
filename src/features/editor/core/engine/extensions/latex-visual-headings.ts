@@ -104,7 +104,7 @@ const INLINE_CMD_PREFIX_REGEX = /\\(textbf|textit|emph|underline|texttt|textsc)\
 const INLINE_LABEL_REGEX = /\\label\{([^{}]*)\}/g;
 const INLINE_INPUT_REGEX = /\\(?:input|include)\{([^{}]*)\}/g;
 const INLINE_TEXTCOLOR_PREFIX_REGEX = /\\textcolor(?:\[[^\]]*\])?\{[^{}]*\}\{/g;
-const PRESENTATION_TOKEN_REGEX = /\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|bfseries|itshape|mdseries|rmfamily|sffamily|ttfamily|centering|hfill|quad|qquad|faPhone|faEnvelope|faLinkedin|faGithub|faGlobe)\b/g;
+const PRESENTATION_TOKEN_REGEX = /\\(?:tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|bfseries|itshape|mdseries|rmfamily|sffamily|ttfamily|centering|hfill|quad|qquad|fa[A-Z][a-zA-Z]*)\b/g;
 
 class LabelTagWidget extends WidgetType {
   constructor(readonly label: string) {
@@ -192,23 +192,23 @@ const visualHeadingsTheme = EditorView.theme({
   // Line classes: gentle line height and vertical breathing room without altering font metrics
   '.cm-visual-line-chapter, .cm-visual-chapter': {
     lineHeight: '1.3',
-    paddingTop: '6px',
-    paddingBottom: '2px',
+    paddingTop: '18px',
+    paddingBottom: '4px',
   },
   '.cm-visual-line-h1, .cm-visual-h1': {
     lineHeight: '1.35',
-    paddingTop: '5px',
-    paddingBottom: '2px',
+    paddingTop: '16px',
+    paddingBottom: '4px',
   },
   '.cm-visual-line-h2, .cm-visual-h2': {
     lineHeight: '1.35',
-    paddingTop: '4px',
-    paddingBottom: '2px',
+    paddingTop: '12px',
+    paddingBottom: '3px',
   },
   '.cm-visual-line-h3, .cm-visual-h3': {
     lineHeight: '1.4',
-    paddingTop: '2px',
-    paddingBottom: '1px',
+    paddingTop: '8px',
+    paddingBottom: '2px',
   },
   '.cm-visual-line-paragraph, .cm-visual-paragraph': {
     lineHeight: '1.4',
@@ -468,11 +468,36 @@ class VisualHeadingsPlugin {
           PRESENTATION_TOKEN_REGEX.lastIndex = 0;
           let presentationMatch: RegExpExecArray | null;
           while ((presentationMatch = PRESENTATION_TOKEN_REGEX.exec(lineText)) !== null) {
+            const matchIdx = presentationMatch.index;
+            let hideEnd = matchIdx + presentationMatch[0].length;
+            while (hideEnd < lineText.length && lineText[hideEnd] === ' ') {
+              hideEnd++;
+            }
             pending.push({
-              from: line.from + presentationMatch.index,
-              to: line.from + presentationMatch.index + presentationMatch[0].length,
+              from: line.from + matchIdx,
+              to: line.from + hideEnd,
               deco: DECO_SYNTAX_HIDE,
             });
+
+            // Unwrap bare grouping braces like `{\Large\bfseries Title}` so no dangling `{ }` remain
+            if (matchIdx > 0 && lineText[matchIdx - 1] === '{') {
+              const beforeBrace = matchIdx >= 2 ? lineText[matchIdx - 2] : '';
+              if (!/[a-zA-Z*]/.test(beforeBrace)) {
+                const closeBraceIdx = findMatchingBrace(lineText, matchIdx - 1);
+                if (closeBraceIdx !== null) {
+                  pending.push({
+                    from: line.from + matchIdx - 1,
+                    to: line.from + matchIdx,
+                    deco: DECO_SYNTAX_HIDE,
+                  });
+                  pending.push({
+                    from: line.from + closeBraceIdx,
+                    to: line.from + closeBraceIdx + 1,
+                    deco: DECO_SYNTAX_HIDE,
+                  });
+                }
+              }
+            }
           }
         }
 

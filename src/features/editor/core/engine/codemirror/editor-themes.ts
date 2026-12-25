@@ -74,15 +74,15 @@ const latexLightStyle = EditorView.theme({
     caretColor: 'var(--foreground, #212121)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#c8e1ff',
+    backgroundColor: 'var(--editor-selection, #c8e1ff)',
   },
   '.cm-gutters': {
-    backgroundColor: '#EEF6FF',
-    color: '#57606a',
-    borderRight: '1px solid #CFE3FA',
+    backgroundColor: 'var(--editor-gutter, #EEF6FF)',
+    color: 'var(--muted-foreground, #57606a)',
+    borderRight: '1px solid var(--editor-gutter-border, #CFE3FA)',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    backgroundColor: '#e2f2ff',
+    backgroundColor: 'var(--editor-active-line, #e2f2ff)',
   },
   '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
     backgroundColor: '#D6EAFF',

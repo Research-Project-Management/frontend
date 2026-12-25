@@ -6,12 +6,10 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
-import { cn } from '@/shared/lib/utils';
 import type { ProjectDiffResponse } from '@/features/editor/domain/types/history.types';
 import { UnifiedDiffView } from './UnifiedDiffView';
 
@@ -76,7 +74,7 @@ export function DiffPane({
   if (isLoadingDiff) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border shrink-0">
+        <div className="h-9 flex items-center justify-between px-3 bg-background border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <Skeleton className="size-3.5 rounded-sm shrink-0" />
             <Skeleton className="h-3.5 w-36 rounded-sm" />
@@ -137,39 +135,32 @@ export function DiffPane({
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Active File Diff Action Bar */}
         {activeFileDiff && (
-          <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs shrink-0 select-none overflow-x-auto overflow-y-hidden scrollbar-none gap-2">
-            <div className="flex items-center gap-2 shrink-0">
-              <span className={cn(
-                "font-mono font-semibold text-xs",
-                activeFileDiff.status === 'deleted' ? "text-destructive line-through" : "text-foreground"
-              )}>
-                {activeFileDiff.path.replace(/^\//, '')}
-              </span>
-              <Badge variant="outline" className="text-10 font-mono h-4 px-1.5 gap-1">
-                <span className="text-success">+{activeFileDiff.additions}</span>
-                <span className="text-destructive">-{activeFileDiff.deletions}</span>
-              </Badge>
-              {activeFileDiff.status === 'deleted' && (
-                <Badge variant="destructive" className="text-10 font-mono px-1.5 h-4">
-                  Deleted
-                </Badge>
-              )}
-              {activeFileDiff.status === 'added' && (
-                <Badge variant="default" className="text-10 font-mono px-1.5 h-4 bg-success/20 text-success border-success/30">
-                  New file
-                </Badge>
-              )}
-            </div>
-
+          <div className="h-9 flex items-center justify-end px-3 bg-background border-b border-border text-xs shrink-0 select-none overflow-x-auto overflow-y-hidden scrollbar-none gap-2">
             {canRestoreFile &&
               (activeFileDiff.status === 'deleted'
                 ? selectedBaseVersion != null
                 : selectedTargetVersion != null) && (
               <div className="flex items-center gap-1 shrink-0">
                 <Button
-                  variant={confirmingFileRestore || activeFileDiff.status === 'deleted' ? 'destructive' : 'secondary'}
-                  size="sm"
-                  className="h-7 min-h-[28px] px-2.5 text-xs gap-1.5 cursor-pointer font-medium"
+                  variant={confirmingFileRestore ? 'destructive' : 'ghost'}
+                  size={confirmingFileRestore ? 'sm' : 'icon'}
+                  title={
+                    activeFileDiff.status === 'deleted'
+                      ? 'Restore deleted file'
+                      : 'Restore this version'
+                  }
+                  aria-label={
+                    confirmingFileRestore
+                      ? `Confirm restore ${activeFileDiff.path.split('/').pop() || 'file'}`
+                      : activeFileDiff.status === 'deleted'
+                        ? 'Restore deleted file'
+                        : 'Restore this version'
+                  }
+                  className={
+                    confirmingFileRestore
+                      ? 'h-7 px-2.5 text-xs gap-1.5 cursor-pointer font-medium'
+                      : 'size-7 text-muted-foreground hover:text-foreground cursor-pointer'
+                  }
                   disabled={isRestoringSingleFile}
                   onClick={() => {
                     if (confirmingFileRestore) {
@@ -184,17 +175,15 @@ export function DiffPane({
                   }}
                 >
                   {isRestoringSingleFile ? (
-                    <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+                    <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                   ) : (
-                    <RotateCcw className="size-3" />
+                    <RotateCcw className="size-3.5" />
                   )}
-                  <span>
-                    {confirmingFileRestore
-                      ? `Confirm restore ${activeFileDiff.path.split('/').pop() || 'file'}`
-                      : activeFileDiff.status === 'deleted'
-                        ? 'Restore deleted file'
-                         : 'Restore this version'}
-                  </span>
+                  {confirmingFileRestore && (
+                    <span>
+                      Confirm restore {activeFileDiff.path.split('/').pop() || 'file'}
+                    </span>
+                  )}
                 </Button>
 
                 {confirmingFileRestore && (
@@ -213,7 +202,7 @@ export function DiffPane({
         )}
 
         {/* Diff Viewer Area */}
-        <div className="flex-1 p-3 overflow-hidden min-h-0">
+        <div className="flex-1 overflow-hidden min-h-0">
           {!activeFileDiff ? (
             <EmptyState
               isCompact

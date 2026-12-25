@@ -198,24 +198,17 @@ export const TexFileRow = React.memo(function TexFileRow({
             e.stopPropagation();
             onStartRename(file);
           }}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
-          <Pencil className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <Pencil strokeWidth={1.5} />
           <span>Rename</span>
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={handleCopyPath}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-        >
-          <Copy className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+        <DropdownMenuItem onClick={handleCopyPath}>
+          <Copy strokeWidth={1.5} />
           <span>Copy path</span>
         </DropdownMenuItem>
         {onDownload && (
-          <DropdownMenuItem
-            onClick={handleDownload}
-            className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-          >
-            <Download className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <DropdownMenuItem onClick={handleDownload}>
+            <Download strokeWidth={1.5} />
             <span>Download</span>
           </DropdownMenuItem>
         )}
@@ -227,9 +220,8 @@ export const TexFileRow = React.memo(function TexFileRow({
                 e.stopPropagation();
                 onSetMain(file.id);
               }}
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
-              <Star className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <Star strokeWidth={1.5} />
               <span>Set as main document</span>
             </DropdownMenuItem>
           </>
@@ -242,9 +234,8 @@ export const TexFileRow = React.memo(function TexFileRow({
             e.stopPropagation();
             if (!isMain) onDelete(file.id);
           }}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer rounded-md outline-none focus:bg-destructive/10 focus:text-destructive focus-visible:ring-1 focus-visible:ring-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Trash2 className="size-4 shrink-0" strokeWidth={1.5} />
+          <Trash2 strokeWidth={1.5} />
           <span>Delete</span>
         </DropdownMenuItem>
       </RowActions>

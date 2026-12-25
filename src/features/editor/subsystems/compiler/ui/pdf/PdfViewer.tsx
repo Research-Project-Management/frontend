@@ -53,7 +53,6 @@ import { CompilerLogs, parseLatexLog } from '../logs/LogsPanel';
 import { usePdfZoom } from '../../hooks/usePdfZoom';
 import { usePdfCompiler } from '../../hooks/useCompiler';
 import { useViewerSyncTeX, type ViewerPageFileEntry } from '../../hooks/useSyncTeX';
-import { useSynchronizedScroll } from '../../hooks/useSyncScroll';
 import { usePdfSearch, type PdfDocumentProxyLike } from '../../hooks/usePdfSearch';
 
 const EMPTY_PAGE_FILES: ViewerPageFileEntry[] = [];
@@ -96,14 +95,6 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
   const pdfSpreadView = useSettingsStore((s) => s.pdfSpreadView);
   const pdfViewer = useSettingsStore((s) => s.pdfViewer);
-  const syncScroll = useSettingsStore((s) => s.syncScroll);
-  const activeFilePath = usePageStore((s) => {
-    const af = s.activeFilePage;
-    if (af && 'path' in af && typeof af.path === 'string' && af.path) {
-      return af.path;
-    }
-    return af?.title || undefined;
-  });
 
   const { updateThumbnail: saveThumbnailMutation } = usePageActions();
 
@@ -216,21 +207,6 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
     pdfSurfaceRef,
     synctexMapRef,
     pageFiles,
-    pageDimensions,
-  });
-
-  // 3b. Dual-Window Synchronized Dual Scrolling Controller
-  const { handleViewerScroll } = useSynchronizedScroll({
-    enabled: syncScroll && pdfViewer !== 'browser',
-    projectId,
-    pageId: rootPageId,
-    pdfSurfaceRef,
-    synctexMapRef,
-    numPages,
-    scale,
-    autoFit,
-    containerWidth,
-    activeFilePath,
     pageDimensions,
   });
 
@@ -462,7 +438,6 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
               onJumpToSource={handleJumpToSource}
               invertColors={invertColors}
               isSpreadView={pdfSpreadView}
-              onScroll={handleViewerScroll}
               onRenderTextLayer={applyDomHighlights}
             />
           )}

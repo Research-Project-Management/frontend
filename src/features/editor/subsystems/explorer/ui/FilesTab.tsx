@@ -25,6 +25,7 @@ import {
   type FlattenedTreeNode,
 } from '../model/document-tree';
 import { DeleteFileDialog } from './modals/DeleteFileDialog';
+import { CreateEntryModal } from './modals/CreateEntryModal';
 import { FileTreeContainer } from './FileTreeContainer';
 import { InlineInput } from './subcomponents/FileTreePrimitives';
 import { useFilesTabController } from '../hooks/useFilesTabController';
@@ -275,13 +276,13 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
             handleDragOver={c.handleDragOver}
             handleDrop={c.handleDrop}
             handleMoveItem={c.handleMoveItem}
-            isCreatingFile={c.isCreatingFile}
+            isCreatingFile={false}
             newFileName={c.newFileName}
             setNewFileName={c.setNewFileName}
             handleCreateFile={c.handleCreateFile}
             handleCancelCreate={c.handleCancelCreate}
             isCreateFilePending={c.isCreateFilePending}
-            isCreatingFolder={c.isCreatingFolder}
+            isCreatingFolder={false}
             newFolderName={c.newFolderName}
             setNewFolderName={c.setNewFolderName}
             handleCreateFolder={c.handleCreateFolder}
@@ -346,6 +347,18 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           parentPageId={c.parentPageId}
           projectId={c.projectId}
           onPickItems={c.handleAddFilesPick}
+        />
+      )}
+
+      {(c.isCreatingFile || c.isCreatingFolder) && (
+        <CreateEntryModal
+          open={c.isCreatingFile || c.isCreatingFolder}
+          kind={c.isCreatingFile ? 'file' : 'folder'}
+          value={c.isCreatingFile ? c.newFileName : c.newFolderName}
+          onChange={c.isCreatingFile ? c.setNewFileName : c.setNewFolderName}
+          onSubmit={c.isCreatingFile ? c.handleCreateFile : c.handleCreateFolder}
+          onCancel={c.isCreatingFile ? c.handleCancelCreate : c.handleCancelCreateFolder}
+          isPending={c.isCreatingFile ? c.isCreateFilePending : c.isCreateFolderPending}
         />
       )}
 

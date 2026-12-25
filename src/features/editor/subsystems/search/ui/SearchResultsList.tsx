@@ -212,8 +212,8 @@ export function SearchResultsList({
             <EmptyState
               variant="search"
               isCompact
-              title="Search project files"
-              description="Type a query above to search or replace across all documents in this project."
+              title="Search files"
+              description="Type a query above to search or replace across files in this document."
             />
           </div>
         </div>

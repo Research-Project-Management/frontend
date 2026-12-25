@@ -15,7 +15,6 @@ import React from 'react';
 import {
   ChevronRight,
   FilePlus,
-  FolderInput,
   FolderPlus,
   FolderUp,
   Library,
@@ -30,6 +29,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -61,8 +61,15 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
   sortDirection = 'asc',
   onSortChange,
 }: FileTreeToolbarProps) {
+  const preventCloseAutoFocusRef = React.useRef(false);
+
   return (
-    <div className="relative flex h-9 shrink-0 items-center justify-between px-3 select-none">
+    <div
+      className={cn(
+        'relative flex h-9 shrink-0 items-center justify-between px-3 select-none',
+        isFileTreeOpen && 'border-b border-border',
+      )}
+    >
       {/* ── Title / Collapse Button ── */}
       <Button variant="ghost"
         type="button"
@@ -103,28 +110,40 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                 </TooltipContent>
               </Tooltip>
 
-              <DropdownMenuContent align="end" className="w-52 select-none">
+              <DropdownMenuContent
+                align="end"
+                className="w-52"
+                onCloseAutoFocus={(e) => {
+                  if (preventCloseAutoFocusRef.current) {
+                    e.preventDefault();
+                    preventCloseAutoFocusRef.current = false;
+                  }
+                }}
+              >
                 <DropdownMenuItem
-                  onClick={onOpenFileModal}
-                  className="flex items-center gap-2 cursor-pointer text-xs"
+                  onSelect={() => {
+                    preventCloseAutoFocusRef.current = true;
+                    onOpenFileModal();
+                  }}
                 >
-                  <FilePlus className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <FilePlus strokeWidth={1.5} />
                   <span>New File</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
-                  onClick={() => onStartCreateFolder()}
-                  className="flex items-center gap-2 cursor-pointer text-xs"
+                  onSelect={() => {
+                    preventCloseAutoFocusRef.current = true;
+                    onStartCreateFolder();
+                  }}
                 >
-                  <FolderPlus className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <FolderPlus strokeWidth={1.5} />
                   <span>New Folder</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem
-                  onClick={onOpenUploadModal}
-                  className="flex items-center gap-2 cursor-pointer text-xs"
-                >
-                  <Upload className="size-3.5 text-foreground" strokeWidth={1.5} />
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem onClick={onOpenUploadModal}>
+                  <Upload strokeWidth={1.5} />
                   <span>Upload Files</span>
                 </DropdownMenuItem>
 
@@ -136,9 +155,8 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                       payload: { initialTab: 'upload-folder' },
                     })
                   }
-                  className="flex items-center gap-2 cursor-pointer text-xs"
                 >
-                  <FolderUp className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <FolderUp strokeWidth={1.5} />
                   <span>Upload Folder</span>
                 </DropdownMenuItem>
 
@@ -150,25 +168,12 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                       payload: { initialTab: 'url' },
                     })
                   }
-                  className="flex items-center gap-2 cursor-pointer text-xs"
                 >
-                  <Link2 className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <Link2 strokeWidth={1.5} />
                   <span>Import from URL</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem
-                  onClick={() =>
-                    editorCommandBus.dispatch({
-                      type: 'dialog:open',
-                      dialog: 'add-files',
-                      payload: { initialTab: 'project' },
-                    })
-                  }
-                  className="flex items-center gap-2 cursor-pointer text-xs"
-                >
-                  <FolderInput className="size-3.5 text-foreground" strokeWidth={1.5} />
-                  <span>Import from another page</span>
-                </DropdownMenuItem>
+                <DropdownMenuSeparator />
 
                 <DropdownMenuItem
                   onClick={() =>
@@ -177,12 +182,10 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                       dialog: 'citation-picker',
                     })
                   }
-                  className="flex items-center gap-2 cursor-pointer text-xs"
                 >
-                  <Library className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <Library strokeWidth={1.5} />
                   <span>Add citations from Library</span>
                 </DropdownMenuItem>
-
               </DropdownMenuContent>
             </DropdownMenu>
 

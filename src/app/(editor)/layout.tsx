@@ -1,17 +1,12 @@
 'use client';
 
 import React, { Suspense, useEffect } from 'react';
-import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import EditorSkeleton from '@/features/editor/shell/EditorSkeleton';
-
-const StickyDock = dynamic(() => import('@/features/shell/components/StickyDock'), {
-  ssr: false,
-});
 
 const subscribeNoop = () => () => {};
 const getClientMounted = () => true;
@@ -97,9 +92,6 @@ export default function EditorLayout({
             {children}
           </Suspense>
         </div>
-        <ErrorBoundary fallback={null} featureName="Quick Tools Hub">
-          <StickyDock mode="floating" hideAi />
-        </ErrorBoundary>
       </div>
     </ErrorBoundary>
   );

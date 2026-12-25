@@ -190,7 +190,7 @@ export function EmptyState({
           {title}
         </h3>
         {description && (
-          <p className="text-12 text-muted-foreground leading-relaxed">
+          <p className="text-13 text-muted-foreground leading-relaxed">
             {description}
           </p>
         )}

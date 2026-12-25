@@ -8,12 +8,6 @@ import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import { Button } from '@/shared/components/ui/button';
 
-const SEVERITY_ACCENT_CLASS: Record<'error' | 'warning' | 'badbox', string> = {
-  error: 'border-l-destructive',
-  warning: 'border-l-warning',
-  badbox: 'border-l-muted-foreground/40',
-};
-
 export interface CompilerLogEntryRowProps {
   id?: string;
   type: 'error' | 'warning' | 'badbox';
@@ -103,15 +97,18 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
           : undefined
       }
       className={cn(
-        'flex flex-col gap-1.5 px-3 py-2.5 border-b border-border border-l-2 last:border-b-0 transition-colors',
-        SEVERITY_ACCENT_CLASS[type],
+        'flex flex-col gap-1.5 px-3 py-2.5 border-b border-border last:border-b-0 border-l-2 transition-colors',
+        type === 'error' && 'border-l-destructive',
+        type === 'warning' && 'border-l-warning',
+        type === 'badbox' && 'border-l-border',
         isClickable && 'cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/70 outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset',
       )}
     >
       <div className="flex items-start gap-1.5">
-        {hasExpandableContent && (
+        {hasExpandableContent ? (
           <Button
             variant="ghost"
+            size="icon"
             type="button"
             aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
             aria-expanded={isExpanded}
@@ -120,7 +117,7 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
               e.stopPropagation();
               handleToggleDetails();
             }}
-            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-muted-foreground hover:text-foreground whitespace-normal size-5 -ml-1 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0 cursor-pointer hover:bg-muted"
+            className="size-5 -ml-1 mt-0.5 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded shrink-0 cursor-pointer"
           >
             <ChevronRight
               className={cn(
@@ -130,10 +127,12 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
               aria-hidden="true"
             />
           </Button>
+        ) : (
+          <span className="size-5 -ml-1 shrink-0" aria-hidden="true" />
         )}
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
-            <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">
+            <p className="text-foreground font-mono text-[14px] leading-relaxed text-pretty break-words min-w-0 max-w-[70ch]">
               {entry.message}
             </p>
             <div className="flex items-center flex-wrap gap-1.5 shrink-0">

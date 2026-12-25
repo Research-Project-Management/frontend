@@ -91,7 +91,6 @@ export { default as PdfFindBar } from './ui/pdf/PdfFindBar';
 export { default as PdfZoomControls } from './ui/pdf/PdfZoom';
 export { usePdfZoom } from './hooks/usePdfZoom';
 export { usePdfSearch, buildPdfSearchRegex, escapePdfSearchRegExp } from './hooks/usePdfSearch';
-export { useSynchronizedScroll } from './hooks/useSyncScroll';
 
 // 5. Pre-Compile Flush Barrier
 export {

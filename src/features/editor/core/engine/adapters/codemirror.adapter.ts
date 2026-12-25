@@ -278,6 +278,38 @@ export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutat
 
     this.view.dispatch({ selection: EditorSelection.single(fromPos, toPos), effects });
     this.view.focus();
+
+    // Converge scroll position across up to 3 frames as CodeMirror measures
+    // wrapped/virtualized line heights in newly revealed viewports.
+    if (typeof requestAnimationFrame === 'function') {
+      const targetPos = fromPos;
+      let attempts = 0;
+      const maxAttempts = 3;
+      const recenter = () => {
+        attempts += 1;
+          if (!this.view?.dom?.parentNode) return;
+          const clampedPos = Math.min(targetPos, this.view.state.doc.length);
+          const scrollRect = this.view.scrollDOM.getBoundingClientRect();
+          const coords = this.view.coordsAtPos(clampedPos);
+          const targetCenter = scrollRect.top + scrollRect.height / 2;
+          const isCentered =
+            coords !== null && Math.abs((coords.top + coords.bottom) / 2 - targetCenter) <= 48;
+
+          if (!isCentered) {
+            try {
+              this.view.dispatch({
+                effects: [EditorView.scrollIntoView(clampedPos, { y: 'center' })],
+              });
+            } catch (_err) {
+              // Ignore dispatch if view was destroyed before the animation frame fired
+            }
+            if (attempts < maxAttempts) {
+              requestAnimationFrame(recenter);
+            }
+          }
+      };
+      requestAnimationFrame(recenter);
+    }
   }
 
   scrollToLine(line: number, smooth: boolean = true): void {

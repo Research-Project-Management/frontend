@@ -6,6 +6,7 @@
 
 import { apiPost, rawFetch } from '@/shared/lib/api';
 import { PAGES_API_BASE, getPagesBaseUrl } from './base';
+import { buildSpaceDocUrl } from './scope-port';
 import type {
   DocumentExportFormat,
   ExportFileResult,
@@ -124,7 +125,7 @@ export const exportDocs = {
     includeChildren = true,
   ): Promise<ExportFileResult> =>
     apiPost<ExportFileResult>(
-      `${PAGES_API_BASE}/docs/${encodeURIComponent(docId)}/export`,
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '/export'),
       { format, includeChildren },
     ),
 };

@@ -13,6 +13,7 @@ import {
 } from '@/shared/lib/api';
 import type { BffEnvelope } from '@/shared/types/bff.types';
 import { PAGES_API_BASE } from './base';
+import { buildSpaceDocUrl } from './scope-port';
 import { flushYjsProviders } from '../realtime/provider-pool';
 import { PageFileMapper, type RawPageFileRecord } from './doc-mapper';
 import type {
@@ -34,7 +35,9 @@ interface UpdatePageMetadataPayload {
 export const docs = {
   getById: async (docId: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiGet<{ page: Page & { docContent?: string } }>(`${PAGES_API_BASE}/docs/${docId}`);
+    const res = await apiGet<{ page: Page & { docContent?: string } }>(
+      buildSpaceDocUrl(PAGES_API_BASE, docId),
+    );
     if (!res || !res.page) {
       throw new Error(`Document ${docId} not found`);
     }
@@ -55,15 +58,17 @@ export const docs = {
       ...(options?.expectedRev !== undefined ? { expectedRev: options.expectedRev } : {}),
       ...(options?.expectedVersion !== undefined ? { expectedVersion: options.expectedVersion } : {}),
     };
-    const query = options?.spaceId ? `?spaceId=${encodeURIComponent(options.spaceId)}` : '';
-    const res = await apiPut<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}${query}`, payload);
+    const res = await apiPut<{ page: Page }>(
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '', options?.spaceId),
+      payload,
+    );
     return res.page;
   },
 
   updateThumbnail: async (docId: string, dataUrl: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
     const res = await apiPut<{ page: Page }>(
-      `${PAGES_API_BASE}/docs/${docId}/thumbnail`,
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '/thumbnail'),
       { pdfThumbnail: dataUrl },
       { silent: true },
     );
@@ -72,31 +77,40 @@ export const docs = {
 
   updateTitle: async (docId: string, title: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPut<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}`, { title });
+    const res = await apiPut<{ page: Page }>(
+      buildSpaceDocUrl(PAGES_API_BASE, docId),
+      { title },
+    );
     return res.page;
   },
 
   delete: async (docId: string): Promise<void> => {
     if (!docId) return;
-    await apiDelete(`${PAGES_API_BASE}/docs/${docId}`);
+    await apiDelete(buildSpaceDocUrl(PAGES_API_BASE, docId));
   },
 
   restore: async <TPage = Page>(docId: string): Promise<TPage> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{ page: TPage }>(`${PAGES_API_BASE}/docs/${docId}/restore`, {});
+    const res = await apiPost<{ page: TPage }>(
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '/restore'),
+      {},
+    );
     return res.page;
   },
 
   purge: async (docId: string): Promise<{ success: boolean; purgedPageId: string }> => {
     if (!docId) throw new Error('docId is required');
     return await apiDelete<{ success: boolean; purgedPageId: string }>(
-      `${PAGES_API_BASE}/docs/${encodeURIComponent(docId)}/permanent`,
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '/permanent'),
     );
   },
 
   duplicate: async (docId: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}/duplicate`, {});
+    const res = await apiPost<{ page: Page }>(
+      buildSpaceDocUrl(PAGES_API_BASE, docId, '/duplicate'),
+      {},
+    );
     return res.page;
   },
 
@@ -110,7 +124,7 @@ export const docs = {
       mainFile?: { id: string; [key: string]: unknown } | string | null;
       rootPageId?: string;
       mainFileId?: string | null;
-    }>(`${PAGES_API_BASE}/docs/${encodeURIComponent(docId)}/duplicate`, {});
+    }>(buildSpaceDocUrl(PAGES_API_BASE, docId, '/duplicate'), {});
     return options?.mapPage ? { ...res, page: options.mapPage(res.page) } : res;
   },
 
@@ -120,7 +134,7 @@ export const docs = {
   ): Promise<TPage> => {
     if (!pageId) throw new Error('pageId is required');
     const res = await apiPatch<{ page?: TPage } & TPage>(
-      `${PAGES_API_BASE}/docs/${encodeURIComponent(pageId)}/metadata`,
+      buildSpaceDocUrl(PAGES_API_BASE, pageId, '/metadata'),
       data,
     );
     return (res && typeof res === 'object' && 'page' in res && res.page ? res.page : res);
@@ -197,7 +211,7 @@ export const docs = {
     if (!docId) return [];
     try {
       const res = await apiGet<{ files: RawPageFileRecord[] }>(
-        `${PAGES_API_BASE}/docs/${docId}/files`,
+        buildSpaceDocUrl(PAGES_API_BASE, docId, '/files'),
         { silent: true },
       );
       return PageFileMapper.toDomainList(res?.files, {
@@ -214,14 +228,16 @@ export const docs = {
     parentPageId,
     title,
     content,
+    spaceId,
   }: {
     parentPageId: string;
     title: string;
     content?: string;
+    spaceId?: string;
   }): Promise<PageFile> => {
     const res = await apiPost<
       { file?: RawPageFileRecord; files?: RawPageFileRecord[] } & Partial<RawPageFileRecord>
-    >(`${PAGES_API_BASE}/docs/${parentPageId}/files`, { title, content: content || '' });
+    >(buildSpaceDocUrl(PAGES_API_BASE, parentPageId, '/files', spaceId), { title, content: content || '' });
     const node = res.file || (Array.isArray(res.files) ? res.files[0] : res);
     return PageFileMapper.toDomain(node, {
       defaultPageId: parentPageId,
@@ -235,7 +251,9 @@ export const docs = {
     dirtyFileIds: string[],
     forceAll?: boolean,
   ): Promise<{ synced: string[] }> => {
-    return await apiPost<{ synced: string[] }>(`${PAGES_API_BASE}/docs/${rootDocId}/sync-incremental`, {
+    return await apiPost<{ synced: string[] }>(
+      buildSpaceDocUrl(PAGES_API_BASE, rootDocId, '/sync-incremental'),
+      {
       dirtyFileIds,
       forceAll,
     });

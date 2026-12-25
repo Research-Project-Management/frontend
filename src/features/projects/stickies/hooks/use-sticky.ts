@@ -84,13 +84,9 @@ export const useSticky = (
       });
       // Sticky appears immediately on screen
     },
-    onError: (err: unknown, _variables, context) => {
+    onError: (_err: unknown, _variables, context) => {
       // 3. Rollback: If backend rejects (e.g. 422 empty draft note), revert to previous snapshot
       queryClient.setQueryData(fullQueryKey, context?.previous);
-      toast.error(
-        getErrorMessage(err, "Failed to add sticky"),
-        { id: "sticky-action" },
-      );
     },
   });
 

@@ -85,12 +85,9 @@ export interface DocumentSettingsState {
   showEquationPreview: boolean;
   pdfSpreadView: boolean;
   isLocked: boolean;
-  syncScroll: boolean;
   mainBibFile: string;
 
   setMainBibFile: (bibFile: string) => void;
-  setSyncScroll: (syncScroll: boolean) => void;
-  toggleSyncScroll: () => void;
   setUserModeIntent: (intent: UserModeIntent) => void;
   syncServerPermissions: (permissions?: WorkspacePermissionsSnapshot | null) => void;
   setIsLocked: (isLocked: boolean) => void;
@@ -210,7 +207,6 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       serverPermissionGrant: 'unhydrated',
       serverPermissions: null,
       isLocked: false,
-      syncScroll: true,
       keybinding: 'standard',
       useCache: true,
       settingsPanelOpen: false,
@@ -224,11 +220,11 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       isHistoryOpen: false,
       isShortcutsOpen: false,
       isTemplateModalOpen: false,
-      spellCheck: true,
+      spellCheck: false,
       spellCheckLanguage: 'en-US',
       texLiveVersion: '2025',
       fontFamily: 'default',
-      lineHeight: 1.6,
+      lineHeight: 1.65,
       autoCloseBrackets: true,
       linterEnabled: true,
       errorLensEnabled: false,
@@ -255,8 +251,6 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       setStopOnValidationError: (stopOnValidationError) => set({ stopOnValidationError }),
       toggleStopOnValidationError: () =>
         set((s) => ({ stopOnValidationError: !s.stopOnValidationError })),
-      setSyncScroll: (syncScroll) => set({ syncScroll }),
-      toggleSyncScroll: () => set((s) => ({ syncScroll: !s.syncScroll })),
       setSettingsPanelOpen: (settingsPanelOpen) => set({ settingsPanelOpen }),
       toggleSettingsPanel: () => set((s) => ({ settingsPanelOpen: !s.settingsPanelOpen })),
       setSettingsActiveTab: (settingsActiveTab) => set({ settingsActiveTab }),

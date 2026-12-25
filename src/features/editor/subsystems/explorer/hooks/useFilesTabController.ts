@@ -266,7 +266,7 @@ export function useFilesTabController() {
       if (cmd.dialog === 'add-files') {
         setIsFileTreeOpen(true);
         const tab = cmd.payload?.initialTab;
-        if (tab === 'upload' || tab === 'upload-folder' || tab === 'url' || tab === 'project') {
+        if (tab === 'upload' || tab === 'upload-folder' || tab === 'url') {
           setAddFilesTab(tab);
         } else {
           setAddFilesTab('upload');

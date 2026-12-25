@@ -385,7 +385,7 @@ export function ResizeHandle({
         <div
           aria-hidden="true"
           className={cn(
-            'fixed inset-0 z-[9999] select-none',
+            'fixed inset-0 z-50 select-none',
             isHorizontal ? 'cursor-row-resize' : 'cursor-col-resize',
           )}
         />

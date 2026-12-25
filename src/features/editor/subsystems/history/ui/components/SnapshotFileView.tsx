@@ -85,7 +85,7 @@ export function SnapshotFileView({
   if (isLoading) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border shrink-0">
+        <div className="h-9 flex items-center justify-between px-3 bg-background border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <Skeleton className="size-3.5 rounded-sm shrink-0" />
             <Skeleton className="h-3.5 w-36 rounded-sm" />
@@ -148,19 +148,23 @@ export function SnapshotFileView({
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs shrink-0 select-none gap-2 overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono font-semibold text-foreground truncate">
-            {activeFile.replace(/^\//, '')}
-          </span>
-        </div>
-
+      <div className="h-9 flex items-center justify-end px-3 bg-background border-b border-border text-xs shrink-0 select-none gap-2 overflow-x-auto scrollbar-none">
         {version != null && canRestoreFile && (
           <div className="flex items-center gap-1 shrink-0">
             <Button
-              variant={confirmRestore ? 'destructive' : 'secondary'}
-              size="sm"
-              className="h-7 min-h-[28px] px-2.5 text-xs gap-1.5 cursor-pointer font-medium"
+              variant={confirmRestore ? 'destructive' : 'ghost'}
+              size={confirmRestore ? 'sm' : 'icon'}
+              title="Restore this version"
+              aria-label={
+                confirmRestore
+                  ? `Confirm restore ${activeFile.split('/').pop() || 'file'}`
+                  : 'Restore this version'
+              }
+              className={
+                confirmRestore
+                  ? 'h-7 px-2.5 text-xs gap-1.5 cursor-pointer font-medium'
+                  : 'size-7 text-muted-foreground hover:text-foreground cursor-pointer'
+              }
               disabled={isRestoring}
               onClick={() => {
                 if (confirmRestore) {
@@ -171,15 +175,15 @@ export function SnapshotFileView({
               }}
             >
               {isRestoring ? (
-                <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
               ) : (
-                <RotateCcw className="size-3" />
+                <RotateCcw className="size-3.5" />
               )}
-              <span>
-                {confirmRestore
-                  ? `Confirm restore ${activeFile.split('/').pop() || 'file'}`
-                   : 'Restore this version'}
-              </span>
+              {confirmRestore && (
+                <span>
+                  Confirm restore {activeFile.split('/').pop() || 'file'}
+                </span>
+              )}
             </Button>
             {confirmRestore && (
               <Button

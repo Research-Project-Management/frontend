@@ -16,7 +16,7 @@
 
 import React, { useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { CloudOff, FileCode, Loader2 } from 'lucide-react';
+import { FileCode } from 'lucide-react';
 
 import {
   Tooltip,
@@ -40,13 +40,9 @@ import {
   type AggregatedCollaboratorUser,
 } from '@/features/editor/domain/collaboration/presence-aggregation';
 import { getCachedUser } from '@/features/auth/services/auth.service';
-import {
-  editorCommandBus,
-  useDocumentCollaborationStore,
-} from '@/features/editor/core';
+import { editorCommandBus } from '@/features/editor/core';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { Button } from '@/shared/components/ui/button';
-import { useOnlineStatus } from '@/shared/lib/network';
 
 export function getInitials(name?: string): string {
   if (!name || !name.trim()) return '?';
@@ -78,11 +74,6 @@ export function CollaboratorAvatarStack({
   const projectId = params?.projectId || null;
 
   const { data: presenceData } = useCollaborationPresence(pageId, projectId);
-  const realtimeStatus = useDocumentCollaborationStore((s) => s.realtimeStatus);
-  const realtimeSessionEstablished = useDocumentCollaborationStore(
-    (s) => s.realtimeSessionEstablished,
-  );
-  const isOnline = useOnlineStatus();
   const currentUserId = getCachedUser()?.id ?? null;
 
   const collaborators = useMemo(() => {
@@ -90,12 +81,7 @@ export function CollaboratorAvatarStack({
     return aggregateCollaboratorPresences(raw, currentUserId);
   }, [propCollaborators, presenceData, currentUserId]);
 
-  const showConnectionBadge =
-    isOnline &&
-    realtimeSessionEstablished &&
-    (realtimeStatus === 'connecting' || realtimeStatus === 'disconnected');
-
-  if ((!collaborators || collaborators.length === 0) && !showConnectionBadge) {
+  if (!collaborators || collaborators.length === 0) {
     return null;
   }
 
@@ -132,50 +118,11 @@ export function CollaboratorAvatarStack({
 
   return (
     <div className={cn('flex items-center gap-1.5 select-none', className)}>
-      {showConnectionBadge && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div
-              role="status"
-              aria-live="polite"
-              aria-label={
-                realtimeStatus === 'disconnected'
-                  ? 'Realtime sync paused. Local edits are preserved.'
-                  : 'Connecting to realtime sync. Local edits are preserved.'
-              }
-              tabIndex={0}
-              data-testid="realtime-connection-badge"
-              className={cn(
-                'inline-flex items-center gap-1 h-6 px-2 rounded-md border text-11 font-medium outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                realtimeStatus === 'disconnected'
-                  ? 'bg-muted/70 text-muted-foreground border-border'
-                  : 'bg-warning/15 text-warning border-warning/30',
-              )}
-            >
-              {realtimeStatus === 'disconnected' ? (
-                <CloudOff className="size-3 shrink-0" />
-              ) : (
-                <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" />
-              )}
-              <span>
-                {realtimeStatus === 'disconnected' ? 'Sync paused' : 'Reconnecting'}
-              </span>
-            </div>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={8} className="max-w-[240px] text-xs">
-            {realtimeStatus === 'disconnected'
-              ? 'Realtime sync is paused. Local edits are preserved and will sync automatically when the connection returns.'
-              : 'Connecting to realtime session. Local edits are preserved and will sync automatically.'}
-          </TooltipContent>
-        </Tooltip>
-      )}
-
-      {collaborators.length > 0 && (
-        <div
-          role="group"
-          aria-label="Active collaborators"
-          className="flex items-center -space-x-1.5 p-0.5"
-        >
+      <div
+        role="group"
+        aria-label="Active collaborators"
+        className="flex items-center -space-x-1.5 p-0.5"
+      >
           {visibleCollaborators.map((c, index) => {
             const color = c.color || getCollaboratorColor(c.id);
             const initials = getInitials(c.name);
@@ -386,7 +333,6 @@ export function CollaboratorAvatarStack({
             </Popover>
           )}
         </div>
-      )}
     </div>
   );
 }

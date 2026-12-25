@@ -183,10 +183,6 @@ export function HistoryPage({
     () => actions.versions.find((v) => v.version === state.targetVersion) ?? null,
     [actions.versions, state.targetVersion],
   );
-  const baseVersionMeta = useMemo(
-    () => actions.versions.find((v) => v.version === actions.effectiveBaseVersion) ?? null,
-    [actions.versions, actions.effectiveBaseVersion],
-  );
 
   // Unified full file tree: all files in snapshot merged with diff metadata (including deleted files)
   const sidebarFiles = useMemo<FileTreeItem[]>(() => {
@@ -273,6 +269,11 @@ export function HistoryPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBackToEditor, mobileDrawer]);
 
+  const baseVersionMeta = useMemo(
+    () => actions.versions.find((v) => v.version === actions.effectiveBaseVersion) ?? null,
+    [actions.versions, actions.effectiveBaseVersion],
+  );
+
   const targetTimeLabel = formatShortTime(targetVersionMeta?.createdAt);
   const baseTimeLabel = formatShortTime(baseVersionMeta?.createdAt);
   const headerContextLabel =
@@ -291,13 +292,13 @@ export function HistoryPage({
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={handleBackToEditor}
-            className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer -ml-1 h-8 shrink-0"
-            title="Return to editor"
+            className="size-8 -ml-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            title="Back to editor"
+            aria-label="Back to editor"
           >
             <ArrowLeft className="size-4" />
-            <span>Back to editor</span>
           </Button>
           {headerContextLabel && (
             <>
@@ -308,7 +309,6 @@ export function HistoryPage({
             </>
           )}
         </div>
-
       </header>
 
       {/* Project Restore Confirmation Bar */}

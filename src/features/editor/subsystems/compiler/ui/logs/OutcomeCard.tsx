@@ -9,17 +9,6 @@
  */
 
 import React from 'react';
-import {
-  AlertTriangle,
-  Ban,
-  CloudOff,
-  Clock,
-  RefreshCw,
-  ShieldAlert,
-  Trash2,
-  WifiOff,
-  ArrowRight,
-} from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type {
   CompileOutcome,
@@ -74,7 +63,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
   let title = '';
   let description = errorMessage || '';
   let tone: 'error' | 'warning' | 'neutral' = 'warning';
-  let Icon: React.ComponentType<{ className?: string }> = AlertTriangle;
 
   switch (outcome) {
     case 'timedout':
@@ -83,13 +71,11 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'LaTeX took too long to finish. Check for infinite macro loops, large uncached figures, or clear cache and retry.';
       tone = 'error';
-      Icon = Clock;
       break;
     case 'terminated':
       title = 'Compilation stopped';
       description = description || 'The compile run was cancelled before completion.';
       tone = 'neutral';
-      Icon = Ban;
       break;
     case 'validation-problems':
       title = 'Cannot compile project';
@@ -97,7 +83,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'Resolve project structure, missing main file, or oversized asset issues below before compiling.';
       tone = 'error';
-      Icon = ShieldAlert;
       break;
     case 'clsi-unavailable':
       title = 'Compiler service unavailable';
@@ -105,7 +90,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'Could not reach the LaTeX compile service. Your files remain safe; retry in a moment.';
       tone = 'error';
-      Icon = CloudOff;
       break;
     case 'code-check-blocked':
       title = 'Auto-compile paused by Code Check';
@@ -113,7 +97,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'A hard syntax error was detected locally. Fix the highlighted syntax issue or click Compile anyway to force a build.';
       tone = 'warning';
-      Icon = ShieldAlert;
       break;
     case 'rate-limited':
       title = 'Compilation paused — rate limit or high load';
@@ -121,7 +104,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'Too many compile requests arrived in a short window or background auto-compile was deferred under load. Retry in a moment.';
       tone = 'warning';
-      Icon = Clock;
       break;
     case 'offline-queued':
       title = 'Offline — compile queued';
@@ -129,7 +111,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'Network connection is offline. Compilation will resume automatically once connectivity returns.';
       tone = 'neutral';
-      Icon = WifiOff;
       break;
     case 'stopped-on-first-error':
       title = 'Stopped on first fatal error';
@@ -137,7 +118,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         description ||
         'Compilation halted at the first TeX error. Cascading follow-up messages are suppressed.';
       tone = 'error';
-      Icon = AlertTriangle;
       break;
     case 'failure':
       if (errorCount === 0) {
@@ -147,7 +127,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
             description ||
             'A PDF was generated, though the compiler exited with a non-zero status.';
           tone = 'warning';
-          Icon = AlertTriangle;
         } else {
           title = 'Compilation failed';
           description =
@@ -156,7 +135,6 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
               ? 'Compilation exited with an error without structured LaTeX diagnostics. Inspect the raw output.log below.'
               : 'Compilation exited with an error. Try clearing the cache and recompiling.');
           tone = 'error';
-          Icon = AlertTriangle;
         }
       }
       break;
@@ -172,35 +150,39 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
     return null;
   }
 
-  const toneClasses =
+  const accentClasses =
     tone === 'error'
-      ? 'border-destructive/25 bg-destructive/10 text-destructive'
+      ? 'border-l-destructive'
       : tone === 'warning'
-        ? 'border-warning/25 bg-warning/10 text-warning'
-        : 'border-border bg-muted/40 text-foreground';
+        ? 'border-l-warning'
+        : 'border-l-muted-foreground/40';
+
+  const titleClasses =
+    tone === 'error'
+      ? 'text-destructive'
+      : tone === 'warning'
+        ? 'text-warning'
+        : 'text-foreground';
 
   return (
     <div
       data-testid="compile-outcome-card"
       data-outcome={outcome}
       className={cn(
-        'rounded-md border px-3.5 py-2.5 text-xs space-y-2',
-        toneClasses,
+        'rounded-md border border-border border-l-2 bg-muted/25 px-3.5 py-2.5 text-xs space-y-2',
+        accentClasses,
         className,
       )}
     >
       {title && (
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2 min-w-0">
-            <Icon className="size-4 shrink-0 mt-0.5" />
-            <div className="min-w-0 space-y-0.5">
-              <div className="font-semibold leading-tight">{title}</div>
-              {description && (
-                <p className="text-11 opacity-85 leading-relaxed break-words">
-                  {description}
-                </p>
-              )}
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <div className={cn('font-medium leading-tight', titleClasses)}>{title}</div>
+            {description && (
+              <p className="text-11 text-muted-foreground leading-relaxed break-words">
+                {description}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -208,10 +190,9 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
               <Button variant="ghost"
                 type="button"
                 onClick={onJumpToFirstError}
-                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                className="h-auto rounded-md border border-border bg-background px-2 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
-                <span>Jump to error</span>
-                <ArrowRight className="size-3" />
+                Jump to error
               </Button>
             )}
             {onCompile &&
@@ -224,22 +205,18 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
                 <Button variant="ghost"
                   type="button"
                   onClick={onCompile}
-                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                  className="h-auto rounded-md border border-border bg-background px-2 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
-                  <RefreshCw className="size-3" />
-                  <span>
-                    {outcome === 'code-check-blocked' ? 'Compile anyway' : 'Retry compile'}
-                  </span>
+                  {outcome === 'code-check-blocked' ? 'Compile anyway' : 'Retry compile'}
                 </Button>
               )}
             {onClearCacheAndCompile && (outcome === 'timedout' || (outcome === 'failure' && errorCount === 0)) && (
               <Button variant="ghost"
                 type="button"
                 onClick={onClearCacheAndCompile}
-                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal inline-flex items-center gap-1 rounded border border-current/25 px-2 py-1 text-11 font-medium hover:bg-background/50 transition-colors cursor-pointer"
+                className="h-auto rounded-md border border-border bg-background px-2 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
-                <Trash2 className="size-3" />
-                <span>Clear cache &amp; retry</span>
+                Clear cache &amp; retry
               </Button>
             )}
           </div>

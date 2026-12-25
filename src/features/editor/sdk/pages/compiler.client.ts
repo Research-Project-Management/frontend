@@ -74,6 +74,7 @@ export const compiler = {
       return await apiPost<CompileLatexResponse>(`${CLSI_API_BASE}/compile`, body, {
         signal: effectiveSignal,
         timeout: clientHttpTimeout,
+        silent: true,
       });
     } catch (err: unknown) {
       const errMsg = getErrorMessage(err);

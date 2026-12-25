@@ -76,11 +76,6 @@
   box-shadow: none;
 }
 
-.page-editor-view .cm-editor:focus-within {
-  outline: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
-  outline-offset: -1px;
-}
-
 /* --------------------------------------------------------------------------
    PAGE LATEX EDITOR VIEW SPECIFIC STYLES
    Scoped strictly to .page-editor-view to prevent style leakage
@@ -310,32 +305,32 @@
 
 /* In-document PDF Search Text Layer Highlights */
 .flux-pdf-highlight {
-  background-color: rgba(254, 240, 138, 0.75) !important;
-  color: inherit !important;
+  background-color: var(--editor-search-match, color-mix(in srgb, var(--warning) 35%, transparent));
+  color: inherit;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.45);
+  box-shadow: 0 0 0 1px var(--editor-search-match-border, color-mix(in srgb, var(--warning) 55%, transparent));
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .dark .flux-pdf-highlight {
-  background-color: rgba(234, 179, 8, 0.45) !important;
-  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5);
+  background-color: var(--editor-search-match-dark, color-mix(in srgb, var(--warning) 45%, transparent));
+  box-shadow: 0 0 0 1px var(--editor-search-match-border-dark, color-mix(in srgb, var(--warning) 60%, transparent));
 }
 
 .flux-pdf-highlight-current {
-  background-color: rgba(245, 158, 11, 0.95) !important;
-  color: #000000 !important;
+  background-color: var(--editor-search-match-active, var(--warning));
+  color: var(--warning-foreground, var(--foreground));
   font-weight: 600;
   border-radius: 2px;
-  box-shadow: 0 0 0 2px #d97706, 0 0 10px rgba(245, 158, 11, 0.75) !important;
+  box-shadow: 0 0 0 2px var(--warning), 0 0 10px color-mix(in srgb, var(--warning) 70%, transparent);
   z-index: 5;
   position: relative;
 }
 
 .dark .flux-pdf-highlight-current {
-  background-color: #f59e0b !important;
-  color: #000000 !important;
-  box-shadow: 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.85) !important;
+  background-color: var(--editor-search-match-active-dark, var(--warning));
+  color: var(--warning-foreground, var(--foreground));
+  box-shadow: 0 0 0 2px var(--warning), 0 0 12px color-mix(in srgb, var(--warning) 80%, transparent);
 }
 
 /* ── Realtime CodeMirror Remote Collaboration Cursors & Awareness ── */

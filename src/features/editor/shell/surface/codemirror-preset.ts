@@ -230,7 +230,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     history(),
     EditorState.allowMultipleSelections.of(true),
     search({ top: false }),
-    highlightSelectionMatches(),
+    highlightSelectionMatches({ wholeWords: true, minSelectionLength: 2 }),
     createSelectionGutterActionsExtension(),
     rectangularSelection(),
     crosshairCursor(),

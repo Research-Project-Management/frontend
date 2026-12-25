@@ -21,3 +21,25 @@ export function registerSdkPageScopeReader(
 export function getSdkPageScopeState(): SdkPageScopeState | undefined {
   return sdkPageScopeReader?.();
 }
+
+export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
+  const scope = getSdkPageScopeState();
+  return (
+    explicitSpaceId?.trim() ||
+    scope?.spaceId?.trim() ||
+    scope?.currentPage?.spaceId?.trim() ||
+    scope?.projectId?.trim() ||
+    scope?.currentPage?.projectId?.trim() ||
+    'personal'
+  );
+}
+
+export function buildSpaceDocUrl(
+  base: string,
+  docId: string,
+  suffix = '',
+  explicitSpaceId?: string | null,
+): string {
+  const spaceId = resolveSdkSpaceId(explicitSpaceId);
+  return `${base}/spaces/${encodeURIComponent(spaceId)}/docs/${encodeURIComponent(docId)}${suffix}`;
+}

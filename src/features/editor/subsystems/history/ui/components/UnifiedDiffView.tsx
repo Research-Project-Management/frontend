@@ -46,7 +46,7 @@ export const DiffHunkHeader = React.memo(function DiffHunkHeader({
   return (
     <div
       className={cn(
-        'bg-muted/70 px-3 py-1 text-muted-foreground font-medium text-11 flex items-center justify-between select-none border-y first:border-t-0',
+        'bg-muted/70 px-3 py-1 text-muted-foreground font-medium text-12 flex items-center justify-between select-none border-y first:border-t-0',
         className,
       )}
     >
@@ -71,7 +71,7 @@ const DiffLineRow = React.memo(function DiffLineRow({ line }: { line: DiffLine }
         !isAdded && !isDeleted && 'text-muted-foreground hover:bg-muted/30',
       )}
     >
-      <div className="flex select-none text-10 text-muted-foreground/60 w-16 shrink-0 justify-between pr-3 font-mono">
+      <div className="flex select-none text-12 text-foreground/75 w-16 shrink-0 justify-between pr-3 font-mono">
         <span className="w-7 text-right">{line.oldLineNumber || ''}</span>
         <span className="w-7 text-right">{line.newLineNumber || ''}</span>
       </div>
@@ -87,7 +87,7 @@ const DiffLineRow = React.memo(function DiffLineRow({ line }: { line: DiffLine }
       </span>
 
       <div className="flex-1 whitespace-pre-wrap break-all font-mono">
-        {line.words && line.words.length > 0
+        {line.words && line.words.length > 0 && line.words.some((w) => w.type === 'unchanged')
           ? line.words.map((w, wIdx) => (
               <span
                 key={wIdx}
@@ -117,7 +117,9 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
     if (!fileDiff.hunks || fileDiff.hunks.length === 0) return [];
     const rows: FlatDiffRow[] = [];
     fileDiff.hunks.forEach((hunk, hIdx) => {
-      rows.push({ kind: 'hunk-header', key: `hunk-${hIdx}`, hunk });
+      if (hIdx > 0) {
+        rows.push({ kind: 'hunk-header', key: `hunk-${hIdx}`, hunk });
+      }
       hunk.lines.forEach((line, lIdx) => {
         rows.push({ kind: 'diff-line', key: `line-${hIdx}-${lIdx}`, line });
       });
@@ -149,7 +151,7 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
   return (
     <div
       ref={scrollRef}
-      className="h-full w-full overflow-y-auto border rounded-md bg-background font-mono text-xs select-text"
+      className="h-full w-full overflow-y-auto py-2 bg-background font-mono text-13 select-text cursor-text"
     >
       {shouldVirtualize && virtualItems.length > 0 ? (
         <div
@@ -200,7 +202,7 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
       ) : (
         fileDiff.hunks.map((hunk: DiffHunk, hIdx: number) => (
           <div key={hIdx} className="border-b last:border-b-0">
-            <DiffHunkHeader hunk={hunk} />
+            {hIdx > 0 && <DiffHunkHeader hunk={hunk} />}
             <div className="divide-y divide-border/20">
               {hunk.lines.map((line: DiffLine, lIdx: number) => (
                 <DiffLineRow key={lIdx} line={line} />

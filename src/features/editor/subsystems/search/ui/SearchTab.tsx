@@ -234,14 +234,14 @@ export function SearchTab() {
   );
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground select-none">
+    <div className="flex h-full w-full flex-col overflow-hidden text-foreground select-none">
       {/* Header */}
       <SidebarPanelHeader
         title="Search"
       />
 
       {/* Search Input Controls */}
-      <div className="border-b border-border px-3 pb-3 pt-1 space-y-2 bg-background select-none">
+      <div className="border-b border-border px-3 pb-3 pt-1 space-y-2 select-none">
         {/* Row 1: Search Input with integrated Search Icon */}
         <div className="relative w-full">
           <SearchIcon
@@ -261,8 +261,8 @@ export function SearchTab() {
                 handleSearch();
               }
             }}
-            aria-label="Search all project files"
-            placeholder="Search all project files..."
+            aria-label="Search files"
+            placeholder="Search files..."
             className="h-8 pl-8 pr-8 text-xs bg-background border-border/80 focus-visible:ring-1 focus-visible:ring-ring rounded-md w-full placeholder:text-muted-foreground"
           />
           {isFetching ? (

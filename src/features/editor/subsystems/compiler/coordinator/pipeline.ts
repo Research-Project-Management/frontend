@@ -421,16 +421,18 @@ export const CompilePipeline = {
         flushErrors,
       };
     } catch (err: unknown) {
-      const isAborted = isAbortError(err) || currentSignal.aborted;
+      const errStr = err instanceof Error ? err.message : String(err);
+      const isCompileInProgress = /compile in progress/i.test(errStr);
+      const isAborted = isAbortError(err) || currentSignal.aborted || isCompileInProgress;
 
       if (isAborted) {
-        logger.debug('[CompilePipeline] Previous compile request aborted in favor of newer request.');
+        logger.debug('[CompilePipeline] Previous compile request aborted or coalesced.');
         return {
           status: 'aborted',
           outcome: 'terminated',
           success: false,
           aborted: true,
-          error: 'Compilation superseded',
+          error: isCompileInProgress ? 'Compile already in progress' : 'Compilation superseded',
           logs: '',
           errors: [],
           flushedFileIds: [],
@@ -438,7 +440,6 @@ export const CompilePipeline = {
         };
       }
 
-      const errStr = err instanceof Error ? err.message : String(err);
       const isInfraError =
         /failed to fetch|network|econnrefused|503|service unavailable|clsi/i.test(
           errStr,

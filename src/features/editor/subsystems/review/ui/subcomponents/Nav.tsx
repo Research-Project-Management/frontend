@@ -60,7 +60,6 @@ export function ReviewHeader({
   fileNamesById,
   onReopenComment,
   onDeleteComment,
-  onClose,
 }: ReviewHeaderProps) {
   const [popoverOpen, setPopoverOpen] = React.useState(false);
   const handlePopoverOpenChange = React.useCallback(
@@ -80,8 +79,7 @@ export function ReviewHeader({
   return (
     <SidebarPanelHeader
       title="Review"
-      closeAriaLabel="Close review panel"
-      onClose={onClose}
+      bordered
     >
       {/* Resolved comments popover */}
       <Popover open={popoverOpen} onOpenChange={handlePopoverOpenChange}>

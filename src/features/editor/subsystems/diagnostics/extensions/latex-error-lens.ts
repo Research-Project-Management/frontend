@@ -144,10 +144,10 @@ function buildDecorations(
   for (const d of diagnostics) {
     // Skip diagnostics without a valid source line (e.g. global compile warnings like "Reference undefined on page 2")
     // These belong in the Compiler Logs panel, not forced onto Line 1
-    if (!d.line || typeof d.line !== 'number' || d.line < 1 || isNaN(d.line)) {
+    if (!d.line || typeof d.line !== 'number' || d.line < 1 || d.line > doc.lines || isNaN(d.line)) {
       continue;
     }
-    const l = Math.min(d.line, doc.lines);
+    const l = d.line;
     // Prioritize errors over warnings
     const existing = lineMap.get(l);
     if (!existing || (existing.severity !== 'error' && d.severity === 'error')) {

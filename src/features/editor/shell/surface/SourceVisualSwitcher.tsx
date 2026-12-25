@@ -35,7 +35,7 @@ export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher({
             type="button"
             onClick={() => setEditorMode(isVisual ? 'code' : 'visual')}
             aria-label={isVisual ? 'Switch to Code mode' : 'Switch to Visual mode'}
-            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+            className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-7 flex items-center justify-center rounded-sm text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
           >
             {isVisual ? <Eye className="size-3.5" /> : <Code2 className="size-3.5" />}
           </Button>

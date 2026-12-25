@@ -12,8 +12,6 @@
 import React from 'react';
 import {
   ChevronRight,
-  Folder,
-  FolderOpen,
   FolderPlus,
   FileCode2,
   Upload,
@@ -84,16 +82,11 @@ export const FileTreeFolderRow = React.memo(function FileTreeFolderRow({
           <IndentGuides depth={depth} />
           <ChevronRight
             className={cn(
-              'size-3.5 shrink-0 text-foreground transition-transform duration-150 mr-1.5',
+              'size-4 shrink-0 text-foreground mr-2 transition-transform duration-150',
               isExpanded && 'rotate-90',
             )}
             strokeWidth={1.75}
           />
-          {isExpanded ? (
-            <FolderOpen className="size-4 shrink-0 text-foreground mr-2" strokeWidth={1.5} />
-          ) : (
-            <Folder className="size-4 shrink-0 text-foreground mr-2" strokeWidth={1.5} />
-          )}
           <RenameInput
             value={renameValue}
             onChange={onRenameChange}
@@ -172,16 +165,11 @@ export const FileTreeFolderRow = React.memo(function FileTreeFolderRow({
       <IndentGuides depth={depth} />
       <ChevronRight
         className={cn(
-          'size-3.5 shrink-0 mr-1 text-foreground transition-transform duration-150',
+          'size-4 shrink-0 mr-1.5 text-foreground transition-transform duration-150',
           isExpanded && 'rotate-90',
         )}
         strokeWidth={1.75}
       />
-      {isExpanded ? (
-        <FolderOpen className="size-4 shrink-0 mr-1.5 text-foreground" strokeWidth={1.5} />
-      ) : (
-        <Folder className="size-4 shrink-0 mr-1.5 text-foreground" strokeWidth={1.5} />
-      )}
 
       <span className="flex-1 min-w-0 truncate text-12 font-medium tracking-tight text-foreground">
         {node.name}

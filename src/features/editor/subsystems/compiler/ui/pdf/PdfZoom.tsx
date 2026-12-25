@@ -95,7 +95,7 @@ export const PdfZoomControls = React.memo(function PdfZoomControls({
             className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2 text-inherit whitespace-normal h-7 px-2 flex items-center gap-1 rounded-md text-xs font-sans tabular-nums font-medium text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-['']"
           >
             <span>{autoFit ? fitLabel : `${percentage}%`}</span>
-            <ChevronDown className="size-3 opacity-60" />
+            <ChevronDown className="size-3" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

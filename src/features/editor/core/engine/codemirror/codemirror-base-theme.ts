@@ -46,11 +46,11 @@ export const editorBaseTheme = EditorView.theme({
     outline: 'none',
   },
   '.cm-line': {
-    padding: '1px 8px',
+    padding: '3px 8px',
     boxSizing: 'border-box',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    padding: '1px 8px',
+    padding: '3px 8px',
     boxSizing: 'border-box',
   },
   '.cm-gutters': {
@@ -148,7 +148,7 @@ export const editorBaseTheme = EditorView.theme({
   },
   '.cm-activeLineGutter': {
     color: 'var(--foreground)',
-    fontWeight: '600',
+    fontVariantNumeric: 'tabular-nums',
   },
   '.cm-panels': {
     backgroundColor: 'var(--background)',
@@ -237,7 +237,8 @@ export function createTypographyExtension(
       ? `${customFont.includes(',') ? customFont : `"${customFont}"`}, ${fallbackStack}`
       : fallbackStack;
 
-  const effectiveLineHeight = lineHeight ? `${lineHeight}` : '1.54';
+  const clampedLineHeight = lineHeight ? Math.max(1.4, lineHeight) : 1.54;
+  const effectiveLineHeight = `${clampedLineHeight}`;
 
   return EditorView.theme({
     '&': {
@@ -294,7 +295,7 @@ export const visualModeTheme = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--muted) 40%, transparent)',
     borderRadius: '4px',
   },
-  '.cm-content': {
+  '&.cm-editor.cm-visual-mode-root .cm-content': {
     fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif',
     fontSize: '15px',
     fontWeight: '400',
@@ -307,11 +308,12 @@ export const visualModeTheme = EditorView.theme({
     margin: '0 auto',
     borderLeft: '1px solid var(--editor-gutter-border, #CFE3FA)',
     borderRight: '1px solid var(--editor-gutter-border, #CFE3FA)',
-    padding: '16px clamp(16px, 4%, 36px) 64px',
+    padding: '16px clamp(16px, 4%, 36px) 120px',
     boxSizing: 'border-box',
   },
-  '.cm-line': {
+  '&.cm-editor.cm-visual-mode-root .cm-line': {
     fontFamily: 'var(--font-sans), Inter, system-ui, -apple-system, sans-serif',
+    lineHeight: '1.7',
   },
 });
 

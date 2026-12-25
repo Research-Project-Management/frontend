@@ -41,7 +41,7 @@ export function FileTreeSidebar({
       aria-label="Snapshot files"
       className="w-full lg:w-64 lg:border-r border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden select-none"
     >
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
+      <div className="h-9 flex items-center justify-between px-3 border-b border-border bg-background shrink-0">
         <span className="text-xs font-semibold text-foreground tracking-tight">
           Files
         </span>
@@ -96,7 +96,7 @@ export function FileTreeSidebar({
                   isActive
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-foreground/85 hover:bg-muted/60 hover:text-foreground',
-                  isDeleted && !isActive && 'text-destructive/80',
+                  isDeleted && !isActive && 'text-destructive',
                 )}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -119,7 +119,7 @@ export function FileTreeSidebar({
                 </div>
 
                 {file.isChanged && (
-                  <div className="flex items-center gap-1 shrink-0 font-mono text-10">
+                  <div className="flex items-center gap-1 shrink-0 font-mono text-12">
                     {isDeleted ? (
                       <span className="text-destructive font-medium">del</span>
                     ) : file.status === 'added' && !file.additions ? (

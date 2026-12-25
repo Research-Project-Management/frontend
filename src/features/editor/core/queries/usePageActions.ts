@@ -51,7 +51,15 @@ export function usePageActions() {
       silent?: boolean;
     }) => {
       assertDocumentMutable();
-      return await pagesService.docs.createChildFile({ parentPageId, title, content });
+      const spaceId =
+        lruDocumentCache.getModel(parentPageId)?.spaceId ??
+        usePageStore.getState().currentPage?.spaceId;
+      return await pagesService.docs.createChildFile({
+        parentPageId,
+        title,
+        content,
+        ...(spaceId ? { spaceId } : {}),
+      });
     },
     onSuccess: (newFile, variables) => {
       if (!variables.skipInvalidation) {
@@ -103,11 +111,14 @@ export function usePageActions() {
         await sessionCoordinator.flushFile(pageId);
         return { id: pageId, content };
       }
-      const expectedRev = lruDocumentCache.getModel(pageId)?.serverRev;
-      const res =
-        expectedRev !== undefined
-          ? await pagesService.docs.updateContent(pageId, content, { expectedRev })
-          : await pagesService.docs.updateContent(pageId, content);
+      const model = lruDocumentCache.getModel(pageId);
+      const expectedRev = model?.serverRev;
+      const spaceId = model?.spaceId ?? usePageStore.getState().currentPage?.spaceId;
+      const updateOptions = {
+        ...(expectedRev !== undefined ? { expectedRev } : {}),
+        ...(spaceId ? { spaceId } : {}),
+      };
+      const res = await pagesService.docs.updateContent(pageId, content, updateOptions);
       if (res && typeof res === 'object') {
         const r = res as {
           rev?: number;

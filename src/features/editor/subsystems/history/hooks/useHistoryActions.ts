@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { pagesService, historyKeys } from '@/features/editor/core/sdk';
@@ -142,6 +142,7 @@ export function useHistoryActions({
         pageId ? { pageId } : undefined,
       ),
     enabled: canCompare && open,
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
   });
@@ -162,6 +163,7 @@ export function useHistoryActions({
           )
         : null,
     enabled: !!spaceId && targetVersion !== null && open,
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
   });

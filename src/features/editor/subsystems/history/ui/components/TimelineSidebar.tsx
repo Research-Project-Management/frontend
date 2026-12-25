@@ -44,6 +44,13 @@ function formatVersionTime(dateStr?: string | null): string {
   }
 }
 
+function getAuthorInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function formatEditedFiles(changedFiles?: string[]): string | null {
   if (!changedFiles || changedFiles.length === 0) return null;
   const cleaned = changedFiles.map((p) => p.replace(/^\//, ''));
@@ -116,36 +123,40 @@ export function TimelineSidebar({
   return (
     <aside className="w-full lg:w-80 xl:w-88 lg:border-l border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden">
       {/* Top Filter: All history / Labels */}
-      <div className="px-3 py-2 border-b border-border shrink-0 bg-background">
+      <div className="h-9 flex items-center px-3 border-b border-border shrink-0 bg-background">
         <div
           role="tablist"
           aria-label="History filter"
-          className="flex items-center gap-1"
+          className="flex items-center gap-1.5"
         >
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             role="tab"
             aria-selected={filter === 'all'}
             onClick={() => setFilter('all')}
             className={cn(
-              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
+              'h-7 px-2.5 rounded-md text-xs whitespace-nowrap cursor-pointer',
               filter === 'all'
-                ? 'bg-muted text-foreground font-semibold'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'bg-muted text-foreground font-semibold hover:bg-muted'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
             )}
           >
             All history
           </Button>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             role="tab"
             aria-selected={filter === 'labelled'}
             onClick={() => setFilter('labelled')}
             className={cn(
-              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0', 'flex-1 py-1 text-xs font-medium text-center rounded-sm transition-colors cursor-pointer',
+              'h-7 px-2.5 rounded-md text-xs whitespace-nowrap cursor-pointer',
               filter === 'labelled'
-                ? 'bg-muted text-foreground font-semibold'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'bg-muted text-foreground font-semibold hover:bg-muted'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
             )}
           >
             Labels
@@ -155,7 +166,7 @@ export function TimelineSidebar({
 
       {/* Custom Range Indicator (only shown when user Shift+clicks or picks "Compare from here") */}
       {customBaseVersion != null && customBaseItem && targetItem && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-primary/10 border-b border-primary/20 text-11 text-foreground shrink-0">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-primary/10 border-b border-primary/20 text-12 text-foreground shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <GitCompare className="size-3 text-primary shrink-0" />
             <span className="truncate">
@@ -234,7 +245,8 @@ export function TimelineSidebar({
               v.version > customBaseVersion &&
               v.version < selectedTargetVersion;
             const isAddingLabel = labelingVersion === v.version;
-            const authorLabel = v.author?.name || v.createdBy?.name || null;
+            const author = v.author || v.createdBy || null;
+            const authorLabel = author?.name || null;
             const editedSummary = formatEditedFiles(v.changedFiles);
 
             return (
@@ -268,7 +280,7 @@ export function TimelineSidebar({
                       {formatVersionTime(v.createdAt)}
                     </span>
                     {isCurrentState && (
-                      <span className="shrink-0 rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                      <span className="shrink-0 rounded-sm bg-primary/15 px-1.5 py-0.5 text-11 font-medium text-primary">
                         Current state
                       </span>
                     )}
@@ -337,7 +349,7 @@ export function TimelineSidebar({
                             disabled={!canRestoreVersion || isCurrentState}
                             title={
                               isCurrentState
-                                ? 'This is already the current project state.'
+                                ? 'This is already the current page state.'
                                 : !canRestoreVersion
                                   ? restoreDisabledReason
                                   : undefined
@@ -350,7 +362,7 @@ export function TimelineSidebar({
                             className="gap-2 cursor-pointer"
                           >
                             <RotateCcw className="size-3.5 text-muted-foreground" />
-                            <span>Restore project to this version</span>
+                            <span>Restore page to this version</span>
                           </DropdownMenuItem>
                         </>
                       )}
@@ -360,15 +372,28 @@ export function TimelineSidebar({
 
                 {/* Edited Files Summary */}
                 {editedSummary && (
-                  <p className="mt-0.5 text-11 text-muted-foreground truncate">
+                  <p className="mt-0.5 text-12 text-muted-foreground truncate">
                     {editedSummary}
                   </p>
                 )}
 
                 {/* Author */}
                 {authorLabel && (
-                  <div className="flex items-center gap-1.5 mt-1 text-11 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-primary/70 shrink-0" />
+                  <div className="flex items-center gap-1.5 mt-1 text-12 text-muted-foreground">
+                    {author?.avatar ? (
+                      <img
+                        src={author.avatar}
+                        alt={authorLabel}
+                        className="size-4 rounded-full object-cover shrink-0 border border-border/60"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="size-4 rounded-full bg-primary/15 text-primary text-[9px] font-semibold flex items-center justify-center shrink-0"
+                      >
+                        {getAuthorInitials(authorLabel)}
+                      </span>
+                    )}
                     <span className="truncate">{authorLabel}</span>
                   </div>
                 )}

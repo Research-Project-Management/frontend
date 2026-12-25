@@ -75,7 +75,7 @@ export function createSpellingContextMenu(
 
         const menu = document.createElement('div');
         menu.className =
-          'fixed p-2 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay text-xs font-sans select-none space-y-1.5 min-w-48 max-w-64 z-[9999]';
+          'fixed p-2 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay text-xs font-sans select-none space-y-1.5 min-w-48 max-w-64 z-50';
         menu.style.left = `${Math.min(event.clientX, window.innerWidth - 220)}px`;
         menu.style.top = `${Math.min(event.clientY, window.innerHeight - 200)}px`;
 

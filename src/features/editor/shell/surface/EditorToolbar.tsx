@@ -56,7 +56,7 @@ function ToolbarSeparator({ className }: { className?: string }) {
 }
 
 const iconButtonClass =
-  'relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:z-10 size-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted shrink-0';
+  'relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:z-10 size-7 p-0 text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted shrink-0';
 
 const EDITOR_TOOLBAR_BREAKPOINTS = [460, 560, 600, 700, 740, 780, 820] as const;
 
@@ -119,7 +119,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
             size="sm"
             disabled={readOnly}
             aria-label={`Paragraph style: ${actions.currentStyle}`}
-            className="relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden h-7 px-1.5 sm:px-2 gap-1 text-xs font-normal text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:bg-muted shrink-0"
+            className="relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden h-7 px-1.5 sm:px-2 gap-1 text-xs font-normal text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:bg-muted shrink-0"
           >
             {isCompactToolbar ? (
               <Type className="size-3.5 shrink-0" aria-hidden="true" />

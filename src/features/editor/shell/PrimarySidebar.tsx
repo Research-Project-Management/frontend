@@ -14,13 +14,15 @@
 
 'use client';
 
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Settings, X } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useSettingsStore } from '../core/store/settings.store';
 import { useWorkspaceStore } from '../core/store/workspace.store';
+import { usePageStore } from '@/features/editor/core';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { PRIMARY_ACTIVITIES } from './ActivityBar';
 import { FilesTab } from '@/features/editor/subsystems/explorer';
 import { Button } from '@/shared/components/ui/button';
@@ -62,10 +64,22 @@ const AiTab = dynamic(() => import('@/features/editor/subsystems/ai').then((m) =
   loading: PanelLoadingFallback,
 });
 
+const ChatTab = dynamic(() => import('@/features/chat/components/FloatingChatWidget'), {
+  ssr: false,
+  loading: PanelLoadingFallback,
+});
+
 export function PrimarySidebar() {
   const activeSidebarTab = useWorkspaceStore((s) => s.activeSidebarTab);
   const setActiveSidebarTab = useWorkspaceStore((s) => s.setActiveSidebarTab);
   const setSidebarLeftOpen = useWorkspaceStore((s) => s.setSidebarLeftOpen);
+  const { user } = useAuth();
+  const currentSpaceId = usePageStore(
+    (s) => s.spaceId ?? s.projectId ?? s.currentPage?.spaceId ?? s.currentPage?.projectId ?? null,
+  );
+  const isProjectSpace = Boolean(
+    currentSpaceId && currentSpaceId !== 'personal' && currentSpaceId !== user?.id,
+  );
   const aiAssistEnabled = useSettingsStore((s) => s.aiAssistEnabled);
   const toggleSettingsPanel = useSettingsStore((s) => s.toggleSettingsPanel);
 
@@ -73,27 +87,48 @@ export function PrimarySidebar() {
     ? PRIMARY_ACTIVITIES
     : PRIMARY_ACTIVITIES.filter((item) => item.id !== 'ai');
 
-  const handleClose = () => {
-    setSidebarLeftOpen(false);
-  };
+  const [visitedTabs, setVisitedTabs] = useState<string[]>(() => [activeSidebarTab]);
+  if (!visitedTabs.includes(activeSidebarTab)) {
+    setVisitedTabs((prev) => (prev.includes(activeSidebarTab) ? prev : [...prev, activeSidebarTab]));
+  }
 
-  const renderContent = () => {
-    switch (activeSidebarTab) {
-      case 'files':
-      case 'citations':
-        return <FilesTab onClose={handleClose} />;
-      case 'search':
-        return <SearchTab />;
-      case 'review':
-        return <ReviewTab onClose={handleClose} />;
-      case 'ai':
-        return <AiTab />;
-      default: {
-        const exhaustiveCheck: never = activeSidebarTab;
-        return exhaustiveCheck ?? <FilesTab onClose={handleClose} />;
-      }
-    }
-  };
+  const handleClose = useCallback(() => {
+    setSidebarLeftOpen(false);
+  }, [setSidebarLeftOpen]);
+
+  const isFilesActive = activeSidebarTab === 'files' || activeSidebarTab === 'citations';
+  const isSearchActive = activeSidebarTab === 'search';
+  const isReviewActive = activeSidebarTab === 'review';
+  const isChatActive = activeSidebarTab === 'chat';
+  const isAiActive = activeSidebarTab === 'ai';
+
+  const renderContent = () => (
+    <>
+      <div className={cn('h-full w-full flex-col min-h-0', isFilesActive ? 'flex' : 'hidden')}>
+        <FilesTab onClose={handleClose} />
+      </div>
+      {(visitedTabs.includes('search') || isSearchActive) && (
+        <div className={cn('h-full w-full flex-col min-h-0', isSearchActive ? 'flex' : 'hidden')}>
+          <SearchTab />
+        </div>
+      )}
+      {(visitedTabs.includes('review') || isReviewActive) && (
+        <div className={cn('h-full w-full flex-col min-h-0', isReviewActive ? 'flex' : 'hidden')}>
+          <ReviewTab onClose={handleClose} />
+        </div>
+      )}
+      {isProjectSpace && (visitedTabs.includes('chat') || isChatActive) && (
+        <div className={cn('h-full w-full flex-col min-h-0', isChatActive ? 'flex' : 'hidden')}>
+          <ChatTab embedded projectId={currentSpaceId} />
+        </div>
+      )}
+      {(visitedTabs.includes('ai') || isAiActive) && (
+        <div className={cn('h-full w-full flex-col min-h-0', isAiActive ? 'flex' : 'hidden')}>
+          <AiTab />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div

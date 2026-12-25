@@ -433,7 +433,7 @@ function createSelectionGutterActionsPlugin() {
 
         const sel = this.view.state.selection.main;
         const selectedText = this.view.state.sliceDoc(sel.from, sel.to);
-        if (sel.empty || selectedText.trim().length === 0) {
+        if (sel.empty || selectedText.trim().length === 0 || !/[\p{L}\p{N}]/u.test(selectedText)) {
           this.pill.style.display = 'none';
           this.closeAiMenu();
           return false;

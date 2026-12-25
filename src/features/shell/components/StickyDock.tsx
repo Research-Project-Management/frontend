@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -27,7 +26,6 @@ import { stripHtml } from '@/features/projects/stickies/utils/sticky.utils';
 import { useAiCompanionStore } from '@/features/ai';
 import { useChatStore } from '@/features/chat/store/chat.store';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
-
 const FloatingChatWidget = dynamic(
   () => import('@/features/chat/components/FloatingChatWidget'),
   { ssr: false }
@@ -40,19 +38,17 @@ import {
 } from './StickyDockParts';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-
 export { QuickToolsHubIcon, StickyRailIcon, OPEN_STICKIES_MODAL_EVENT, emitOpenStickiesModal } from './StickyDockParts';
-
 export interface StickyDockProps {
   className?: string;
   buttonClassName?: string;
-  mode?: 'sidebar' | 'floating';
+  mode?: 'sidebar' | 'floating' | 'inline-sidebar';
   onAiClick?: () => void;
   isAiActive?: boolean;
   aiTooltip?: string;
   hideAi?: boolean;
+  hideChat?: boolean;
 }
-
 export default function StickyDock({
   className,
   buttonClassName,
@@ -61,37 +57,32 @@ export default function StickyDock({
   isAiActive,
   aiTooltip,
   hideAi = false,
+  hideChat = false,
 }: StickyDockProps = {}) {
   const [isPillOpen, setIsPillOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeStickyId, setActiveStickyId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-
   const isAiOpen = useAiCompanionStore((s) => s.isOpen);
   const aiWidth = useAiCompanionStore((s) => s.width);
   const toggleAiOpen = useAiCompanionStore((s) => s.toggleOpen);
-
   const showAi = !hideAi;
   const hasCustomAiHandler = Boolean(onAiClick);
   const drawerOpen = !showAi || hasCustomAiHandler ? false : isAiOpen;
   const aiButtonActive = !showAi ? false : hasCustomAiHandler ? Boolean(isAiActive) : isAiOpen;
-
   const pathname = usePathname();
   const { totalBadgeCount } = useChatBadgeCounts();
   const isChatActive = pathname === '/chat' || pathname.startsWith('/chat/');
   const isAiRoute = pathname === '/ai' || pathname.startsWith('/ai/');
   const isFloatingChatOpen = useChatStore((s) => s.isFloatingChatOpen);
   const toggleFloatingChat = useChatStore((s) => s.toggleFloatingChat);
-
   const isFloating = mode === 'floating';
+  const isInlineSidebar = mode === 'inline-sidebar';
   const tooltipSide = isFloating ? 'left' : 'right';
-
   const [editor, setEditor] = useState<StickiesEditorHandle | null>(null);
   const [activeModal, setActiveModal] = useState<string | null>(null);
-
   const dockRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (!isPillOpen) return;
     function handleClickOutside(event: MouseEvent | PointerEvent) {
@@ -104,7 +95,6 @@ export default function StickyDock({
         setIsPillOpen(false);
       }
     }
-
     document.addEventListener('pointerdown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -112,22 +102,18 @@ export default function StickyDock({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isPillOpen]);
-
   useEffect(() => {
     if (!isFloating) return;
     return onAppEvent(APP_EVENTS.OPEN_STICKIES_MODAL, () => setIsModalOpen(true));
   }, [isFloating]);
-
   const { query, mutations } = useSticky({
     enabled: isModalOpen || Boolean(activeStickyId),
   });
   const stickies = useMemo(() => (query.data || []) as Sticky[], [query.data]);
-
   const activeSticky = useMemo(
     () => stickies.find((s) => s.id === activeStickyId) || null,
     [stickies, activeStickyId]
   );
-
   const filteredStickies = useMemo(() => {
     if (!searchQuery.trim()) return stickies;
     const lower = searchQuery.toLowerCase();
@@ -137,7 +123,6 @@ export default function StickyDock({
         stripHtml(s.content || '').toLowerCase().includes(lower)
     );
   }, [stickies, searchQuery]);
-
   const handleCreateSticky = async () => {
     let created: Sticky | undefined;
     try {
@@ -150,14 +135,71 @@ export default function StickyDock({
       setActiveStickyId(created.id);
     }
   };
-
   const colorConfig = getStickyColorConfig(activeSticky?.color || 'pink-1');
-
   const floatingRightPx = drawerOpen ? aiWidth + 24 : 20;
   const stickyNoteRightPx = drawerOpen ? aiWidth + 76 : 72;
-
   return (
     <>
+      {isInlineSidebar ? (
+        <div className={cn('flex flex-col items-center gap-1.5 w-full', className)}>
+          {!hideChat && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  aria-label="Chat"
+                  onClick={() => {
+                    setActiveStickyId(null);
+                    setIsModalOpen(false);
+                    toggleFloatingChat();
+                  }}
+                  className={cn(
+                    'px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    isFloatingChatOpen || isChatActive
+                      ? 'bg-muted text-foreground font-medium'
+                      : 'text-foreground hover:bg-muted font-normal',
+                  )}
+                >
+                  <MessageSquare className="size-4.5 shrink-0 text-foreground" strokeWidth={1.8} />
+                  {totalBadgeCount > 0 && (
+                    <span className="absolute top-1 right-1 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-primary text-primary-foreground font-mono text-9 font-semibold leading-none pointer-events-none">
+                      {totalBadgeCount > 99 ? '99+' : totalBadgeCount}
+                    </span>
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={6} className="text-xs">
+                Chat
+              </TooltipContent>
+            </Tooltip>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                type="button"
+                aria-label="Your stickies"
+                onClick={() => {
+                  if (isFloatingChatOpen) toggleFloatingChat();
+                  setIsModalOpen(true);
+                }}
+                className={cn(
+                  'px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  isModalOpen || Boolean(activeStickyId)
+                    ? 'bg-muted text-foreground font-medium'
+                    : 'text-foreground hover:bg-muted font-normal',
+                )}
+              >
+                <StickyNote className="size-4.5 shrink-0 text-foreground" strokeWidth={1.8} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={6} className="text-xs">
+              Your stickies
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      ) : (
       <div
         ref={dockRef}
         style={isFloating ? { right: `${floatingRightPx}px` } : undefined}
@@ -214,7 +256,6 @@ export default function StickyDock({
             </TooltipContent>
           )}
         </Tooltip>
-
         {/* ── B. Speed-Dial Action Pill ──── */}
         <AnimatePresence>
           {isPillOpen && (
@@ -255,7 +296,6 @@ export default function StickyDock({
                   </TooltipContent>
                 </Tooltip>
               )}
-
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon"
@@ -287,7 +327,6 @@ export default function StickyDock({
                   Chat
                 </TooltipContent>
               </Tooltip>
-
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon"
@@ -310,7 +349,6 @@ export default function StickyDock({
                   Your stickies
                 </TooltipContent>
               </Tooltip>
-
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon"
@@ -330,7 +368,7 @@ export default function StickyDock({
           )}
         </AnimatePresence>
       </div>
-
+      )}
       {/* ── C. 'Your stickies' Modal ───────── */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent
@@ -340,7 +378,6 @@ export default function StickyDock({
           {/* Header */}
           <div className="flex items-center justify-between gap-2 pb-4 sm:pb-5 shrink-0 select-none min-w-0">
             <div className={cn('flex items-center gap-2 min-w-0', isSearchOpen && 'max-sm:hidden')}>
-              <StickyNote className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
               <DialogTitle className="text-15 font-medium text-foreground tracking-tight truncate">
                 Your stickies
               </DialogTitle>
@@ -354,7 +391,6 @@ export default function StickyDock({
                 <DialogDescription>Manage and search your personal stickies</DialogDescription>
               </div>
             )}
-
             <div className={cn('flex items-center gap-1.5 sm:gap-3 min-w-0', isSearchOpen && 'max-sm:flex-1')}>
               {isSearchOpen ? (
                 <div className="relative flex items-center flex-1 min-w-0 sm:flex-none animate-in fade-in duration-150">
@@ -372,7 +408,7 @@ export default function StickyDock({
                       }
                     }}
                     placeholder="Search stickies..."
-                    className="h-8 w-full sm:w-48 rounded-md border border-border bg-background pl-8 pr-7 text-12 max-md:text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+                    className="h-8 w-full sm:w-48 rounded-md border border-border bg-background pl-8 pr-7 text-12 max-md:text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-border transition-colors"
                   />
                   <Button variant="ghost" size="icon"
                     type="button"
@@ -402,7 +438,6 @@ export default function StickyDock({
                   <Search className="size-4" />
                 </Button>
               )}
-
               <Button variant="ghost" size="default"
                 type="button"
                 onClick={handleCreateSticky}
@@ -419,7 +454,6 @@ export default function StickyDock({
                   Add sticky
                 </span>
               </Button>
-
               <Button variant="ghost" size="icon"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
@@ -431,7 +465,6 @@ export default function StickyDock({
               </Button>
             </div>
           </div>
-
           {/* Modal Body */}
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
             {query.isLoading ? (
@@ -477,7 +510,6 @@ export default function StickyDock({
           </div>
         </DialogContent>
       </Dialog>
-
       {/* ── D. Floating Sticky Note ─────────────────────────────── */}
       {activeSticky && (
         <div
@@ -509,13 +541,11 @@ export default function StickyDock({
               <X className="size-3.5" />
             </Button>
           </div>
-
           <Content
             sticky={activeSticky}
             onUpdate={(id, updates) => mutations.update.mutate({ stickyId: id, updates })}
             onReady={setEditor}
           />
-
           <div className="shrink-0">
             <Toolbar
               sticky={activeSticky}
@@ -531,7 +561,9 @@ export default function StickyDock({
           </div>
         </div>
       )}
-      {isFloating && <FloatingChatWidget />}
+      {!hideChat && (isFloating || isInlineSidebar) && (
+        <FloatingChatWidget side={isInlineSidebar ? 'left' : 'right'} />
+      )}
     </>
   );
 }

@@ -179,9 +179,9 @@ export const spellingTheme = EditorView.theme({
   '.cm-spell-error': {
     textDecorationLine: 'underline',
     textDecorationStyle: 'wavy',
-    textDecorationColor: 'var(--destructive, #CF222E)',
-    textDecorationThickness: '1.5px',
-    textUnderlineOffset: '2.5px',
+    textDecorationColor: 'color-mix(in srgb, var(--destructive, #CF222E) 85%, transparent)',
+    textDecorationThickness: '1.2px',
+    textUnderlineOffset: '2px',
     cursor: 'text',
   },
   '.cm-spell-error::selection': {

@@ -24,7 +24,7 @@ export function AiTabHeader({
 }: AiTabHeaderProps) {
   if (isHistoryView) {
     return (
-      <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
+      <header className="flex h-9 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
         <div className="flex items-center gap-1.5 min-w-0">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -50,7 +50,7 @@ export function AiTabHeader({
   }
 
   return (
-    <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
+    <header className="flex h-9 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
       <span className="text-13 font-semibold text-foreground tracking-tight truncate">
         AI Assistant
       </span>

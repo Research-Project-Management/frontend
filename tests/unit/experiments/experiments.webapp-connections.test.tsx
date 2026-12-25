@@ -48,11 +48,12 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
       />,
     );
 
-    expect(screen.getByText('Experiments')).toBeTruthy();
-    expect(screen.getByText('19')).toBeTruthy();
-    expect(screen.getByText('4 verified capsules')).toBeTruthy();
-    const link = screen.getByText('Experiments').closest('a');
-    expect(link?.getAttribute('href')).toBe('/projects/proj-123/experiments');
+    expect(screen.getByText('Total Work items')).toBeTruthy();
+    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.getByText('Completed Work items')).toBeTruthy();
+    expect(screen.getByText('6')).toBeTruthy();
+    const link = screen.getByText('Total Work items').closest('a');
+    expect(link?.getAttribute('href')).toBe('/projects/proj-123/work-items');
   });
 
   it('detects and renders rich ExperimentRunAttachmentCard in Chat messages with summary metrics and deep link', () => {

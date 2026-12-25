@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import LabelsPage from '@/features/settings/pages/LabelsPage';
 

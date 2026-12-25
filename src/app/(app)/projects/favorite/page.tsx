@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import FavoritesPage from '@/features/projects/favorite/pages/FavoritesPage';
 

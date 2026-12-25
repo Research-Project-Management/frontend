@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import WorkItemPage from '@/features/projects/project-id/work-items/pages/WorkItemPage';

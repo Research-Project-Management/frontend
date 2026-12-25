@@ -194,14 +194,18 @@ export default function AppLayout({
         Skip to main content
       </a>
       <ErrorBoundary fallback={null} featureName="Toolbar">
-        <Topbar />
+        <Suspense fallback={null}>
+          <Topbar />
+        </Suspense>
       </ErrorBoundary>
       <ErrorBoundary fallback={null} featureName="Network Status">
         <GlobalOfflineBanner />
       </ErrorBoundary>
       <div className='flex w-full flex-1 min-h-0 flex-col md:flex-row relative'>
         <ErrorBoundary fallback={null} featureName="Sidebar">
-          <Sidebar />
+          <Suspense fallback={null}>
+            <Sidebar />
+          </Suspense>
         </ErrorBoundary>
         <div
           id="main-content"

@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import DraftsPage from '@/features/projects/drafts/pages/DraftsPage';
 

@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import IntegrationsPage from '@/features/settings/pages/IntegrationsPage';
 

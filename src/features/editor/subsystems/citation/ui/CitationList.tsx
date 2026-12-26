@@ -9,17 +9,10 @@
 
 import React from 'react';
 import type { ElementVirtualizerSnapshot } from '@/features/editor/core';
-import { Search, X, Loader2, ArrowUpDown, Check } from 'lucide-react';
+import { Search, X, Loader2 } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import { CitationPickerCard } from './CitationCard';
@@ -70,8 +63,6 @@ export function CitationPickerListPane({
   selectedKey,
   selectedKeys,
   onToggleSelectKey,
-  sortBy = 'default',
-  onSortChange,
   selectedEntry,
   citedKeysSet,
   isLargeCardsList,
@@ -81,87 +72,31 @@ export function CitationPickerListPane({
 }: CitationPickerListPaneProps) {
   return (
     <div className="w-full flex-1 flex flex-col min-h-0 bg-background h-full overflow-hidden">
-      {/* Search Header with Unified Filter/Sort Icon Button */}
-      <div className="px-4 py-2 shrink-0 flex items-center gap-1.5">
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-          <Input
-            ref={searchInputRef}
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onKeyDown={onKeyDown}
-            aria-label="Search references"
-            placeholder="Search references..."
-            className="pl-8 pr-7 h-8 text-xs bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-border focus:outline-none shadow-none rounded-md"
-          />
-          {search && (
-            <Button variant="ghost"
-              type="button"
-              onClick={() => {
-                onSearchChange('');
-                searchInputRef.current?.focus();
-              }}
-              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-              aria-label="Clear search"
-            >
-              <X className="size-3" />
-            </Button>
-          )}
-        </div>
-
-        {/* Sort Menu Trigger */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline"
-              type="button"
-              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 whitespace-normal size-8 shrink-0 flex items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
-              title="Sort references"
-              aria-label="Sort references"
-            >
-              <ArrowUpDown className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44 text-xs">
-            <DropdownMenuLabel className="text-11 font-medium text-muted-foreground px-2 py-1">
-              Sort by
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => onSortChange?.('default')}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>Default</span>
-              {sortBy === 'default' && <Check className="size-3.5 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onSortChange?.('year-desc')}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>Year (Newest)</span>
-              {sortBy === 'year-desc' && <Check className="size-3.5 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onSortChange?.('year-asc')}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>Year (Oldest)</span>
-              {sortBy === 'year-asc' && <Check className="size-3.5 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onSortChange?.('title-asc')}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>Title (A-Z)</span>
-              {sortBy === 'title-asc' && <Check className="size-3.5 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onSortChange?.('author-asc')}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>Author (A-Z)</span>
-              {sortBy === 'author-asc' && <Check className="size-3.5 text-primary" />}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {/* Edge-to-edge Search Header */}
+      <div className="relative shrink-0 border-b border-border bg-background">
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+        <Input
+          ref={searchInputRef}
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          onKeyDown={onKeyDown}
+          aria-label="Search references"
+          placeholder="Search references..."
+          className="w-full pl-9 pr-8 h-10 text-xs bg-transparent border-0 rounded-none text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus:outline-none shadow-none"
+        />
+        {search && (
+          <Button variant="ghost"
+            type="button"
+            onClick={() => {
+              onSearchChange('');
+              searchInputRef.current?.focus();
+            }}
+            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0.5 text-inherit whitespace-normal absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+            aria-label="Clear search"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
       </div>
 
       {isIdentifier && effectiveProjectId && (

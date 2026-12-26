@@ -185,10 +185,11 @@ function createSelectionGutterActionsPlugin() {
 
       private destroyed = false;
       private isPointerSelecting = false;
+      private suppressedByGutterSelection = false;
       private readonly measureSpec = {
         key: this,
         read: (view: EditorView): PillMeasureLayout => {
-          if (this.destroyed) {
+          if (this.destroyed || this.suppressedByGutterSelection) {
             return { visible: false, top: 0, left: 0 };
           }
 
@@ -612,7 +613,9 @@ function createSelectionGutterActionsPlugin() {
           this.closeAiMenu();
         }
         if (update.selectionSet) {
-          if (this.isPointerSelecting) {
+          const isGutterSelect = update.transactions.some((tr) => tr.isUserEvent('select.gutter'));
+          this.suppressedByGutterSelection = isGutterSelect;
+          if (this.isPointerSelecting || isGutterSelect) {
             this.pill.style.display = 'none';
             return;
           }

@@ -172,7 +172,13 @@ export function CompilerEditorSection({
         <>
           <SettingRow title="Editor theme">
             <Select
-              value={editorTheme}
+              value={
+                editorTheme === 'light'
+                  ? 'latex-light'
+                  : editorTheme === 'dark'
+                    ? 'latex-dark'
+                    : editorTheme
+              }
               onValueChange={(val) => {
                 if (isEditorTheme(val)) setEditorTheme(val);
               }}
@@ -193,23 +199,14 @@ export function CompilerEditorSection({
                 <SelectItem value="latex-dark" className="cursor-pointer text-xs">
                   LaTeX Dark
                 </SelectItem>
-                <SelectItem value="monokai" className="cursor-pointer text-xs">
-                  Monokai
-                </SelectItem>
-                <SelectItem value="dracula" className="cursor-pointer text-xs">
-                  Dracula
-                </SelectItem>
-                <SelectItem value="solarized-light" className="cursor-pointer text-xs">
-                  Solarized Light
-                </SelectItem>
-                <SelectItem value="solarized-dark" className="cursor-pointer text-xs">
-                  Solarized Dark
-                </SelectItem>
                 <SelectItem value="github-light" className="cursor-pointer text-xs">
                   GitHub Light
                 </SelectItem>
                 <SelectItem value="github-dark" className="cursor-pointer text-xs">
                   GitHub Dark
+                </SelectItem>
+                <SelectItem value="dracula" className="cursor-pointer text-xs">
+                  Dracula
                 </SelectItem>
               </SelectContent>
             </Select>

@@ -8,6 +8,7 @@
 import { apiDelete, apiGet, apiPost, rawFetch } from '@/shared/lib/api';
 import { isApiError } from '@/shared/types/api.types';
 import { PAGES_API_BASE, getPagesBaseUrl } from './base';
+import { resolveSdkSpaceId } from './scope-port';
 import {
   DEFAULT_COMPILER_ENGINE,
   type CompilerEngine,
@@ -71,11 +72,15 @@ export const compiler = {
     }
 
     try {
-      return await apiPost<CompileLatexResponse>(`${CLSI_API_BASE}/compile`, body, {
-        signal: effectiveSignal,
-        timeout: clientHttpTimeout,
-        silent: true,
-      });
+      return await apiPost<CompileLatexResponse>(
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/compile`,
+        body,
+        {
+          signal: effectiveSignal,
+          timeout: clientHttpTimeout,
+          silent: true,
+        },
+      );
     } catch (err: unknown) {
       const errMsg = getErrorMessage(err);
       const isClientAborted =
@@ -145,7 +150,7 @@ export const compiler = {
     },
   ): Promise<WordCountResponse> => {
     return await apiPost<WordCountResponse>(
-      `${CLSI_API_BASE}/word-count`,
+      `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(projectId))}/word-count`,
       {
         ...(source !== undefined ? { source } : {}),
         ...(projectId ? { spaceId: projectId } : {}),
@@ -172,7 +177,7 @@ export const compiler = {
 
     try {
       const res = await apiPost<{ pdf?: string; logs?: string; synctex?: string; error?: string }>(
-        `${CLSI_API_BASE}/compile`,
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/compile`,
         {
           spaceId: opts.sessionId || 'preview',
           mainFile: 'preview.tex',
@@ -209,7 +214,7 @@ export const compiler = {
     if (!pageId) return [];
     try {
       const data = await apiGet<{ files?: AuxFileItem[] }>(
-        `${CLSI_API_BASE}/pages/${encodeURIComponent(pageId)}/artifacts`,
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts`,
         { silent: true },
       );
       return Array.isArray(data?.files) ? data.files : [];
@@ -223,7 +228,7 @@ export const compiler = {
     filename: string,
     _options?: { isPageScoped?: boolean },
   ): string => {
-    return `${CLSI_API_BASE}/pages/${encodeURIComponent(pageId)}/artifacts/${encodeURIComponent(filename)}`;
+    return `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts/${encodeURIComponent(filename)}`;
   },
 
   fetchArtifactBlob: async (
@@ -268,7 +273,7 @@ export const compiler = {
     if (!pageId) return null;
     try {
       const res = await rawFetch(
-        `${getClsiBaseUrl()}/pages/${encodeURIComponent(pageId)}/artifacts/${encodeURIComponent(filename)}`,
+        `${getClsiBaseUrl()}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts/${encodeURIComponent(filename)}`,
         'GET',
         undefined,
         { silent: true },
@@ -290,7 +295,7 @@ export const compiler = {
     pageId: string,
     _options?: { isPageScoped?: boolean },
   ): string => {
-    return `${CLSI_API_BASE}/pages/${encodeURIComponent(pageId)}/artifacts/archive`;
+    return `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts/archive`;
   },
 
   cancelCompile: async (
@@ -299,7 +304,7 @@ export const compiler = {
   ): Promise<{ success: boolean; cancelled: boolean }> => {
     try {
       return await apiDelete<{ success: boolean; cancelled: boolean }>(
-        `${CLSI_API_BASE}/pages/${encodeURIComponent(pageId)}/compile`,
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/compile`,
       );
     } catch {
       return { success: false, cancelled: false };
@@ -313,7 +318,7 @@ export const compiler = {
     if (!pageId) return { success: false };
     try {
       return await apiDelete<{ success: boolean }>(
-        `${CLSI_API_BASE}/pages/${encodeURIComponent(pageId)}/artifacts`,
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts`,
       );
     } catch {
       return { success: false };
@@ -352,7 +357,7 @@ export const synctex = {
         width?: number;
         height?: number;
       };
-    }>(`${CLSI_API_BASE}/synctex/forward`, payload);
+    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/synctex/forward`, payload);
     if (res?.success && res?.result) {
       return {
         page: res.result.page ?? 1,
@@ -373,7 +378,7 @@ export const synctex = {
         line?: number;
         column?: number;
       };
-    }>(`${CLSI_API_BASE}/synctex/reverse`, payload);
+    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/synctex/reverse`, payload);
     if (res?.success && res?.result) {
       return {
         file: res.result.file ?? '',

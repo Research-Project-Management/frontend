@@ -103,7 +103,7 @@ export function CitationSidebar({
           </SelectTrigger>
           <SelectContent className="shadow-overlay">
             <SelectItem value="library" className="text-12">
-              All Library
+              All references
             </SelectItem>
             {mobileOptions.map((opt) => (
               <SelectItem key={opt.id} value={opt.id} className="text-12">
@@ -140,7 +140,8 @@ export function CitationSidebar({
             type="button"
             onClick={() => onSelectNav('library')}
             className={cn(
-              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full px-2 py-1.5 flex items-center gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+              'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2',
+              'w-full justify-start px-2 py-1.5 flex items-center gap-1.5 rounded-md text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
               isLibraryActive
                 ? 'bg-muted text-foreground font-medium'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -148,7 +149,7 @@ export function CitationSidebar({
           >
             <span className="flex items-center gap-1.5 min-w-0">
               <Library className="size-3.5 shrink-0 opacity-75" strokeWidth={1.6} />
-              <span className="truncate">All Library</span>
+              <span className="truncate">All references</span>
             </span>
           </Button>
         </div>

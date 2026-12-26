@@ -245,6 +245,7 @@ class LineDragSelectionSession {
         headLine.to,
       ),
       scrollIntoView: true,
+      userEvent: 'select.gutter',
     });
   };
 
@@ -281,6 +282,7 @@ export function handleLineNumberMouseDown(
         startLine.to,
       ),
       scrollIntoView: true,
+      userEvent: 'select.gutter',
     });
     return true;
   }
@@ -294,6 +296,7 @@ export function handleLineNumberMouseDown(
       startLine.to,
     ),
     scrollIntoView: true,
+    userEvent: 'select.gutter',
   });
 
   const win = view.dom.ownerDocument.defaultView;

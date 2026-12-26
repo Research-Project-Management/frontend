@@ -16,7 +16,7 @@
 'use client';
 
 import React from 'react';
-import { FileCode2 } from 'lucide-react';
+import { AlertTriangle, FileCode2 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
@@ -217,8 +217,9 @@ export function EditorArea() {
   const editorScope = useEditorScope({ pageId });
   const effectiveProjectId = editorScope.projectId || pageId;
 
-  // Surface divergent local/server drafts for deliberate review.
+  // Surface divergent local/server drafts via a non-blocking banner; open diff/merge modal on demand.
   const [activeConflict, setActiveConflict] = React.useState<DocumentConflict | null>(null);
+  const [conflictDialogOpen, setConflictDialogOpen] = React.useState(false);
   const [symbolPaletteOpen, setSymbolPaletteOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -287,17 +288,71 @@ export function EditorArea() {
 
   return (
     <div className="flex-1 h-full w-full flex flex-col bg-canvas min-h-0">
-      {/* ── Document Conflict Dialog (explicit decision & diff/merge) ── */}
+      {/* ── Non-blocking Conflict Banner (Overleaf-style) ────────────────── */}
       {activeConflict && (
+        <div
+          role="status"
+          data-testid="document-conflict-banner"
+          className="shrink-0 flex items-center justify-between gap-3 border-b border-warning/30 bg-warning/10 px-3 py-1.5 text-12 text-foreground"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="size-3.5 shrink-0 text-warning" />
+            <span className="truncate">
+              <span className="font-mono font-medium">{displayPage?.title || 'main.tex'}</span> has a newer version on the server.
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 px-2.5 text-12 cursor-pointer"
+              onClick={() => setConflictDialogOpen(true)}
+              data-testid="btn-review-conflict"
+            >
+              Review
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-12 cursor-pointer"
+              onClick={() => {
+                sessionCoordinator.resolveConflict(activeConflict.fileId, 'take-remote');
+                setActiveConflict(null);
+                setConflictDialogOpen(false);
+              }}
+            >
+              Use server
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 px-2.5 text-12 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => {
+                sessionCoordinator.resolveConflict(activeConflict.fileId, 'keep-local');
+                setActiveConflict(null);
+                setConflictDialogOpen(false);
+              }}
+            >
+              Keep mine
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Document Conflict Dialog (opened on demand via Review) ───────── */}
+      {activeConflict && conflictDialogOpen && (
         <DocumentConflictDialog
-          open={Boolean(activeConflict)}
+          open={conflictDialogOpen}
           conflict={activeConflict}
           fileName={displayPage?.title || 'main.tex'}
           onResolve={(resolution, mergedContent) => {
             sessionCoordinator.resolveConflict(activeConflict.fileId, resolution, mergedContent);
             setActiveConflict(null);
+            setConflictDialogOpen(false);
           }}
-          onClose={() => setActiveConflict(null)}
+          onClose={() => setConflictDialogOpen(false)}
         />
       )}
 

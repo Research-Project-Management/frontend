@@ -158,7 +158,7 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
           }}
           className="cursor-pointer"
         >
-          <span className="whitespace-nowrap">Table (Tabular)</span>
+          <span className="whitespace-nowrap">Table</span>
         </MenubarItem>
 
         {/* 6. Citation */}
@@ -233,64 +233,8 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
             >
               <span className="whitespace-nowrap">\bibliography&#123;{bibStem}&#125; (BibTeX)</span>
             </MenubarItem>
-            <MenubarSub>
-              <MenubarSubTrigger disabled={isLocked} className="cursor-pointer">
-                <span className="whitespace-nowrap">{'\\bibliographystyle'}</span>
-              </MenubarSubTrigger>
-              <MenubarSubContent className="min-w-36 text-xs select-none">
-                {['plain', 'ieeetr', 'alpha', 'abbrv', 'acm', 'unsrt', 'apalike'].map((style) => (
-                  <MenubarItem
-                    key={style}
-                    disabled={isLocked}
-                    onClick={() => insertSnippet(`\\bibliographystyle{${style}}\n`)}
-                    className="cursor-pointer"
-                  >
-                    <span className="whitespace-nowrap">{style}</span>
-                  </MenubarItem>
-                ))}
-              </MenubarSubContent>
-            </MenubarSub>
           </MenubarSubContent>
         </MenubarSub>
-
-        {/* Divider */}
-        <MenubarSeparator />
-
-        {/* 11. Abstract */}
-        <MenubarItem
-          disabled={isLocked}
-          onClick={() => insertSnippet('\\begin{abstract}\n  \n\\end{abstract}\n')}
-          className="cursor-pointer"
-        >
-          <span className="whitespace-nowrap">Abstract</span>
-        </MenubarItem>
-
-        {/* 12. Keywords */}
-        <MenubarItem
-          disabled={isLocked}
-          onClick={() => {
-            if (isLocked) return;
-            const docText = engine?.getContent?.() || '';
-            const isIeeeTran = /\\documentclass(?:\[[^\]]*\])?\{IEEEtran\}/.test(docText);
-            insertSnippet(
-              isIeeeTran
-                ? '\\begin{IEEEkeywords}\n  keyword1, keyword2\n\\end{IEEEkeywords}\n'
-                : '\\noindent\\textbf{Keywords:} keyword1, keyword2\n',
-            );
-          }}
-          className="cursor-pointer"
-        >
-          <span className="whitespace-nowrap">Keywords</span>
-        </MenubarItem>
-
-        {/* 13. Title */}
-        <MenubarItem
-          disabled={isLocked}
-          onClick={() => insertSnippet('\\title{}\n')}
-          className="cursor-pointer"
-        >
-          <span className="whitespace-nowrap">Title</span>
-        </MenubarItem>
       </MenubarContent>
     </MenubarMenu>
   );

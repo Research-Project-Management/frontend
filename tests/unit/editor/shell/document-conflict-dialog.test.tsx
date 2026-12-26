@@ -28,12 +28,12 @@ describe('DocumentConflictDialog Component', () => {
     );
 
     expect(screen.getByTestId('document-conflict-dialog')).toBeDefined();
-    expect(screen.getByText('Changes need review')).toBeDefined();
-    expect(screen.getByText(/main\.tex/)).toBeDefined();
+    expect(screen.getByText(/Conflict in/)).toBeDefined();
+    expect(screen.getAllByText(/main\.tex/).length).toBeGreaterThan(0);
     expect(screen.getByTestId('conflict-diff-metrics')).toBeDefined();
     expect(screen.getByTestId('btn-keep-local')).toBeDefined();
     expect(screen.getByTestId('btn-take-remote')).toBeDefined();
-    expect(screen.getByTestId('btn-apply-merge')).toBeDefined();
+    expect(screen.getByTestId('tab-merge')).toBeDefined();
   });
 
   it('does not render dialog when open is false', () => {
@@ -90,8 +90,8 @@ describe('DocumentConflictDialog Component', () => {
       />
     );
 
-    // The primary action on the diff view opens Merge Editor first.
-    fireEvent.click(screen.getByTestId('btn-apply-merge'));
+    // Switch to the Merge Editor tab first.
+    fireEvent.click(screen.getByTestId('tab-merge'));
 
     const textarea = screen.getByTestId('conflict-merge-textarea') as HTMLTextAreaElement;
     expect(textarea.value).toBe(mockConflict.localContent);

@@ -13,7 +13,7 @@ export interface AttachedSourcePayload {
 }
 
 export type TurnMode = 'chat' | 'editor' | 'paper';
-export type SearchMode = 'web' | 'scholar';
+export type SearchMode = 'web' | 'scholar' | 'hybrid';
 
 export interface EditorTurnContext {
   pageId?: string | null;

@@ -17,10 +17,29 @@ export interface DocumentConflict {
 }
 
 export type ConflictListener = (conflict: DocumentConflict) => void;
+export type ConflictChangeListener = () => void;
 
 export class DocumentConflictCoordinator {
   private readonly conflicts = new Map<string, DocumentConflict>();
   private readonly listeners = new Set<ConflictListener>();
+  private readonly changeListeners = new Set<ConflictChangeListener>();
+
+  private notifyChange(): void {
+    for (const listener of this.changeListeners) {
+      try {
+        listener();
+      } catch (err) {
+        logger.error('[DocumentConflictCoordinator] Change listener error', err);
+      }
+    }
+  }
+
+  public subscribe(listener: ConflictChangeListener): () => void {
+    this.changeListeners.add(listener);
+    return () => {
+      this.changeListeners.delete(listener);
+    };
+  }
 
   public onConflict(listener: ConflictListener): () => void {
     this.listeners.add(listener);
@@ -38,13 +57,16 @@ export class DocumentConflictCoordinator {
   }
 
   public clearConflict(fileId: string): void {
-    this.conflicts.delete(fileId);
+    if (this.conflicts.delete(fileId)) {
+      this.notifyChange();
+    }
   }
 
   public takeConflict(fileId: string): DocumentConflict | undefined {
     const conflict = this.conflicts.get(fileId);
     if (conflict) {
       this.conflicts.delete(fileId);
+      this.notifyChange();
     }
     return conflict;
   }
@@ -64,6 +86,7 @@ export class DocumentConflictCoordinator {
       hasAuthoritativeRemote: options?.hasAuthoritativeRemote ?? true,
     };
     this.conflicts.set(fileId, conflict);
+    this.notifyChange();
     if (this.listeners.size === 0) {
       logger.warn(
         `[DocumentConflictCoordinator] Unresolved remote conflict on ${fileId}; local edits kept.`,
@@ -80,10 +103,15 @@ export class DocumentConflictCoordinator {
   }
 
   public evictFile(fileId: string): void {
-    this.conflicts.delete(fileId);
+    if (this.conflicts.delete(fileId)) {
+      this.notifyChange();
+    }
   }
 
   public clearAll(): void {
-    this.conflicts.clear();
+    if (this.conflicts.size > 0) {
+      this.conflicts.clear();
+      this.notifyChange();
+    }
   }
 }

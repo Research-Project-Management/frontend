@@ -305,6 +305,7 @@ export function handleDocumentPersisted(
   }
 
   pendingRealtimeFlushVersions.delete(docId);
+  host.conflicts.clearConflict(docId);
   lruDocumentCache.markSaved(docId);
   lruDocumentCache.markClean(docId);
   clearWorkspaceTabDirty(docId, model?.projectId);
@@ -362,7 +363,11 @@ export function executeResolveConflictHelper(params: {
   host.transitionFsm(fileId, { type: 'CONFLICT_RESOLVED', resolution });
   if (resolution === 'take-remote') {
     const model = lruDocumentCache.getModel(fileId);
+    if (typeof conflict.currentRev === 'number') {
+      lruDocumentCache.updateServerVersion(fileId, { rev: conflict.currentRev });
+    }
     lruDocumentCache.updateContent(fileId, conflict.remoteContent, false);
+    lruDocumentCache.markSaved(fileId);
     lruDocumentCache.markClean(fileId);
     clearWorkspaceTabDirty(fileId, model?.projectId);
     reindex(fileId, conflict.remoteContent);

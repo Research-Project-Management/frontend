@@ -16,7 +16,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, FileCode2 } from 'lucide-react';
+import { FileCode2 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
@@ -29,11 +29,6 @@ import { cn } from '@/shared/lib/utils';
 
 import { EditorPane } from './EditorPane';
 import dynamic from 'next/dynamic';
-
-const DocumentConflictDialog = dynamic(
-  () => import('@/features/editor/shell/surface/modals/DocumentConflictDialog').then((m) => m.DocumentConflictDialog),
-  { ssr: false }
-);
 
 const SymbolPalette = dynamic(
   () => import('@/features/editor/subsystems/insert').then((m) => m.SymbolPalette),
@@ -48,7 +43,6 @@ import {
   isPrimaryModKey,
   DEFAULT_MAIN_FILE,
   lruDocumentCache,
-  type DocumentConflict,
 } from '@/features/editor/core';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 
@@ -217,9 +211,13 @@ export function EditorArea() {
   const editorScope = useEditorScope({ pageId });
   const effectiveProjectId = editorScope.projectId || pageId;
 
-  // Surface divergent local/server drafts via a non-blocking banner; open diff/merge modal on demand.
-  const [activeConflict, setActiveConflict] = React.useState<DocumentConflict | null>(null);
-  const [conflictDialogOpen, setConflictDialogOpen] = React.useState(false);
+  // Single source of truth: subscribe directly to SessionCoordinator's conflict registry for the active file.
+  const activeFileId = displayPage?.id ?? null;
+  const activeConflict = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => sessionCoordinator.subscribeConflicts(onStoreChange), []),
+    () => (activeFileId ? (sessionCoordinator.getConflict(activeFileId) ?? null) : null),
+    () => null,
+  );
   const [symbolPaletteOpen, setSymbolPaletteOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -239,10 +237,8 @@ export function EditorArea() {
     };
   }, []);
 
-  React.useEffect(() => {
-    return sessionCoordinator.onConflict((conflict) => {
-      setActiveConflict(conflict);
-    });
+  const handleReloadLatest = React.useCallback((fileId: string) => {
+    sessionCoordinator.resolveConflict(fileId, 'take-remote');
   }, []);
 
   // Global shortcut (Ctrl+\ / Cmd+\) -> Split Editor Pane
@@ -288,72 +284,27 @@ export function EditorArea() {
 
   return (
     <div className="flex-1 h-full w-full flex flex-col bg-canvas min-h-0">
-      {/* ── Non-blocking Conflict Banner (Overleaf-style) ────────────────── */}
+      {/* ── Non-blocking Sync Banner (scoped to active file) ─────────────── */}
       {activeConflict && (
         <div
           role="status"
           data-testid="document-conflict-banner"
-          className="shrink-0 flex items-center justify-between gap-3 border-b border-warning/30 bg-warning/10 px-3 py-1.5 text-12 text-foreground"
+          className="shrink-0 flex items-center justify-between gap-3 border-b border-warning/25 bg-warning/10 px-3 h-8 text-12 text-foreground"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="size-3.5 shrink-0 text-warning" />
-            <span className="truncate">
-              <span className="font-mono font-medium">{displayPage?.title || 'main.tex'}</span> has a newer version on the server.
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 px-2.5 text-12 cursor-pointer"
-              onClick={() => setConflictDialogOpen(true)}
-              data-testid="btn-review-conflict"
-            >
-              Review
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-7 px-2 text-12 cursor-pointer"
-              onClick={() => {
-                sessionCoordinator.resolveConflict(activeConflict.fileId, 'take-remote');
-                setActiveConflict(null);
-                setConflictDialogOpen(false);
-              }}
-            >
-              Use server
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="h-7 px-2.5 text-12 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={() => {
-                sessionCoordinator.resolveConflict(activeConflict.fileId, 'keep-local');
-                setActiveConflict(null);
-                setConflictDialogOpen(false);
-              }}
-            >
-              Keep mine
-            </Button>
-          </div>
+          <span className="truncate text-muted-foreground">
+            Newer version of <span className="font-mono font-medium text-foreground">{displayPage?.title || 'main.tex'}</span> available — your edits aren&apos;t saved.
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-6 px-2 text-12 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
+            onClick={() => handleReloadLatest(activeConflict.fileId)}
+            data-testid="btn-take-remote"
+          >
+            Reload
+          </Button>
         </div>
-      )}
-
-      {/* ── Document Conflict Dialog (opened on demand via Review) ───────── */}
-      {activeConflict && conflictDialogOpen && (
-        <DocumentConflictDialog
-          open={conflictDialogOpen}
-          conflict={activeConflict}
-          fileName={displayPage?.title || 'main.tex'}
-          onResolve={(resolution, mergedContent) => {
-            sessionCoordinator.resolveConflict(activeConflict.fileId, resolution, mergedContent);
-            setActiveConflict(null);
-            setConflictDialogOpen(false);
-          }}
-          onClose={() => setConflictDialogOpen(false)}
-        />
       )}
 
       {/* ── Core Editor Body (Split-Aware: 1 or 2 Panes) ───────────────────── */}

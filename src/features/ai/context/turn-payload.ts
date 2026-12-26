@@ -39,6 +39,23 @@ export interface BuildTurnPayloadInput {
 
 const SCHOLAR_MODE_MARKER = 'scholar';
 
+const WEB_MODE_MARKER = 'web';
+
+function normalizeModeMarkers(sites?: readonly string[] | null): Set<string> {
+  return new Set(
+    (sites ?? []).map((item) => item.trim().toLowerCase()).filter(Boolean),
+  );
+}
+
+function isHybridSitesSelection(sites?: readonly string[] | null): boolean {
+  const markers = normalizeModeMarkers(sites);
+  return (
+    markers.size === 2 &&
+    markers.has(WEB_MODE_MARKER) &&
+    markers.has(SCHOLAR_MODE_MARKER)
+  );
+}
+
 function isScholarSitesSelection(sites?: readonly string[] | null): boolean {
   return Boolean(
     sites &&
@@ -63,10 +80,16 @@ export function buildWebSearchSites(
     if (!override || override.length === 0 || isScholarSitesSelection(override)) {
       return undefined;
     }
+    if (isHybridSitesSelection(override)) {
+      return ['*'];
+    }
     return [...override];
   }
   if (!enabled || isScholarSitesSelection(sites)) {
     return undefined;
+  }
+  if (isHybridSitesSelection(sites)) {
+    return ['*'];
   }
   return sites && sites.length > 0 ? [...sites] : ['*'];
 }
@@ -78,9 +101,11 @@ export function buildSearchMode(
 ): SearchMode | undefined {
   if (override !== undefined) {
     if (!override || override.length === 0) return undefined;
+    if (isHybridSitesSelection(override)) return 'hybrid';
     return isScholarSitesSelection(override) ? 'scholar' : 'web';
   }
   if (!enabled) return undefined;
+  if (isHybridSitesSelection(sites)) return 'hybrid';
   return isScholarSitesSelection(sites) ? 'scholar' : 'web';
 }
 

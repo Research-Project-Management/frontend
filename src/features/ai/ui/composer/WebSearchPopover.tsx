@@ -15,6 +15,7 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
+const WEB_MODE_MARKER = 'web';
 const SCHOLAR_MODE_MARKER = 'scholar';
 
 export interface WebSearchPopoverProps {
@@ -52,33 +53,55 @@ export function WebSearchPopover({
   onEnabledChange,
   onSitesChange,
 }: WebSearchPopoverProps) {
-  const isAcademicOn = enabled && sites.length > 0;
-  const isWebOn = enabled && sites.length === 0;
+  const normalizedSites = sites.map((s) => s.trim().toLowerCase());
+  const isAcademicOn = enabled && normalizedSites.includes(SCHOLAR_MODE_MARKER);
+  const isWebOn =
+    enabled &&
+    (normalizedSites.length === 0 ||
+      normalizedSites.includes(WEB_MODE_MARKER) ||
+      !isAcademicOn);
 
-  const tooltipLabel = isAcademicOn
-    ? 'Academic search'
-    : isWebOn
-      ? 'Web search'
-      : 'Search sources';
+  const tooltipLabel =
+    isWebOn && isAcademicOn
+      ? 'Web + Academic search'
+      : isAcademicOn
+        ? 'Academic search'
+        : isWebOn
+          ? 'Web search'
+          : 'Search sources';
 
   const handleToggleWeb = () => {
     if (isWebOn) {
-      onEnabledChange(false);
-      onSitesChange?.([]);
-    } else {
-      onEnabledChange(true);
-      onSitesChange?.([]);
+      if (isAcademicOn) {
+        onEnabledChange(true);
+        onSitesChange?.([SCHOLAR_MODE_MARKER]);
+      } else {
+        onEnabledChange(false);
+        onSitesChange?.([]);
+      }
+      return;
     }
+    onEnabledChange(true);
+    onSitesChange?.(isAcademicOn ? [WEB_MODE_MARKER, SCHOLAR_MODE_MARKER] : []);
   };
 
   const handleToggleAcademic = () => {
     if (isAcademicOn) {
-      onEnabledChange(false);
-      onSitesChange?.([]);
-    } else {
-      onEnabledChange(true);
-      onSitesChange?.([SCHOLAR_MODE_MARKER]);
+      if (isWebOn) {
+        onEnabledChange(true);
+        onSitesChange?.([]);
+      } else {
+        onEnabledChange(false);
+        onSitesChange?.([]);
+      }
+      return;
     }
+    onEnabledChange(true);
+    onSitesChange?.(
+      isWebOn
+        ? [WEB_MODE_MARKER, SCHOLAR_MODE_MARKER]
+        : [SCHOLAR_MODE_MARKER],
+    );
   };
 
   const triggerButton = (

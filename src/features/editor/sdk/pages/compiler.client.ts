@@ -73,7 +73,7 @@ export const compiler = {
 
     try {
       return await apiPost<CompileLatexResponse>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/compile`,
+        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/compile`,
         body,
         {
           signal: effectiveSignal,
@@ -357,7 +357,7 @@ export const synctex = {
         width?: number;
         height?: number;
       };
-    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/synctex/forward`, payload);
+    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/synctex/forward`, payload);
     if (res?.success && res?.result) {
       return {
         page: res.result.page ?? 1,
@@ -378,7 +378,7 @@ export const synctex = {
         line?: number;
         column?: number;
       };
-    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.projectId))}/synctex/reverse`, payload);
+    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/synctex/reverse`, payload);
     if (res?.success && res?.result) {
       return {
         file: res.result.file ?? '',

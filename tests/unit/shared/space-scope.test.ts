@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import {
-  isPersonalSpaceAlias,
   resolveCanonicalSpaceId,
   buildSpaceApiPath,
-  canonicalizeSpaceApiUrl,
 } from '@/shared/lib/space-scope';
 
 const mockGetAuthToken = vi.fn<() => string | null>(() => null);
@@ -28,24 +26,13 @@ describe('space-scope canonicalization', () => {
     }
   });
 
-  it('recognizes all legacy personal space aliases', () => {
-    expect(isPersonalSpaceAlias(undefined)).toBe(true);
-    expect(isPersonalSpaceAlias(null)).toBe(true);
-    expect(isPersonalSpaceAlias('')).toBe(true);
-    expect(isPersonalSpaceAlias('user')).toBe(true);
-    expect(isPersonalSpaceAlias('personal')).toBe(true);
-    expect(isPersonalSpaceAlias('me')).toBe(true);
-    expect(isPersonalSpaceAlias('0195a000-1234-7000-8000-000000000001')).toBe(false);
-  });
-
-  it('resolves personal aliases to JWT sub userId', () => {
+  it('resolves the personal space from the authenticated user identity', () => {
     const userId = '0195a000-1234-7000-8000-000000000001';
     mockGetAuthToken.mockReturnValue(makeJwt({ sub: userId }));
 
     expect(resolveCanonicalSpaceId(undefined)).toBe(userId);
-    expect(resolveCanonicalSpaceId('user')).toBe(userId);
-    expect(resolveCanonicalSpaceId('personal')).toBe(userId);
-    expect(buildSpaceApiPath('user', '/library/items')).toBe(
+    expect(resolveCanonicalSpaceId()).toBe(userId);
+    expect(buildSpaceApiPath(undefined, '/library/items')).toBe(
       `/api/v1/spaces/${userId}/library/items`,
     );
   });
@@ -61,23 +48,6 @@ describe('space-scope canonicalization', () => {
     );
   });
 
-  it('rewrites legacy personal space segments in API URLs', () => {
-    const userId = '0195a000-1234-7000-8000-000000000001';
-    mockGetAuthToken.mockReturnValue(makeJwt({ sub: userId }));
-
-    expect(canonicalizeSpaceApiUrl('/api/v1/spaces/user/library/items?limit=200')).toBe(
-      `/api/v1/spaces/${userId}/library/items?limit=200`,
-    );
-    expect(canonicalizeSpaceApiUrl('/api/v1/spaces/personal/labels')).toBe(
-      `/api/v1/spaces/${userId}/labels`,
-    );
-    expect(
-      canonicalizeSpaceApiUrl(
-        'http://127.0.0.1:18300/api/v1/spaces/user/library/collections',
-      ),
-    ).toBe(`http://127.0.0.1:18300/api/v1/spaces/${userId}/library/collections`);
-  });
-
   it('falls back to persisted ownerUserId when JWT is absent', () => {
     const userId = '0195a000-1234-7000-8000-000000000002';
     window.localStorage.setItem(
@@ -85,6 +55,6 @@ describe('space-scope canonicalization', () => {
       JSON.stringify({ state: { ownerUserId: userId } }),
     );
 
-    expect(resolveCanonicalSpaceId('user')).toBe(userId);
+    expect(resolveCanonicalSpaceId()).toBe(userId);
   });
 });

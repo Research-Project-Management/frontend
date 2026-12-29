@@ -20,7 +20,6 @@ import { ApiError, isApiError, type RequestOptions } from '@/shared/types/api.ty
 import { tryCatch, type Result } from '@/shared/utils/error.util';
 import { logger } from '@/shared/lib/logger';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
-import { canonicalizeSpaceApiUrl } from '@/shared/lib/space-scope';
 import { multiTabBus, withWebLock, uuidv7 } from '@/shared/lib/multi-tab';
 import {
   tokenStorage,
@@ -276,10 +275,9 @@ const inFlightRequests = new Map<string, Promise<unknown>>();
 // ─── 4. Query String Builder ──────────────────────────────────────────────────
 
 function buildUrl(path: string, params?: RequestOptions['params']): string {
-  const canonicalPath = canonicalizeSpaceApiUrl(path);
-  const base = canonicalPath.startsWith('http')
-    ? canonicalPath
-    : `${getEffectiveBaseUrl()}${canonicalPath}`;
+  const base = path.startsWith('http')
+    ? path
+    : `${getEffectiveBaseUrl()}${path}`;
   if (!params) return base;
 
   const query = new URLSearchParams();

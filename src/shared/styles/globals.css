@@ -864,6 +864,19 @@
   overflow: overlay;
 }
 
+/* Code viewers need an always discoverable scroll affordance. */
+.scrollbar-visible {
+  scrollbar-color: var(--border) transparent;
+}
+
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background-color: var(--border) !important;
+}
+
+.scrollbar-visible::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground) !important;
+}
+
 .thin-scrollbar::-webkit-scrollbar {
   width: 4px;
   height: 4px;

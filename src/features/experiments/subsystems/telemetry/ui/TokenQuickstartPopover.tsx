@@ -1,43 +1,60 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import { CodeBlock } from '@/shared/components/ui/code-block';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/shared/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
-import type { ExperimentItem } from '../../../types/group.types';
 import { useTokensCoordinator } from '../core/token.coordinator';
 import {
   buildSdkIngestionSnippet,
+  SDK_BUNDLES,
   SDK_SNIPPET_LANGUAGES,
   type SdkSnippetLanguage,
 } from '../core/token.vm';
 
 interface TokenQuickstartPopoverProps {
   spaceId: string | null;
-  groups: ExperimentItem[];
 }
 
 export function TokenQuickstartPopover({
   spaceId,
-  groups,
 }: TokenQuickstartPopoverProps) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<SdkSnippetLanguage>('python');
-  const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
-  const { apiBaseUrl, copyWithToast, downloadSdkBundle } = useTokensCoordinator(spaceId);
-
+  const openModal = useExperimentsUIStore((s) => s.openModal);
+  const { apiBaseUrl, copyWithToast, downloadSdkBundle, visibleTokens } =
+    useTokensCoordinator(spaceId);
+  const hasIssuedToken = visibleTokens.length > 0;
   const snippet = buildSdkIngestionSnippet(lang, {
     apiBaseUrl,
     token: 'flx_exp_<YOUR_ISSUED_TOKEN>',
-    experimentId: selectedGroupId ?? groups[0]?.id ?? '<EXPERIMENT_GROUP_ID>',
+    experimentId: '<EXPERIMENT_ID>',
   });
 
+  const openIssueToken = () => {
+    setOpen(false);
+    openModal('issue-token');
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button
           type="button"
           variant="outline"
@@ -47,89 +64,127 @@ export function TokenQuickstartPopover({
             open && 'bg-muted',
           )}
         >
-          <span>SDK Guide</span>
+          SDK Guide
         </Button>
-      </PopoverTrigger>
+      </DialogTrigger>
 
-      <PopoverContent
-        align="end"
-        sideOffset={6}
-        className="w-[520px] max-w-[calc(100vw-2rem)] p-3 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay space-y-2.5"
+      <DialogContent
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        className="flex h-auto max-h-[min(560px,calc(100dvh-2rem))] flex-col sm:max-w-[820px] p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <div className="flex items-center justify-between gap-2 select-none">
-          <Tabs
-            value={lang}
-            onValueChange={(v) => {
-              const matched = SDK_SNIPPET_LANGUAGES.find((item) => item.id === v);
-              if (matched) setLang(matched.id);
-            }}
-          >
-            <TabsList aria-label="SDK language" className="h-7 p-0.5 rounded-md">
-              {SDK_SNIPPET_LANGUAGES.map((item) => (
-                <TabsTrigger
-                  key={item.id}
-                  value={item.id}
-                  className="h-6 px-2.5 text-11 rounded-sm shadow-none cursor-pointer"
+        <DialogHeader className="shrink-0 px-5 pt-4 pb-3">
+          <DialogTitle className="text-14 font-semibold tracking-tight text-foreground">
+            SDK Guide
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-3">
+          <ol className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-3" aria-label="SDK setup steps">
+            <li className="rounded-md border border-border px-3 py-2">
+              <div className="flex items-center gap-2 text-13 font-medium text-foreground">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-11 font-semibold text-background">1</span>
+                Create a token
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2 pl-7">
+                <p className="text-12 leading-relaxed text-muted-foreground">
+                  {hasIssuedToken ? 'Token already issued.' : 'Secret is shown once.'}
+                </p>
+                {!hasIssuedToken && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={openIssueToken}
+                    className="h-7 shrink-0 px-2.5 text-12 cursor-pointer"
+                  >
+                    Issue Token
+                  </Button>
+                )}
+              </div>
+            </li>
+            <li className="rounded-md border border-border px-3 py-2">
+              <div className="flex items-center gap-2 text-13 font-medium text-foreground">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-11 font-semibold text-background">2</span>
+                Set an experiment ID
+              </div>
+              <div className="mt-1 space-y-1.5 pl-7">
+                <p className="text-12 leading-relaxed text-muted-foreground">
+                  Replace the placeholder in the copied code.
+                </p>
+              </div>
+            </li>
+            <li className="rounded-md border border-border px-3 py-2">
+              <div className="flex items-center gap-2 text-13 font-medium text-foreground">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-11 font-semibold text-background">3</span>
+                Choose a client
+              </div>
+              <p className="mt-1 pl-7 text-12 leading-relaxed text-muted-foreground">
+                Select Python, TypeScript, or cURL below, then run the code.
+              </p>
+            </li>
+          </ol>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Tabs
+                value={lang}
+                onValueChange={(value) => {
+                  const matched = SDK_SNIPPET_LANGUAGES.find((item) => item.id === value);
+                  if (matched) setLang(matched.id);
+                }}
+                className="min-w-0 flex-1"
+              >
+                <TabsList
+                  aria-label="SDK language"
+                  className="h-auto min-h-8 max-w-full flex-wrap justify-start gap-1 overflow-visible rounded-md bg-background p-0 select-none"
                 >
-                  {item.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+                  {SDK_SNIPPET_LANGUAGES.map((item) => (
+                    <TabsTrigger
+                      key={item.id}
+                      value={item.id}
+                      className="h-8 shrink-0 rounded-md bg-background px-2.5 text-12 shadow-none cursor-pointer select-none data-[state=active]:bg-muted"
+                    >
+                      {item.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => void copyWithToast(snippet, 'Copied SDK snippet')}
-            aria-label="Copy SDK snippet"
-            title="Copy"
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <Copy className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </Button>
-        </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 shrink-0 gap-1.5 text-12 cursor-pointer"
+                  >
+                    Download SDK
+                    <ChevronDown className="size-3.5" strokeWidth={1.5} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6} className="min-w-44 p-1.5">
+                  {SDK_BUNDLES.map((bundle) => (
+                    <DropdownMenuItem
+                      key={bundle.filename}
+                      onClick={() => downloadSdkBundle(bundle.filename)}
+                      className="h-8 cursor-pointer text-12"
+                    >
+                      {bundle.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-        <pre className="max-h-64 overflow-auto rounded-md border border-border bg-muted/50 p-2.5 font-mono text-11 text-foreground leading-relaxed select-all">
-          {snippet}
-        </pre>
-
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
-          <span className="text-11 font-medium text-muted-foreground">
-            Client SDK
-          </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => downloadSdkBundle('flux-exp-pkg.zip')}
-              title="Installable PEP 621 package with pyproject.toml, .pyi stubs & flux-exp sync CLI"
-              className="font-mono text-11 cursor-pointer"
-            >
-              pip pkg (.zip)
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => downloadSdkBundle('flux_exp.py')}
-              className="font-mono text-11 cursor-pointer"
-            >
-              flux_exp.py
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => downloadSdkBundle('flux_exp.ts')}
-              className="font-mono text-11 cursor-pointer"
-            >
-              flux_exp.ts
-            </Button>
+            <CodeBlock
+              value={snippet}
+              onCopy={() => void copyWithToast(snippet, 'Copied SDK snippet')}
+              className="min-h-[180px] max-h-[300px] flex-none"
+              preClassName="h-auto max-h-[300px]"
+            />
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+
+      </DialogContent>
+    </Dialog>
   );
 }

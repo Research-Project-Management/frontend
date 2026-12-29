@@ -7,7 +7,6 @@ import {
   Paperclip,
   Plus,
   Send,
-  Smile,
   X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -22,18 +21,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/shared/components/ui/popover';
 import { ChatResourcePickerDialog } from './ChatResourcePickerDialog';
 import { useInfiniteMessages, useSendMessage } from '../hooks/use-chat-queries';
 import { useChatSocket } from '../realtime/useChatRealtime';
 import { ChatAttachment, ConversationItem } from '../types/chat.types';
 import { chatService } from '../services/chat.service';
-
-const QUICK_CHAT_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '💡', '🚀', '👀', '✨', '👏'];
 
 export function FloatingConversationView({
   conversation,
@@ -169,16 +161,22 @@ export function FloatingConversationView({
                 {conversation.spaceId && <DropdownMenuItem onSelect={() => setIsResourcePickerOpen(true)}><FileText className="size-3.5 mr-2 text-muted-foreground" /><span>Attach from space</span></DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Input type="text" aria-label="Type a message" value={content} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown} placeholder="Type a message..." className="h-8 w-full px-2.5 pl-9 text-12 font-normal rounded-md bg-muted/40 border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 focus:border-0 transition-colors" autoFocus />
+            <Input type="text" aria-label="Type a message" value={content} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown} placeholder="Type a message..." className="h-8 w-full px-2.5 pl-9 pr-10 text-12 font-normal rounded-md bg-muted/40 border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 focus:border-0 transition-colors" autoFocus />
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  disabled={(!content.trim() && pendingAttachments.length === 0) || isUploading || sendMessageMutation.isPending}
+                  onClick={handleSend}
+                  className="absolute right-1 top-1/2 size-6 -translate-y-1/2 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover shadow-none transition-transform active:scale-95 disabled:opacity-50"
+                  aria-label="Send message"
+                >
+                  <Send className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top">Send (Enter)</TooltipContent>
+            </Tooltip>
           </div>
-          <Popover>
-            <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Add emoji"><Smile className="size-4" strokeWidth={1.75} /></Button></PopoverTrigger>
-            <PopoverContent align="end" side="top" className="w-auto rounded-md border border-border bg-popover p-2 shadow-overlay"><div className="grid grid-cols-5 gap-1">{QUICK_CHAT_EMOJIS.map((emoji) => <Button key={emoji} type="button" variant="ghost" size="icon-sm" aria-label={`Insert emoji ${emoji}`} onClick={() => setContent((current) => current + emoji)} className="size-7 rounded-sm text-sm hover:bg-muted">{emoji}</Button>)}</div></PopoverContent>
-          </Popover>
-          <Tooltip delayDuration={150}>
-            <TooltipTrigger asChild><Button size="icon" disabled={(!content.trim() && pendingAttachments.length === 0) || isUploading || sendMessageMutation.isPending} onClick={handleSend} className="size-8 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover shrink-0 shadow-none transition-transform active:scale-95 disabled:opacity-50" aria-label="Send message"><Send className="size-3.5" /></Button></TooltipTrigger>
-            <TooltipContent side="top">Send (Enter)</TooltipContent>
-          </Tooltip>
         </div>
       </div>
       <ChatResourcePickerDialog open={isResourcePickerOpen} onOpenChange={setIsResourcePickerOpen} spaceId={conversation.spaceId ?? undefined} onSelect={(item) => { const refText = `[${item.title}](${item.href})`; setContent((current) => (current.trim() ? `${current} ${refText}` : refText)); }} />

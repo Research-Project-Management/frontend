@@ -30,7 +30,6 @@ function isDedicatedAiOrEditorRoute(pathname: string | null): boolean {
   return /^\/spaces\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname);
 }
 
-const QUICK_CHAT_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '💡', '🚀', '👀', '✨', '👏'];
 export default function FloatingChatWidget({
   side = 'right',
   embedded = false,

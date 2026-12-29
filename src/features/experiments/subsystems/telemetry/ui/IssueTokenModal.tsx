@@ -18,6 +18,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import type { ExperimentItem } from '../../../types/group.types';
 import { useTokensCoordinator } from '../core/token.coordinator';
+import { SDK_BUNDLES } from '../core/token.vm';
 
 const issueTokenSchema = z.object({
   name: z.string().trim().min(1, 'Token label is required.').max(128),
@@ -37,11 +38,12 @@ export function IssueTokenModal({
   onOpenChange,
   spaceId,
 }: IssueTokenModalProps) {
-  const { issueToken, isIssuing, copyWithToast, downloadSdkBundle } =
+  const { issueToken, isIssuing, copyWithToast, downloadSdkBundle, testConnection } =
     useTokensCoordinator(spaceId);
 
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [connectionState, setConnectionState] = useState<'idle' | 'testing' | 'connected' | 'error'>('idle');
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
@@ -49,6 +51,7 @@ export function IssueTokenModal({
     if (!open) {
       setSecret(null);
       setCopied(false);
+      setConnectionState('idle');
     }
   }
 
@@ -83,6 +86,17 @@ export function IssueTokenModal({
     if (!secret) return;
     const ok = await copyWithToast(secret, 'Copied secret token');
     if (ok) setCopied(true);
+  };
+
+  const handleTestConnection = async () => {
+    if (!secret) return;
+    setConnectionState('testing');
+    try {
+      await testConnection(secret);
+      setConnectionState('connected');
+    } catch {
+      setConnectionState('error');
+    }
   };
 
   const envExportLine = secret ? `export FLUX_EXPERIMENT_TOKEN="${secret}"` : '';
@@ -193,6 +207,29 @@ export function IssueTokenModal({
                     {copied ? 'Copied' : 'Copy'}
                   </Button>
                 </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-12 text-muted-foreground">
+                    {connectionState === 'connected'
+                      ? 'Connection verified.'
+                      : connectionState === 'error'
+                        ? 'Connection failed. Check the token and API URL.'
+                        : 'Verify this token before using it in training code.'}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={connectionState === 'testing'}
+                    onClick={() => void handleTestConnection()}
+                    className="shrink-0 text-11 cursor-pointer"
+                  >
+                    {connectionState === 'testing'
+                      ? 'Testing...'
+                      : connectionState === 'connected'
+                        ? 'Connected'
+                        : 'Test connection'}
+                  </Button>
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -219,24 +256,18 @@ export function IssueTokenModal({
               <div className="space-y-1.5">
                 <Label className="text-12 font-medium text-foreground">SDK Bundles</Label>
                 <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => downloadSdkBundle('flux_exp.py')}
-                    className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
-                  >
-                    flux_exp.py
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => downloadSdkBundle('flux_exp.ts')}
-                    className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
-                  >
-                    flux_exp.ts
-                  </Button>
+                  {SDK_BUNDLES.map((bundle) => (
+                    <Button
+                      key={bundle.filename}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => downloadSdkBundle(bundle.filename)}
+                      className="h-8 px-2.5 text-11 rounded-md shadow-none cursor-pointer"
+                    >
+                      {bundle.label}
+                    </Button>
+                  ))}
                 </div>
               </div>
             </div>

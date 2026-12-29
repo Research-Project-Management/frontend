@@ -9,11 +9,13 @@ import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/port
 import { sdkNotify } from '../../../sdk/ports';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { filterTokens } from '../domain/token.domain';
+import type { SdkBundleFilename } from '../domain/token.domain';
 import {
   useIssueTokenMutation,
   useRevokeTokenMutation,
   useTokensQuery,
 } from '../sdk/token.queries';
+import { tokenClient } from '../sdk/token.client';
 
 ensureExperimentsPortsRegistered();
 
@@ -44,7 +46,7 @@ export function useTokensCoordinator(spaceId: string | null) {
   const apiBaseUrl = resolveApiBaseUrl();
 
   const downloadSdkBundle = (
-    filename: 'flux_exp.py' | 'flux_exp.ts' | 'flux-exp-pkg.zip',
+    filename: SdkBundleFilename,
   ) => {
     if (typeof window === 'undefined') return;
     const base = apiBaseUrl.replace(/\/$/, '');
@@ -68,6 +70,7 @@ export function useTokensCoordinator(spaceId: string | null) {
     isIssuing: issueMutation.isPending,
     revokeToken: revokeMutation.mutateAsync,
     isRevoking: revokeMutation.isPending,
+    testConnection: tokenClient.testConnection,
     copyWithToast,
     downloadSdkBundle,
   };

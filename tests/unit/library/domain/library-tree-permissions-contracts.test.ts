@@ -176,6 +176,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should grant full unrestricted ownership capabilities for User Library scope", () => {
       const userScope = {
         type: "user" as const,
+        spaceId: "user-1",
         name: "My Library",
       };
       const perms = getLibraryPermissions(userScope);
@@ -193,7 +194,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       const target = getScopeTarget(userScope);
       expect(target.isProject).toBe(false);
       expect(target.projectId).toBeUndefined();
-      expect(target.itemsApiUrl).toBe("/api/v1/spaces/user/library/items");
+      expect(target.itemsApiUrl).toBe("/api/v1/spaces/user-1/library/items");
     });
 
     it("should grant full management permissions for Project Owner and Coordinator", () => {
@@ -407,22 +408,17 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
   });
 
   describe("Item URL Domain (item-url.ts)", () => {
-    it("should distinguish project scope from personal and reserved scopes", () => {
+    it("should distinguish missing scope from a canonical Space ID", () => {
       expect(isProjectSpace(undefined)).toBe(false);
-      expect(isProjectSpace("user")).toBe(false);
-      expect(isProjectSpace("me")).toBe(false);
-      expect(isProjectSpace("global")).toBe(false);
-      expect(isProjectSpace("default")).toBe(false);
+      expect(isProjectSpace("0195a000-1234-7000-8000-000000000001")).toBe(true);
       expect(isProjectSpace("project-uuid-1234")).toBe(true);
     });
 
-    it("should resolve personal file URL when scope is user or undefined", () => {
+    it("should resolve personal file URL when the canonical personal Space is supplied", () => {
+      const personalSpaceId = "0195a000-1234-7000-8000-000000000001";
       const itemWithFileId = { fileId: "file-1111" };
-      expect(getItemFileUrl(itemWithFileId)).toBe(
-        "/api/v1/spaces/user/library/files/file-1111/content",
-      );
-      expect(getItemFileUrl(itemWithFileId, "user")).toBe(
-        "/api/v1/spaces/user/library/files/file-1111/content",
+      expect(getItemFileUrl(itemWithFileId, personalSpaceId)).toBe(
+        `/api/v1/spaces/${personalSpaceId}/library/files/file-1111/content`,
       );
     });
 
@@ -448,8 +444,8 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
           },
         ],
       };
-      expect(getItemFileUrl(item)).toBe(
-        "/api/v1/spaces/user/library/files/main-pdf/content",
+      expect(getItemFileUrl(item, "0195a000-1234-7000-8000-000000000001")).toBe(
+        "/api/v1/spaces/0195a000-1234-7000-8000-000000000001/library/files/main-pdf/content",
       );
     });
 

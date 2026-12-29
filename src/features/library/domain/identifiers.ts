@@ -356,10 +356,9 @@ export function getItemFileUrl(
       ? item.projectId
       : undefined;
 
-  const effectiveSpace = resolveCanonicalSpaceId(effectiveSpaceId);
-
   const normalizeUrl = (url?: string | null, fileId?: string | null): string => {
     if (fileId) {
+      const effectiveSpace = resolveCanonicalSpaceId(effectiveSpaceId);
       return `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library/files/${encodeURIComponent(fileId)}/content`;
     }
     if (!url || typeof url !== 'string') return '';
@@ -397,6 +396,7 @@ export function getItemFileUrl(
     (typeof metaObj?.fileId === 'string' ? metaObj.fileId : undefined) ||
     (typeof metaObj?.file_id === 'string' ? metaObj.file_id : undefined);
   if (resolvedDirectFileId) {
+    const effectiveSpace = resolveCanonicalSpaceId(effectiveSpaceId);
     return `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`;
   }
 

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Avatar,
   AvatarFallback,
@@ -21,6 +22,8 @@ export function ProjectSidebarCard({
   project,
   members,
 }: ProjectSidebarCardProps) {
+  const params = useParams<{ spaceId?: string }>();
+  const settingsSpaceId = params?.spaceId || project.id;
   return (
     <aside aria-label="Project details" className="space-y-4">
       {/* Details */}
@@ -89,7 +92,7 @@ export function ProjectSidebarCard({
             Contributors ({members.length})
           </h2>
           <Link
-            href={`/spaces/${project.id}/settings/members`}
+            href={`/spaces/${settingsSpaceId}/settings/members`}
             className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             Manage
@@ -127,7 +130,7 @@ export function ProjectSidebarCard({
             </div>
             {members.length > 5 && (
               <Link
-                href={`/spaces/${project.id}/settings/members`}
+                href={`/spaces/${settingsSpaceId}/settings/members`}
                 className="block pt-1 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
                 +{members.length - 5} more · View all {members.length}

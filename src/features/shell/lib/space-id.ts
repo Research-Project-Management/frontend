@@ -1,5 +1,4 @@
 import {
-  PERSONAL_SPACE_ALIASES,
   isPersonalSpaceId,
   isProjectSpaceId,
   getCanonicalPersonalSpaceId,
@@ -7,7 +6,6 @@ import {
 } from '@/shared/lib/space-scope';
 
 export {
-  PERSONAL_SPACE_ALIASES,
   isPersonalSpaceId,
   isProjectSpaceId,
   getCanonicalPersonalSpaceId,

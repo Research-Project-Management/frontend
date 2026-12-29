@@ -244,7 +244,7 @@ export const workItemApi = {
       const targetId = id || workItemId || itemId || '';
       return unwrapItem(
         await contractPostPath('/api/v1/work-items/{workItemId}/duplicate', { workItemId: targetId } as never, {
-          destinationSpaceId: projectId,
+          destinationSpaceId: resolveCanonicalSpaceId(projectId),
         } as never) as { workItem: Item; message?: string },
       );
     },

@@ -187,7 +187,7 @@ export function resolveEffectiveLibraryPermissions(
           .trim()
           .toLowerCase();
 
-  if (scopeType === 'user' || scopeType === 'personal') {
+  if (scopeType === 'user') {
     return maskToPermissions(CAP_BIT.ALL);
   }
 
@@ -331,10 +331,13 @@ export function getScopeTarget(scope: LibrarySpace): {
       itemsApiUrl: `/api/v1/spaces/${encodeURIComponent(projectId)}/library/items`,
     };
   }
+  if (!scope.spaceId?.trim()) {
+    throw new Error('User library scope requires a canonical spaceId');
+  }
   return {
     isProject: false,
     projectId: undefined,
-    itemsApiUrl: buildSpaceApiPath(null, '/library/items'),
+    itemsApiUrl: buildSpaceApiPath(scope.spaceId, '/library/items'),
   };
 }
 

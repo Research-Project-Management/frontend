@@ -113,7 +113,7 @@ export function ExperimentSdkDetailView({ onBack }: ExperimentSdkDetailViewProps
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <TokenQuickstartPopover spaceId="personal" groups={[]} />
+          <TokenQuickstartPopover spaceId="personal" />
           <Button
             type="button"
             size="sm"

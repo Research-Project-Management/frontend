@@ -34,6 +34,7 @@ import {
   WorkspaceBoardSkeleton,
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { WorkItemsIcon } from '@/shared/components/icons';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { WorkItemPageView } from './WorkItemPageView';
@@ -52,7 +53,8 @@ export function WorkItemPage({
   const params = useParams() as {
     spaceId?: string;
   };
-  const resolvedSpaceId = propSpaceId || params.spaceId || '';
+  const resolvedSpaceId =
+    propSpaceId || params.spaceId || getCanonicalPersonalSpaceId() || '';
   const projectId = resolvedSpaceId;
   const isReadOnly = propIsReadOnly ?? false;
   const [serverQueryParams, setServerQueryParams] = useState<Record<string, string | string[]>>({});
@@ -60,7 +62,7 @@ export function WorkItemPage({
     projectId: resolvedSpaceId,
     params: serverQueryParams,
   });
-  useRealtimeItems({ projectId, enabled: Boolean(projectId) && projectId !== 'personal' });
+  useRealtimeItems({ projectId, enabled: Boolean(projectId) });
   const {
     items: projectItems,
     columns,

@@ -6,6 +6,7 @@ import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { fetchUserProjects } from '@/features/projects/shell/services/project.service';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
+import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { BoundedSnapshotCache } from './search.cache';
 import {
   computeMatchScore,
@@ -278,7 +279,8 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
     const projectSpaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : null;
-    const spaceId = projectSpaceId ?? 'personal';
+    const spaceId = projectSpaceId ?? getCanonicalPersonalSpaceId();
+    if (!spaceId) return [];
 
     const [groups, runsRes] = await Promise.all([
       groupClient.list(spaceId).catch(() => []),

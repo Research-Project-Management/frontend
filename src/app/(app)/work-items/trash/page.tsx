@@ -5,5 +5,5 @@ import WorkItemTrashPage from '@/features/projects/project-id/archives/pages/Wor
 export const metadata: Metadata = { title: 'Work Item Trash' };
 
 export default function PersonalWorkItemTrashPage() {
-  return <WorkItemTrashPage spaceId="personal" />;
+  return <WorkItemTrashPage />;
 }

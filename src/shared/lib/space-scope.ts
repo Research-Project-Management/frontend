@@ -2,31 +2,13 @@ import { STORAGE_KEYS } from '@/config/storage-keys';
 import { getAuthToken } from '@/shared/lib/token-storage';
 import { getTokenSubject } from '@/shared/utils/auth-token.util';
 
-export const PERSONAL_SPACE_ALIASES: ReadonlySet<string> = new Set([
-  'personal',
-  'me',
-  'user',
-  'default',
-  'global',
-  '__personal__',
-]);
-
-const SPACE_ALIAS_URL_REGEX =
-  /(\/spaces\/)(personal|me|user|default|global|__personal__)(?=\/|\?|$)/i;
-
 export function isPersonalSpaceId(value?: string | null): boolean {
-  if (!value) return true;
-  const trimmed = value.trim();
-  if (!trimmed) return true;
-  return PERSONAL_SPACE_ALIASES.has(trimmed.toLowerCase());
+  return !value?.trim();
 }
 
 export function isProjectSpaceId(value?: string | null): value is string {
   return !isPersonalSpaceId(value);
 }
-
-/** @deprecated Use `isPersonalSpaceId` */
-export const isPersonalSpaceAlias = isPersonalSpaceId;
 
 function readPersistedSpaceRaw(): string | null {
   if (typeof window === 'undefined') return null;
@@ -70,15 +52,18 @@ export function getCanonicalPersonalSpaceId(): string | null {
 
 /**
  * Resolves a spaceId to its canonical backend identifier:
- * - Project UUID/ID -> returned as-is (trimmed)
- * - Personal alias ('user', 'personal', 'me', empty, null) -> canonical userId
- * Falls back to 'user' only when unauthenticated (e.g., SSR/test without token).
+ * - A supplied Space ID is returned as-is (trimmed).
+ * - Personal scope is resolved from the authenticated user identity.
  */
 export function resolveCanonicalSpaceId(spaceId?: string | null): string {
-  if (spaceId && !isPersonalSpaceAlias(spaceId)) {
+  if (spaceId?.trim()) {
     return spaceId.trim();
   }
-  return getCanonicalPersonalSpaceId() ?? 'user';
+  const personalSpaceId = getCanonicalPersonalSpaceId();
+  if (!personalSpaceId) {
+    throw new Error('A canonical Space ID requires an authenticated user');
+  }
+  return personalSpaceId;
 }
 
 /**
@@ -91,19 +76,4 @@ export function buildSpaceApiPath(
   const canonicalSpaceId = resolveCanonicalSpaceId(spaceId);
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   return `/api/v1/spaces/${encodeURIComponent(canonicalSpaceId)}${cleanResource}`;
-}
-
-/**
- * Safety-net normalizer for transport layer (`api.ts`):
- * Rewrites any legacy `/api/v1/spaces/(user|personal|me|...)/...` segment
- * to the authenticated user's canonical personal space ID.
- */
-export function canonicalizeSpaceApiUrl(url: string): string {
-  if (!SPACE_ALIAS_URL_REGEX.test(url)) return url;
-  const personalSpaceId = getCanonicalPersonalSpaceId();
-  if (!personalSpaceId) return url;
-  return url.replace(
-    SPACE_ALIAS_URL_REGEX,
-    (_match, prefix: string) => `${prefix}${encodeURIComponent(personalSpaceId)}`,
-  );
 }

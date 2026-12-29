@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PersonalWorkItemsRoute() {
   return (
     <Suspense fallback={null}>
-      <WorkItemPage spaceId="personal" />
+      <WorkItemPage />
     </Suspense>
   );
 }

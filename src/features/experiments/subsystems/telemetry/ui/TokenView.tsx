@@ -79,7 +79,9 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
                 {t.name}
               </td>
               <td className="px-3">
-                <ArchivalTag value={`${t.prefix}...`} borderless={false} copyable={false} />
+                <ArchivalTag value={t.prefix}>
+                  {`${t.prefix}…`}
+                </ArchivalTag>
               </td>
               <td className="px-3 tabular-nums text-12 text-muted-foreground">
                 {t.lastUsedAt ? formatShortDate(t.lastUsedAt) : 'Never'}

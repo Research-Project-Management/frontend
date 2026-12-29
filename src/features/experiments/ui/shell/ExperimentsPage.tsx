@@ -21,7 +21,6 @@ import { SpaceAuditLogPopover } from '../../subsystems/reproducibility/ui/SpaceA
 import { SweepFilterPopover } from '../../subsystems/sweeps/ui/SweepFilterPopover';
 import { TokenQuickstartPopover } from '../../subsystems/telemetry/ui/TokenQuickstartPopover';
 import type { ExperimentsViewId } from '../../types/common.types';
-import type { ExperimentItem } from '../../types/group.types';
 import { RunInspector } from '../inspector/RunInspector';
 import { RunTable } from '../runs/RunTable';
 import { ExperimentsSidebar } from '../sidebar/ExperimentsSidebar';
@@ -74,11 +73,9 @@ const useIsHydrated = () =>
 function ExperimentsToolbarSlot({
   activeView,
   spaceId,
-  groups,
 }: {
   activeView: ExperimentsViewId;
   spaceId: string | null;
-  groups: ExperimentItem[];
 }) {
   const compareDiffsOnly = useExperimentsUIStore((s) => s.compareDiffsOnly);
   const setCompareDiffsOnly = useExperimentsUIStore((s) => s.setCompareDiffsOnly);
@@ -114,7 +111,7 @@ function ExperimentsToolbarSlot({
     return <SpaceAuditLogPopover spaceId={spaceId} />;
   }
   if (activeView === 'tokens') {
-    return <TokenQuickstartPopover spaceId={spaceId} groups={groups} />;
+    return <TokenQuickstartPopover spaceId={spaceId} />;
   }
   return null;
 }
@@ -204,7 +201,6 @@ export function ExperimentsPage({ spaceId }: ExperimentsPageProps) {
             <ExperimentsToolbarSlot
               activeView={activeView}
               spaceId={space.spaceId}
-              groups={groups}
             />
           }
         />

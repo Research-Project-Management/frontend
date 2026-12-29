@@ -36,20 +36,7 @@ import { StateInlineForm } from '../components/state/StateInlineForm';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 
-export const STATE_PALETTE = [
-  { id: 'slate', value: '#8A9093', label: 'Slate' },
-  { id: 'dark-gray', value: '#525866', label: 'Dark Gray' },
-  { id: 'yellow', value: '#EAB308', label: 'Yellow' },
-  { id: 'gold', value: '#CA8A04', label: 'Gold' },
-  { id: 'emerald', value: '#10B981', label: 'Emerald' },
-  { id: 'green', value: '#22C55E', label: 'Green' },
-  { id: 'sky', value: '#0EA5E9', label: 'Sky' },
-  { id: 'blue', value: '#3B82F6', label: 'Blue' },
-  { id: 'indigo', value: '#6366F1', label: 'Indigo' },
-  { id: 'purple', value: '#A855F7', label: 'Purple' },
-  { id: 'rose', value: '#F43F5E', label: 'Rose' },
-  { id: 'zinc', value: '#71717A', label: 'Zinc' },
-];
+import { STATE_PALETTE } from '../components/state/StateInlineForm';
 
 export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ spaceId?: string }>();

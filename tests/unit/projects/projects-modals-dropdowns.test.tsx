@@ -272,7 +272,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
       if (url.includes('/work-items')) {
         return { workItems: [siblingItem, currentItem], columns: [{ id: 'todo', name: 'Todo' }] };
       }
-      if (url.includes('/projects/proj-yw')) {
+      if (url.includes('/projects/proj-yw') || url.includes('/spaces/proj-yw')) {
         return { project: { id: 'proj-yw', name: 'YW Project' }, yourRole: 'owner' };
       }
       return [];
@@ -281,6 +281,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     renderWithProviders(
       <ItemDetailModal
         workItemId="wi-target"
+        spaceId="proj-yw"
         projectId="proj-yw"
         initialWorkItem={currentItem}
         open={true}

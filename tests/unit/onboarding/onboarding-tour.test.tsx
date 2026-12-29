@@ -18,8 +18,7 @@ import { ProductTourController } from '@/features/onboarding/tour/ProductTourCon
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 
 const driveSpy = vi.fn();
-const apiGetMock = vi.fn();
-const apiPutMock = vi.fn();
+const apiFetchMock = vi.fn();
 
 vi.mock('driver.js', () => ({
   driver: vi.fn((config: { onDestroyed?: () => void }) => ({
@@ -37,16 +36,15 @@ vi.mock('@/features/auth/hooks/use-auth', () => ({
   }),
 }));
 
-vi.mock('@/shared/lib/api', () => ({
-  apiGet: (...args: unknown[]) => apiGetMock(...args),
-  apiPut: (...args: unknown[]) => apiPutMock(...args),
+vi.mock('@/shared/lib/contract-api', () => ({
+  contractGet: (...args: unknown[]) => apiFetchMock(...args),
+  contractPut: (...args: unknown[]) => apiFetchMock(...args),
 }));
 
 describe('Onboarding & Product Tour End-to-End Wiring', () => {
   beforeEach(() => {
     driveSpy.mockClear();
-    apiGetMock.mockReset();
-    apiPutMock.mockReset();
+    apiFetchMock.mockReset();
     localStorage.clear();
     sessionStorage.clear();
     document.body.innerHTML = '';
@@ -100,7 +98,9 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
   });
 
   it('auto-starts ProductTourController from server tourPending state across devices and syncs completion back to DB', async () => {
-    apiGetMock.mockResolvedValue({
+    apiFetchMock.mockImplementation(async (path: string, ...args: unknown[]) => {
+      if (path === '/api/v1/users/settings' && args[1] === undefined) {
+        return {
       settings: {
         preferences: {
           onboarding: {
@@ -110,8 +110,9 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
           },
         },
       },
-    });
-    apiPutMock.mockResolvedValue({
+        };
+      }
+      return {
       success: true,
       settings: {
         preferences: {
@@ -122,6 +123,7 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
           },
         },
       },
+      };
     });
 
     const queryClient = new QueryClient({
@@ -142,7 +144,7 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
     );
 
     await waitFor(() => {
-      expect(apiPutMock).toHaveBeenCalledWith(
+      expect(apiFetchMock).toHaveBeenCalledWith(
         '/api/v1/users/settings',
         expect.objectContaining({
           settings: {
@@ -161,7 +163,9 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
 
   it('launches tour manually on APP_EVENTS.START_PRODUCT_TOUR from Command Palette', async () => {
     markProductTourCompleted('user-onboarding-1');
-    apiGetMock.mockResolvedValue({
+    apiFetchMock.mockImplementation(async (path: string, ...args: unknown[]) => {
+      if (path === '/api/v1/users/settings' && args[1] === undefined) {
+        return {
       settings: {
         preferences: {
           onboarding: {
@@ -171,8 +175,10 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
           },
         },
       },
+        };
+      }
+      return { success: true, settings: {} };
     });
-    apiPutMock.mockResolvedValue({ success: true, settings: {} });
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

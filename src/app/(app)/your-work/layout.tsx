@@ -20,10 +20,10 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
     assigned,
     created,
     activities,
-    projectBreakdown,
-    selectedProjectId,
-    selectedProject,
-    setSelectedProjectId,
+    spaceBreakdown,
+    selectedSpaceId,
+    selectedSpace,
+    setSelectedSpaceId,
     totalCounts,
     selectedWorkItem,
     closeWorkItem,
@@ -50,39 +50,39 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
               <Button
                 type="button"
                 variant="outline"
-                aria-label="Filter by project"
+                aria-label="Filter by space"
                 className="py-0 shadow-none inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <span className="truncate max-w-[160px]">
-                  {selectedProject?.projectName || 'All projects'}
+                  {selectedSpace?.spaceName || 'All spaces'}
                 </span>
                 <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-1 rounded-md border border-border bg-popover shadow-overlay">
               <DropdownMenuLabel className="px-2 py-1 text-11 font-medium text-muted-foreground">
-                Filter by project
+                Filter by space
               </DropdownMenuLabel>
               <DropdownMenuItem
-                onSelect={() => setSelectedProjectId(null)}
+                onSelect={() => setSelectedSpaceId(null)}
                 className="h-7 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
               >
-                <span className="truncate font-medium">All projects</span>
-                {!selectedProjectId && <Check className="size-3.5 shrink-0 text-foreground" />}
+                <span className="truncate font-medium">All spaces</span>
+                {!selectedSpaceId && <Check className="size-3.5 shrink-0 text-foreground" />}
               </DropdownMenuItem>
-              {projectBreakdown.length > 0 && (
+              {spaceBreakdown.length > 0 && (
                 <>
                   <DropdownMenuSeparator className="my-1" />
                   <div className="max-h-64 overflow-y-auto space-y-0.5">
-                    {projectBreakdown.map((proj) => {
-                      const isSelected = selectedProjectId === proj.projectId;
+                    {spaceBreakdown.map((space) => {
+                      const isSelected = selectedSpaceId === space.spaceId;
                       return (
                         <DropdownMenuItem
-                          key={proj.projectId}
-                          onSelect={() => setSelectedProjectId(proj.projectId)}
+                          key={space.spaceId}
+                          onSelect={() => setSelectedSpaceId(space.spaceId)}
                           className="h-7 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
                         >
-                          <span className="truncate">{proj.projectName}</span>
+                          <span className="truncate">{space.spaceName}</span>
                           {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
                         </DropdownMenuItem>
                       );
@@ -97,9 +97,9 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
         {/* Tabs Bar */}
         <NavigationBar
           counts={{
-            assigned: selectedProjectId ? assigned.length : totalCounts.assigned,
-            created: selectedProjectId ? created.length : totalCounts.created,
-            activity: selectedProjectId ? activities.length : totalCounts.activity,
+            assigned: selectedSpaceId ? assigned.length : totalCounts.assigned,
+            created: selectedSpaceId ? created.length : totalCounts.created,
+            activity: selectedSpaceId ? activities.length : totalCounts.activity,
           }}
         />
 
@@ -113,7 +113,7 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
       {selectedWorkItem && (
         <ItemDetailModal
           workItemId={selectedWorkItem.workItemId || ''}
-          projectId={selectedWorkItem.projectId}
+          spaceId={selectedWorkItem.spaceId}
           initialWorkItem={selectedWorkItem.workItem}
           open={Boolean(selectedWorkItem)}
           onOpenChange={(open) => {

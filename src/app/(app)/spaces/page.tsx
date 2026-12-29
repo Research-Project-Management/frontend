@@ -28,7 +28,7 @@ export default function ProjectsRedirectRoute() {
   useEffect(() => {
     if (!hydrated) return;
     if (activeSpace.type === 'project' && activeSpace.spaceId) {
-      router.replace(`/projects/${encodeURIComponent(activeSpace.spaceId)}/overview`);
+      router.replace(`/spaces/${encodeURIComponent(activeSpace.spaceId)}/overview`);
       return;
     }
     if (isProjectsLoading) return;
@@ -37,11 +37,11 @@ export default function ProjectsRedirectRoute() {
     if (activeProjects.length > 0) {
       const first = activeProjects[0];
       setProjectSpace({
-        id: first.id,
+        spaceId: first.spaceId,
         name: first.name,
         avatar: first.avatar ?? null,
       });
-      router.replace(`/projects/${encodeURIComponent(first.id)}/overview`);
+      router.replace(`/spaces/${encodeURIComponent(first.id)}/overview`);
       return;
     }
 

@@ -35,7 +35,7 @@ export default function TermsOfServicePage() {
             2. Your Research Content
           </h2>
           <p className="text-13 leading-relaxed text-foreground/90">
-            You retain full ownership of all pages, LaTeX source files, datasets, references, and project records you upload to Flux. You grant Flux only the limited technical license needed to host, compile, and display your content to authorized collaborators.
+            You retain full ownership of all writing documents, LaTeX source files, experiments, datasets, references, and project records you upload to Flux. You grant Flux only the limited technical license needed to host, compile, and display your content to authorized collaborators.
           </p>
         </section>
 
@@ -55,10 +55,10 @@ export default function TermsOfServicePage() {
           <p className="text-13 leading-relaxed text-foreground/90">
             Questions about these terms may be sent to{' '}
             <a
-              href="mailto:support@flux.ac.uk"
+              href="mailto:ngotanthanh72.29@gmail.com"
               className="text-primary hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              support@flux.ac.uk
+              ngotanthanh72.29@gmail.com
             </a>
             .
           </p>

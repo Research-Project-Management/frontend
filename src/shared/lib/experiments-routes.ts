@@ -16,6 +16,15 @@ export interface BuildExperimentsHrefOptions {
 }
 
 const PERSONAL_SCOPE_ALIASES = new Set(['personal', 'user']);
+const PROJECT_EXPERIMENTS_PATH_PATTERN = /^\/spaces\/[^/]+\/experiments(\/|$)/;
+
+export function isProjectExperimentsPathname(pathname: string | null | undefined): boolean {
+  return Boolean(pathname && PROJECT_EXPERIMENTS_PATH_PATTERN.test(pathname));
+}
+
+export function isExperimentsPathname(pathname: string | null | undefined): boolean {
+  return pathname === '/experiments' || isProjectExperimentsPathname(pathname);
+}
 
 /**
  * Normalizes compare run IDs by trimming whitespace, dropping empty values,
@@ -38,7 +47,7 @@ export function normalizeCompareUrlRunIds(
 }
 
 /**
- * Builds a canonical, URI-encoded `/experiments` or `/projects/[projectId]/experiments`
+ * Builds a canonical, URI-encoded `/experiments` or `/spaces/[spaceId]/experiments`
  * href while enforcing view-scoped query parameter invariants.
  */
 export function buildExperimentsHref(options?: BuildExperimentsHrefOptions): string {
@@ -47,7 +56,7 @@ export function buildExperimentsHref(options?: BuildExperimentsHrefOptions): str
   const cleanSpaceId =
     trimmedScope && !PERSONAL_SCOPE_ALIASES.has(trimmedScope.toLowerCase()) ? trimmedScope : '';
   const basePath = cleanSpaceId
-    ? `/projects/${encodeURIComponent(cleanSpaceId)}/experiments`
+    ? `/spaces/${encodeURIComponent(cleanSpaceId)}/experiments`
     : '/experiments';
 
   const rawView = options?.view?.trim() || '';

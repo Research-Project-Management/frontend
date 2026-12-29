@@ -36,7 +36,7 @@ Research workflows often break down across four friction points:
 3. **Missing traceability:** Results reported in a paper cannot be traced back to the exact task, reference, and experiment run that produced them.
 4. **Lost AI context:** External AI tools do not retain project-specific context, forcing researchers to restate background information repeatedly.
 
-Flux addresses these gaps by linking **projects, papers, experiments, and LaTeX manuscripts** in one entity model with a project-aware AI assistant, organized into **two spaces**:
+Flux addresses these gaps by linking **projects, literature, experiments, and writing** in one entity model with a project-aware AI assistant, organized into **two spaces**:
 
 - **Personal Space:** Private individual workspace across all five subsystems.
 - **Project Space:** Shared team workspace with role-based access and multi-user collaboration, without duplicating source data.

@@ -7,6 +7,7 @@ import React, { Suspense, useEffect } from 'react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
+import { isProjectExperimentsPathname } from '@/shared/lib/experiments-routes';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import AppLoading from './loading';
 
@@ -57,7 +58,6 @@ const QuickCreateWorkItemHost = dynamic(
 
 const PROJECT_SHELL_PREFIXES = [
   '/home',
-  '/projects',
   '/drafts',
   '/stickies',
   '/your-work',
@@ -67,9 +67,9 @@ const PROJECT_SHELL_PREFIXES = [
 
 function usesProjectShell(pathname: string): boolean {
   if (
-    /^\/projects\/[^/]+\/writing(\/|$)/.test(pathname) ||
-    /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname) ||
-    /^\/projects\/[^/]+\/settings(\/|$)/.test(pathname)
+    /^\/spaces\/[^/]+\/writing(\/|$)/.test(pathname) ||
+    isProjectExperimentsPathname(pathname) ||
+    /^\/spaces\/[^/]+\/settings(\/|$)/.test(pathname)
   ) {
     return false;
   }
@@ -210,7 +210,7 @@ export default function AppLayout({
         <div
           id="main-content"
           tabIndex={-1}
-          className='order-1 flex-1 min-w-0 rounded-md border border-border bg-background md:order-2 md:mr-2 md:mb-2 flex flex-col relative min-h-0 overflow-hidden focus:outline-hidden'
+          className='order-1 flex-1 min-w-0 rounded-md border border-border bg-background md:order-2 md:my-2 md:mr-2 flex flex-col relative min-h-0 overflow-hidden focus:outline-hidden'
         >
           {showProjectShell ? (
             <ProjectLayout>

@@ -320,13 +320,47 @@ describe('Experiments Frontend Pure Domain', () => {
     useExperimentsUIStore.getState().resetScopeSelection();
   });
 
+  it('keeps active run and inspector visibility coherent across navigation', () => {
+    const store = useExperimentsUIStore.getState();
+    store.reset();
+
+    store.setActiveRunId('run-1');
+    expect(useExperimentsUIStore.getState()).toMatchObject({
+      activeRunId: 'run-1',
+      isInspectorOpen: true,
+    });
+
+    store.setActiveRunId(null);
+    expect(useExperimentsUIStore.getState()).toMatchObject({
+      activeRunId: null,
+      isInspectorOpen: false,
+    });
+
+    store.setActiveRunId('run-1');
+    store.setActiveView('compare-runs');
+    expect(useExperimentsUIStore.getState()).toMatchObject({
+      activeRunId: null,
+      isInspectorOpen: false,
+    });
+
+    store.setActiveView('all-runs');
+    store.setActiveRunId('run-1');
+    store.setSelectedGroupId('group-2');
+    expect(useExperimentsUIStore.getState()).toMatchObject({
+      activeRunId: null,
+      isInspectorOpen: false,
+    });
+
+    store.reset();
+  });
+
   it('builds canonical experiments URLs with scoped query params, URI encoding, and compare run cap', () => {
     expect(buildExperimentsHref()).toBe('/experiments');
     expect(buildExperimentsHref({ view: 'all-runs', groupId: 'grp/1', runId: 'run 1' })).toBe(
       '/experiments?groupId=grp%2F1&runId=run+1',
     );
     expect(buildExperimentsHref({ spaceId: 'proj/a b', view: 'starred', groupId: 'g1', runId: 'r1' })).toBe(
-      '/projects/proj%2Fa%20b/experiments?view=starred&runId=r1',
+      '/spaces/proj%2Fa%20b/experiments?view=starred&runId=r1',
     );
     expect(buildExperimentsHref({ view: 'sweeps', groupId: 'g1', runId: 'r1', compareRunIds: ['r1'] })).toBe(
       '/experiments?view=sweeps',
@@ -345,7 +379,7 @@ describe('Experiments Frontend Pure Domain', () => {
         runId: 'ignored',
         compareRunIds: [' r1 ', 'r2', 'r1'],
       }),
-    ).toBe('/projects/p1/experiments?view=compare-runs&runs=r1%2Cr2');
+    ).toBe('/spaces/p1/experiments?view=compare-runs&runs=r1%2Cr2');
   });
 
   it('defuses CSV formula injection, validates metrics JSON strictly, and handles dynamic sort & large metric series', () => {

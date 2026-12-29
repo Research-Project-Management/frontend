@@ -13,7 +13,7 @@ import { proxy } from '@/proxy';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { getAuthToken, removeAuthToken, setAuthToken } from '@/shared/lib/token-storage';
-import { apiPost } from '@/shared/lib/api';
+import { contractPost } from '@/shared/lib/contract-api';
 
 let mockSearchParams = new URLSearchParams();
 let mockPathname = '/login';
@@ -38,6 +38,14 @@ vi.mock('@/shared/lib/api', async (importOriginal) => {
   return {
     ...actual,
     apiPost: vi.fn(),
+  };
+});
+
+vi.mock('@/shared/lib/contract-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/lib/contract-api')>();
+  return {
+    ...actual,
+    contractPost: vi.fn(),
   };
 });
 
@@ -118,13 +126,13 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
 
     const validJwt = createFutureJwt();
     const loggedInAtLogin = new NextRequest(
-      'http://localhost:3000/login?redirect=%2Fprojects%2Fp1%2Foverview',
+      'http://localhost:3000/login?redirect=%2Fspaces%2Fp1%2Foverview',
       { headers: { cookie: `accessToken=${encodeURIComponent(validJwt)}` } },
     );
     const loginRedirectRes = proxy(loggedInAtLogin);
     expect(loginRedirectRes.status).toBe(307);
     expect(loginRedirectRes.headers.get('location')).toBe(
-      'http://localhost:3000/projects/p1/overview',
+      'http://localhost:3000/spaces/p1/overview',
     );
 
     const forcedRelogin = new NextRequest('http://localhost:3000/login?force=true', {
@@ -137,8 +145,8 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
     useRealSessionUser = true;
     mockPathname = '/register';
     const jwt = createFutureJwt();
-    const apiPostMock = vi.mocked(apiPost);
-    apiPostMock.mockResolvedValue({
+    const contractPostMock = vi.mocked(contractPost);
+    contractPostMock.mockResolvedValue({
       accessToken: jwt,
       user: { id: 'usr-new-1', name: 'New Scholar', email: 'new@flux.edu' },
     });
@@ -155,7 +163,7 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
     removeAuthToken();
     localStorage.clear();
 
-    apiPostMock.mockResolvedValue({
+    contractPostMock.mockResolvedValue({
       accessToken: jwt,
       user: { id: 'usr-new-2', name: 'Second Scholar', email: 'second@flux.edu' },
     });
@@ -215,7 +223,7 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
 
   it('purges persisted space and AI session keys when tokens are cleared without writing legacy projectId key (E4, S3)', () => {
     useSpaceStore.getState().setProjectSpace({
-      id: 'proj-user-a',
+      spaceId: 'proj-user-a',
       name: 'User A Lab',
     });
     expect(localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID)).toBeNull();
@@ -229,7 +237,7 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
   });
 
   it('preserves ?redirect= across ResetPasswordPage links and post-reset login redirect (E5)', async () => {
-    vi.mocked(apiPost).mockResolvedValue({ message: 'Password updated' });
+    vi.mocked(contractPost).mockResolvedValue({ message: 'Password updated' });
     mockSearchParams = new URLSearchParams('redirect=/invite/tok-99');
 
     const { rerender } = renderWithQuery(<ResetPasswordPage />);
@@ -262,7 +270,7 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
         '/login?redirect=%2Finvite%2Ftok-99',
       );
     });
-    expect(vi.mocked(apiPost)).toHaveBeenCalledWith('/api/v1/auth/reset-password', {
+    expect(vi.mocked(contractPost)).toHaveBeenCalledWith('/api/v1/auth/reset-password', {
       token: 'reset-tok-1',
       newPassword: 'NewPass123!',
     });

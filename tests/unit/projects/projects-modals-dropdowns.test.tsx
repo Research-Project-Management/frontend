@@ -92,10 +92,10 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
   });
 
   it('wires ProjectService project-labels endpoints and ManageProjectTagsModal save flow', async () => {
-    const apiGetSpy = vi.spyOn(api, 'apiGet').mockResolvedValueOnce([
+    const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockResolvedValueOnce([
       { id: 'lbl-1', name: 'NLP', color: '#0c66e4' },
     ]);
-    const apiPostSpy = vi.spyOn(api, 'apiPost').mockResolvedValueOnce([
+    apiFetchSpy.mockResolvedValueOnce([
       { id: 'lbl-1', name: 'NLP', color: '#0c66e4' },
       { id: 'lbl-2', name: 'Benchmark', color: '#10b981' },
     ]);
@@ -132,16 +132,17 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
-      expect(apiPostSpy).toHaveBeenCalledWith(
-        '/api/v1/projects/proj-42/project-labels',
+      expect(apiFetchSpy).toHaveBeenCalledWith(
+        '/api/v1/spaces/proj-42/project-labels', 'POST',
         { labelIds: ['lbl-1', 'lbl-2'] },
+        undefined,
       );
     });
-    expect(apiGetSpy).toHaveBeenCalledWith('/api/v1/projects/proj-42/project-labels');
+    expect(apiFetchSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-42/project-labels', 'GET', undefined, undefined);
 
-    const delSpy = vi.spyOn(api, 'apiDelete').mockResolvedValueOnce([]);
+    apiFetchSpy.mockResolvedValueOnce([]);
     await ProjectService.removeProjectLabel('proj-42', 'lbl-2');
-    expect(delSpy).toHaveBeenCalledWith('/api/v1/projects/proj-42/project-labels/lbl-2');
+    expect(apiFetchSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-42/project-labels/lbl-2', 'DELETE', undefined, undefined);
   });
 
   it('renders Priority popover in CreateProjectModal and GeneralDetails', async () => {
@@ -187,9 +188,9 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     expect(onPriorityChange).toHaveBeenCalledWith('high');
   });
 
-  it('loads labels in LabelPicker via explicit projectId prop when outside /projects/[projectId] routes', async () => {
-    const apiGetSpy = vi
-      .spyOn(api, 'apiGet')
+  it('loads labels in LabelPicker via explicit projectId prop when outside /spaces/[spaceId] routes', async () => {
+    const apiFetchSpy = vi
+      .spyOn(api, 'apiFetch')
       .mockResolvedValueOnce({ labels: [{ id: 'lbl-9', name: 'Ablation', color: '#8b5cf6' }] });
 
     const onToggleLabel = vi.fn();
@@ -204,7 +205,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: /Labels/i }));
 
     await waitFor(() => {
-      expect(apiGetSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-cross/labels');
+      expect(apiFetchSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-cross/labels', 'GET', undefined, undefined);
     });
     expect(await screen.findByText('Ablation')).toBeInTheDocument();
   });
@@ -267,7 +268,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
       priority: 'low',
     });
 
-    vi.spyOn(api, 'apiGet').mockImplementation(async (url: string) => {
+    const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockImplementation(async (url: string, method: string) => {
       if (url.includes('/work-items')) {
         return { workItems: [siblingItem, currentItem], columns: [{ id: 'todo', name: 'Todo' }] };
       }
@@ -276,7 +277,6 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
       }
       return [];
     });
-    const deleteSpy = vi.spyOn(api, 'apiDelete').mockResolvedValue({ success: true });
 
     renderWithProviders(
       <ItemDetailModal
@@ -301,12 +301,17 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
-    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(apiFetchSpy.mock.calls.some(([, method]) => method === 'DELETE')).toBe(false);
     expect(screen.getByRole('heading', { name: 'Delete work item' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete work item' }));
 
     await waitFor(() => {
-      expect(deleteSpy).toHaveBeenCalled();
+      expect(apiFetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining('/work-items/wi-target'),
+        'DELETE',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -375,23 +380,29 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
   });
 
   it('syncs Home useQuicklinks read, add, update, and remove with /api/v1/users/settings', async () => {
-    const apiGetSpy = vi.spyOn(api, 'apiGet').mockResolvedValueOnce({
-      settings: {
-        preferences: {
-          quicklinks: {
-            personal: [
-              {
-                id: 'ql-server-1',
-                title: 'arXiv CS',
-                url: 'https://arxiv.org',
-                createdAt: '2026-12-01T00:00:00.000Z',
+    const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockImplementation(
+      async (url: string, method: string) => {
+        if (method === 'GET' && url === '/api/v1/users/settings') {
+          return {
+            settings: {
+              preferences: {
+                quicklinks: {
+                  personal: [
+                    {
+                      id: 'ql-server-1',
+                      title: 'arXiv CS',
+                      url: 'https://arxiv.org',
+                      createdAt: '2026-12-01T00:00:00.000Z',
+                    },
+                  ],
+                },
               },
-            ],
-          },
-        },
+            },
+          };
+        }
+        return { success: true };
       },
-    });
-    const apiPutSpy = vi.spyOn(api, 'apiPut').mockResolvedValue({ success: true });
+    );
 
     let hookApi: ReturnType<typeof useQuicklinks> | null = null;
     function Harness() {
@@ -402,7 +413,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     renderWithProviders(<Harness />);
 
     await waitFor(() => {
-      expect(apiGetSpy).toHaveBeenCalledWith('/api/v1/users/settings');
+      expect(apiFetchSpy).toHaveBeenCalledWith('/api/v1/users/settings', 'GET', undefined, undefined);
       expect(screen.getByTestId('count')).toHaveTextContent('1');
     });
 
@@ -411,8 +422,9 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     });
 
     await waitFor(() => {
-      expect(apiPutSpy).toHaveBeenCalledWith(
+      expect(apiFetchSpy).toHaveBeenCalledWith(
         '/api/v1/users/settings',
+        'PUT',
         expect.objectContaining({
           settings: {
             preferences: {
@@ -424,6 +436,7 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
             },
           },
         }),
+        undefined,
       );
     });
   });

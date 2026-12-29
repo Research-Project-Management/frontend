@@ -148,7 +148,7 @@ describe('ModelSelector', () => {
 
   it('resets unlisted localStorage model selection back to auto when catalog loads', async () => {
     window.localStorage.setItem(AI_SELECTED_MODEL_KEY, 'removed-model-id');
-    vi.spyOn(sharedApi, 'apiGet').mockResolvedValueOnce({
+    vi.spyOn(sharedApi, 'apiFetch').mockResolvedValueOnce({
       models: [
         {
           id: 'auto',

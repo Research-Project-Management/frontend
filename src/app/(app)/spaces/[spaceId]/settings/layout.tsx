@@ -52,11 +52,11 @@ export default function ProjectSettingLayout({
 }: {
   children?: React.ReactNode;
 }) {
-  const params = useParams<{ projectId: string }>();
+  const params = useParams<{ spaceId: string }>();
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const projectId = params?.projectId || '';
-  const basePath = `/projects/${projectId}/settings`;
+  const spaceId = params?.spaceId || '';
+  const basePath = `/spaces/${spaceId}/settings`;
 
   const getIsActive = (tabHref: string) => {
     if (tabHref === '') {
@@ -95,10 +95,10 @@ export default function ProjectSettingLayout({
                   href={targetHref}
                   title={item.label}
                   onMouseEnter={() =>
-                    prefetchProjectSettingsTab(queryClient, projectId, item.key)
+                    prefetchProjectSettingsTab(queryClient, spaceId, item.key)
                   }
                   onFocus={() =>
-                    prefetchProjectSettingsTab(queryClient, projectId, item.key)
+                    prefetchProjectSettingsTab(queryClient, spaceId, item.key)
                   }
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(

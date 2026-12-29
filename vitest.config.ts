@@ -22,7 +22,7 @@ export default defineConfig({
     setupFiles: [path.resolve(__dirname, './tests/unit/setup.ts')],
     include: ['tests/unit/**/*.{test,spec}.{ts,tsx}'],
     passWithNoTests: true,
-    pool: 'forks',
+    pool: 'threads',
     isolate: true,
     testTimeout: 30000,
     hookTimeout: 30000,

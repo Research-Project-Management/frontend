@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
             1. Information We Collect
           </h2>
           <p className="text-13 leading-relaxed text-foreground/90">
-            When you create an account or sign in with Google or GitHub, we collect your name, email address, and profile avatar. When you use Flux, we store the projects, work items, pages, references, and files you explicitly create or upload.
+            When you create an account or sign in with Google or GitHub, we collect your name, email address, and profile avatar. When you use Flux, we store the projects, work items, writing documents, experiments, references, and files you explicitly create or upload.
           </p>
         </section>
 
@@ -55,10 +55,10 @@ export default function PrivacyPolicyPage() {
           <p className="text-13 leading-relaxed text-foreground/90">
             For privacy questions or data removal requests, contact us at{' '}
             <a
-              href="mailto:support@flux.ac.uk"
+              href="mailto:ngotanthanh72.29@gmail.com"
               className="text-primary hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              support@flux.ac.uk
+              ngotanthanh72.29@gmail.com
             </a>
             .
           </p>

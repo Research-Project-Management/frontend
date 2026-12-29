@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { chatService } from '@/features/chat/services/chat.service';
-import { apiPost } from '@/shared/lib/api';
+import { contractPostPath } from '@/shared/lib/contract-api';
 
-vi.mock('@/shared/lib/api', () => ({
-  apiGet: vi.fn(),
-  apiPost: vi.fn(),
-  apiPut: vi.fn(),
-  apiDelete: vi.fn(),
+vi.mock('@/shared/lib/contract-api', () => ({
+  contractGetDynamic: vi.fn(),
+  contractPostPath: vi.fn(),
+  contractPutDynamic: vi.fn(),
+  contractPatchDynamic: vi.fn(),
+  contractDeleteDynamic: vi.fn(),
 }));
 
 describe('Chat Attachment & File Upload Unit Tests', () => {
-  const mockedApiPost = vi.mocked(apiPost);
+  const mockedApiPost = vi.mocked(contractPostPath);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -90,7 +91,8 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       );
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/v1/chat/conversations/conv-1/attachments/presign',
+        '/api/v1/chat/conversations/{id}/attachments/presign',
+        { id: 'conv-1' },
         expect.objectContaining({
           filename: 'research.pdf',
           sizeBytes: 1024 * 100,
@@ -106,7 +108,8 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       );
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/v1/chat/conversations/conv-1/attachments/complete',
+        '/api/v1/chat/conversations/{id}/attachments/complete',
+        { id: 'conv-1' },
         expect.objectContaining({
           storageKey: 'chat/conv-1/2026/11/abc-research.pdf',
           filename: 'research.pdf',
@@ -144,7 +147,8 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       const result = await chatService.uploadChatFile('conv-1', validImage);
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/v1/chat/conversations/conv-1/attachments/upload',
+        '/api/v1/chat/conversations/{id}/attachments/upload',
+        { id: 'conv-1' },
         expect.any(FormData),
       );
       expect(result.id).toBe('att-fallback');

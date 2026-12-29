@@ -106,9 +106,9 @@ describe('Marketing, Auth, Onboarding & Invite Design Compliance', () => {
       expect(link.getAttribute('href')).toBe('/register');
     }
     expect(screen.getByRole('link', { name: 'Start for free' }).getAttribute('href')).toBe('/register');
-    expect(screen.getByText('Reproducible experiments')).toBeTruthy();
-    expect(screen.getByText('Pages & LaTeX editor')).toBeTruthy();
-    expect(screen.getByText('2 Spaces')).toBeTruthy();
+    expect(screen.getByText('Experiment management')).toBeTruthy();
+    expect(screen.getByText('Writing management')).toBeTruthy();
+    expect(screen.getByText('Real-time collaboration')).toBeTruthy();
     expect(container.innerHTML).not.toContain('group-hover:translate-x-0.5');
     expect(container.querySelectorAll('.shadow-overlay')).toHaveLength(0);
     expect(container.querySelectorAll('.rounded-lg')).toHaveLength(0);

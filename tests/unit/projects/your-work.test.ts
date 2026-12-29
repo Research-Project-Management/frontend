@@ -4,12 +4,12 @@ import {
   yourWorkSummaryResponseSchema,
   yourWorkItemSchema,
   yourWorkActivityEventSchema,
-  projectWorkloadBreakdownSchema,
+  spaceWorkloadBreakdownSchema,
   type YourWorkSummaryResponse,
 } from '@/features/projects/your-work/schemas/your-work.schema';
 import {
   createProjectMap,
-  getWorkItemProjectId,
+  getWorkItemSpaceId,
   getWorkItemProject,
   calculateStatusBreakdown,
   calculatePriorityBreakdown,
@@ -17,7 +17,7 @@ import {
 
 describe('YourWork Schema Validation & Integration Tests', () => {
   const mockBackendResponse = {
-    projectId: undefined,
+    spaceId: undefined,
     userId: 'user-42',
     assigned: [
       {
@@ -89,12 +89,12 @@ describe('YourWork Schema Validation & Integration Tests', () => {
       low: 0,
       none: 0,
     },
-    projectBreakdown: [
+    spaceBreakdown: [
       {
-        projectId: 'proj-1',
-        projectName: 'Core System',
-        projectIdentifier: 'FLUX',
-        projectAvatar: null,
+        spaceId: 'proj-1',
+        spaceName: 'Core System',
+        spaceIdentifier: 'FLUX',
+        spaceAvatar: null,
         assignedCount: 1,
         createdCount: 1,
         totalCount: 2,
@@ -130,8 +130,8 @@ describe('YourWork Schema Validation & Integration Tests', () => {
     expect(data.created).toHaveLength(1);
     expect(data.activity).toHaveLength(1);
     expect(data.userData?.name).toBe('Alice Turing');
-    expect(data.projectBreakdown).toHaveLength(1);
-    expect(data.projectBreakdown[0].projectName).toBe('Core System');
+    expect(data.spaceBreakdown).toHaveLength(1);
+    expect(data.spaceBreakdown[0].spaceName).toBe('Core System');
   });
 
   it('should handle zeroed empty response gracefully', () => {
@@ -154,7 +154,7 @@ describe('YourWork Schema Validation & Integration Tests', () => {
         low: 0,
         none: 0,
       },
-      projectBreakdown: [],
+      spaceBreakdown: [],
       isEmpty: true,
       success: true,
     };
@@ -182,11 +182,11 @@ describe('YourWork Utilities & Metric Calculators', () => {
   });
 
   it('should safely extract spaceId across various nested forms', () => {
-    expect(getWorkItemProjectId({ spaceId: 'p-1' })).toBe('p-1');
-    expect(getWorkItemProjectId({ project: { id: 'p-3' } })).toBe('p-3');
-    expect(getWorkItemProjectId({ project: 'p-4' })).toBe('p-4');
-    expect(getWorkItemProjectId(null)).toBeNull();
-    expect(getWorkItemProjectId({})).toBeNull();
+    expect(getWorkItemSpaceId({ spaceId: 'p-1' })).toBe('p-1');
+    expect(getWorkItemSpaceId({ project: { id: 'p-3' } })).toBe('p-3');
+    expect(getWorkItemSpaceId({ project: 'p-4' })).toBe('p-4');
+    expect(getWorkItemSpaceId(null)).toBeNull();
+    expect(getWorkItemSpaceId({})).toBeNull();
   });
 
   it('should resolve project info from map or embedded object', () => {

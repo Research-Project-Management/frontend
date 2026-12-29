@@ -93,30 +93,30 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(isPersonalSpaceRoute('/experiments')).toBe(true);
     expect(isPersonalSpaceRoute('/settings/preferences')).toBe(true);
 
-    expect(isPersonalSpaceRoute('/projects/p1/writing')).toBe(false);
-    expect(isPersonalSpaceRoute('/projects/p1/work-items')).toBe(false);
+    expect(isPersonalSpaceRoute('/spaces/p1/writing')).toBe(false);
+    expect(isPersonalSpaceRoute('/spaces/p1/work-items')).toBe(false);
     expect(isPersonalSpaceRoute('/library')).toBe(false);
     expect(isPersonalSpaceRoute('/ai')).toBe(false);
   });
 
   it('preserves module context symmetrically when switching Personal <-> Project spaces and clears stale Library queries (F6, F8)', () => {
-    expect(resolveProjectSwitchPath('/work-items', 'proj-1')).toBe('/projects/proj-1/work-items');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/work-items')).toBe('/work-items');
+    expect(resolveProjectSwitchPath('/work-items', 'proj-1')).toBe('/spaces/proj-1/work-items');
+    expect(resolvePersonalSwitchPath('/spaces/proj-1/work-items')).toBe('/work-items');
 
-    expect(resolveProjectSwitchPath('/milestones', 'proj-1')).toBe('/projects/proj-1/milestones');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/milestones')).toBe('/milestones');
+    expect(resolveProjectSwitchPath('/milestones', 'proj-1')).toBe('/spaces/proj-1/milestones');
+    expect(resolvePersonalSwitchPath('/spaces/proj-1/milestones')).toBe('/milestones');
 
-    expect(resolveProjectSwitchPath('/writing', 'proj-1')).toBe('/projects/proj-1/writing');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/writing')).toBe('/writing');
+    expect(resolveProjectSwitchPath('/writing', 'proj-1')).toBe('/spaces/proj-1/writing');
+    expect(resolvePersonalSwitchPath('/spaces/proj-1/writing')).toBe('/writing');
 
-    expect(resolveProjectSwitchPath('/experiments', 'proj-1')).toBe('/projects/proj-1/experiments');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/experiments')).toBe('/experiments');
+    expect(resolveProjectSwitchPath('/experiments', 'proj-1')).toBe('/spaces/proj-1/experiments');
+    expect(resolvePersonalSwitchPath('/spaces/proj-1/experiments')).toBe('/experiments');
 
-    expect(resolveProjectSwitchPath('/settings/preferences', 'proj-1')).toBe('/projects/proj-1/settings');
-    expect(resolvePersonalSwitchPath('/projects/proj-1/settings')).toBe('/settings');
+    expect(resolveProjectSwitchPath('/settings/preferences', 'proj-1')).toBe('/spaces/proj-1/settings');
+    expect(resolvePersonalSwitchPath('/spaces/proj-1/settings')).toBe('/settings');
 
-    expect(resolveProjectSwitchPath('/projects/proj-1/milestones', 'proj-2', 'proj-1')).toBe(
-      '/projects/proj-2/milestones',
+    expect(resolveProjectSwitchPath('/spaces/proj-1/milestones', 'proj-2', 'proj-1')).toBe(
+      '/spaces/proj-2/milestones',
     );
 
     expect(resolvePersonalSwitchPath('/library/papers/paper-99')).toBe('/library');
@@ -125,7 +125,7 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     expect(resolveProjectSwitchPath('/library', 'proj-1', undefined, '')).toBeNull();
   });
 
-  it('renders Labs naming and the Sparkles AI icon in Shell Sidebar (F9)', () => {
+  it('renders Experiments naming and the Sparkles AI icon in Shell Sidebar (F9)', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const renderSidebar = () => (
       <QueryClientProvider client={client}>
@@ -138,8 +138,8 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     mockPathname = '/home';
     const { container, rerender } = render(renderSidebar());
 
-    expect(screen.getAllByText('Labs').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Experiments')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Experiments').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Labs')).not.toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-experiments"]')).toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-labs"]')).not.toBeInTheDocument();
     expect(container.querySelector('[data-tour="nav-ai"] svg.lucide-sparkles')).toBeInTheDocument();
@@ -178,15 +178,21 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     unmount();
 
     mockProjectsList = [
-      { id: 'proj-alpha', name: 'Alpha Research', identifier: 'ALPH', memberCount: 3 },
+      {
+        id: 'proj-alpha',
+        spaceId: 'space-alpha',
+        name: 'Alpha Research',
+        identifier: 'ALPH',
+        memberCount: 3,
+      },
     ];
     renderWithQuery(<HomeProjectsSection />);
     const projectCardLink = screen.getByRole('link', { name: /Alpha Research/i });
-    expect(projectCardLink).toHaveAttribute('href', '/projects/proj-alpha/overview');
+    expect(projectCardLink).toHaveAttribute('href', '/spaces/space-alpha/overview');
     fireEvent.click(projectCardLink);
     expect(useSpaceStore.getState().activeSpace).toEqual({
       type: 'project',
-      spaceId: 'proj-alpha',
+      spaceId: 'space-alpha',
       spaceName: 'Alpha Research',
       spaceAvatar: null,
     });
@@ -195,16 +201,18 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
   });
 
   it('preserves valid ?returnUrl= in Settings SideBar with Space-accurate back labels and guards against external URLs (F4, W1)', () => {
-    useSpaceStore.getState().setProjectSpace({ id: 'proj-alpha', name: 'Alpha Research' });
+    useSpaceStore
+      .getState()
+      .setProjectSpace({ spaceId: 'space-alpha', name: 'Alpha Research' });
     mockPathname = '/settings';
-    mockSearchParams = new URLSearchParams('returnUrl=/projects/proj-alpha/work-items');
+    mockSearchParams = new URLSearchParams('returnUrl=/spaces/space-alpha/work-items');
 
     const { rerender } = render(<SettingsSideBar />);
     const backLink = screen.getByRole('link', { name: 'Back to Alpha Research' });
-    expect(backLink).toHaveAttribute('href', '/projects/proj-alpha/work-items');
+    expect(backLink).toHaveAttribute('href', '/spaces/space-alpha/work-items');
     expect(screen.getByRole('link', { name: 'Preferences' })).toHaveAttribute(
       'href',
-      '/settings/preferences?returnUrl=%2Fprojects%2Fproj-alpha%2Fwork-items',
+      '/settings/preferences?returnUrl=%2Fspaces%2Fspace-alpha%2Fwork-items',
     );
 
     useSpaceStore.getState().setPersonalSpace();
@@ -226,23 +234,20 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
 
     const personalSpace = { type: 'personal' as const, spaceId: null };
     const projectSpace = { type: 'project' as const, spaceId: 'proj-9' };
-    expect(resolveSpaceId(personalSpace, 'personal')).toBe('personal');
-    expect(resolveSpaceId(personalSpace, 'user')).toBe('user');
-    expect(resolveSpaceId(personalSpace, 'me')).toBe('me');
-    expect(resolveSpaceId(personalSpace, 'empty')).toBe('');
-    expect(resolveSpaceId(personalSpace, 'companion')).toBe('__personal__');
-    expect(resolveSpaceId(projectSpace, 'user')).toBe('proj-9');
+    expect(resolveSpaceId(personalSpace, 'user-uuid-1')).toBe('user-uuid-1');
+    expect(resolveSpaceId(personalSpace)).toBe('');
+    expect(resolveSpaceId(projectSpace, 'user-uuid-1')).toBe('proj-9');
 
     expect(getQuicklinksStorageKey('user-1', 'personal')).not.toBe(
       getQuicklinksStorageKey('user-2', 'personal'),
     );
 
     localStorage.clear();
-    useSpaceStore.getState().setProjectSpace({ id: 'proj-9', name: 'Lab Nine' });
+    useSpaceStore.getState().setProjectSpace({ spaceId: 'space-9', name: 'Lab Nine' });
     expect(localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SPACE)).toContain('proj-9');
+    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SPACE)).toContain('space-9');
 
-    useAiCompanionStore.getState().setActiveChatIdForSpace('proj-9', 'chat-secret-1');
+    useAiCompanionStore.getState().setActiveChatIdForSpace('space-9', 'chat-secret-1');
     useAiCompanionStore.getState().setOpen(true);
     memoryGovernor.reclaim('logout');
     expect(useAiCompanionStore.getState().isOpen).toBe(false);

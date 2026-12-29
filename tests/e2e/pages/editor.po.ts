@@ -107,7 +107,7 @@ export class EditorPageObject {
 
   /**
    * Verify that page editor does NOT have a redundant project-sharing/invitation modal
-   * SSOT Constraint: Page belongs to project; member management is strictly at /projects/:id/settings/members.
+   * SSOT Constraint: Page belongs to a space; member management is strictly at /spaces/:spaceId/settings/members.
    */
   async assertNoRedundantShareModal() {
     const shareButton = this.topbar.locator('button:has-text("Share"), [aria-label="Share project"]');

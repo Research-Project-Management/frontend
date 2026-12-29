@@ -4,13 +4,13 @@ import LandingPage from '@/features/marketing/pages/landing-page';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Flux · Research Management Platform' },
+  title: { absolute: 'Flux · Research Management System' },
   description:
-    'Manage your research projects, papers, and team collaboration in one place. Built for academic research teams.',
+    'Coordinate research projects, manage literature, track reproducible experiments, co-author LaTeX manuscripts, and work with a source-grounded AI assistant in one dual-space workbench.',
   openGraph: {
-    title: 'Flux · Research Management Platform',
+    title: 'Flux · Research Management System',
     description:
-      'Manage your research projects, papers, and team collaboration in one place.',
+      'Projects, literature, reproducible experiments, LaTeX manuscripts, and verified AI assistance in one workbench for academic research teams.',
     type: 'website',
   },
 };

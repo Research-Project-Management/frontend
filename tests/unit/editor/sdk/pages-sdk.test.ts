@@ -123,7 +123,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       const zipBlob = new File(['PK\x03\x04dummy'], 'paper.zip', { type: 'application/zip' });
       const created = await pagesService.export.importZip('personal', zipBlob);
 
-      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/spaces/personal/import/zip');
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/api/v1/spaces/personal/pages/import/zip');
       expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain('pageId=');
       expect(created.pageId).toBe('created-page-1');
       expect(created.rootDocId).toBe('root-doc-1');
@@ -136,7 +136,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       });
 
       const secondUrl = String(fetchSpy.mock.calls[1]?.[0]);
-      expect(secondUrl).toContain('/spaces/proj-77/import/convert');
+      expect(secondUrl).toContain('/api/v1/spaces/proj-77/pages/import/convert');
       expect(secondUrl).toContain('format=docx');
       expect(secondUrl).toContain('pageId=existing-page-2');
       expect(hydrated.pageId).toBe('existing-page-2');
@@ -217,7 +217,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       ).toBe('/writing/page-personal-1/preview');
     });
 
-    it('resolves Project Space to libraryScope=projectId and /projects/:projectId/writing/:id', () => {
+    it('resolves Project Space to libraryScope=projectId and /spaces/:spaceId/writing/:id', () => {
       expect(
         resolvePageScope({
           spaceKind: 'project',
@@ -235,21 +235,21 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       expect(
         buildPageScopeHref('page-proj-1', { spaceKind: 'project', projectId: projectUuid }),
-      ).toBe(`/projects/${projectUuid}/writing/page-proj-1`);
+      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
           projectId: projectUuid,
           subpath: 'history',
         }),
-      ).toBe(`/projects/${projectUuid}/writing/page-proj-1/history`);
+      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1/history`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
           projectId: projectUuid,
           subpath: 'preview',
         }),
-      ).toBe(`/projects/${projectUuid}/writing/page-proj-1/preview`);
+      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1/preview`);
 
       const editorScope = resolveEditorScopeFromState({
         spaceType: 'personal',
@@ -270,7 +270,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       await pagesService.citations.list(projectUuid, 'transformer', 25, 'page-multi-2');
       const calledUrl = String(fetchSpy.mock.calls[0]?.[0]);
-      expect(calledUrl).toContain(`/spaces/${projectUuid}/citations?`);
+      expect(calledUrl).toContain(`/api/v1/spaces/${projectUuid}/pages/citations?`);
       expect(calledUrl).toContain('query=transformer');
       expect(calledUrl).toContain('pageId=page-multi-2');
       expect(calledUrl).not.toContain('offset=');
@@ -472,7 +472,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-        '/api/v1/pages/spaces/space-1/git?pageId=page-9',
+        '/api/v1/spaces/space-1/pages/git?pageId=page-9',
       );
 
       const mockInfo = {
@@ -492,24 +492,23 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(r2).toEqual(mockInfo);
 
       const created = await gitApi.createToken('  Laptop  ');
-      expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('/api/v1/pages/git/tokens');
+      expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('/api/v1/git/tokens');
       expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).toEqual({ label: 'Laptop' });
       expect(created.prefix).toBe('fluxpat_abcd1234');
 
       const revoked = await gitApi.revokeToken('tok-1');
-      expect(String(fetchSpy.mock.calls[2]?.[0])).toContain('/api/v1/pages/git/tokens/tok-1');
+      expect(String(fetchSpy.mock.calls[2]?.[0])).toContain('/api/v1/git/tokens/tok-1');
       expect(revoked).toEqual({ success: true });
     });
 
     it('templatesApi coalesces concurrent list() reads and routes getById, publish, instantiate, and remove', async () => {
-      let resolveList!: (res: Response) => void;
       const fetchSpy = vi
         .spyOn(globalThis, 'fetch')
-        .mockImplementationOnce(
-          () =>
-            new Promise<Response>((resolve) => {
-              resolveList = resolve;
-            }),
+        .mockResolvedValueOnce(
+          jsonResponse({
+            templates: [{ id: 't-1', name: 'IEEE Conference' }],
+            total: 1,
+          }),
         )
         .mockResolvedValueOnce(jsonResponse({ id: 'ieee-transactions', files: [] }))
         .mockResolvedValueOnce(jsonResponse({ id: 'custom-1', files: [] }))
@@ -538,13 +537,6 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(listUrl).toContain('category=conference');
       expect(listUrl).toContain('search=ieee');
 
-      resolveList(
-        jsonResponse({
-          templates: [{ id: 't-1', name: 'IEEE Conference' }],
-          total: 1,
-        }),
-      );
-
       const [r1, r2] = await Promise.all([p1, p2]);
       expect(r1).toHaveLength(1);
       expect(r2).toEqual(r1);
@@ -570,7 +562,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       await templatesApi.instantiate('space-123', 'ieee-transactions', { title: 'Clone Title' });
       expect(String(fetchSpy.mock.calls[3]?.[0])).toContain(
-        '/api/v1/pages/spaces/space-123/templates/ieee-transactions/instantiate',
+        '/api/v1/spaces/space-123/pages/templates/ieee-transactions/instantiate',
       );
 
       await templatesApi.remove('custom-1');
@@ -588,7 +580,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       const words = await pagesService.spelling.listDictionary('proj-1');
       expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-        '/api/v1/pages/spaces/proj-1/spelling/dictionary',
+        '/api/v1/spaces/proj-1/pages/spelling/dictionary',
       );
       expect(words).toEqual(['antigravity', 'latexmk', 'biber']);
 
@@ -599,7 +591,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       expect(await pagesService.spelling.unlearnWord('proj-1', 'mistyped')).toBe(true);
       expect(String(fetchSpy.mock.calls[2]?.[0])).toContain(
-        '/api/v1/pages/spaces/proj-1/spelling/dictionary/mistyped',
+        '/api/v1/spaces/proj-1/pages/spelling/dictionary/mistyped',
       );
     });
   });

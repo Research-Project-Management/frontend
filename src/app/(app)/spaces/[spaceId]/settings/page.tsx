@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
 
 interface ProjectSettingsRootPageProps {
-  params: Promise<{ projectId: string }>;
+  params: Promise<{ spaceId: string }>;
 }
 
 export default async function ProjectSettingsRootPage({
   params,
 }: ProjectSettingsRootPageProps) {
-  const { projectId } = await params;
-  redirect(`/projects/${encodeURIComponent(projectId)}/settings/general`);
+  const { spaceId } = await params;
+  redirect(`/spaces/${encodeURIComponent(spaceId)}/settings/general`);
 }

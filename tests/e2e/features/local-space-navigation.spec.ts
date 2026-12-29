@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 const API_URL = 'http://127.0.0.1:18300';
 
-const personalRoutes = ['/home', '/projects', '/work-items', '/milestones', '/drafts', '/stickies', '/pages', '/writing', '/library', '/experiments', '/your-work', '/ai', '/chat'];
+const personalRoutes = ['/home', '/spaces', '/work-items', '/milestones', '/drafts', '/stickies', '/pages', '/writing', '/library', '/experiments', '/your-work', '/ai', '/chat'];
 const settingsRouteSuffixes = ['settings/general', 'settings/states', 'settings/labels', 'settings/approvals', 'archives', 'closeout'];
 
 test.describe('Local space navigation matrix', () => {
@@ -48,7 +48,7 @@ test.describe('Local space navigation matrix', () => {
 
   test.afterAll(async () => {
     if (cleanupToken && cleanupProjectId) {
-      await fetch(`${API_URL}/api/v1/projects/${cleanupProjectId}`, {
+      await fetch(`${API_URL}/api/v1/spaces/${cleanupProjectId}/project`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${cleanupToken}` },
       });
@@ -81,14 +81,14 @@ test.describe('Local space navigation matrix', () => {
     test.setTimeout(120_000);
     const { token, projectId } = await createNavigationUserAndProject();
     await authenticatePage(page, token);
-    const response = await page.goto(`/projects/${projectId}/overview`, { waitUntil: 'domcontentloaded' });
+    const response = await page.goto(`/spaces/${projectId}/overview`, { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
 
     const moduleRoutes = await page.locator('nav[aria-label="Project modules"] a').evaluateAll((links) =>
       links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
     );
     expect(moduleRoutes.length).toBeGreaterThan(0);
-    for (const route of [...moduleRoutes, ...settingsRouteSuffixes.map((suffix) => `/projects/${projectId}/${suffix}`)]) {
+    for (const route of [...moduleRoutes, ...settingsRouteSuffixes.map((suffix) => `/spaces/${projectId}/${suffix}`)]) {
       const routeResponse = await page.goto(route, { waitUntil: 'domcontentloaded' });
       expect(routeResponse?.status(), route).toBe(200);
       await expect(page.getByText('Project context is required to enforce project permissions')).toHaveCount(0);

@@ -74,28 +74,10 @@
   "src/features/library/ui/topbar/LibraryTopbar.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/settings/pages/LabelPage.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/settings/pages/StatePage.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/filters/FilterDropdown.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/projects/project-id/work-items/components/views/TimelineView.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/work-items/components/views/table/RowItem.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/projects/project-id/work-items/hooks/use-crud.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/pages/WorkItemPage.tsx": {
     "over-600-loc": 1
   },
   "src/features/projects/shell/components/project/CreateProjectModal.tsx": {

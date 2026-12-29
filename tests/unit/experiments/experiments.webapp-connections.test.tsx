@@ -53,14 +53,14 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
     expect(screen.getByText('Completed Work items')).toBeTruthy();
     expect(screen.getByText('6')).toBeTruthy();
     const link = screen.getByText('Total Work items').closest('a');
-    expect(link?.getAttribute('href')).toBe('/projects/proj-123/work-items');
+    expect(link?.getAttribute('href')).toBe('/spaces/proj-123/work-items');
   });
 
   it('detects and renders rich ExperimentRunAttachmentCard in Chat messages with summary metrics and deep link', () => {
     const attachment = {
       id: 'exp-run-r42',
       name: 'DeiT-Base-CosineLR',
-      url: '/projects/proj-123/experiments?runId=r42',
+      url: '/spaces/proj-123/experiments?runId=r42',
       type: 'experiment_run',
       mimeType: 'application/x-flux-experiment-run',
       experimentRun: {
@@ -89,7 +89,7 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
     render(<ExperimentRunAttachmentCard attachment={attachment} />);
 
     const card = screen.getByTestId('chat-experiment-run-card');
-    expect(card.getAttribute('href')).toBe('/projects/proj-123/experiments?runId=r42');
+    expect(card.getAttribute('href')).toBe('/spaces/proj-123/experiments?runId=r42');
     expect(screen.getByText('DeiT-Base-CosineLR')).toBeTruthy();
     expect(screen.getByText('EXP-7 · val_acc 0.9482')).toBeTruthy();
   });
@@ -206,7 +206,7 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
       compareRunIds: ['r-base', 'r-cand'],
       selectedRunIds: new Set<string>(),
     });
-    const aiCtx = readActiveExperimentsTurnContext('/projects/proj-1/experiments', 'proj-1');
+    const aiCtx = readActiveExperimentsTurnContext('/spaces/proj-1/experiments', 'proj-1');
     expect(aiCtx).toMatchObject({
       scope: 'project',
       active_view: 'compare-runs',

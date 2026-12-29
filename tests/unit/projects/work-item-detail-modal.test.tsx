@@ -29,7 +29,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/projects/proj-1/work-items',
+  usePathname: () => '/spaces/proj-1/work-items',
 }));
 
 vi.mock('@/features/auth/hooks/use-auth', () => ({
@@ -341,7 +341,7 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     );
 
     const pageLink = screen.getByRole('link', { name: 'Methodology Draft' });
-    expect(pageLink.getAttribute('href')).toBe('/projects/proj-1/writing/pg-42');
+    expect(pageLink.getAttribute('href')).toBe('/spaces/proj-1/writing/pg-42');
     expect(screen.getByText('Attention Is All You Need')).toBeTruthy();
     expect(screen.getByText('@vaswani2017')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'GitHub Repo' })).toBeTruthy();

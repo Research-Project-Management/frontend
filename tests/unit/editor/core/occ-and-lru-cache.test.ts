@@ -341,7 +341,7 @@ describe('Khối 2 / Tầng 1 — OCC & UTF-8 LRU Cache', () => {
       expect(usePageStore.getState().getActiveDocumentTitle()).toBe('appendix.tex');
 
       pageStore.setHierarchy({
-        projectId: 'proj-omega',
+        spaceId: 'proj-omega',
         rootPageId: 'page-main-entry',
         activeDocId: 'file-sub-section',
       });

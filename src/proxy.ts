@@ -4,7 +4,7 @@ import { isTokenValid, getSafeRedirectUrl } from '@/shared/utils/auth-token.util
 
 const PROTECTED_PREFIXES = [
   '/home',
-  '/projects',
+  '/spaces',
   '/work-items',
   '/milestones',
   '/onboarding',

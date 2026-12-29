@@ -20,6 +20,7 @@ const {
   mockProjectsList: [
     {
       id: 'proj-alpha',
+      spaceId: 'proj-alpha',
       name: 'Alpha Lab',
       identifier: 'ALPH',
       avatar: null,
@@ -28,6 +29,7 @@ const {
     },
     {
       id: 'proj-beta',
+      spaceId: 'proj-beta',
       name: 'Beta Paper',
       identifier: 'BETA',
       avatar: null,
@@ -200,9 +202,9 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
 
     // Switch to Project Space and verify project-scoped commands
     act(() => {
-      useSpaceStore.getState().setProjectSpace({ id: 'proj-alpha', name: 'Alpha Lab' });
+      useSpaceStore.getState().setProjectSpace({ spaceId: 'proj-alpha', name: 'Alpha Lab' });
     });
-    globalThis.__globalNavigation.pathname = '/projects/proj-alpha/overview';
+    globalThis.__globalNavigation.pathname = '/spaces/proj-alpha/overview';
 
     act(() => {
       emitAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH);
@@ -219,15 +221,15 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
 
     fireEvent.click(screen.getByText('New work item'));
     expect(globalThis.__globalNavigation.router.push).toHaveBeenCalledWith(
-      '/projects/proj-alpha/work-items?create=1',
+      '/spaces/proj-alpha/work-items?create=1',
     );
   });
 
   it('supports drill-down sub-views for Projects, Milestones, Theme, Timezone and Backspace/Escape back navigation', async () => {
     act(() => {
-      useSpaceStore.getState().setProjectSpace({ id: 'proj-alpha', name: 'Alpha Lab' });
+      useSpaceStore.getState().setProjectSpace({ spaceId: 'proj-alpha', name: 'Alpha Lab' });
     });
-    globalThis.__globalNavigation.pathname = '/projects/proj-alpha/overview';
+    globalThis.__globalNavigation.pathname = '/spaces/proj-alpha/overview';
     globalThis.__globalNavigation.params = { projectId: 'proj-alpha' };
 
     renderPalette();
@@ -265,7 +267,7 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
       spaceName: 'Beta Paper',
     });
     expect(globalThis.__globalNavigation.router.push).toHaveBeenCalledWith(
-      '/projects/proj-beta/overview',
+      '/spaces/proj-beta/overview',
     );
   });
 
@@ -282,13 +284,13 @@ describe('GlobalCommandPalette & Topbar Search Redesign', () => {
           category: 'work-items',
           title: 'Write theme ablation section',
           badge: 'ALPH-12',
-          href: '/projects/proj-alpha/work-items?itemId=ALPH-12',
+          href: '/spaces/proj-alpha/work-items?itemId=ALPH-12',
           score: 80,
         },
       ]);
 
     act(() => {
-      useSpaceStore.getState().setProjectSpace({ id: 'proj-alpha', name: 'Alpha Lab' });
+      useSpaceStore.getState().setProjectSpace({ spaceId: 'proj-alpha', name: 'Alpha Lab' });
     });
 
     renderPalette();

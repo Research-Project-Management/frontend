@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/projects/proj-1',
+  usePathname: () => '/spaces/proj-1',
 }));
 
 describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {

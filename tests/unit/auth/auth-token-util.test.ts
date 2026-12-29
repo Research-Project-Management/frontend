@@ -52,7 +52,7 @@ describe('auth-token.util', () => {
 
     it('allows valid internal application paths', () => {
       expect(getSafeRedirectUrl('/home', '/home')).toBe('/home');
-      expect(getSafeRedirectUrl('/projects/123', '/home')).toBe('/projects/123');
+      expect(getSafeRedirectUrl('/spaces/123/overview', '/home')).toBe('/spaces/123/overview');
       expect(getSafeRedirectUrl('/settings/profile', '/home')).toBe('/settings/profile');
     });
   });

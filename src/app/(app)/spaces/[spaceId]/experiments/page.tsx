@@ -3,8 +3,8 @@ import { ExperimentsPage } from '@/features/experiments';
 export default async function ProjectExperimentsRoutePage({
   params,
 }: {
-  params: Promise<{ projectId: string }>;
+  params: Promise<{ spaceId: string }>;
 }) {
-  const { projectId } = await params;
-  return <ExperimentsPage projectId={projectId} />;
+  const { spaceId } = await params;
+  return <ExperimentsPage spaceId={spaceId} />;
 }

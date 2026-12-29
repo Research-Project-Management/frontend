@@ -58,6 +58,45 @@ export function isTokenValid(
 }
 
 /**
+ * Extracts the authenticated user ID (`sub` or `id`) from a JWT payload.
+ * Returns null if the token is missing, malformed, or lacks a string subject.
+ */
+export function getTokenSubject(token: string | null | undefined): string | null {
+  if (!token || typeof token !== 'string') return null;
+  const trimmed = token.trim();
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) return null;
+
+  try {
+    const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padLength = (4 - (payloadBase64.length % 4)) % 4;
+    const padded = payloadBase64 + '='.repeat(padLength);
+
+    const decodedStr =
+      typeof atob === 'function'
+        ? atob(padded)
+        : typeof Buffer !== 'undefined'
+          ? Buffer.from(padded, 'base64').toString('utf-8')
+          : null;
+
+    if (!decodedStr) return null;
+    const payload = JSON.parse(decodedStr) as { sub?: unknown; id?: unknown } | null;
+    if (!payload || typeof payload !== 'object') return null;
+
+    const candidate =
+      typeof payload.sub === 'string' && payload.sub.trim()
+        ? payload.sub.trim()
+        : typeof payload.id === 'string' && payload.id.trim()
+          ? payload.id.trim()
+          : null;
+    return candidate;
+  } catch (_err) {
+    // Malformed JWT payload — treat as no subject
+    return null;
+  }
+}
+
+/**
  * Validates and sanitizes internal redirect URLs.
  * Rejects external URLs, protocol-relative URLs (//), and auth entry loop paths.
  */

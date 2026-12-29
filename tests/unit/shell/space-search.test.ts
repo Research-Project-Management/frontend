@@ -110,7 +110,7 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
     expect(aborted).toBe(true);
   });
 
-  it('builds /library?item= links in both Personal and Project Space without /projects/:id/library 404s (P1)', async () => {
+  it('builds /library?item= links in both Personal and Project Space without /spaces/:spaceId/library 404s (P1)', async () => {
     const getAllSpy = vi.spyOn(ItemsService, 'getAll').mockResolvedValue({
       items: [
         {

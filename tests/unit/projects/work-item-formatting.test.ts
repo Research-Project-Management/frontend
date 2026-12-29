@@ -110,7 +110,7 @@ describe('Work-Item Information Formatting Standards', () => {
       expect(sanitizeExternalHref('//evil.example.com/phish')).toBeNull();
       expect(sanitizeExternalHref('https://arxiv.org/abs/2401.00001')).toBe('https://arxiv.org/abs/2401.00001');
       expect(sanitizeExternalHref('mailto:lab@example.edu')).toBe('mailto:lab@example.edu');
-      expect(sanitizeExternalHref('/projects/123')).toBe('/projects/123');
+      expect(sanitizeExternalHref('/spaces/123/overview')).toBe('/spaces/123/overview');
     });
   });
 });

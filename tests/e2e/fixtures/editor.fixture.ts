@@ -207,7 +207,7 @@ export async function setupEditorApiMocks(page: Page) {
     });
   });
 
-  await page.route(/\/projects\/proj-academic-001(\?.*)?$/, async (route) => {
+  await page.route(/\/spaces\/proj-academic-001\/project(\?.*)?$/, async (route) => {
     if (isStaticAsset(route.request().url())) return route.continue();
     await route.fulfill({
       status: 200,

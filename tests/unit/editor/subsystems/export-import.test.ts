@@ -339,7 +339,7 @@ describe('Editor Archive Export & Import Pipeline', () => {
       );
 
       expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-        '/spaces/proj-1/files?name=diagram.png&pageId=page-1',
+        '/api/v1/spaces/proj-1/pages/files?name=diagram.png&pageId=page-1',
       );
       expect(uploadedWithProject.url).toContain('/spaces/proj-1/files/file-1');
 
@@ -351,7 +351,7 @@ describe('Editor Archive Export & Import Pipeline', () => {
         undefined,
       );
       expect(String(fetchSpy.mock.calls[1]?.[0])).toContain(
-        '/spaces/page-standalone/files?name=diagram.png&pageId=page-standalone',
+        '/api/v1/spaces/page-standalone/pages/files?name=diagram.png&pageId=page-standalone',
       );
       expect(standaloneItem.id).toBe('file-2');
       expect(standaloneItem.nodeId).toBe('node-2');

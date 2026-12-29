@@ -167,17 +167,19 @@ describe('Web BFF Frontend Hydration', () => {
       },
     };
 
-    const apiGetSpy = vi.spyOn(api, 'apiGet').mockResolvedValueOnce(envelope);
+    const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockResolvedValueOnce(envelope);
     const fetched = await fetchWebExperimentsBootstrap('personal', { limit: 100 });
-    expect(apiGetSpy).toHaveBeenCalledWith(
+    expect(apiFetchSpy).toHaveBeenCalledWith(
       '/api/v1/bff/web/spaces/personal/experiments-bootstrap',
+      'GET',
+      undefined,
       {
         params: { limit: '100' },
         signal: undefined,
       },
     );
     expect(fetched.data.spaceId).toBe('user-1');
-    apiGetSpy.mockRestore();
+    apiFetchSpy.mockRestore();
 
     hydrateExperimentsBootstrapCache(queryClient, 'personal', envelope);
 

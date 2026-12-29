@@ -40,7 +40,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
       expect(href).not.toContain('/projects/');
     });
 
-    it('routes project-scoped writing to /projects/:projectId/writing/:pageId and extracts mainFile object id', () => {
+    it('routes project-scoped writing to /spaces/:spaceId/writing/:pageId and extracts mainFile object id', () => {
       const href = buildPageEditorHref(
         {
           id: 'page-proj-1',
@@ -51,7 +51,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         'proj-alpha',
       );
 
-      expect(href).toContain('/projects/proj-alpha/writing/page-proj-1');
+      expect(href).toContain('/spaces/proj-alpha/writing/page-proj-1');
       expect(href).toContain('doc-main-2');
     });
 
@@ -62,7 +62,7 @@ describe('Pages Feature — URL Routing & Experiment Sync Badge', () => {
         fileId: 'file-1',
       });
 
-      expect(href).toContain('/projects/proj-xyz/writing/page-99');
+      expect(href).toContain('/spaces/proj-xyz/writing/page-99');
       expect(href).toContain('file-1');
     });
   });

@@ -4,7 +4,7 @@
  * Client-side LaTeX error remediation and AI authoring helpers.
  */
 
-import { apiPost } from '@/shared/lib/api';
+import { contractPostPath } from '@/shared/lib/contract-api';
 import { getSdkPageScopeState } from './scope-port';
 import {
   fixLatexError,
@@ -25,10 +25,16 @@ interface SyncChatResponseDto {
     summary?: string;
     blocks?: Array<{ content?: string }>;
   };
+  data?: {
+    response?: {
+      summary?: string;
+      blocks?: Array<{ content?: string }>;
+    };
+  };
 }
 
 function extractSyncChatText(res: SyncChatResponseDto | null | undefined): string {
-  const envelope = res?.response;
+  const envelope = res?.response ?? res?.data?.response;
   if (!envelope) return '';
   const blockText = envelope.blocks
     ?.map((block) => (typeof block?.content === 'string' ? block.content : ''))
@@ -134,7 +140,7 @@ async function executeSyncLatexPrompt(params: {
       ]
     : undefined;
 
-  const res = await apiPost<SyncChatResponseDto>('/api/v1/ai/chat/sync', {
+  const res = await contractPostPath('/api/v1/ai/chat/sync', {}, {
     spaceId,
     ...(pageId ? { pageId } : {}),
     ephemeral: true,
@@ -157,7 +163,7 @@ async function executeSyncLatexPrompt(params: {
           },
         }
       : {}),
-  });
+  } as never) as SyncChatResponseDto;
 
   const rawContent = extractSyncChatText(res);
 
@@ -228,9 +234,7 @@ export async function suggestLatexFix(
   ].filter(Boolean);
 
   try {
-    const res = await apiPost<SyncChatResponseDto>(
-      '/api/v1/ai/chat/sync',
-      {
+    const res = await contractPostPath('/api/v1/ai/chat/sync', {}, {
         spaceId,
         ...(pageId ? { pageId } : {}),
         ephemeral: true,
@@ -246,12 +250,10 @@ export async function suggestLatexFix(
             content: promptLines.join('\n'),
           },
         ],
-      },
-      {
+      } as never, {
         timeout: 15_000,
         silent: true,
-      },
-    );
+      }) as SyncChatResponseDto;
 
     const parsed = parseJsonRecordFromAiResponse(extractSyncChatText(res));
     if (!parsed) {

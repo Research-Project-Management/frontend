@@ -78,9 +78,9 @@ export interface ConversationItem {
   name: string;
   topic?: string | null;
   avatar?: string | null;
-  projectId?: string | null;
-  projectName?: string | null;
-  projectIdentifier?: string | null;
+  spaceId?: string | null;
+  spaceName?: string | null;
+  spaceIdentifier?: string | null;
   isDefault?: boolean;
   otherUser?: ChatUser | null;
   memberCount?: number;

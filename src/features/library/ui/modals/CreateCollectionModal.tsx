@@ -158,7 +158,7 @@ export default function CreateCollectionModal({
                 aria-describedby={
                   errors.name ? "collection-name-error" : undefined
                 }
-                className="h-8 text-13 text-foreground bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md border-border placeholder:text-muted-foreground"
+                className="h-8 bg-background"
                 {...register("name")}
               />
               {errors.name && (

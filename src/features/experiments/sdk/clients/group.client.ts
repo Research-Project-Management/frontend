@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 import type {
   CreateGroupPayload,
   DeletionImpactInfo,
@@ -11,56 +12,73 @@ import type {
 } from '../../types/group.types';
 import type { AcmDomainSpec } from '../../types/run.types';
 
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiments`;
-
 export const groupClient = {
   list(spaceId: string, includeDeleted = false, paperRefId?: string) {
     const qs = new URLSearchParams();
     if (includeDeleted) qs.set('includeDeleted', 'true');
     if (paperRefId) qs.set('paperRefId', paperRefId);
-    const suffix = qs.toString();
-    return apiGet<ExperimentItem[]>(`${basePath(spaceId)}${suffix ? `?${suffix}` : ''}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments', ExperimentItem[]>(
+      '/api/v1/spaces/{spaceId}/experiments', { spaceId },
+      { params: Object.fromEntries(qs.entries()) },
+    );
   },
   listDomainSpecs(spaceId: string) {
-    return apiGet<AcmDomainSpec[]>(`${basePath(spaceId)}/domains`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/domains', AcmDomainSpec[]>(
+      '/api/v1/spaces/{spaceId}/experiments/domains', { spaceId },
+    );
   },
   getById(spaceId: string, id: string) {
-    return apiGet<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/{id}', ExperimentItem>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}', { spaceId, id },
+    );
   },
   create(spaceId: string, body: CreateGroupPayload) {
-    return apiPost<ExperimentItem>(basePath(spaceId), body);
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiments', ExperimentItem>(
+      '/api/v1/spaces/{spaceId}/experiments', { spaceId }, body as ApiSchema<'CreateExperimentDto'>,
+    );
   },
   update(spaceId: string, id: string, body: UpdateGroupPayload) {
-    return apiPatch<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`, body);
+    return contractPatchPath<'/api/v1/spaces/{spaceId}/experiments/{id}', ExperimentItem>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}', { spaceId, id }, body as ApiSchema<'UpdateExperimentDto'>,
+    );
   },
   remove(spaceId: string, id: string) {
-    return apiDelete<{ deleted: boolean }>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiments/{id}', { deleted: boolean }>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}', { spaceId, id },
+    );
   },
   restore(spaceId: string, id: string) {
-    return apiPost<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}/restore`);
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiments/{id}/restore', ExperimentItem>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}/restore', { spaceId, id }, undefined,
+    );
   },
   hardRemove(spaceId: string, id: string) {
-    return apiDelete<{ deleted: boolean; permanent: boolean }>(
-      `${basePath(spaceId)}/${encodeURIComponent(id)}/permanent`,
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiments/{id}/permanent', { deleted: boolean; permanent: boolean }>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}/permanent', { spaceId, id },
     );
   },
   getImpact(spaceId: string, id: string) {
-    return apiGet<DeletionImpactInfo>(
-      `${basePath(spaceId)}/${encodeURIComponent(id)}/impact`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/{id}/impact', DeletionImpactInfo>(
+      '/api/v1/spaces/{spaceId}/experiments/{id}/impact', { spaceId, id },
     );
   },
   listLibraryPapers(spaceId: string, search?: string) {
-    const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
-    return apiGet<LibraryPaperOption[]>(`${basePath(spaceId)}/library-papers${qs}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/library-papers', LibraryPaperOption[]>(
+      '/api/v1/spaces/{spaceId}/experiments/library-papers', { spaceId },
+      { params: search?.trim() ? { search: search.trim() } : undefined },
+    );
   },
   listWorkItems(spaceId: string, search?: string) {
-    const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
-    return apiGet<ProjectWorkItemOption[]>(`${basePath(spaceId)}/work-items${qs}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/work-items', ProjectWorkItemOption[]>(
+      '/api/v1/spaces/{spaceId}/experiments/work-items', { spaceId },
+      { params: search?.trim() ? { search: search.trim() } : undefined },
+    );
   },
   listWorkItemLinks(spaceId: string, entityId: string) {
-    const qs = `?entityId=${encodeURIComponent(entityId)}`;
-    return apiGet<ExperimentWorkItemLink[]>(`${basePath(spaceId)}/work-item-links${qs}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiments/work-item-links', ExperimentWorkItemLink[]>(
+      '/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId },
+      { params: { entityId } },
+    );
   },
   linkWorkItem(
     spaceId: string,
@@ -72,15 +90,19 @@ export const groupClient = {
       title: string;
     },
   ) {
-    return apiPost<ExperimentWorkItemLink>(`${basePath(spaceId)}/work-item-links`, body);
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiments/work-item-links', ExperimentWorkItemLink>(
+      '/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId }, body as ApiSchema<'LinkExperimentWorkItemDto'>,
+    );
   },
   unlinkWorkItem(spaceId: string, workItemId: string, entityId: string) {
-    const qs = `?workItemId=${encodeURIComponent(workItemId)}&entityId=${encodeURIComponent(entityId)}`;
-    return apiDelete<{ unlinked: boolean }>(`${basePath(spaceId)}/work-item-links${qs}`);
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiments/work-item-links', { unlinked: boolean }>(
+      '/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId },
+      undefined, { params: { workItemId, entityId } },
+    );
   },
   async listExperimentPages(spaceScope: string): Promise<ExperimentPageOption[]> {
-    const res = await apiGet<{ pages?: ExperimentPageOption[] }>(
-      `/api/v1/pages/spaces/${encodeURIComponent(spaceScope)}/docs`,
+    const res = await contractGetPath<'/api/v1/spaces/{spaceId}/pages/docs', { pages?: ExperimentPageOption[] }>(
+      '/api/v1/spaces/{spaceId}/pages/docs', { spaceId: spaceScope },
     );
     return Array.isArray(res?.pages) ? res.pages : [];
   },

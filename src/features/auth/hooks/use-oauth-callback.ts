@@ -8,7 +8,8 @@ import { authKeys } from '../constants/auth.keys';
 import { setCachedUser } from '../services/auth.service';
 import type { AuthUser } from '../types/auth.types';
 import { USER_SETTINGS_QUERY_KEY } from '@/features/onboarding/hooks/use-onboarding-preferences';
-import { apiGet, apiPost, setAuthToken } from "@/shared/lib/api";
+import { contractGetPath, contractPostPath } from "@/shared/lib/contract-api";
+import { setAuthToken } from "@/shared/lib/api";
 import { getErrorMessage } from "@/shared/lib/utils";
 import { getSafeRedirectUrl } from "@/shared/utils/auth-token.util";
 import { STORAGE_KEYS } from "@/config/storage-keys";
@@ -76,9 +77,7 @@ export const useOAuthCallback = () => {
 
       try {
         // Exchange single-use code via POST body (HttpOnly refresh cookie is set automatically)
-        const exchangeData = await apiPost<OAuthExchangeResponse>('/api/v1/auth/oauth/exchange', {
-          code,
-        });
+        const exchangeData = await contractPostPath('/api/v1/auth/oauth/exchange', {}, { code } as never) as OAuthExchangeResponse;
 
         setAuthToken(exchangeData.accessToken);
         const authUser = exchangeData.user;
@@ -109,9 +108,9 @@ export const useOAuthCallback = () => {
             | { settings?: { preferences?: { onboarding?: { completed?: boolean } } } }
             | undefined;
           try {
-            settingsRes = await apiGet<{
+            settingsRes = await contractGetPath('/api/v1/users/settings', {}) as {
               settings?: { preferences?: { onboarding?: { completed?: boolean } } };
-            }>('/api/v1/users/settings');
+            };
           } catch (_err) {
             // Non-blocking: fall back to /home if settings lookup fails
           }

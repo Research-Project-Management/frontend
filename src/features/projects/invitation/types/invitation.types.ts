@@ -7,24 +7,25 @@ export interface ProjectInvitation {
   projectId: string;
   email: string;
   role: ProjectMemberRole;
-  tokenHash: string;
+  /** Never returned by the API; kept optional for compatibility with old cached data. */
+  tokenHash?: string;
   status: InvitationStatus;
   invitedById: string;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
-  project: {
+  project?: {
     id: string;
     name: string;
-    identifier: string;
-    avatar: string | null;
-    description: string | null;
-  };
+    identifier?: string | null;
+    avatar?: string | null;
+    description?: string | null;
+  } | null;
   inviter?: {
     id: string;
     name: string;
-    email: string;
-    avatar: string | null;
+    email?: string | null;
+    avatar?: string | null;
   } | null;
 }
 

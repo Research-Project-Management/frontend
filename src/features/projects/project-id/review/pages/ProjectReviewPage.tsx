@@ -20,7 +20,8 @@ import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ApprovalService } from '../../settings/services/approval.service';
 
 export default function ProjectReviewPage() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const { spaceId } = useParams<{ spaceId: string }>();
+  const projectId = spaceId;
   const queryClient = useQueryClient();
   const [view, setView] = useState<'pending' | 'decided'>('pending');
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});

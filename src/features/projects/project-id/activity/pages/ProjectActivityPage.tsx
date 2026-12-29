@@ -45,8 +45,8 @@ const ENTITY_TYPE_OPTIONS = [
 const PAGE_SIZE = 25;
 
 export function ProjectActivityPage() {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = params?.projectId ?? '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = params?.spaceId ?? '';
 
   const [entityTypes, setEntityTypes] = useState<string[]>([]);
   const [actorIds, setActorIds] = useState<string[]>([]);

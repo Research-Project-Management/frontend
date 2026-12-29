@@ -29,7 +29,7 @@ export function RecentAssetsCard({
       id: `writing-${page.id}`,
       kind: 'writing' as const,
       title: page.title || 'Untitled',
-      href: `/projects/${projectId}/writing/${page.id}`,
+      href: `/spaces/${projectId}/writing/${page.id}`,
       updatedAt: page.updatedAt,
     }));
     const libraryItems = recentLibraryItems.map((item) => ({
@@ -49,7 +49,7 @@ export function RecentAssetsCard({
   }, [filter, projectId, recentLibraryItems, recentPages]);
 
   const viewAllHref =
-    filter === 'library' ? '/library' : `/projects/${projectId}/writing`;
+    filter === 'library' ? '/library' : `/spaces/${projectId}/writing`;
 
   return (
     <section

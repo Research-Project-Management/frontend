@@ -379,10 +379,9 @@ export function CollectionContextMenu({
 }: CollectionContextMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
-  const isNodeProjectScope =
-    Boolean(node.projectId) || (node.projectId === undefined && isProjectSpace);
+  const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
   const nodeSpaceId: string =
-    node.projectId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
+    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
 
   const validMoveTargets = useMemo(() => {
@@ -451,10 +450,9 @@ export function CollectionRightClickMenu({
 }: CollectionContextMenuProps & { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
-  const isNodeProjectScope =
-    Boolean(node.projectId) || (node.projectId === undefined && isProjectSpace);
+  const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
   const nodeSpaceId: string =
-    node.projectId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
+    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
 
   const validMoveTargets = useMemo(() => {

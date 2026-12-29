@@ -32,7 +32,7 @@ export default function Topbar() {
   return (
     <nav
       aria-label='App Header Navigation'
-      className='relative flex h-11 max-h-11 w-full shrink-0 items-center justify-between bg-muted px-2.5 sm:px-3 select-none gap-2'
+      className='md:hidden relative flex h-11 max-h-11 w-full shrink-0 items-center justify-between bg-muted px-2.5 sm:px-3 select-none gap-2'
     >
       {/* Left: Space Switcher (Personal Space vs Project Spaces) */}
       <div
@@ -42,8 +42,8 @@ export default function Topbar() {
         <SpaceSwitcher />
       </div>
 
-      {/* Center: Search box mathematically centered on desktop, fluid on mobile */}
-      <div className='flex-1 min-w-[76px] max-w-[200px] sm:max-w-[300px] md:max-w-[340px] lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:w-full lg:px-4 pointer-events-none'>
+      {/* Center: Mobile Search box (desktop uses Sidebar rail Search button) */}
+      <div className='flex-1 min-w-[76px] max-w-[200px] sm:max-w-[300px] pointer-events-none'>
         <Button variant="ghost"
           type='button'
           onClick={() => emitAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH)}

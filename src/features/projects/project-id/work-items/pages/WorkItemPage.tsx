@@ -1,5 +1,4 @@
 'use client';
-
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Topbar from '@/features/projects/project-id/work-items/components/layout/Topbar';
@@ -29,7 +28,6 @@ import type {
   ItemMutationInput,
   Priority,
 } from '@/features/projects/project-id/work-items/types/item.types';
-import { Button } from '@/shared/components/ui/button';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   WorkspaceRowListSkeleton,
@@ -38,14 +36,12 @@ import {
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { WorkItemsIcon } from '@/shared/components/icons';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
-
+import { WorkItemPageView } from './WorkItemPageView';
 export interface WorkItemPageProps {
   spaceId?: string;
   isReadOnly?: boolean;
 }
-
 const EMPTY_ITEMS: Item[] = [];
-
 export function WorkItemPage({
   spaceId: propSpaceId,
   isReadOnly: propIsReadOnly,
@@ -54,20 +50,17 @@ export function WorkItemPage({
   const { user: currentUser } = useAuth();
   const searchParams = useSearchParams();
   const params = useParams() as {
-    projectId?: string;
+    spaceId?: string;
   };
-  const projectId = propSpaceId || params.projectId || '';
+  const resolvedSpaceId = propSpaceId || params.spaceId || '';
+  const projectId = resolvedSpaceId;
   const isReadOnly = propIsReadOnly ?? false;
-
-  // ── 1. Data Domain Layer (useProject) ──────────────────────────────────────
   const [serverQueryParams, setServerQueryParams] = useState<Record<string, string | string[]>>({});
   const { state: projectState, actions: projectActions } = useProject({
-    projectId,
+    projectId: resolvedSpaceId,
     params: serverQueryParams,
   });
-
   useRealtimeItems({ projectId, enabled: Boolean(projectId) && projectId !== 'personal' });
-
   const {
     items: projectItems,
     columns,
@@ -80,25 +73,20 @@ export function WorkItemPage({
     error,
   } = projectState;
   const allItems = projectItems || EMPTY_ITEMS;
-
-  // ── 2. Multi-select & Bulk Operations ──────────────────────────────────────
   const bulkDeleteMutation = useBulkDelete();
   const displayItems = allItems;
-
   const {
     selectedIds,
     toggleSelect: handleToggleSelect,
     selectAll: handleSelectAll,
     clearSelection: handleClearSelection,
   } = useItemSelection();
-
   const handleBulkUpdate = useCallback(
     (data: Record<string, unknown>) => {
       if (selectedIds.length === 0) return;
       projectActions
         .bulk({
           workItemIds: selectedIds,
-          ids: selectedIds,
           data,
           spaceId: projectId,
         })
@@ -106,33 +94,27 @@ export function WorkItemPage({
           handleClearSelection();
         })
         .catch((_err) => {
-          // Handled by bulk mutation hook
         });
     },
     [selectedIds, projectId, projectActions, handleClearSelection]
   );
-
   const handleBulkUpdateState = useCallback((columnId: string) => handleBulkUpdate({ columnId }), [handleBulkUpdate]);
   const handleBulkUpdatePriority = useCallback((priority: Priority) => handleBulkUpdate({ priority }), [handleBulkUpdate]);
   const handleBulkUpdateAssignee = useCallback((assigneeId: string | null) => handleBulkUpdate({ assigneeId }), [handleBulkUpdate]);
   const handleBulkUpdateDueDate = useCallback((dueDate: string | null) => handleBulkUpdate({ dueDate }), [handleBulkUpdate]);
   const handleBulkAddLabel = useCallback((labelId: string) => handleBulkUpdate({ addLabel: labelId }), [handleBulkUpdate]);
-
   const handleBulkDelete = useCallback(() => {
     if (selectedIds.length === 0) return;
     bulkDeleteMutation.mutate(
-      { workItemIds: selectedIds, ids: selectedIds, spaceId: projectId },
+      { workItemIds: selectedIds, spaceId: projectId },
       { onSuccess: handleClearSelection }
     );
   }, [selectedIds, bulkDeleteMutation, projectId, handleClearSelection]);
-
-  // ── 3. View & Filter Presentation Layer (useTopbar) ────────────────────────
   const { state: topbarState, actions: topbarActions } = useTopbar({
     items: displayItems,
     columns,
     members,
   });
-
   const {
     viewMode,
     selectedColumnIds,
@@ -147,28 +129,23 @@ export function WorkItemPage({
     filters,
     serverQueryParams: nextServerQueryParams,
   } = topbarState;
-
   useEffect(() => {
     const nextSerialized = JSON.stringify(nextServerQueryParams);
     const hasSearch = Boolean(nextServerQueryParams.search);
     const delayMs = hasSearch ? 250 : 0;
-
     const timer = window.setTimeout(() => {
       setServerQueryParams((prev) =>
         JSON.stringify(prev) === nextSerialized ? prev : nextServerQueryParams,
       );
     }, delayMs);
-
     return () => {
       window.clearTimeout(timer);
     };
   }, [nextServerQueryParams]);
-
   const activeFilteredItems: Item[] = useMemo(
     () => filteredItems || EMPTY_ITEMS,
     [filteredItems]
   );
-
   const {
     setViewMode,
     setSelectedColumnIds,
@@ -188,8 +165,6 @@ export function WorkItemPage({
     updateDisplayProperty,
     setDisplayOpen,
   } = topbarActions;
-
-  // ── 4. Dynamic GroupBy & Column Bucketing Adapter ───────────────────────────
   const {
     effectiveGroupBy,
     itemsByColumnId,
@@ -203,8 +178,6 @@ export function WorkItemPage({
     viewMode,
     displayOptions,
   });
-
-  // ── 5. Unified Modal State & Keyboard Shortcuts ────────────────────────────
   const [modal, setModal] = useState<ModalState>({ type: 'idle' });
   const modalRef = useRef<ModalState>(modal);
   modalRef.current = modal;
@@ -220,7 +193,6 @@ export function WorkItemPage({
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
   }, [searchParams, router, pathname]);
-
   const activeModal = useMemo<ModalState>(() => {
     if (modal.type !== 'detail' || !modal.item?.id) return modal;
     const liveItem = allItems.find((i) => i.id === modal.item.id);
@@ -233,7 +205,6 @@ export function WorkItemPage({
       },
     };
   }, [modal, allItems]);
-
   useEffect(() => {
     if (isReadOnly) return undefined;
     const handleOpenModal = () => {
@@ -249,12 +220,10 @@ export function WorkItemPage({
         },
       });
     };
-
     if (searchParams.get('create') === '1' && columns.length > 0) {
       handleOpenModal();
       router.replace(pathname);
     }
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.key.toLowerCase() === 'c' &&
@@ -269,7 +238,6 @@ export function WorkItemPage({
         handleOpenModal();
       }
     };
-
     const offOpenModal = onAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL, handleOpenModal);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -277,8 +245,6 @@ export function WorkItemPage({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [columns, isReadOnly, searchParams, pathname, router]);
-
-  // Deep link auto-open via ?itemId= or ?item=
   useEffect(() => {
     const requestedItemId = searchParams.get('itemId') || searchParams.get('item');
     if (!requestedItemId) {
@@ -286,20 +252,17 @@ export function WorkItemPage({
       return undefined;
     }
     if (handledDeepLinkIdRef.current === requestedItemId) return undefined;
-
     const matchedItem = allItems.find(
       (item) =>
         item.id === requestedItemId ||
         (item.identifier && item.identifier.toLowerCase() === requestedItemId.toLowerCase())
     );
-
     if (matchedItem) {
       handledDeepLinkIdRef.current = requestedItemId;
       setModal({ type: 'detail', item: matchedItem });
       return undefined;
     }
     if (isLoading || !projectId) return undefined;
-
     let cancelled = false;
     handledDeepLinkIdRef.current = requestedItemId;
     void fetchWorkItemById(requestedItemId)
@@ -307,14 +270,11 @@ export function WorkItemPage({
         if (!cancelled && item) setModal({ type: 'detail', item });
       })
       .catch((_err) => {
-        // Ignore deep-link lookup failure when item does not exist or access is denied
       });
     return () => {
       cancelled = true;
     };
   }, [searchParams, allItems, isLoading, projectId]);
-
-  // ── 6. Action Handlers ─────────────────────────────────────────────────────
   const handleOpenAddDialog = useCallback((
     columnIdOrOptions: string | { columnId?: string; title?: string; dueDate?: string; lane?: { subGroupBy?: string; laneId?: string } },
     titleArg?: string,
@@ -324,15 +284,12 @@ export function WorkItemPage({
     const title = typeof columnIdOrOptions === 'object' ? columnIdOrOptions.title : titleArg;
     const dueDate = typeof columnIdOrOptions === 'object' ? columnIdOrOptions.dueDate : (typeof extraArg === 'string' ? extraArg : undefined);
     const swimlaneData = typeof columnIdOrOptions === 'object' ? columnIdOrOptions.lane : (typeof extraArg === 'object' ? extraArg : undefined);
-
     const defaultCol = columns.find((c) => c.isDefault) || columns[0];
     const defaultColumnId = defaultCol ? resolveStateId(defaultCol) : 'backlog';
     if (!targetColumnId) targetColumnId = defaultColumnId;
-
     let targetPriority: Priority = 'none';
     let targetAssigneeId: string | null = null;
     let targetLabels: string[] | undefined;
-
     if (effectiveGroupBy === 'priority') {
       targetPriority = (targetColumnId === 'none' ? 'none' : targetColumnId) as Priority;
       targetColumnId = defaultColumnId;
@@ -345,7 +302,6 @@ export function WorkItemPage({
     } else if (effectiveGroupBy === 'createdBy') {
       targetColumnId = defaultColumnId;
     }
-
     if (swimlaneData?.subGroupBy && swimlaneData?.laneId) {
       if (swimlaneData.subGroupBy === 'priority') {
         targetPriority = (swimlaneData.laneId === 'none' ? 'none' : swimlaneData.laneId) as Priority;
@@ -355,7 +311,6 @@ export function WorkItemPage({
         targetLabels = swimlaneData.laneId === '__no_label__' ? [] : [swimlaneData.laneId];
       }
     }
-
     const trimmedTitle = title?.trim();
     if (trimmedTitle) {
       if (projectState.isSaving) return;
@@ -370,7 +325,6 @@ export function WorkItemPage({
       });
       return;
     }
-
     setModal({
       type: 'create',
       initialData: {
@@ -383,11 +337,9 @@ export function WorkItemPage({
       },
     });
   }, [columns, effectiveGroupBy, projectState.isSaving, projectActions, projectId]);
-
   const handleOpenEditDialog = useCallback((card: Item) => {
     setModal({ type: 'detail', item: card });
   }, []);
-
   const handleMoveCard = useCallback((
     workItemId: string,
     newColumnId: string,
@@ -395,7 +347,6 @@ export function WorkItemPage({
     sourceColumnId?: string,
   ) => {
     if (!workItemId || !newColumnId) return;
-
     const targetItem = displayItems.find((i) => i.id === workItemId);
     const updates = buildGroupMoveUpdates(
       effectiveGroupBy,
@@ -405,7 +356,6 @@ export function WorkItemPage({
       sourceColumnId,
     );
     if (!updates) return;
-
     if (effectiveGroupBy !== 'state' || Object.keys(updates).length > 1) {
       projectActions.update({
         id: workItemId,
@@ -420,7 +370,6 @@ export function WorkItemPage({
       });
     }
   }, [effectiveGroupBy, projectActions, projectId, displayItems]);
-
   const handleReorderCard = useCallback((
     workItemId: string,
     newColumnId: string,
@@ -428,9 +377,7 @@ export function WorkItemPage({
     sourceColumnId?: string,
   ) => {
     if (!workItemId) return;
-
     const targetItem = displayItems.find((i) => i.id === workItemId);
-
     if (effectiveGroupBy === 'none') {
       if (targetItem) {
         projectActions.reorder({
@@ -442,12 +389,10 @@ export function WorkItemPage({
       }
       return;
     }
-
     if (effectiveGroupBy !== 'state') {
       const currentBuckets = targetItem ? getItemBucketKeys(targetItem, effectiveGroupBy, labelMap) : [];
       const effectiveSource = sourceColumnId || currentBuckets[0] || '';
       if (targetItem && effectiveSource === newColumnId) {
-        // Same-group reorder: preserve rank ordering via reorder endpoint
         projectActions.reorder({
           id: workItemId,
           columnId: targetItem.columnId,
@@ -456,7 +401,6 @@ export function WorkItemPage({
         });
         return;
       }
-
       const updates = buildGroupMoveUpdates(
         effectiveGroupBy,
         newColumnId,
@@ -474,7 +418,6 @@ export function WorkItemPage({
         return;
       }
     }
-
     projectActions.reorder({
       id: workItemId,
       columnId: newColumnId,
@@ -482,10 +425,8 @@ export function WorkItemPage({
       projectId,
     });
   }, [effectiveGroupBy, projectActions, projectId, displayItems, labelMap]);
-
   const handleCreateItem = useCallback(async (formData: ItemMutationInput & { createMore?: boolean }) => {
     if (!formData.title?.trim()) return;
-
     const { createMore, ...restData } = formData;
     const targetProjectId = formData.spaceId || projectId;
     const defaultCol = columns.find((c) => c.isDefault) || columns[0];
@@ -496,15 +437,13 @@ export function WorkItemPage({
       title: formData.title.trim(),
       projectId: targetProjectId,
     };
-
     let result: ({ subItem?: Item; workItem?: Item; item?: Item } & Partial<Item>) | undefined;
     try {
       result = (await projectActions.create(payload)) as {
         subItem?: Item;
         workItem?: Item;
       } & Partial<Item>;
-    } catch (_err) {
-      // Error handled by mutation hook
+    } catch (_err) { // The mutation layer owns the toast/error presentation.
       return;
     }
     const createdItem = result?.subItem || result?.workItem || (result?.id ? (result as Item) : undefined);
@@ -519,28 +458,23 @@ export function WorkItemPage({
       closeModal();
     }
   }, [columns, projectId, projectActions, closeModal]);
-
   const handleSaveCard = useCallback(async (formData: ItemMutationInput, explicitItemId?: string) => {
     const resolvedId =
       explicitItemId ||
       (activeModal.type === 'detail' && activeModal.item.id ? activeModal.item.id : undefined);
     if (!resolvedId) return;
     if (!formData.title?.trim()) return;
-
     const payload = {
       ...formData,
       title: formData.title.trim(),
       projectId,
       id: resolvedId,
     };
-
     try {
       await projectActions.update(payload);
-    } catch (_err) {
-      // Error handled by mutation hook
+    } catch (_err) { // The mutation layer owns the toast/error presentation.
     }
   }, [activeModal, projectId, projectActions]);
-
   const handleDeleteCard = useCallback((targetCard?: Item) => {
     const itemToDelete =
       targetCard?.id
@@ -552,7 +486,6 @@ export function WorkItemPage({
       setModal({ type: 'delete', item: itemToDelete });
     }
   }, [activeModal]);
-
   const handleItemDeleteConfirm = useCallback(() => {
     if (modal.type === 'delete' && modal.item?.id) {
       projectActions.delete({ id: modal.item.id, projectId }).then(() => {
@@ -560,11 +493,9 @@ export function WorkItemPage({
       });
     }
   }, [modal, projectActions, projectId, closeModal]);
-
   const handleDuplicateCard = useCallback((card: Item) => {
     projectActions.duplicate({ projectId, id: card.id });
   }, [projectActions, projectId]);
-
   const handleAssignExistingItemsToDate = useCallback((
     itemIds: string[],
     dueDate: string,
@@ -573,185 +504,91 @@ export function WorkItemPage({
   ) => {
     projectActions.assignItemsToDate(itemIds, dueDate, quiet, startDate);
   }, [projectActions]);
-
   const handleQuickUpdateItem = useCallback(
     (itemId: string, data: Partial<Item>) => {
       projectActions.update({ id: itemId, projectId, ...data });
     },
     [projectActions, projectId],
   );
-
   const handleQuickUpdateItemFromCard = useCallback((item: { id: string } & Partial<Item>) => {
     handleQuickUpdateItem(item.id, item);
   }, [handleQuickUpdateItem]);
-
   const isProjectEmpty = displayItems.length === 0 && !isLoading;
-
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-background">
-      {/* Topbar Filter & Navigation */}
-      <Topbar
-        projectId={projectId}
-        project={project}
-        projectModules={(project as { modules?: string[] } | undefined)?.modules}
-        title="Work Items"
-        Icon={WorkItemsIcon}
-        count={displayItems.length}
-        items={allItems}
-        labels={labels}
-        viewMode={viewMode}
-        onViewChange={setViewMode}
-        columns={columns}
-        selectedColumnIds={selectedColumnIds}
-        onColumnFilterChange={setSelectedColumnIds}
-        onToggleColumn={toggleColumnFilter}
-        assignees={assignees}
-        members={members}
-        selectedAssigneeIds={selectedAssigneeIds}
-        onAssigneeFilterChange={setSelectedAssigneeIds}
-        onToggleAssignee={toggleAssigneeFilter}
-        selectedPriorities={selectedPriorities}
-        onTogglePriority={togglePriorityFilter}
-        dueDateFilter={dueDateFilter}
-        onDueDateFilterChange={setDueDateFilter}
-        onClearAllFilters={clearAllFilters}
-        totalActiveFilters={totalActiveFilters}
-        filters={filters}
-        onToggleFilter={toggleFilterItem}
-        onRemoveFilter={removeFilterItem}
-        displayOptions={displayOptions}
-        onDisplayOptionsChange={setDisplayOptions}
-        onPropertyToggle={updateDisplayProperty}
-        displayOpen={displayOpen}
-        onDisplayOpenChange={setDisplayOpen}
-        onAddItem={() => setModal({ type: 'create' })}
-        isLoading={isLoading}
-        isReadOnly={isReadOnly}
-      />
-
-      {/* Filter Active Pills Bar */}
-      <FilterPillsBar
-        columns={columns}
-        selectedColumnIds={selectedColumnIds}
-        onRemoveColumn={removeColumnFilter}
-        assignees={assignees}
-        selectedAssigneeIds={selectedAssigneeIds}
-        onRemoveAssignee={removeAssigneeFilter}
-        selectedPriorities={selectedPriorities}
-        onRemovePriority={removePriorityFilter}
-        dueDateFilter={dueDateFilter}
-        onRemoveDueDate={removeDueDateFilter}
-        onClearAll={clearAllFilters}
-        totalFiltersCount={totalActiveFilters}
-        filters={filters}
-        onToggleFilter={toggleFilterItem}
-        onRemoveFilter={removeFilterItem}
-        items={allItems}
-        labels={labels}
-      />
-
-      {/* Main View Area Container */}
-      <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
-        {isLoading ? (
-          viewMode === 'list' || viewMode === 'table' ? (
-            <WorkspaceRowListSkeleton variant="work-items" rows={10} />
-          ) : (
-            <WorkspaceBoardSkeleton columns={4} />
-          )
-        ) : isError && allItems.length === 0 ? (
-          <ErrorState
-            title="Unable to load work items"
-            error={error}
-            action={
-              <Button variant="outline" size="sm" onClick={() => projectActions.refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        ) : (
-          <ViewContainer
-            viewMode={viewMode}
-            isArchivedEmpty={false}
-            isProjectEmpty={isProjectEmpty}
-            hasActiveFilters={totalActiveFilters > 0 || Boolean(filters?.search?.trim())}
-            onClearAllFilters={clearAllFilters}
-            onCreateItemFromEmpty={() => {
-              const defaultCol = columns.find((c) => c.isDefault) || columns[0];
-              handleOpenAddDialog(defaultCol ? resolveStateId(defaultCol) : '');
-            }}
-            isReadOnly={isReadOnly}
-            projectId={projectId}
-            activeFilteredItems={activeFilteredItems}
-            itemsByColumnId={itemsByColumnId}
-            visibleColumns={visibleColumns}
-            columns={columns}
-            displayOptions={displayOptions}
-            currentUserId={currentUser?.id}
-            members={members}
-            labels={labels}
-            labelMap={labelMap}
-            selectedIds={selectedIds}
-            onToggleSelect={handleToggleSelect}
-            onSelectAll={(ids) => handleSelectAll(ids || [])}
-            onOpenAddDialog={handleOpenAddDialog}
-            onOpenEditDialog={handleOpenEditDialog}
-            onDeleteItem={handleDeleteCard}
-            onDuplicateItem={handleDuplicateCard}
-            onMoveItem={handleMoveCard}
-            onReorderItem={handleReorderCard}
-            onQuickUpdateItem={handleQuickUpdateItem}
-            onQuickUpdateItemFromCard={handleQuickUpdateItemFromCard}
-            onAssignExistingItemsToDate={handleAssignExistingItemsToDate}
-            updateDisplayProperty={updateDisplayProperty}
-            onDisplayOptionsChange={setDisplayOptions}
-          />
-        )}
-      </div>
-
-      {/* Floating Bulk Actions Bar */}
-      <BulkActionBar
-        projectId={projectId}
-        selectedIds={selectedIds}
-        totalCount={displayItems.length}
-        columns={columns}
-        members={members}
-        labels={labels}
-        onClearSelection={handleClearSelection}
-        onUpdateState={handleBulkUpdateState}
-        onUpdatePriority={handleBulkUpdatePriority}
-        onUpdateAssignee={handleBulkUpdateAssignee}
-        onUpdateDueDate={handleBulkUpdateDueDate}
-        onAddLabel={handleBulkAddLabel}
-        onDeleteSelected={handleBulkDelete}
-        isUpdating={projectState.isBulkUpdating || bulkDeleteMutation.isPending}
-      />
-
-      {/* Modals & Dialogs Container */}
-      <Modals
-        modal={activeModal}
-        onCloseModal={closeModal}
-        onSelectItem={handleOpenEditDialog}
-        columns={columns}
-        members={members}
-        project={project}
-        projectId={projectId}
-        allItems={allItems}
-        isSaving={projectState.isSaving}
-        isDeleting={projectState.status.isDeleting}
-        isReadOnly={isReadOnly}
-        onCreateItem={handleCreateItem}
-        onSaveItem={handleSaveCard}
-        onDeleteItem={handleDeleteCard}
-        onConfirmDelete={handleItemDeleteConfirm}
-        onDuplicateItem={() => {
-          if (activeModal.type === 'detail' && activeModal.item.id) {
-            handleDuplicateCard(activeModal.item);
-          }
-        }}
-      />
-    </div>
+    <WorkItemPageView
+      projectId={projectId}
+      project={project}
+      displayItems={displayItems}
+      allItems={allItems}
+      labels={labels}
+      labelMap={labelMap}
+      viewMode={viewMode}
+      setViewMode={setViewMode}
+      setModal={setModal}
+      columns={columns}
+      selectedColumnIds={selectedColumnIds}
+      setSelectedColumnIds={setSelectedColumnIds}
+      toggleColumnFilter={toggleColumnFilter}
+      assignees={assignees}
+      members={members}
+      selectedAssigneeIds={selectedAssigneeIds}
+      setSelectedAssigneeIds={setSelectedAssigneeIds}
+      toggleAssigneeFilter={toggleAssigneeFilter}
+      selectedPriorities={selectedPriorities}
+      togglePriorityFilter={togglePriorityFilter}
+      removePriorityFilter={removePriorityFilter}
+      dueDateFilter={dueDateFilter}
+      setDueDateFilter={setDueDateFilter}
+      clearAllFilters={clearAllFilters}
+      totalActiveFilters={totalActiveFilters}
+      filters={filters}
+      toggleFilterItem={toggleFilterItem}
+      removeFilterItem={removeFilterItem}
+      displayOptions={displayOptions}
+      setDisplayOptions={setDisplayOptions}
+      displayOpen={displayOpen}
+      setDisplayOpen={setDisplayOpen}
+      isLoading={isLoading}
+      isReadOnly={isReadOnly}
+      removeColumnFilter={removeColumnFilter}
+      removeAssigneeFilter={removeAssigneeFilter}
+      removeDueDateFilter={removeDueDateFilter}
+      itemsByColumnId={itemsByColumnId}
+      activeFilteredItems={activeFilteredItems}
+      visibleColumns={visibleColumns}
+      currentUser={currentUser}
+      selectedIds={selectedIds}
+      handleToggleSelect={handleToggleSelect}
+      handleSelectAll={handleSelectAll}
+      handleOpenAddDialog={handleOpenAddDialog}
+      handleOpenEditDialog={handleOpenEditDialog}
+      handleDeleteCard={handleDeleteCard}
+      handleDuplicateCard={handleDuplicateCard}
+      handleMoveCard={handleMoveCard}
+      handleReorderCard={handleReorderCard}
+      handleQuickUpdateItem={handleQuickUpdateItem}
+      handleQuickUpdateItemFromCard={handleQuickUpdateItemFromCard}
+      handleAssignExistingItemsToDate={handleAssignExistingItemsToDate}
+      updateDisplayProperty={updateDisplayProperty}
+      isProjectEmpty={isProjectEmpty}
+      isError={isError}
+      error={error}
+      projectState={projectState}
+      bulkDeleteMutation={bulkDeleteMutation}
+      handleClearSelection={handleClearSelection}
+      handleBulkUpdateState={handleBulkUpdateState}
+      handleBulkUpdatePriority={handleBulkUpdatePriority}
+      handleBulkUpdateAssignee={handleBulkUpdateAssignee}
+      handleBulkUpdateDueDate={handleBulkUpdateDueDate}
+      handleBulkAddLabel={handleBulkAddLabel}
+      handleBulkDelete={handleBulkDelete}
+      activeModal={activeModal}
+      closeModal={closeModal}
+      handleCreateItem={handleCreateItem}
+      handleSaveCard={handleSaveCard}
+      handleItemDeleteConfirm={handleItemDeleteConfirm}
+    />
   );
 }
-
 export const Page = WorkItemPage;
 export default WorkItemPage;

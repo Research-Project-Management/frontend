@@ -74,7 +74,7 @@ export function FavoritesPage() {
   };
 
   const { projects: rawProjects = [], isLoading } = useProjectsQuery();
-  const { favoriteIds } = useFavorites();
+  const { state: { favoriteIds } } = useFavorites();
 
   const favoriteProjects = useMemo(() => {
     const active = filterActiveProjects(rawProjects);

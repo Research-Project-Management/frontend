@@ -75,7 +75,7 @@ export function PrimarySidebar() {
   const setSidebarLeftOpen = useWorkspaceStore((s) => s.setSidebarLeftOpen);
   const { user } = useAuth();
   const currentSpaceId = usePageStore(
-    (s) => s.spaceId ?? s.projectId ?? s.currentPage?.spaceId ?? s.currentPage?.projectId ?? null,
+    (s) => s.spaceId ?? s.currentPage?.spaceId ?? null,
   );
   const isProjectSpace = Boolean(
     currentSpaceId && currentSpaceId !== 'personal' && currentSpaceId !== user?.id,
@@ -119,7 +119,7 @@ export function PrimarySidebar() {
       )}
       {isProjectSpace && (visitedTabs.includes('chat') || isChatActive) && (
         <div className={cn('h-full w-full flex-col min-h-0', isChatActive ? 'flex' : 'hidden')}>
-          <ChatTab embedded projectId={currentSpaceId} />
+          <ChatTab embedded spaceId={currentSpaceId} />
         </div>
       )}
       {(visitedTabs.includes('ai') || isAiActive) && (

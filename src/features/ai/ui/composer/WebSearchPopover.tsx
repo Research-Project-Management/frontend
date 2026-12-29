@@ -112,11 +112,8 @@ export function WebSearchPopover({
       aria-pressed={!onSitesChange ? enabled : undefined}
       onClick={!onSitesChange ? () => onEnabledChange(!enabled) : undefined}
       className={cn(
-        'p-0 has-[>svg]:p-0 disabled:opacity-40',
+        'p-0 has-[>svg]:p-0 disabled:opacity-40 text-foreground hover:bg-muted',
         buttonClass,
-        enabled
-          ? 'bg-ai/10 text-ai hover:bg-ai/15'
-          : 'text-foreground hover:bg-muted',
       )}
     >
       <Globe className="size-4 shrink-0" aria-hidden="true" />
@@ -155,7 +152,7 @@ export function WebSearchPopover({
           role="switch"
           aria-checked={isWebOn}
           onClick={handleToggleWeb}
-          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-transparent focus:bg-transparent cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Web</span>
           <ToggleTrack checked={isWebOn} />
@@ -166,7 +163,7 @@ export function WebSearchPopover({
           role="switch"
           aria-checked={isAcademicOn}
           onClick={handleToggleAcademic}
-          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="py-0 gap-0 w-full h-8 flex items-center justify-between px-2 rounded-md hover:bg-transparent focus:bg-transparent cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span>Academic</span>
           <ToggleTrack checked={isAcademicOn} />

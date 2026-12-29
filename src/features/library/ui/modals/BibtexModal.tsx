@@ -32,7 +32,7 @@ export function PaperBibtexDialog({
   const { download } = useReaderFileDownload();
 
   const { data: exportRes, isLoading } = useExportItemCitationQuery(
-    paper?.projectId || 'user',
+    'user',
     paper?.id,
     format,
     { enabled: open && Boolean(paper?.id) },

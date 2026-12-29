@@ -24,7 +24,7 @@ import { cn, formatBytes } from '@/shared/lib/utils';
 
 interface ChatInputProps {
   conversationId?: string | null;
-  projectId?: string | null;
+  spaceId?: string | null;
   onSendMessage: (
     content: string,
     replyTo?: ChatMessage | null,
@@ -50,7 +50,7 @@ const COMMON_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '💡', '🚀',
 
 export function ChatInput({
   conversationId,
-  projectId,
+  spaceId,
   onSendMessage,
   onTyping,
   isSending,
@@ -478,7 +478,7 @@ export function ChatInput({
                   <Paperclip className="size-3.5 mr-2 text-muted-foreground" />
                   <span>Upload file or image</span>
                 </DropdownMenuItem>
-                {projectId && (
+                {spaceId && (
                   <DropdownMenuItem onSelect={() => setIsResourcePickerOpen(true)}>
                     <FileText className="size-3.5 mr-2 text-muted-foreground" />
                     <span>Attach from project</span>
@@ -542,7 +542,7 @@ export function ChatInput({
       <ChatResourcePickerDialog
         open={isResourcePickerOpen}
         onOpenChange={setIsResourcePickerOpen}
-        projectId={projectId ?? undefined}
+        spaceId={spaceId ?? undefined}
         onSelect={(item) => {
           const refText = `[${item.title}](${item.href})`;
           setContent((prev) => (prev.trim() ? `${prev} ${refText}` : refText));

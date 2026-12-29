@@ -17,7 +17,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { cn } from '@/shared/lib/utils';
 
 type ResourceTab = 'work_items' | 'library' | 'experiments' | 'writing';
@@ -33,14 +33,14 @@ interface ResourceItem {
 interface ChatResourcePickerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  projectId?: string;
+  spaceId?: string;
   onSelect: (item: ResourceItem) => void;
 }
 
 export function ChatResourcePickerDialog({
   open,
   onOpenChange,
-  projectId,
+  spaceId,
   onSelect,
 }: ChatResourcePickerDialogProps) {
   const [tab, setTab] = useState<ResourceTab>('work_items');
@@ -53,30 +53,26 @@ export function ChatResourcePickerDialog({
     error,
     refetch,
   } = useQuery<ResourceItem[]>({
-    queryKey: ['chat-resource-picker', projectId, tab],
-    enabled: open && Boolean(projectId),
+    queryKey: ['chat-resource-picker', spaceId, tab],
+    enabled: open && Boolean(spaceId),
     queryFn: async () => {
-      if (!projectId) return [];
+      if (!spaceId) return [];
       if (tab === 'work_items') {
-        const res = await apiGet<{
+        const res = await contractGetPath('/api/v1/spaces/{spaceId}/work-items', { spaceId } as never, { params: { limit: 25 } }) as {
           items?: Array<{ id: string; title: string; sequenceId?: number }>;
-        }>(`/api/v1/spaces/${projectId}/work-items`, {
-          params: { limit: 25 },
-        });
+        };
         return (res?.items ?? []).map((item) => ({
           id: item.id,
           title: item.title || 'Untitled work item',
           subtitle: item.sequenceId ? `#${item.sequenceId}` : undefined,
-          href: `/projects/${projectId}/work-items/${item.id}`,
+          href: `/spaces/${spaceId}/work-items/${item.id}`,
           kind: 'work_items',
         }));
       }
       if (tab === 'library') {
-        const res = await apiGet<{
+        const res = await contractGetPath('/api/v1/spaces/{spaceId}/library/items', { spaceId } as never, { params: { limit: 25 } }) as {
           items?: Array<{ id: string; title: string; year?: number | null }>;
-        }>(`/api/v1/spaces/${projectId}/library`, {
-          params: { limit: 25 },
-        });
+        };
         return (res?.items ?? []).map((item) => ({
           id: item.id,
           title: item.title || 'Untitled paper',
@@ -86,29 +82,25 @@ export function ChatResourcePickerDialog({
         }));
       }
       if (tab === 'experiments') {
-        const res = await apiGet<{
+        const res = await contractGetPath('/api/v1/spaces/{spaceId}/experiments', { spaceId } as never, { params: { limit: 25 } }) as {
           items?: Array<{ id: string; name: string; status?: string }>;
-        }>(`/api/v1/spaces/${projectId}/experiments`, {
-          params: { limit: 25 },
-        });
+        };
         return (res?.items ?? []).map((item) => ({
           id: item.id,
           title: item.name || 'Untitled experiment',
           subtitle: item.status,
-          href: `/projects/${projectId}/experiments`,
+          href: `/spaces/${spaceId}/experiments`,
           kind: 'experiments',
         }));
       }
-      const res = await apiGet<{
+      const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/docs', { spaceId } as never, { params: { limit: 25 } }) as {
         items?: Array<{ id: string; title: string; status?: string }>;
-      }>(`/api/v1/spaces/${projectId}/pages`, {
-        params: { limit: 25 },
-      });
+      };
       return (res?.items ?? []).map((item) => ({
         id: item.id,
         title: item.title || 'Untitled',
         subtitle: item.status,
-        href: `/projects/${projectId}/writing/${item.id}`,
+        href: `/spaces/${spaceId}/writing/${item.id}`,
         kind: 'writing',
       }));
     },
@@ -125,7 +117,7 @@ export function ChatResourcePickerDialog({
       <DialogContent className="sm:max-w-2xl p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-3.5 border-b border-border">
           <DialogTitle className="text-14 font-semibold text-foreground">
-            Attach from project
+            Attach from space
           </DialogTitle>
         </DialogHeader>
 

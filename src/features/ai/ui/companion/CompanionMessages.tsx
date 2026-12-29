@@ -263,14 +263,12 @@ export const CompanionMessages = React.memo(function CompanionMessages({
               aria-live="polite"
               className="flex flex-col gap-1 w-full items-start text-13"
             >
-              <div className="relative max-w-[min(92%,65ch)] rounded-md px-3 py-2 leading-relaxed bg-muted/50 border border-border/80 text-foreground">
-                <div className="text-11 text-muted-foreground flex items-center gap-1.5">
-                  <Loader2
-                    className="size-3 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>Thinking…</span>
-                </div>
+              <div className="w-full text-12 text-muted-foreground flex items-center gap-1.5 py-1">
+                <Loader2
+                  className="size-3 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Thinking…</span>
               </div>
             </div>
           )}

@@ -13,7 +13,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { Input } from '@/shared/components/ui/input';
 
@@ -73,9 +73,7 @@ export function LinkedExperimentsSection({
   const linksQuery = useQuery({
     queryKey: linksKey,
     queryFn: () =>
-      apiGet<WorkItemExperimentLinkRecord[]>(
-        `/api/v1/spaces/${encodeURIComponent(projectId ?? '')}/experiments/work-item-links?workItemId=${encodeURIComponent(itemId ?? '')}`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId: projectId ?? '' } as never, { params: { workItemId: itemId ?? '' } }) as Promise<WorkItemExperimentLinkRecord[]>,
     enabled,
   });
 
@@ -97,19 +95,17 @@ export function LinkedExperimentsSection({
   const runsQuery = useQuery({
     queryKey: ['work-item-exp-runs', projectId ?? ''],
     queryFn: () =>
-      apiGet<{ items: ExperimentRunOption[] }>(
-        `/api/v1/spaces/${encodeURIComponent(projectId ?? '')}/experiment-runs?limit=50`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs', { spaceId: projectId ?? '' } as never, { params: { limit: 50 } }) as Promise<{ items: ExperimentRunOption[] }>,
     enabled: Boolean(enabled && (effectivePickerOpen || links.length > 0)),
   });
 
   const linkMutation = useMutation({
     mutationFn: (run: ExperimentRunOption) =>
-      apiPost(`/api/v1/spaces/${encodeURIComponent(projectId ?? '')}/experiments/work-item-links`, {
+      contractPostPath('/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId: projectId ?? '' } as never, {
         workItemId: itemId,
         entityId: run.id,
         title: run.name,
-      }),
+      } as never),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: linksKey });
     },
@@ -127,9 +123,7 @@ export function LinkedExperimentsSection({
 
   const unlinkMutation = useMutation({
     mutationFn: (entityId: string) =>
-      apiDelete(
-        `/api/v1/spaces/${encodeURIComponent(projectId ?? '')}/experiments/work-item-links?workItemId=${encodeURIComponent(itemId ?? '')}&entityId=${encodeURIComponent(entityId)}`,
-      ),
+      contractDeletePath('/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId: projectId ?? '' } as never, undefined, { params: { workItemId: itemId ?? '', entityId } }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: linksKey });
     },

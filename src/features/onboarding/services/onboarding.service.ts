@@ -1,4 +1,4 @@
-import { apiGet, apiPut } from '@/shared/lib/api';
+import { contractGet, contractPut } from '@/shared/lib/contract-api';
 import type {
   OnboardingPreferences,
   SaveOnboardingPayload,
@@ -25,7 +25,9 @@ export interface SaveOnboardingResponse {
 }
 
 export async function fetchUserOnboardingSettings(): Promise<UserOnboardingSettingsEnvelope> {
-  return apiGet<UserOnboardingSettingsEnvelope>('/api/v1/users/settings');
+  return contractGet<'/api/v1/users/settings', UserOnboardingSettingsEnvelope>(
+    '/api/v1/users/settings',
+  );
 }
 
 export async function saveOnboardingSetup(
@@ -46,18 +48,21 @@ export async function saveOnboardingSetup(
   };
 
   const trimmedInstitution = payload.institution?.trim();
-  const settingsRequest = apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
+  const settingsRequest = contractPut<'/api/v1/users/settings', SaveOnboardingResponse>(
+    '/api/v1/users/settings',
+    {
     settings: {
       preferences: {
         onboarding,
       },
     },
-  });
+    },
+  );
 
   if (trimmedInstitution) {
     const [settingsResult] = await Promise.all([
       settingsRequest,
-      apiPut('/api/v1/users/profile', {
+      contractPut('/api/v1/users/profile', {
         institution: trimmedInstitution,
       }),
     ]);
@@ -75,7 +80,7 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
     tourPending: true,
   };
 
-  return apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
+  return contractPut<'/api/v1/users/settings', SaveOnboardingResponse>('/api/v1/users/settings', {
     settings: {
       preferences: {
         onboarding,
@@ -85,7 +90,7 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
 }
 
 export async function completeProductTourSetup(): Promise<SaveOnboardingResponse> {
-  return apiPut<SaveOnboardingResponse>('/api/v1/users/settings', {
+  return contractPut<'/api/v1/users/settings', SaveOnboardingResponse>('/api/v1/users/settings', {
     settings: {
       preferences: {
         onboarding: {

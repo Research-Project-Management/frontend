@@ -140,7 +140,7 @@ export class SessionCoordinator {
     const fromOpt = this.options.getProjectId?.();
     if (fromOpt?.trim()) return fromOpt;
     const ps = usePageStore.getState();
-    return ps.spaceId || ps.projectId || ps.rootPageId || '';
+    return ps.spaceId || '';
   }
   private handlePersistedDocument(payload: {
     docId: string;

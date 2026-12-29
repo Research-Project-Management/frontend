@@ -93,21 +93,13 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
         aria-label="Sign in"
       >
         <Avatar className="size-7 rounded-full border border-border">
-          <AvatarFallback className="text-11 font-medium bg-muted text-muted-foreground">U</AvatarFallback>
+          <AvatarFallback className="bg-background text-muted-foreground">
+            <User className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </AvatarFallback>
         </Avatar>
       </Link>
     );
   }
-
-  const userInitials = (() => {
-    const raw = String(user?.name || '').trim();
-    if (!raw) return 'U';
-    const parts = raw.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return raw.slice(0, 2).toUpperCase();
-  })();
 
   return (
     <>
@@ -132,7 +124,9 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
                 referrerPolicy="no-referrer"
               />
             ) : null}
-            <AvatarFallback className="text-11 font-semibold">{userInitials}</AvatarFallback>
+            <AvatarFallback className="bg-background text-muted-foreground">
+              <User className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
 

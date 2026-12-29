@@ -61,7 +61,7 @@ function buildPageFromRamModel(params: {
     title: leafTitle,
     path: params.filePath,
     content: params.content,
-    projectId: params.projectId || params.spaceId || params.id,
+    projectId: params.spaceId || '',
     ...(params.spaceId ? { spaceId: params.spaceId } : {}),
     ...(params.rev !== undefined ? { rev: params.rev } : {}),
     ...(params.hash !== undefined ? { hash: params.hash } : {}),
@@ -105,7 +105,7 @@ export async function resolveDocumentLocalFirst(
   const page = await pagesService.docs.getById(pageId);
   if (page?.id) {
     const textContent = extractDocumentContentString(page.content);
-    const resolvedProjectId = extractProjectId(page.projectId) || page.spaceId || page.id;
+    const resolvedProjectId = extractProjectId(page.projectId) || '';
     const filePath = page.path || page.title || options?.fallbackPath || 'main.tex';
 
     if (!lruDocumentCache.isDirty(page.id) && !sessionCoordinator.isDocDeleted(page.id)) {

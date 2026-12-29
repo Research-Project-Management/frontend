@@ -1,4 +1,9 @@
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
+import {
+  contractDeletePath,
+  contractGet,
+  contractGetPath,
+  contractPostPath,
+} from '@/shared/lib/contract-api';
 import type {
   GitHubPageStatus,
   IntegrationProvider,
@@ -17,28 +22,36 @@ export const integrationService = {
    * Retrieves connection statuses for all supported third-party providers.
    */
   async getStatuses(): Promise<IntegrationStatusItem[]> {
-    return apiGet<IntegrationStatusItem[]>('/api/v1/integrations/status');
+    return contractGet<'/api/v1/integrations/status', IntegrationStatusItem[]>(
+      '/api/v1/integrations/status',
+    );
   },
 
   /**
    * Generates authorization URL for opening OAuth popup.
    */
   async getAuthUrl(provider: IntegrationProvider): Promise<{ authUrl: string; state: string }> {
-    return apiGet<{ authUrl: string; state: string }>(`/api/v1/integrations/${provider}/auth-url`);
+    return contractGetPath<
+      '/api/v1/integrations/{provider}/auth-url',
+      { authUrl: string; state: string }
+    >('/api/v1/integrations/{provider}/auth-url', { provider });
   },
 
   /**
    * Disconnects an active integration.
    */
   async disconnect(provider: IntegrationProvider): Promise<void> {
-    await apiDelete(`/api/v1/integrations/${provider}`);
+    await contractDeletePath('/api/v1/integrations/{provider}', { provider });
   },
 
   /**
    * Lists remote collections for a connected provider.
    */
   async getCollections(provider: IntegrationProvider): Promise<RemoteCollection[]> {
-    return apiGet<RemoteCollection[]>(`/api/v1/integrations/${provider}/collections`);
+    return contractGetPath<
+      '/api/v1/integrations/{provider}/collections',
+      RemoteCollection[]
+    >('/api/v1/integrations/{provider}/collections', { provider });
   },
 
   /**
@@ -48,7 +61,9 @@ export const integrationService = {
     provider: IntegrationProvider,
     payload: SyncCollectionPayload,
   ): Promise<SyncCollectionResult> {
-    return apiPost<SyncCollectionResult>(`/api/v1/integrations/${provider}/sync`, payload);
+    return contractPostPath<'/api/v1/integrations/{provider}/sync', SyncCollectionResult>(
+      '/api/v1/integrations/{provider}/sync', { provider }, payload as never,
+    );
   },
 
   /**
@@ -58,9 +73,13 @@ export const integrationService = {
     provider: IntegrationProvider,
     collectionId: string,
   ): Promise<{ provider: string; collectionId: string; bibtex: string; syncedAt: string }> {
-    return apiGet<{ provider: string; collectionId: string; bibtex: string; syncedAt: string }>(
-      `/api/v1/integrations/${provider}/collections/${encodeURIComponent(collectionId)}/bibtex`,
-    );
+    return contractGetPath<
+      '/api/v1/integrations/{provider}/collections/{collectionId}/bibtex',
+      { provider: string; collectionId: string; bibtex: string; syncedAt: string }
+    >('/api/v1/integrations/{provider}/collections/{collectionId}/bibtex', {
+      provider,
+      collectionId,
+    });
   },
 
   // ============================================================================
@@ -71,15 +90,18 @@ export const integrationService = {
    * Lists user's repositories from connected GitHub account.
    */
   async listGithubRepos(): Promise<RemoteCollection[]> {
-    return apiGet<RemoteCollection[]>('/api/v1/integrations/github/repos');
+    return contractGet<'/api/v1/integrations/github/repos', RemoteCollection[]>(
+      '/api/v1/integrations/github/repos',
+    );
   },
 
   /**
    * Lists branches for a specific GitHub repository.
    */
   async listGithubBranches(repoFullName: string): Promise<string[]> {
-    return apiGet<string[]>(
-      `/api/v1/integrations/github/branches?repoFullName=${encodeURIComponent(repoFullName)}`,
+    return contractGet<'/api/v1/integrations/github/branches', string[]>(
+      '/api/v1/integrations/github/branches',
+      { params: { repoFullName } },
     );
   },
 
@@ -91,11 +113,18 @@ export const integrationService = {
     private?: boolean;
     description?: string;
   }): Promise<{ fullName: string; htmlUrl: string; defaultBranch: string }> {
-    return apiPost('/api/v1/integrations/github/repos', data);
+    return contractPostPath<'/api/v1/integrations/github/repos', {
+      fullName: string;
+      htmlUrl: string;
+      defaultBranch: string;
+    }>('/api/v1/integrations/github/repos', {}, data as never);
   },
 
   async getPageGithubLink(pageId: string): Promise<GitHubPageStatus> {
-    return apiGet<GitHubPageStatus>(`/api/v1/integrations/github/pages/${pageId}`);
+    return contractGetPath<'/api/v1/integrations/github/pages/{pageId}', GitHubPageStatus>(
+      '/api/v1/integrations/github/pages/{pageId}',
+      { pageId },
+    );
   },
 
   async linkPageGithub(data: {
@@ -103,14 +132,23 @@ export const integrationService = {
     repoFullName: string;
     branch?: string;
   }): Promise<{ linkId: string; pageId: string; repoFullName: string; branch: string }> {
-    return apiPost('/api/v1/integrations/github/pages/link', data);
+    return contractPostPath('/api/v1/integrations/github/pages/link', {}, {
+      ...data,
+      branch: data.branch ?? 'main',
+    });
   },
 
   async pushPageGithub(payload: PushPageGithubPayload): Promise<PushPageGithubResult> {
-    return apiPost<PushPageGithubResult>('/api/v1/integrations/github/pages/push', payload);
+    return contractPostPath<'/api/v1/integrations/github/pages/push', PushPageGithubResult>(
+      '/api/v1/integrations/github/pages/push',
+      {}, { ...payload, branch: payload.branch ?? 'main' } as never,
+    );
   },
 
   async pullPageGithub(payload: PullPageGithubPayload): Promise<PullPageGithubResult> {
-    return apiPost<PullPageGithubResult>('/api/v1/integrations/github/pages/pull', payload);
+    return contractPostPath<'/api/v1/integrations/github/pages/pull', PullPageGithubResult>(
+      '/api/v1/integrations/github/pages/pull',
+      {}, { ...payload, branch: payload.branch ?? 'main' } as never,
+    );
   },
 };

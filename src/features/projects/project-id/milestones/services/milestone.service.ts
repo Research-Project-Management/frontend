@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 import type {
   CreateMilestoneInput,
   Milestone,
@@ -10,33 +11,40 @@ import type {
 
 export const MilestoneService = {
   list: (projectId: string, status?: MilestoneStatus) => {
-    const query = status ? `?status=${encodeURIComponent(status)}` : '';
-    return apiGet<MilestoneListResponse>(
-      `/api/v1/spaces/${projectId}/milestones${query}`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/milestones', MilestoneListResponse>(
+      '/api/v1/spaces/{spaceId}/milestones',
+      { spaceId: projectId },
+      { params: status ? { status } : undefined },
     );
   },
 
   getById: (projectId: string, milestoneId: string) =>
-    apiGet<MilestoneDetail>(
-      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/milestones/{milestoneId}', MilestoneDetail>(
+      '/api/v1/spaces/{spaceId}/milestones/{milestoneId}',
+      { spaceId: projectId, milestoneId },
     ),
 
   create: (projectId: string, input: CreateMilestoneInput) =>
-    apiPost<Milestone>(`/api/v1/spaces/${projectId}/milestones`, input),
+    contractPostPath<'/api/v1/spaces/{spaceId}/milestones', Milestone>(
+      '/api/v1/spaces/{spaceId}/milestones', { spaceId: projectId },
+      Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as ApiSchema<'CreateMilestoneDto'>,
+    ),
 
   update: (
     projectId: string,
     milestoneId: string,
     input: UpdateMilestoneInput,
   ) =>
-    apiPatch<Milestone>(
-      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
-      input,
+    contractPatchPath<'/api/v1/spaces/{spaceId}/milestones/{milestoneId}', Milestone>(
+      '/api/v1/spaces/{spaceId}/milestones/{milestoneId}',
+      { spaceId: projectId, milestoneId },
+      Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as ApiSchema<'UpdateMilestoneDto'>,
     ),
 
   remove: (projectId: string, milestoneId: string) =>
-    apiDelete<{ deleted: true; id: string }>(
-      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
+    contractDeletePath<'/api/v1/spaces/{spaceId}/milestones/{milestoneId}', { deleted: true; id: string }>(
+      '/api/v1/spaces/{spaceId}/milestones/{milestoneId}',
+      { spaceId: projectId, milestoneId },
     ),
 
   linkWorkItems: (
@@ -44,9 +52,9 @@ export const MilestoneService = {
     milestoneId: string,
     workItemIds: string[],
   ) =>
-    apiPost<MilestoneDetail>(
-      `/api/v1/spaces/${projectId}/milestones/${milestoneId}/work-items`,
-      { workItemIds },
+    contractPostPath<'/api/v1/spaces/{spaceId}/milestones/{milestoneId}/work-items', MilestoneDetail>(
+      '/api/v1/spaces/{spaceId}/milestones/{milestoneId}/work-items',
+      { spaceId: projectId, milestoneId }, { workItemIds },
     ),
 
   unlinkWorkItem: (
@@ -54,7 +62,8 @@ export const MilestoneService = {
     milestoneId: string,
     workItemId: string,
   ) =>
-    apiDelete<MilestoneDetail>(
-      `/api/v1/spaces/${projectId}/milestones/${milestoneId}/work-items/${workItemId}`,
+    contractDeletePath<'/api/v1/spaces/{spaceId}/milestones/{milestoneId}/work-items/{workItemId}', MilestoneDetail>(
+      '/api/v1/spaces/{spaceId}/milestones/{milestoneId}/work-items/{workItemId}',
+      { spaceId: projectId, milestoneId, workItemId },
     ),
 };

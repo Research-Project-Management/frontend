@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * FileMenu.tsx
@@ -20,7 +20,7 @@ import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleAc
 import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 
 export function FileMenu({ value = 'file' }: { value?: string } = {}) {
-  const params = useParams<{ pageId?: string; projectId?: string }>();
+  const params = useParams<{ pageId?: string; spaceId?: string }>();
   const pathname = usePathname();
   const { getContent } = useEditorInstance();
   const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
@@ -32,9 +32,9 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   );
 
   const effectiveProjectId =
-    isPersonalSpaceRoute(pathname) || !params?.projectId
+    isPersonalSpaceRoute(pathname) || !params?.spaceId
       ? ''
-      : params.projectId || storeProjectId || '';
+      : params.spaceId || storeProjectId || '';
 
   const {
     isCopying,

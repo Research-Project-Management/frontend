@@ -23,14 +23,14 @@ import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 function toModalItem(
   fetchedItem: Item | undefined,
   initialWorkItem: Item | YourWorkItem | null | undefined,
-  projectId: string,
+  spaceId: string,
 ): Partial<Item> | undefined {
   if (fetchedItem) return fetchedItem;
   if (!initialWorkItem) return undefined;
   const resolvedSpaceId =
     typeof initialWorkItem.spaceId === 'string' && initialWorkItem.spaceId
       ? initialWorkItem.spaceId
-      : projectId;
+      : spaceId;
   return {
     id: initialWorkItem.id,
     spaceId: resolvedSpaceId,
@@ -53,7 +53,7 @@ function toModalItem(
 
 export interface ItemDetailModalProps {
   workItemId: string;
-  projectId: string;
+  spaceId: string;
   initialWorkItem?: Item | YourWorkItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -63,7 +63,7 @@ export interface ItemDetailModalProps {
 
 export function ItemDetailModal({
   workItemId,
-  projectId,
+  spaceId,
   initialWorkItem,
   open,
   onOpenChange,
@@ -73,8 +73,8 @@ export function ItemDetailModal({
   const queryClient = useQueryClient();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const { data: projectWorkItems } = useProjectItems(projectId);
-  const { data: projectDetails } = useProjectDetails(projectId);
+  const { data: projectWorkItems } = useProjectItems(spaceId);
+  const { data: projectDetails } = useProjectDetails(spaceId);
 
   const updateWorkItemMutation = useUpdateItem();
   const deleteWorkItemMutation = useDeleteItem();
@@ -84,7 +84,7 @@ export function ItemDetailModal({
     ? projectWorkItems
     : (projectWorkItems?.workItems || projectWorkItems?.items || []);
   const fetchedWorkItem = (rawItems as Item[]).find((t) => t.id === workItemId);
-  const modalItem = toModalItem(fetchedWorkItem, initialWorkItem, projectId);
+  const modalItem = toModalItem(fetchedWorkItem, initialWorkItem, spaceId);
   const resolvedProject = extractProjectFromResponse(projectDetails) ?? undefined;
   const pDetails = projectDetails as (typeof projectDetails & { yourRole?: string; workItemColumns?: Array<{ id: string; name: string; [key: string]: unknown }>; members?: Array<{ id?: string; userId?: string; [key: string]: unknown }> }) | undefined;
   const effectiveReadOnly = isReadOnly ?? (pDetails?.yourRole === 'reviewer');
@@ -99,16 +99,16 @@ export function ItemDetailModal({
   const invalidateWorkspaceData = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['your-work'] });
     queryClient.invalidateQueries({ queryKey: ['personal-work-items'] });
-    queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['work-items', spaceId] });
     queryClient.invalidateQueries({ queryKey: ['work-item', workItemId] });
-  }, [queryClient, projectId, workItemId]);
+  }, [queryClient, spaceId, workItemId]);
 
   const handleSave = useCallback((data: ItemMutationInput) => {
     updateWorkItemMutation.mutate(
       {
         workItemId,
         id: workItemId,
-        projectId,
+        projectId: spaceId,
         ...data,
       },
       {
@@ -117,11 +117,11 @@ export function ItemDetailModal({
         },
       },
     );
-  }, [updateWorkItemMutation, workItemId, projectId, invalidateWorkspaceData]);
+  }, [updateWorkItemMutation, workItemId, spaceId, invalidateWorkspaceData]);
 
   const handleConfirmDelete = useCallback(() => {
     deleteWorkItemMutation.mutate(
-      { workItemId, id: workItemId, projectId },
+      { workItemId, id: workItemId, projectId: spaceId },
       {
         onSuccess: () => {
           invalidateWorkspaceData();
@@ -130,18 +130,18 @@ export function ItemDetailModal({
         },
       },
     );
-  }, [deleteWorkItemMutation, workItemId, projectId, invalidateWorkspaceData, onOpenChange]);
+  }, [deleteWorkItemMutation, workItemId, spaceId, invalidateWorkspaceData, onOpenChange]);
 
   const handleDuplicate = useCallback(() => {
     duplicateWorkItemMutation.mutate(
-      { workItemId, id: workItemId, projectId },
+      { workItemId, id: workItemId, projectId: spaceId },
       {
         onSuccess: () => {
           invalidateWorkspaceData();
         },
       },
     );
-  }, [duplicateWorkItemMutation, workItemId, projectId, invalidateWorkspaceData]);
+  }, [duplicateWorkItemMutation, workItemId, spaceId, invalidateWorkspaceData]);
 
   if (!modalItem) return null;
 

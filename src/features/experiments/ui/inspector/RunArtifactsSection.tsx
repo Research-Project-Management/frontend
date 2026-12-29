@@ -218,7 +218,7 @@ export function RunArtifactsSection({
                         );
                       }
                     }}
-                    className="size-5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-destructive transition-opacity cursor-pointer"
+              className="relative size-5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-destructive transition-opacity cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                   >
                     <X className="size-3" strokeWidth={1.5} />
                   </Button>

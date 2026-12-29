@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '@/shared/lib/api';
+import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import type {
   CompareMetricDirection,
   CompareRunsResponse,
@@ -14,9 +14,6 @@ import type {
   SyncLatexToPageResponse,
 } from '../types/compare.types';
 
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs`;
-
 export const compareClient = {
   compareRuns(
     spaceId: string,
@@ -27,7 +24,7 @@ export const compareClient = {
       objectiveKeys?: string[];
     },
   ) {
-    return apiPost<CompareRunsResponse>(`${basePath(spaceId)}/compare`, {
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/compare', { spaceId } as never, {
       runIds,
       ...(options?.baselineRunId ? { baselineRunId: options.baselineRunId } : {}),
       ...(options?.metricDirections && Object.keys(options.metricDirections).length > 0
@@ -36,41 +33,28 @@ export const compareClient = {
       ...(options?.objectiveKeys && options.objectiveKeys.length > 0
         ? { objectiveKeys: options.objectiveKeys }
         : {}),
-    });
+    } as never) as Promise<CompareRunsResponse>;
   },
   getMetricsMatrix(spaceId: string, runIds: string[], maxPoints = 500) {
-    return apiPost<MetricsMatrixResponse>(`${basePath(spaceId)}/metrics-matrix`, {
-      runIds,
-      maxPoints,
-    });
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/metrics-matrix', { spaceId } as never, { runIds, maxPoints } as never) as Promise<MetricsMatrixResponse>;
   },
   exportLatex(spaceId: string, body: ExportLatexPayload) {
-    return apiPost<ExportLatexResponse>(`${basePath(spaceId)}/export-latex`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/export-latex', { spaceId } as never, body as never) as Promise<ExportLatexResponse>;
   },
   syncToPage(spaceId: string, body: SyncLatexToPagePayload) {
-    return apiPost<SyncLatexToPageResponse>(`${basePath(spaceId)}/sync-to-page`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/sync-to-page', { spaceId } as never, body as never) as Promise<SyncLatexToPageResponse>;
   },
   exportFigure(spaceId: string, body: ExportFigurePayload) {
-    return apiPost<ExportFigureResponse>(`${basePath(spaceId)}/export-figure`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/export-figure', { spaceId } as never, body as never) as Promise<ExportFigureResponse>;
   },
   syncFigureToPage(spaceId: string, body: SyncFigureToPagePayload) {
-    return apiPost<SyncFigureToPageResponse>(
-      `${basePath(spaceId)}/sync-figure-to-page`,
-      body,
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/sync-figure-to-page', { spaceId } as never, body as never) as Promise<SyncFigureToPageResponse>;
   },
   listPageSyncs(
     spaceId: string,
     params?: { pageId?: string; experimentId?: string; runId?: string },
   ) {
-    const qs = new URLSearchParams();
-    if (params?.pageId) qs.set('pageId', params.pageId);
-    if (params?.experimentId) qs.set('experimentId', params.experimentId);
-    if (params?.runId) qs.set('runId', params.runId);
-    const query = qs.toString();
-    return apiGet<PageSyncItem[]>(
-      `${basePath(spaceId)}/page-syncs${query ? `?${query}` : ''}`,
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs/page-syncs', { spaceId } as never, { params }) as Promise<PageSyncItem[]>;
   },
   syncMacrosToPage(
     spaceId: string,
@@ -81,13 +65,13 @@ export const compareClient = {
       targetFilePath?: string;
     },
   ) {
-    return apiPost<{
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/sync-macros-to-page', { spaceId } as never, body as never) as Promise<{
       pageId: string;
       fileId: string;
       filePath: string;
       contentHash: string;
       latex: string;
-    }>(`${basePath(spaceId)}/sync-macros-to-page`, body);
+    }>;
   },
   exportMacros(
     spaceId: string,
@@ -97,13 +81,13 @@ export const compareClient = {
       precision?: number;
     },
   ) {
-    return apiPost<ExportLatexResponse>(`${basePath(spaceId)}/export-macros`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/export-macros', { spaceId } as never, body as never) as Promise<ExportLatexResponse>;
   },
   syncAllPageArtifacts(spaceId: string, pageId: string) {
-    return apiPost<{
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/sync-all-page-artifacts', { spaceId } as never, { pageId } as never) as Promise<{
       pageId: string;
       syncedCount: number;
       syncedPaths: string[];
-    }>(`${basePath(spaceId)}/sync-all-page-artifacts`, { pageId });
+    }>;
   },
 };

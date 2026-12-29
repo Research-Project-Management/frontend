@@ -45,8 +45,8 @@ export interface MilestonesPageProps {
 }
 
 export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {}) {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = propSpaceId || params?.projectId || '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = propSpaceId || params?.spaceId || '';
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [searchOpen, setSearchOpen] = useState(false);

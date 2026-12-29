@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { cn } from '@/shared/lib/utils';
 import { Input } from "@/shared/components/ui/input";
 
@@ -73,7 +73,7 @@ export function AddMilestoneWorkItemsModal({
   const { data: allWorkItems = [], isLoading } = useQuery({
     queryKey: ['project-work-items-picker', projectId],
     queryFn: async () => {
-      const res = await apiGet<unknown>(`/api/v1/spaces/${projectId}/work-items`);
+      const res = await contractGetPath('/api/v1/spaces/{spaceId}/work-items', { spaceId: projectId } as never) as ProjectWorkItemOption[] | { workItems?: ProjectWorkItemOption[]; items?: ProjectWorkItemOption[]; data?: ProjectWorkItemOption[] };
       return extractWorkItems(res);
     },
     enabled: open && Boolean(projectId),

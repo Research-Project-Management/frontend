@@ -76,10 +76,10 @@ export function usePageActions() {
   });
 
   const setMainFileMutation = useMutation({
-    mutationFn: async (params: string | { pageId: string; fileId: string; projectId?: string }) => {
+    mutationFn: async (params: string | { pageId: string; fileId: string; spaceId?: string }) => {
       assertDocumentMutable();
       const fileId = typeof params === 'string' ? params : params.fileId;
-      const targetId = typeof params === 'string' ? undefined : (params.pageId || params.projectId);
+      const targetId = typeof params === 'string' ? undefined : (params.pageId || params.spaceId);
       return await workspaceCoordinator.setMainFile(fileId, targetId);
     },
     onSuccess: (_, variables) => {

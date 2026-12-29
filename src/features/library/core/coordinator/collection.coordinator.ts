@@ -36,7 +36,7 @@ interface UseCollectionCoordinatorParams {
   allCollectionsByScope?: {
     user: Collection[];
     project: Collection[];
-    projectId?: string;
+    spaceId?: string;
   };
   activeCollectionId?: string | null;
   onNavigate?: (path: string) => void;
@@ -82,14 +82,14 @@ export function useCollectionCoordinator({
         if (inProj) {
           return {
             collection: inProj,
-            spaceId: inProj.projectId || allCollectionsByScope.projectId || effectiveSpaceId,
+            spaceId: effectiveSpaceId,
           };
         }
       }
       const found = collections.find((c) => c.id === collectionId);
       return {
         collection: found,
-        spaceId: found?.projectId || effectiveSpaceId,
+        spaceId: effectiveSpaceId,
       };
     },
     [allCollectionsByScope, collections, effectiveSpaceId],

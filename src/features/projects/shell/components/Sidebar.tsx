@@ -48,7 +48,7 @@ type NavItem = {
 
 export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const queryClient = useQueryClient();
-  const params = useParams<{ projectId?: string }>();
+  const params = useParams<{ spaceId?: string }>();
   const pathname = usePathname();
   const [workOpen, setWorkOpen] = useState(true);
 
@@ -60,15 +60,15 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const isExplicitPersonalRoute =
     Boolean(pathname) &&
     (/^\/(home|work-items|milestones|your-work|stickies|drafts)(\/|$)/.test(pathname) ||
-      /^\/projects\/(archives|favorite|invites)(\/|$)/.test(pathname));
+      /^\/spaces\/(archives|favorite|invites)(\/|$)/.test(pathname));
 
   const routeProjectId =
-    params?.projectId &&
-    params.projectId !== 'personal' &&
-    params.projectId !== 'archives' &&
-    params.projectId !== 'favorite' &&
-    params.projectId !== 'invites'
-      ? params.projectId
+    params?.spaceId &&
+    params.spaceId !== 'personal' &&
+    params.spaceId !== 'archives' &&
+    params.spaceId !== 'favorite' &&
+    params.spaceId !== 'invites'
+      ? params.spaceId
       : null;
 
   const resolvedSpaceId =
@@ -123,55 +123,55 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       {
         label: 'Overview',
         icon: SquareActivity,
-        to: `/projects/${resolvedProjectId}/overview`,
+        to: `/spaces/${resolvedProjectId}/overview`,
         moduleKey: 'overview',
       },
       {
         label: 'Work items',
         icon: WorkItemsIcon,
-        to: `/projects/${resolvedProjectId}/work-items`,
+        to: `/spaces/${resolvedProjectId}/work-items`,
         moduleKey: 'work-items',
       },
       {
         label: 'Milestones',
         icon: Diamond,
-        to: `/projects/${resolvedProjectId}/milestones`,
+        to: `/spaces/${resolvedProjectId}/milestones`,
         moduleKey: 'milestones',
       },
       {
         label: 'Chat',
         icon: MessageSquare,
-        to: `/projects/${resolvedProjectId}/chat`,
+        to: `/spaces/${resolvedProjectId}/chat`,
         moduleKey: 'messages',
       },
       {
         label: 'Analytics',
         icon: SquareChartGantt,
-        to: `/projects/${resolvedProjectId}/analytics`,
+        to: `/spaces/${resolvedProjectId}/analytics`,
         moduleKey: 'analytics',
       },
       {
         label: 'Review',
         icon: SquareCheckBig,
-        to: `/projects/${resolvedProjectId}/review`,
+        to: `/spaces/${resolvedProjectId}/review`,
         moduleKey: 'review',
       },
       {
         label: 'Closeout',
         icon: ShieldCheck,
-        to: `/projects/${resolvedProjectId}/closeout`,
+        to: `/spaces/${resolvedProjectId}/closeout`,
         moduleKey: 'closeout',
       },
       {
         label: 'Archives',
         icon: Archive,
-        to: `/projects/${resolvedProjectId}/archives`,
+        to: `/spaces/${resolvedProjectId}/archives`,
         moduleKey: 'archives',
       },
       {
         label: 'Trash',
         icon: Trash2,
-        to: `/projects/${resolvedProjectId}/work-items/trash`,
+        to: `/spaces/${resolvedProjectId}/work-items/trash`,
         moduleKey: 'trash',
       },
     ];
@@ -215,7 +215,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   const isProjectChatRoute = Boolean(
     resolvedProjectId &&
-      pathname?.startsWith(`/projects/${resolvedProjectId}/chat`),
+      pathname?.startsWith(`/spaces/${resolvedProjectId}/chat`),
   );
   const [showProjectNavInChat, setShowProjectNavInChat] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(true);
@@ -287,7 +287,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       </div>
 
       {/* Scrollable Navigation Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-1.5 p-2.5 pt-2.5 pb-1">
+      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-0 p-3 pt-3 pb-2">
         {isProjectMode ? (
           /* ── PROJECT SPACE VIEW (100% Project-Scoped) ── */
           showChatDrilldown && resolvedProjectId ? (
@@ -299,7 +299,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
               <button
                 type="button"
                 onClick={() => emitAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL)}
-                className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-13 font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary cursor-pointer"
+                className="flex h-8 w-full items-center gap-2.5 rounded-md border border-border bg-background px-2.5 text-13 font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary cursor-pointer"
               >
                 <WorkItemsIcon className="size-4 shrink-0 text-foreground" />
                 <span className="truncate">New work item</span>
@@ -363,16 +363,16 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                       {coreItems.map(renderItem)}
 
                       {insightsItems.length > 0 && (
-                        <div className="mt-1.5 flex flex-col gap-0.5">
+                        <div className="mt-2.5 flex flex-col gap-0.5">
                           <button
                             type="button"
                             onClick={() => setInsightsOpen((v) => !v)}
-                            className="flex h-6 items-center justify-between px-2.5 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                            className="mb-0.5 flex h-7 items-center justify-between rounded-md px-2.5 text-12 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
                           >
                             <span>Insights</span>
                             <ChevronDown
                               className={cn(
-                                'size-3 transition-transform',
+                                'size-3.5 text-muted-foreground transition-transform',
                                 !insightsOpen && '-rotate-90',
                               )}
                               aria-hidden="true"
@@ -383,16 +383,16 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                       )}
 
                       {manageItems.length > 0 && (
-                        <div className="mt-1.5 flex flex-col gap-0.5">
+                        <div className="mt-2.5 flex flex-col gap-0.5">
                           <button
                             type="button"
                             onClick={() => setManageOpen((v) => !v)}
-                            className="flex h-6 items-center justify-between px-2.5 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                            className="mb-0.5 flex h-7 items-center justify-between rounded-md px-2.5 text-12 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
                           >
                             <span>Manage</span>
                             <ChevronDown
                               className={cn(
-                                'size-3 transition-transform',
+                                'size-3.5 text-muted-foreground transition-transform',
                                 !manageOpen && '-rotate-90',
                               )}
                               aria-hidden="true"
@@ -413,7 +413,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
             <button
               type="button"
               onClick={() => emitAppEvent(APP_EVENTS.OPEN_NEW_WORK_ITEM_MODAL)}
-              className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-background px-2.5 text-13 font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
+              className="mb-2 flex h-8 w-full items-center gap-2.5 rounded-md border border-border bg-background px-2.5 text-13 font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
             >
               <WorkItemsIcon className="size-4 shrink-0 text-foreground" />
               <span className="truncate">New work item</span>
@@ -446,16 +446,16 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
               </nav>
             </div>
 
-            <div className="pt-1 shrink-0">
+            <div className="mt-2.5 shrink-0 flex flex-col gap-0.5">
               <button
                 type="button"
                 onClick={() => setWorkOpen((open) => !open)}
                 aria-expanded={workOpen}
-                className="flex h-7 w-full items-center justify-between rounded-md px-2.5 text-11 font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                className="mb-0.5 flex h-7 w-full items-center justify-between rounded-md px-2.5 text-12 font-medium text-muted-foreground outline-none transition-colors hover:text-foreground cursor-pointer select-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <span>Work</span>
                 <ChevronDown
-                  className={cn('size-3.5 transition-transform', !workOpen && '-rotate-90')}
+                  className={cn('size-3.5 text-muted-foreground transition-transform', !workOpen && '-rotate-90')}
                   strokeWidth={1.75}
                 />
               </button>

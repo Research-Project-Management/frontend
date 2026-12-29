@@ -1,10 +1,10 @@
+import { setAuthToken, removeAuthToken } from '@/shared/lib/token-storage';
 import {
-  apiGet,
-  apiPost,
-  apiPut,
-  setAuthToken,
-  removeAuthToken,
-} from "@/shared/lib/api";
+  contractGet,
+  contractPostPath,
+  contractPost,
+  contractPut,
+} from '@/shared/lib/contract-api';
 import { multiTabBus } from "@/shared/lib/multi-tab";
 import { isApiError } from "@/shared/types/api.types";
 import { fixMojibake } from "@/shared/lib/utils";
@@ -37,7 +37,7 @@ function toAuthUser(raw: AuthnResponse['user'] | AuthUser): AuthUser {
  * Authenticates user credentials, stores access token, and returns user profile.
  */
 export const loginUser = async (payload: LoginPayload): Promise<AuthUser> => {
-  const res = await apiPost<AuthnResponse>('/api/v1/auth/login', payload);
+  const res = await contractPost('/api/v1/auth/login', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -81,7 +81,7 @@ export function setCachedUser(user: AuthUser | null): void {
  */
 export const getUser = async (): Promise<AuthUser | null> => {
   try {
-    const data = await apiGet<{ user: AuthnResponse['user'] }>('/api/v1/users/me', {
+    const data = await contractGet('/api/v1/users/me', {
       silent: true,
     });
     if (data?.user?.id) {
@@ -121,7 +121,7 @@ export const getUser = async (): Promise<AuthUser | null> => {
 export const registerUser = async (
   payload: RegisterPayload,
 ): Promise<RegisterResponse> => {
-  const res = await apiPost<AuthnResponse>('/api/v1/auth/register', payload);
+  const res = await contractPost('/api/v1/auth/register', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -147,7 +147,7 @@ import { socketPool } from '@/shared/realtime/socket-pool';
  */
 export const logoutUser = async (): Promise<void> => {
   try {
-    await apiPost('/api/v1/auth/logout', {});
+    await contractPostPath('/api/v1/auth/logout', {}, {});
   } catch (_err) {
     // Graceful swallow of network/auth failures during client logout
   } finally {
@@ -163,7 +163,7 @@ export const logoutUser = async (): Promise<void> => {
  * Dispatches a password reset request email to the specified address.
  */
 export const forgotPassword = async (email: string): Promise<void> => {
-  await apiPost('/api/v1/auth/forgot-password', { email });
+  await contractPost('/api/v1/auth/forgot-password', { email });
 };
 
 /**
@@ -172,7 +172,7 @@ export const forgotPassword = async (email: string): Promise<void> => {
 export const changePassword = async (
   payload: ChangePasswordPayload,
 ): Promise<ChangePasswordResponse> => {
-  return apiPut<ChangePasswordResponse>('/api/v1/users/change-password', payload);
+  return contractPut('/api/v1/users/change-password', payload);
 };
 
 /**
@@ -182,7 +182,7 @@ export const resetPassword = async (
   token: string,
   newPassword: string,
 ): Promise<AuthMessageResponse> => {
-  return apiPost<AuthMessageResponse>('/api/v1/auth/reset-password', {
+  return contractPost('/api/v1/auth/reset-password', {
     token,
     newPassword,
   });

@@ -4,8 +4,7 @@
  * Canonical Citations & Bibliography SDK client (4 endpoints).
  */
 
-import { apiGet, apiPost } from '@/shared/lib/api';
-import { PAGES_API_BASE } from './base';
+import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import type { BibEntryDto } from './types/search-export.types';
 
 export interface ListCitationsResponse {
@@ -29,21 +28,11 @@ export const citations = {
     offset = 0,
   ): Promise<ListCitationsResponse> => {
     if (!spaceId) return { items: [], total: 0 };
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (offset > 0) {
-      params.set('offset', String(Math.floor(offset)));
-    }
-    if (query.trim()) {
-      params.set('query', query.trim());
-    }
-    if (pageId?.trim()) {
-      params.set('pageId', pageId.trim());
-    }
     try {
-      return await apiGet<ListCitationsResponse>(
-        `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/citations?${params.toString()}`,
-        { silent: true },
-      );
+      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/citations', { spaceId } as never, {
+        params: { limit, offset: offset > 0 ? Math.floor(offset) : undefined, query: query.trim() || undefined, pageId: pageId?.trim() || undefined },
+        silent: true,
+      }) as ListCitationsResponse;
     } catch {
       return { items: [], total: 0 };
     }
@@ -58,10 +47,7 @@ export const citations = {
       pageId?: string;
     },
   ): Promise<BibMutationResponse> => {
-    return await apiPost<BibMutationResponse>(
-      `${PAGES_API_BASE}/spaces/${projectId}/citations/entries`,
-      dto,
-    );
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/entries', { spaceId: projectId } as never, dto as never) as BibMutationResponse;
   },
 
   resolve: async (
@@ -70,23 +56,17 @@ export const citations = {
     targetBibFile?: string,
     pageId?: string,
   ): Promise<BibMutationResponse> => {
-    return await apiPost<BibMutationResponse>(
-      `${PAGES_API_BASE}/spaces/${projectId}/citations/resolve`,
-      {
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/resolve', { spaceId: projectId } as never, {
         identifier,
         ...(targetBibFile ? { targetBibFile } : {}),
         ...(pageId ? { pageId } : {}),
-      },
-    );
+      } as never) as BibMutationResponse;
   },
 
   syncLibrary: async (
     projectId: string,
     dto: { collectionId: string; targetBibFile?: string; pageId?: string },
   ): Promise<BibMutationResponse> => {
-    return await apiPost<BibMutationResponse>(
-      `${PAGES_API_BASE}/spaces/${projectId}/citations/sync-library`,
-      dto,
-    );
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/sync-library', { spaceId: projectId } as never, dto as never) as BibMutationResponse;
   },
 };

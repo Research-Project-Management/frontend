@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Select,
@@ -61,7 +61,6 @@ export function OverviewSection({
   const [deviceDraft, setDeviceDraft] = useState(serverDevice);
   const [prevDevice, setPrevDevice] = useState(serverDevice);
   const [isDeviceFocused, setIsDeviceFocused] = useState(false);
-  const skipDeviceBlurRef = useRef(false);
 
   if (serverDevice !== prevDevice) {
     setPrevDevice(serverDevice);
@@ -82,11 +81,17 @@ export function OverviewSection({
       : 'none';
 
   const commitDevice = () => {
+    setIsDeviceFocused(false);
     if (!editable) return;
     const next = deviceDraft.trim() || null;
     if (next !== (run.device ?? null)) {
       onPatchRun({ device: next });
     }
+  };
+
+  const cancelDevice = () => {
+    setIsDeviceFocused(false);
+    setDeviceDraft(run.device ?? '');
   };
 
   const labelClass =
@@ -211,7 +216,7 @@ export function OverviewSection({
         {!hideGroup && (
           <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
             <dt className={labelClass}>Group</dt>
-            <dd className="px-2 h-7 leading-7 truncate text-foreground">
+            <dd className="px-2 h-7 leading-7 truncate text-14 text-foreground">
               {run.experiment?.name || '—'}
             </dd>
           </div>
@@ -303,32 +308,15 @@ export function OverviewSection({
                 onFocus={() => setIsDeviceFocused(true)}
                 onChange={(e) => setDeviceDraft(e.target.value)}
                 onBlur={() => {
-                  setIsDeviceFocused(false);
-                  if (skipDeviceBlurRef.current) {
-                    skipDeviceBlurRef.current = false;
-                    return;
-                  }
-                  commitDevice();
+                  cancelDevice();
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    skipDeviceBlurRef.current = true;
-                    setIsDeviceFocused(false);
                     commitDevice();
-                    e.currentTarget.blur();
-                    queueMicrotask(() => {
-                      skipDeviceBlurRef.current = false;
-                    });
                   } else if (e.key === 'Escape') {
                     e.preventDefault();
-                    skipDeviceBlurRef.current = true;
-                    setIsDeviceFocused(false);
-                    setDeviceDraft(run.device ?? '');
-                    e.currentTarget.blur();
-                    queueMicrotask(() => {
-                      skipDeviceBlurRef.current = false;
-                    });
+                    cancelDevice();
                   }
                 }}
                 className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 text-foreground placeholder:text-muted-foreground outline-none truncate transition-colors"

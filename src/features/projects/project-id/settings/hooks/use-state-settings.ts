@@ -66,8 +66,8 @@ export function useStateSettings(projectId: string) {
   });
 
   const deleteMut = useMutation({
-    mutationFn: ({ stateId, fallbackStateId }: { stateId: string; fallbackStateId?: string }) =>
-      workItemApi.states.deleteState(projectId, stateId, fallbackStateId),
+    mutationFn: ({ stateId, targetStateId }: { stateId: string; targetStateId?: string }) =>
+      workItemApi.states.deleteState(projectId, stateId, targetStateId),
     onSuccess: () => {
       invalidateWorkflowCache();
       toast.success('Workflow state deleted', { id: 'settings-state' });

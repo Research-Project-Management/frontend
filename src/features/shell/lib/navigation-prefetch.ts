@@ -159,7 +159,7 @@ export function prefetchAppSection(
     if (section === 'Projects') {
       void queryClient.prefetchQuery({
         queryKey: homeKeys.recent('me'),
-        queryFn: ({ signal }) => getRecentItems('me', signal),
+        queryFn: ({ signal }) => getRecentItems(undefined, signal),
         staleTime: 60_000,
       });
       void queryClient.prefetchQuery({
@@ -207,7 +207,7 @@ export function prefetchWorkspaceRoute(
     if (routePath === '/home') {
       void queryClient.prefetchQuery({
         queryKey: homeKeys.recent('me'),
-        queryFn: ({ signal }) => getRecentItems('me', signal),
+        queryFn: ({ signal }) => getRecentItems(undefined, signal),
         staleTime: 60_000,
       });
       return;
@@ -240,7 +240,7 @@ export function prefetchWorkspaceRoute(
       return;
     }
 
-    if (routePath === '/projects') {
+    if (routePath === '/spaces') {
       void queryClient.prefetchQuery({
         queryKey: projectKeys.all(),
         queryFn: () => fetchUserProjects('all'),

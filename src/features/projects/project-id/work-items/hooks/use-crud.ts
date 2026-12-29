@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/shared/lib/utils';
-import { apiPost } from '@/shared/lib/api';
+import { contractPostPath } from '@/shared/lib/contract-api';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import type {
   Item,
@@ -227,14 +227,11 @@ export const useCreateItem = () => {
       if (createdId && variables?.projectId && variables.experimentRuns?.length) {
         const results = await Promise.allSettled(
           variables.experimentRuns.map((run) =>
-            apiPost(
-              `/api/v1/spaces/${encodeURIComponent(variables.projectId)}/experiments/work-item-links`,
-              {
+            contractPostPath('/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId: variables.projectId } as never, {
                 workItemId: createdId,
                 entityId: run.id,
                 title: run.name,
-              },
-            ),
+              } as never),
           ),
         );
         if (results.some((r) => r.status === 'rejected')) {
@@ -422,7 +419,7 @@ export const useUpdateItem = () => {
           ? {
               label: 'Open Review',
               onClick: () => {
-                window.location.assign(`/projects/${encodeURIComponent(projectId)}/review`);
+                window.location.assign(`/spaces/${encodeURIComponent(projectId)}/review`);
               },
             }
           : undefined,
@@ -626,8 +623,6 @@ export const useBulkDelete = () =>
       spaceId?: string;
     }) =>
       workItemApi.items.bulkDelete({
-        ids: ids || itemIds || workItemIds,
-        itemIds: ids || itemIds || workItemIds,
         workItemIds: ids || itemIds || workItemIds,
         spaceId,
       }),

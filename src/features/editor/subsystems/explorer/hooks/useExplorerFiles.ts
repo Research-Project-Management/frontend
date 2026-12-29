@@ -4,8 +4,8 @@
  * useExplorerFiles.ts
  *
  * File-tree query and asset mutation hooks for Editor Files Explorer wired to:
- * - Page Structure Service (`/api/v1/pages/spaces/:spaceId/structure`)
- * - Page Filestore Service (`/api/v1/pages/spaces/:spaceId/files`)
+ * - Page Structure Service (`/api/v1/spaces/:spaceId/pages/structure`)
+ * - Page Filestore Service (`/api/v1/spaces/:spaceId/pages/files`)
  *
  * Architectural Optimization:
  * - Decoupled query and mutation lifecycles (useExplorerFileQuery, useExplorerFileMutations)
@@ -45,7 +45,7 @@ function useResolvedExplorerScope(
     });
     const resolved = explicitProjectId || scope.spaceId;
     if (resolved) return resolved;
-    const storeProjectId = s.spaceId || s.projectId;
+    const storeProjectId = s.spaceId;
     return pageIdOrProjectId && pageIdOrProjectId === storeProjectId ? pageIdOrProjectId : '';
   });
 

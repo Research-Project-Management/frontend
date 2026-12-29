@@ -65,6 +65,7 @@ interface KeyValueRowsFieldProps {
   valuePlaceholder: string;
   numericValues?: boolean;
   compact?: boolean;
+  showAddText?: boolean;
   rows: KeyValueRowEntry[];
   onChange: (next: KeyValueRowEntry[]) => void;
 }
@@ -76,6 +77,7 @@ export function KeyValueRowsField({
   valuePlaceholder,
   numericValues = false,
   compact = false,
+  showAddText = true,
   rows,
   onChange,
 }: KeyValueRowsFieldProps) {
@@ -107,7 +109,7 @@ export function KeyValueRowsField({
           )}
         >
           <Plus className="size-3.5" strokeWidth={1.75} />
-          <span>Add</span>
+          {showAddText && <span>Add</span>}
         </Button>
       </div>
 

@@ -42,7 +42,7 @@ export function HealthKpiStrip({
         {cells.map((cell) => (
           <Link
             key={cell.label}
-            href={`/projects/${projectId}/work-items`}
+            href={`/spaces/${projectId}/work-items`}
             className="min-w-0 outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm group"
           >
             <p className="text-12 text-muted-foreground group-hover:text-foreground transition-colors">

@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 
@@ -35,9 +35,7 @@ export function MilestoneExperimentsSummary({
   const query = useQuery({
     queryKey: ['milestone-experiment-links', projectId],
     queryFn: () =>
-      apiGet<MilestoneLinkedRunRecord[]>(
-        `/api/v1/spaces/${encodeURIComponent(projectId)}/experiments/work-item-links`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiments/work-item-links', { spaceId: projectId } as never) as Promise<MilestoneLinkedRunRecord[]>,
     enabled: Boolean(projectId && workItemIds.length > 0),
     staleTime: 20_000,
   });

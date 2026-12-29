@@ -36,6 +36,7 @@ import {
   parseScalarParamValue,
 } from './KeyValueRowsField';
 import { LogRunEnvFields, NONE_OPTION } from './LogRunEnvFields';
+import { LogRunSourceFields } from './LogRunSourceFields';
 
 export { parseScalarParamValue };
 
@@ -53,8 +54,8 @@ const logRunSchema = z.object({
   status: z.enum(['running', 'completed', 'failed', 'cancelled']),
   device: z.string(),
   benchmarkName: z.string(),
-  gitBranch: z.string(),
-  gitCommit: z.string(),
+  sourceRepository: z.string(),
+  sourceBranch: z.string(),
   metrics: z.array(keyValueEntrySchema),
   params: z.array(keyValueEntrySchema),
 });
@@ -104,8 +105,8 @@ export function LogRunModal({
       status: 'completed',
       device: '',
       benchmarkName: '',
-      gitBranch: '',
-      gitCommit: '',
+      sourceRepository: '',
+      sourceBranch: '',
       metrics: [],
       params: [],
     },
@@ -125,8 +126,8 @@ export function LogRunModal({
         status: 'completed',
         device: '',
         benchmarkName: '',
-        gitBranch: '',
-        gitCommit: '',
+        sourceRepository: '',
+        sourceBranch: '',
         metrics: [],
         params: [],
       });
@@ -146,8 +147,8 @@ export function LogRunModal({
   const watchedProtocolId = useWatch({ control, name: 'protocolId' });
   const watchedDevice = useWatch({ control, name: 'device' });
   const watchedBenchmark = useWatch({ control, name: 'benchmarkName' });
-  const watchedGitBranch = useWatch({ control, name: 'gitBranch' });
-  const watchedGitCommit = useWatch({ control, name: 'gitCommit' });
+  const watchedSourceRepository = useWatch({ control, name: 'sourceRepository' });
+  const watchedSourceBranch = useWatch({ control, name: 'sourceBranch' });
   const watchedMetrics = useWatch({ control, name: 'metrics' });
   const watchedParams = useWatch({ control, name: 'params' });
 
@@ -192,8 +193,17 @@ export function LogRunModal({
         status: values.status,
         device: values.device.trim() || undefined,
         benchmarkName: values.benchmarkName.trim() || undefined,
-        gitBranch: values.gitBranch.trim() || undefined,
-        gitCommit: values.gitCommit.trim() || undefined,
+        systemMetadata:
+          values.sourceRepository.trim() && values.sourceBranch.trim()
+            ? {
+                sourceCode: {
+                  provider: 'github',
+                  repository: values.sourceRepository.trim(),
+                  branch: values.sourceBranch.trim(),
+                  verified: true,
+                },
+              }
+            : undefined,
         hyperparameters: parsedMaps.hyperparameters,
         summaryMetrics: parsedMaps.summaryMetrics,
       });
@@ -228,7 +238,7 @@ export function LogRunModal({
             Log Run
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Record an experiment run manually with optional sweep, protocol, Git, and metric fields.
+            Record an experiment run with optional connected GitHub source and metric fields.
           </DialogDescription>
         </DialogHeader>
 
@@ -372,10 +382,13 @@ export function LogRunModal({
             onDeviceChange={(v) => setValue('device', v, { shouldDirty: true })}
             benchmarkName={watchedBenchmark}
             onBenchmarkNameChange={(v) => setValue('benchmarkName', v, { shouldDirty: true })}
-            gitBranch={watchedGitBranch}
-            onGitBranchChange={(v) => setValue('gitBranch', v, { shouldDirty: true })}
-            gitCommit={watchedGitCommit}
-            onGitCommitChange={(v) => setValue('gitCommit', v, { shouldDirty: true })}
+          />
+
+          <LogRunSourceFields
+            repository={watchedSourceRepository}
+            branch={watchedSourceBranch}
+            onRepositoryChange={(value) => setValue('sourceRepository', value, { shouldDirty: true })}
+            onBranchChange={(value) => setValue('sourceBranch', value, { shouldDirty: true })}
           />
 
           <KeyValueRowsField

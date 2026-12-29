@@ -5,17 +5,14 @@
  * deletion, and cross-project linked files.
  */
 
-import {
-  apiPost,
-  apiDelete,
-} from '@/shared/lib/api';
+import { contractPostPath, contractDeletePath } from '@/shared/lib/contract-api';
 import {
   PAGES_API_BASE,
   resolveFilestoreCollectionRoute,
 } from './base';
 import { structure } from './structure.client';
 import { normalizeVirtualPath, parseVirtualFolderId } from '@/features/editor/domain/document/document-naming';
-import { getSdkPageScopeState } from './scope-port';
+import { getSdkPageScopeState, resolveSdkSpaceId } from './scope-port';
 import type { FileMetadataDto, ImportFromProjectPayload } from './types/structure.types';
 import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 
@@ -49,40 +46,18 @@ export const filestore = {
     const name = filename || (file instanceof File ? file.name : 'unnamed.bin');
     const formData = new FormData();
     formData.append('file', file, name);
-    const { basePath, pageQuery } = resolveFilestoreCollectionRoute(
-      PAGES_API_BASE,
-      projectIdOrPageId,
-      pageId,
-      getStoreContext(),
-    );
-    return await apiPost<FileMetadataDto>(
-      `${basePath}?name=${encodeURIComponent(name)}${pageQuery ? `&${pageQuery}` : ''}`,
-      formData,
-    );
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/files', { spaceId: resolveSdkSpaceId(projectIdOrPageId) } as never, formData as never, { params: { name, pageId } }) as FileMetadataDto;
   },
 
   delete: async (projectIdOrPageId: string, fileId: string, pageId?: string): Promise<void> => {
-    const { basePath, pageQuery } = resolveFilestoreCollectionRoute(
-      PAGES_API_BASE,
-      projectIdOrPageId,
-      pageId,
-      getStoreContext(),
-    );
-    const url = pageQuery
-      ? `${basePath}/${encodeURIComponent(fileId)}?${pageQuery}`
-      : `${basePath}/${encodeURIComponent(fileId)}`;
-    return await apiDelete(url);
+    await contractDeletePath('/api/v1/spaces/{spaceId}/pages/files/{fileId}', { spaceId: resolveSdkSpaceId(projectIdOrPageId), fileId } as never, undefined, { params: { pageId } });
   },
 
   importFromProject: async (
     projectIdOrPageId: string,
     payload: ImportFromProjectPayload,
   ): Promise<{ file: Record<string, unknown> }> => {
-    const targetSpace = projectIdOrPageId?.trim() || 'personal';
-    return await apiPost<{ file: Record<string, unknown> }>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(targetSpace)}/files/import-from-project`,
-      payload,
-    );
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/files/import-from-project', { spaceId: resolveSdkSpaceId(projectIdOrPageId) } as never, payload as never) as { file: Record<string, unknown> };
   },
 
   uploadPageFile: async (

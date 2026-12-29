@@ -40,8 +40,8 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
   const projectId = project.id || '';
   const projectKey = project.key || project.identifier || getProjectKey(project.name);
 
-  const { isFavorite, toggleFavorite } = useFavorites();
-  const favorited = isFavorite(projectId);
+  const { state: favoriteState, actions: favoriteActions } = useFavorites();
+  const favorited = favoriteState.favoriteIds.has(projectId);
 
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = React.useState(false);
   const [isManageTagsOpen, setIsManageTagsOpen] = React.useState(false);
@@ -65,7 +65,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
     e.preventDefault();
     e.stopPropagation();
     if (typeof window !== 'undefined') {
-      const url = `${window.location.origin}/projects/${projectId}/work-items`;
+      const url = `${window.location.origin}/spaces/${projectId}/work-items`;
       void copyToClipboard(url);
     }
   };
@@ -73,7 +73,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
   const handleToggleStar = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleFavorite(projectId);
+    favoriteActions.toggleFavorite(projectId);
   };
 
   const handleArchive = (e: React.MouseEvent) => {
@@ -162,7 +162,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
               )}
               <DropdownMenuItem asChild className="cursor-pointer font-medium">
                 <Link
-                  href={`/projects/${projectId}/settings`}
+                  href={`/spaces/${projectId}/settings`}
                   className="flex items-center gap-2 w-full shrink-0"
                 >
                   <Settings className="size-3.5 shrink-0" />
@@ -207,7 +207,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <Link
-              href={`/projects/${projectId}/work-items`}
+              href={`/spaces/${projectId}/work-items`}
               className="text-13 font-semibold text-foreground tracking-tight truncate block hover:underline min-w-0"
             >
               {project.name}

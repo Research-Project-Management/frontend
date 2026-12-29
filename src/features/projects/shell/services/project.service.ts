@@ -1,4 +1,12 @@
-import { apiDelete, apiGet, apiPost, apiPut, apiPatch } from "@/shared/lib/api";
+import {
+  contractDeletePath,
+  contractGet,
+  contractGetPath,
+  contractPatchPath,
+  contractPost,
+  contractPostPath,
+  contractPutPath,
+} from '@/shared/lib/contract-api';
 import type {
   Project,
   ProjectState,
@@ -11,6 +19,7 @@ import type {
   ProjectRole,
   ProjectPermissions,
 } from '../types/project.types';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 
 export type {
   Project,
@@ -39,19 +48,67 @@ export const projectKeys = {
   stateTemplate: () => ['project-states-template'] as const,
 };
 
+const DEFAULT_PROJECT_MODULES = [
+  'overview',
+  'analytics',
+  'work-items',
+  'milestones',
+  'pages',
+  'chat',
+];
+
+function toCreateProjectPayload(data: CreateProjectInput): ApiSchema<'CreateProjectDto'> {
+  return {
+    name: data.name,
+    priority: data.priority ?? 'medium',
+    modules: data.modules ?? DEFAULT_PROJECT_MODULES,
+    ...(data.identifier ? { identifier: data.identifier } : {}),
+    ...(data.description ? { description: data.description } : {}),
+    ...(data.institution ? { institution: data.institution } : {}),
+    ...(data.avatar ? { avatar: data.avatar } : {}),
+    ...(data.cover ? { cover: data.cover } : {}),
+    ...(data.coverImage ? { coverImage: data.coverImage } : {}),
+    ...(data.startDate ? { startDate: data.startDate } : {}),
+    ...(data.targetDate ? { targetDate: data.targetDate } : {}),
+    ...(data.stateId ? { stateId: data.stateId } : {}),
+  };
+}
+
+function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'UpdateProjectDto'> {
+  return {
+    name: data.name,
+    priority: data.priority ?? 'medium',
+    modules: data.modules ?? DEFAULT_PROJECT_MODULES,
+    ...(data.identifier ? { identifier: data.identifier } : {}),
+    ...(data.description ? { description: data.description } : {}),
+    ...(data.institution ? { institution: data.institution } : {}),
+    ...(data.avatar ? { avatar: data.avatar } : {}),
+    ...(data.cover ? { cover: data.cover } : {}),
+    ...(data.coverImage ? { coverImage: data.coverImage } : {}),
+    ...(data.startDate ? { startDate: data.startDate } : {}),
+    ...(data.targetDate ? { targetDate: data.targetDate } : {}),
+    ...(data.stateId ? { stateId: data.stateId } : {}),
+    ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+    ...(data.isArchived !== undefined ? { isArchived: data.isArchived } : {}),
+    ...(data.isFavorite !== undefined ? { isFavorite: data.isFavorite } : {}),
+  };
+}
+
 // ── Pure HTTP API Layer ───────────────────────────────────────────────────────
 
 export const fetchProject = (projectId: string) =>
-  apiGet<ProjectDetailResponse>(`/api/v1/projects/${projectId}`);
+  contractGetPath<'/api/v1/spaces/{spaceId}/project', ProjectDetailResponse>(
+    '/api/v1/spaces/{spaceId}/project',
+    { spaceId: projectId },
+  );
 
 export const fetchUserProjects = (
   filter?: 'created' | 'shared' | 'all',
   signal?: AbortSignal,
-) =>
-  apiGet<ProjectListResponse>(
-    filter ? `/api/v1/projects?type=${filter}` : `/api/v1/projects`,
-    { signal },
-  );
+) => contractGet('/api/v1/projects', {
+  signal,
+  params: filter ? { type: filter } : undefined,
+}) as Promise<ProjectListResponse>;
 
 export const fetchProjects = (
   signal?: AbortSignal,
@@ -61,64 +118,81 @@ export const fetchProjects = (
 export function createProjectApi(
   data: CreateProjectInput,
 ): Promise<ProjectDetailResponse> {
-  return apiPost<ProjectDetailResponse>(`/api/v1/projects`, data);
+  return contractPost('/api/v1/projects', toCreateProjectPayload(data)) as Promise<ProjectDetailResponse>;
 }
 
 export const updateProjectApi = (
   projectId: string,
   data: Partial<UpdateProjectInput>,
-) =>
-  apiPut<ProjectDetailResponse>(`/api/v1/projects/${projectId}`, data);
+) => contractPutPath<'/api/v1/spaces/{spaceId}/project', ProjectDetailResponse>(
+  '/api/v1/spaces/{spaceId}/project',
+  { spaceId: projectId },
+  toUpdateProjectPayload(data),
+);
 
 export const setProjectLeadApi = (projectId: string, leadUserId: string) =>
-  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/lead`, {
-    leadUserId,
-  });
+  contractPatchPath<'/api/v1/spaces/{spaceId}/project/lead', ProjectDetailResponse>(
+    '/api/v1/spaces/{spaceId}/project/lead',
+    { spaceId: projectId },
+    { leadUserId },
+  );
 
 export const deleteProjectApi = (projectId: string) =>
-  apiDelete<{ success: boolean; message?: string }>(`/api/v1/projects/${projectId}`);
+  contractDeletePath<'/api/v1/spaces/{spaceId}/project', { success: boolean; message?: string }>(
+    '/api/v1/spaces/{spaceId}/project',
+    { spaceId: projectId },
+  );
 
 export const archiveProjectApi = (projectId: string) =>
-  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/archive`);
+  contractPatchPath<'/api/v1/spaces/{spaceId}/project/archive', ProjectDetailResponse>(
+    '/api/v1/spaces/{spaceId}/project/archive',
+    { spaceId: projectId },
+    undefined,
+  );
 
 export const restoreProjectApi = (projectId: string) =>
-  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/unarchive`);
+  contractPatchPath<'/api/v1/spaces/{spaceId}/project/unarchive', ProjectDetailResponse>(
+    '/api/v1/spaces/{spaceId}/project/unarchive',
+    { spaceId: projectId },
+    undefined,
+  );
 
 export const toggleProjectFavoriteApi = (
   projectId: string,
   isFavorite?: boolean,
-) =>
-  apiPost<{ isFavorite: boolean }>(
-    `/api/v1/projects/${projectId}/favorite/toggle`,
-    isFavorite === undefined ? undefined : { isFavorite },
-  );
+) => contractPostPath<'/api/v1/spaces/{spaceId}/project/favorite/toggle', { isFavorite: boolean }>(
+  '/api/v1/spaces/{spaceId}/project/favorite/toggle',
+  { spaceId: projectId },
+  isFavorite === undefined ? {} : { isFavorite },
+);
 
 export const fetchProjectMembers = (projectId: string) =>
-  apiGet<{ members: ProjectMember[] }>(`/api/v1/projects/${projectId}/members`);
+  contractGetPath<'/api/v1/spaces/{spaceId}/members', { members: ProjectMember[] }>(
+    '/api/v1/spaces/{spaceId}/members',
+    { spaceId: projectId },
+  );
 
 export const addProjectMemberApi = (
   projectId: string,
   userId: string,
   role: ProjectRole | string = 'contributor',
-) =>
-  apiPost(`/api/v1/projects/${projectId}/members`, { userId, role });
+) => contractPostPath('/api/v1/spaces/{spaceId}/members', { spaceId: projectId }, { userId, role: role as ProjectRole });
 
 export const updateProjectMemberRoleApi = (
   projectId: string,
   userId: string,
   role: ProjectRole | string,
-) =>
-  apiPut(`/api/v1/projects/${projectId}/members/${userId}`, { role });
+) => contractPutPath('/api/v1/spaces/{spaceId}/members/{userId}', { spaceId: projectId, userId }, { role: role as ProjectRole });
 
 export const removeProjectMemberApi = (projectId: string, userId: string) =>
-  apiDelete(`/api/v1/projects/${projectId}/members/${userId}`);
+  contractDeletePath('/api/v1/spaces/{spaceId}/members/{userId}', { spaceId: projectId, userId });
 
 export const transferOwnershipApi = (projectId: string, newOwnerId: string) =>
-  apiPost<{
+  contractPostPath<'/api/v1/spaces/{spaceId}/transfer-ownership', {
     message: string;
     previousOwner: ProjectMember;
     newOwner: ProjectMember;
-  }>(`/api/v1/projects/${projectId}/transfer-ownership`, { newOwnerId });
+  }>('/api/v1/spaces/{spaceId}/transfer-ownership', { spaceId: projectId }, { newOwnerId });
 
 // ── Project State API ─────────────────────────────────────────────────────────
 
@@ -147,80 +221,109 @@ export interface UpdateProjectStateItemInput {
 }
 
 export const fetchProjectStates = (projectId: string) =>
-  apiGet<ProjectState[]>(`/api/v1/projects/${projectId}/settings/states`);
+  contractGetPath<'/api/v1/spaces/{spaceId}/settings/states', ProjectState[]>(
+    '/api/v1/spaces/{spaceId}/settings/states', { spaceId: projectId },
+  );
 
 export const fetchProjectCurrentState = (projectId: string) =>
-  apiGet<ProjectCurrentStateResponse>(`/api/v1/projects/${projectId}/settings/state`);
+  contractGetPath<'/api/v1/spaces/{spaceId}/settings/state', ProjectCurrentStateResponse>(
+    '/api/v1/spaces/{spaceId}/settings/state', { spaceId: projectId },
+  );
 
 export const transitionProjectStateApi = (projectId: string, stateId: string) =>
-  apiPatch<ProjectCurrentStateResponse>(`/api/v1/projects/${projectId}/settings/state`, { stateId });
+  contractPatchPath<'/api/v1/spaces/{spaceId}/settings/state', ProjectCurrentStateResponse>(
+    '/api/v1/spaces/{spaceId}/settings/state', { spaceId: projectId }, { stateId },
+  );
 
 export const createProjectStateApi = (projectId: string, data: CreateProjectStateInput) =>
-  apiPost<ProjectState>(`/api/v1/projects/${projectId}/settings/states`, data);
+  contractPostPath<'/api/v1/spaces/{spaceId}/settings/states', ProjectState>(
+    '/api/v1/spaces/{spaceId}/settings/states',
+    { spaceId: projectId },
+    {
+      name: data.name,
+      color: data.color ?? '#64748b',
+      group: data.group ?? 'unstarted',
+      description: data.description,
+      sequence: data.sequence ?? 0,
+      isDefault: data.isDefault ?? false,
+    },
+  );
 
 export const updateProjectStateItemApi = (
   projectId: string,
   stateId: string,
   data: UpdateProjectStateItemInput,
-) =>
-  apiPatch<ProjectState>(`/api/v1/projects/${projectId}/settings/states/${stateId}`, data);
+) => contractPatchPath<'/api/v1/spaces/{spaceId}/settings/states/{stateId}', ProjectState>(
+  '/api/v1/spaces/{spaceId}/settings/states/{stateId}', { spaceId: projectId, stateId }, data,
+);
 
 export const reorderProjectStatesApi = (
   projectId: string,
   states: Array<{ id: string; sequence: number; group?: string }>,
-) =>
-  apiPut<ProjectState[]>(`/api/v1/projects/${projectId}/settings/states/reorder`, { states });
+) => contractPutPath<'/api/v1/spaces/{spaceId}/settings/states/reorder', ProjectState[]>(
+  '/api/v1/spaces/{spaceId}/settings/states/reorder', { spaceId: projectId }, { states },
+);
 
 export const resetProjectStatesApi = (projectId: string) =>
-  apiPost<ProjectState[]>(`/api/v1/projects/${projectId}/settings/states/reset`);
+  contractPostPath<'/api/v1/spaces/{spaceId}/settings/states/reset', ProjectState[]>(
+    '/api/v1/spaces/{spaceId}/settings/states/reset', { spaceId: projectId }, undefined,
+  );
 
 export const deleteProjectStateApi = (
   projectId: string,
   stateId: string,
   fallbackStateId?: string,
-) =>
-  apiDelete<{ success: boolean; deletedId: string }>(
-    `/api/v1/projects/${projectId}/settings/states/${stateId}${
-      fallbackStateId ? `?fallbackStateId=${fallbackStateId}` : ''
-    }`,
-  );
+) => contractDeletePath<
+  '/api/v1/spaces/{spaceId}/settings/states/{stateId}',
+  { success: boolean; deletedId: string }
+>(
+  '/api/v1/spaces/{spaceId}/settings/states/{stateId}',
+  { spaceId: projectId, stateId },
+  undefined,
+  { params: fallbackStateId ? { fallbackStateId } : undefined },
+);
 
 export const fetchDefaultStatesTemplate = () =>
-  apiGet<Array<{ name: string; description: string; color: string; sequence: number; isDefault: boolean }>>(
-    `/api/v1/projects/settings/states/default-template`,
-  );
+  contractGet('/api/v1/projects/settings/states/default-template',
+  ) as Promise<Array<{ name: string; description: string; color: string; sequence: number; isDefault: boolean }>>;
 
 export const checkProjectIdentifierApi = (identifier?: string, name?: string) => {
-  const params = new URLSearchParams();
-  if (identifier) params.append('identifier', identifier);
-  if (name) params.append('name', name);
-  const query = params.toString();
-  return apiGet<{ available: boolean; identifier: string; suggested: string }>(
-    `/api/v1/projects/check-identifier${query ? `?${query}` : ''}`,
-  );
+  return contractGet('/api/v1/projects/check-identifier', {
+    params: { identifier, name },
+  }) as Promise<{ available: boolean; identifier: string; suggested: string }>;
 };
 
 // ── Trash & Permanent Delete ────────────────────────────────────────
 
 export const fetchTrashedProjects = (signal?: AbortSignal) =>
-  apiGet<Project[]>(`/api/v1/projects/trash`, { signal });
+  contractGet('/api/v1/projects/trash', { signal }) as Promise<Project[]>;
 
 export const restoreTrashedProjectApi = (projectId: string) =>
-  apiPost<{ message: string }>(`/api/v1/projects/${projectId}/restore`, {});
+  contractPostPath<'/api/v1/spaces/{spaceId}/project/restore', { message: string }>(
+    '/api/v1/spaces/{spaceId}/project/restore', { spaceId: projectId }, undefined,
+  );
 
 export const permanentDeleteProjectApi = (projectId: string) =>
-  apiDelete<{ message: string }>(`/api/v1/projects/${projectId}/permanent`);
+  contractDeletePath<'/api/v1/spaces/{spaceId}/project/permanent', { message: string }>(
+    '/api/v1/spaces/{spaceId}/project/permanent', { spaceId: projectId },
+  );
 
 // ── Project Labels / Tags API ────────────────────────────────────────────────
 
 export const fetchAssignedProjectLabels = (projectId: string) =>
-  apiGet<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels`);
+  contractGetPath<'/api/v1/spaces/{spaceId}/project-labels', ProjectLabelItem[]>(
+    '/api/v1/spaces/{spaceId}/project-labels', { spaceId: projectId },
+  );
 
 export const assignProjectLabelsApi = (projectId: string, labelIds: string[]) =>
-  apiPost<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels`, { labelIds });
+  contractPostPath<'/api/v1/spaces/{spaceId}/project-labels', ProjectLabelItem[]>(
+    '/api/v1/spaces/{spaceId}/project-labels', { spaceId: projectId }, { labelIds },
+  );
 
 export const removeProjectLabelApi = (projectId: string, labelId: string) =>
-  apiDelete<ProjectLabelItem[]>(`/api/v1/projects/${projectId}/project-labels/${labelId}`);
+  contractDeletePath<'/api/v1/spaces/{spaceId}/project-labels/{labelId}', ProjectLabelItem[]>(
+    '/api/v1/spaces/{spaceId}/project-labels/{labelId}', { spaceId: projectId, labelId },
+  );
 
 // ── Structured Project Service Object ─────────────────────────────────────────
 

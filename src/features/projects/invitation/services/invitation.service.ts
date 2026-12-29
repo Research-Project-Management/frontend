@@ -1,9 +1,31 @@
-import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import {
+  contractDeletePath,
+  contractGet,
+  contractGetPath,
+  contractPost,
+  contractPostPath,
+} from '@/shared/lib/contract-api';
 import type {
   ProjectInvitation,
   CreateInvitationInput,
   JoinByCodeInput,
 } from '../types/invitation.types';
+
+interface InvitationActionResponse {
+  message: string;
+  projectId: string;
+  spaceId?: string;
+}
+
+interface InvitationMessageResponse {
+  message: string;
+}
+
+interface CreateInvitationResponse {
+  message: string;
+  invitation: ProjectInvitation;
+  token: string;
+}
 
 // ── Query Keys Factory ────────────────────────────────────────────────────────
 
@@ -18,38 +40,51 @@ export const invitationKeys = {
 /**
  * Fetch all pending incoming invitations for the current user.
  */
-export const fetchMyInvitations = async (signal?: AbortSignal) => {
-  return apiGet<ProjectInvitation[]>('/api/v1/projects/invitations/me', { signal });
+export const fetchMyInvitations = async (
+  signal?: AbortSignal,
+): Promise<ProjectInvitation[]> => {
+  return contractGet('/api/v1/projects/invitations/me', { signal });
 };
 
 /**
  * Accept an incoming project invitation.
  */
-export const acceptProjectInvitation = async (invitationId: string) => {
-  return apiPost<{ message: string; projectId: string }>(
-    `/api/v1/projects/invitations/${invitationId}/accept`,
-    {},
+export const acceptProjectInvitation = async (
+  invitationId: string,
+): Promise<InvitationActionResponse> => {
+  return contractPostPath<
+    '/api/v1/projects/invitations/{invitationId}/accept',
+    InvitationActionResponse
+  >(
+    '/api/v1/projects/invitations/{invitationId}/accept',
+    { invitationId },
+    undefined,
   );
 };
 
 /**
  * Decline an incoming project invitation.
  */
-export const declineProjectInvitation = async (invitationId: string) => {
-  return apiPost<{ message: string }>(
-    `/api/v1/projects/invitations/${invitationId}/decline`,
-    {},
+export const declineProjectInvitation = async (
+  invitationId: string,
+): Promise<InvitationMessageResponse> => {
+  return contractPostPath<
+    '/api/v1/projects/invitations/{invitationId}/decline',
+    InvitationMessageResponse
+  >(
+    '/api/v1/projects/invitations/{invitationId}/decline',
+    { invitationId },
+    undefined,
   );
 };
 
 /**
  * Join a project via invite code, token, or project identifier.
  */
-export const joinProjectByCode = async (data: JoinByCodeInput) => {
-  return apiPost<{ message: string; projectId: string }>(
-    '/api/v1/projects/invitations/join',
-    data,
-  );
+export const joinProjectByCode = async (
+  data: JoinByCodeInput,
+): Promise<InvitationActionResponse> => {
+  return contractPost('/api/v1/projects/invitations/join', data);
 };
 
 /**
@@ -58,8 +93,11 @@ export const joinProjectByCode = async (data: JoinByCodeInput) => {
 export const fetchProjectInvitations = async (
   projectId: string,
   signal?: AbortSignal,
-) => {
-  return apiGet<ProjectInvitation[]>(`/api/v1/projects/${projectId}/invitations`, {
+): Promise<ProjectInvitation[]> => {
+  return contractGetPath<
+    '/api/v1/spaces/{spaceId}/invitations',
+    ProjectInvitation[]
+  >('/api/v1/spaces/{spaceId}/invitations', { spaceId: projectId }, {
     signal,
   });
 };
@@ -70,11 +108,14 @@ export const fetchProjectInvitations = async (
 export const createProjectInvitation = async (
   projectId: string,
   data: CreateInvitationInput,
-) => {
-  return apiPost<{ message: string; invitation: ProjectInvitation; token: string }>(
-    `/api/v1/projects/${projectId}/invitations`,
-    data,
-  );
+): Promise<CreateInvitationResponse> => {
+  return contractPostPath<
+    '/api/v1/spaces/{spaceId}/invitations',
+    CreateInvitationResponse
+  >('/api/v1/spaces/{spaceId}/invitations', { spaceId: projectId }, {
+    email: data.email,
+    role: data.role ?? 'contributor',
+  });
 };
 
 /**
@@ -84,8 +125,9 @@ export const revokeProjectInvitation = async (
   projectId: string,
   invitationId: string,
 ) => {
-  return apiDelete<{ message: string }>(
-    `/api/v1/projects/${projectId}/invitations/${invitationId}`,
+  return contractDeletePath(
+    '/api/v1/spaces/{spaceId}/invitations/{invitationId}',
+    { spaceId: projectId, invitationId },
   );
 };
 
@@ -103,11 +145,11 @@ export interface ProjectLinkSharingConfig {
 export const fetchProjectLinkSharing = async (
   projectId: string,
   signal?: AbortSignal,
-) => {
-  return apiGet<ProjectLinkSharingConfig>(
-    `/api/v1/projects/${projectId}/link-sharing`,
-    { signal },
-  );
+): Promise<ProjectLinkSharingConfig> => {
+  return contractGetPath<
+    '/api/v1/spaces/{spaceId}/link-sharing',
+    ProjectLinkSharingConfig
+  >('/api/v1/spaces/{spaceId}/link-sharing', { spaceId: projectId }, { signal });
 };
 
 /**
@@ -116,10 +158,10 @@ export const fetchProjectLinkSharing = async (
 export const toggleProjectLinkSharing = async (
   projectId: string,
   data: { enabled: boolean; regenerate?: boolean },
-) => {
-  return apiPost<ProjectLinkSharingConfig>(
-    `/api/v1/projects/${projectId}/link-sharing`,
-    data,
-  );
+): Promise<ProjectLinkSharingConfig> => {
+  return contractPostPath<
+    '/api/v1/spaces/{spaceId}/link-sharing',
+    ProjectLinkSharingConfig
+  >('/api/v1/spaces/{spaceId}/link-sharing', { spaceId: projectId }, data);
 };
 

@@ -85,6 +85,7 @@ export function ExperimentsTopbar({
   const isSidebarOpen = useExperimentsUIStore((s) => s.isSidebarOpen);
   const toggleSidebar = useExperimentsUIStore((s) => s.toggleSidebar);
   const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
+  const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
   const toggleInspector = useExperimentsUIStore((s) => s.toggleInspector);
 
   const isTablet = useIsTablet();
@@ -206,15 +207,20 @@ export function ExperimentsTopbar({
                   variant="ghost"
                   size="icon"
                   onClick={toggleInspector}
+                  disabled={!activeRunId}
                   aria-label={isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
                   aria-expanded={isInspectorOpen}
-                  className="size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0 relative before:absolute before:-inset-1.5 md:before:hidden"
+                  className="size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0 relative before:absolute before:-inset-1.5 md:before:hidden disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <PanelRight className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="end" sideOffset={6}>
-                {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+                {!activeRunId
+                  ? 'Select a run to open inspector'
+                  : isInspectorOpen
+                    ? 'Collapse inspector'
+                    : 'Expand inspector'}
               </TooltipContent>
             </Tooltip>
           </div>

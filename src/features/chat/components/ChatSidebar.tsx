@@ -74,24 +74,24 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
     const groups: Record<
       string,
       {
-        projectId: string;
-        projectName: string;
-        projectIdentifier: string;
+        spaceId: string;
+        spaceName: string;
+        spaceIdentifier: string;
         channels: ConversationItem[];
       }
     > = {};
 
     conversations.projectChannels.forEach((ch) => {
-      const pId = ch.projectId || 'other';
-      if (!groups[pId]) {
-        groups[pId] = {
-          projectId: pId,
-          projectName: ch.projectName || 'Project',
-          projectIdentifier: ch.projectIdentifier || '',
+      const spaceId = ch.spaceId || 'other';
+      if (!groups[spaceId]) {
+        groups[spaceId] = {
+          spaceId,
+          spaceName: ch.spaceName || 'Space',
+          spaceIdentifier: ch.spaceIdentifier || '',
           channels: [],
         };
       }
-      groups[pId].channels.push(ch);
+      groups[spaceId].channels.push(ch);
     });
 
     return Object.values(groups);
@@ -129,7 +129,7 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
           (ch) =>
             !query ||
             ch.name.toLowerCase().includes(query) ||
-            group.projectName.toLowerCase().includes(query) ||
+            group.spaceName.toLowerCase().includes(query) ||
             (ch.lastMessageSnippet && ch.lastMessageSnippet.toLowerCase().includes(query)),
         );
         return {
@@ -347,21 +347,21 @@ export function ChatSidebar({ conversations, isLoading, fullWidth = false }: Cha
         {filteredProjectGroups.length > 0 && (
           <div className="space-y-2">
             {filteredProjectGroups.map((pg) => (
-              <div key={pg.projectId} className="space-y-0.5">
+              <div key={pg.spaceId} className="space-y-0.5">
                 {/* Project Header Row (No uppercase, natural Title Case) */}
                 <div className="flex items-center justify-between px-2 py-1 text-11 font-medium text-muted-foreground group">
                   <div className="flex items-center gap-1.5 truncate">
                     <FolderGit2 className="size-3.5 text-muted-foreground shrink-0" />
-                    <span className="truncate">{pg.projectName}</span>
+                    <span className="truncate">{pg.spaceName}</span>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="relative size-5 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-                    title={`Create channel in ${pg.projectName}`}
-                    aria-label={`Create channel in ${pg.projectName}`}
-                    onClick={() => openCreateChannelModal(pg.projectId)}
+                    title={`Create channel in ${pg.spaceName}`}
+                    aria-label={`Create channel in ${pg.spaceName}`}
+                    onClick={() => openCreateChannelModal(pg.spaceId)}
                   >
                     <Plus className="size-3" />
                   </Button>

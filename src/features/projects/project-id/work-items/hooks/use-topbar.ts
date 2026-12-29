@@ -56,14 +56,15 @@ export function useTopbar({
   initialFilters,
 }: UseTopbarOptions = {}) {
   const items = useMemo(() => propItems || propWorkItems || [], [propItems, propWorkItems]);
-  const { projectId } = useParams() as { projectId: string };
+  const { spaceId } = useParams() as { spaceId: string };
+  const projectId = spaceId;
   const router = useRouter();
   const { projects = [] } = useProjects();
 
 
   // ── View & Display Options State (SSR-safe defaults) ──
   const [mode, setModeState] = useState<ViewMode>('board');
-  const storageKey = useMemo(() => getDisplayOptionsStorageKey(projectId, mode), [projectId, mode]);
+  const storageKey = useMemo(() => getDisplayOptionsStorageKey(spaceId, mode), [spaceId, mode]);
   const [displayOptions, setDisplayOptionsState] = useState<DisplayOptions>(() => ({
     ...DEFAULT_DISPLAY_OPTIONS,
     groupBy: 'state',
@@ -80,9 +81,9 @@ export function useTopbar({
       }
     }
     // Switch display options to the target mode's layout preferences
-    const modeOptions = getInitialDisplayOptions(projectId, newMode);
+    const modeOptions = getInitialDisplayOptions(spaceId, newMode);
     setDisplayOptionsState(modeOptions);
-  }, [projectId]);
+  }, [spaceId]);
 
   // Client-side hydration sync for saved view mode & display options
   useEffect(() => {
@@ -97,8 +98,8 @@ export function useTopbar({
     if (targetMode !== 'board') {
       setModeState(targetMode);
     }
-    setDisplayOptionsState(getInitialDisplayOptions(projectId, targetMode));
-  }, [projectId]);
+    setDisplayOptionsState(getInitialDisplayOptions(spaceId, targetMode));
+  }, [spaceId]);
 
   // ── Unified Filter State ──────────────────────────────────────────────────
   const [localFilters, setFilters] = useState<Filters>(() => ({
@@ -383,7 +384,7 @@ export function useTopbar({
   const selectProject = useCallback(
     (project: Project) => {
       if (project.id === projectId) return;
-      router.push(`/projects/${project.id}/work-items`);
+      router.push(`/spaces/${project.id}/work-items`);
     },
     [projectId, router],
   );

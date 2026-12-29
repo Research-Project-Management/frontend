@@ -56,7 +56,7 @@ export interface BuildPageEditorHrefOptions {
 
 /**
  * Resolves a canonical `PageScope` guaranteeing Personal Space never leaks a user UUID
- * into `/projects/:projectId` URLs or Library scope queries.
+ * into `/spaces/:projectId` URLs or Library scope queries.
  */
 export function resolvePageScope(input: PageScopeInput = {}): PageScope {
   const pageId = input.pageId?.trim() || '';
@@ -99,7 +99,7 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
 
 /**
  * Builds the canonical URL for a Page in Personal Space (`/writing/:pageId`) or
- * Project Space (`/projects/:projectId/writing/:pageId`), supporting `history` & `preview` subpaths.
+ * Project Space (`/spaces/:projectId/writing/:pageId`), supporting `history` & `preview` subpaths.
  */
 export function buildPageScopeHref(
   pageId: string,
@@ -119,13 +119,13 @@ export function buildPageScopeHref(
       return `/writing/${encodeURIComponent(cleanPageId)}/preview`;
     }
     const targetPageId = cleanPageId || scope.projectId;
-    return `/projects/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(targetPageId)}/preview`;
+    return `/spaces/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(targetPageId)}/preview`;
   }
 
   const basePath =
     scope.spaceKind === 'personal'
       ? `/writing/${encodeURIComponent(cleanPageId)}`
-      : `/projects/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(cleanPageId)}`;
+      : `/spaces/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(cleanPageId)}`;
 
   if (options.subpath === 'history') {
     return `${basePath}/history`;
@@ -137,14 +137,14 @@ export function buildPageScopeHref(
 
 /**
  * Builds the canonical "Back to Writing" URL for Personal Space (`/writing`) or
- * Project Space (`/projects/:projectId/writing`).
+ * Project Space (`/spaces/:projectId/writing`).
  */
 export function buildBackToPagesHref(projectId?: string | null): string {
   const cleanProjectId = projectId?.trim();
   if (!cleanProjectId || cleanProjectId === 'personal') {
     return '/writing';
   }
-  return `/projects/${encodeURIComponent(cleanProjectId)}/writing`;
+  return `/spaces/${encodeURIComponent(cleanProjectId)}/writing`;
 }
 
 export interface EditorScopeOverrides {
@@ -203,10 +203,8 @@ export function resolveEditorScopeFromState(
 
   const rawSpaceId =
     overrides?.spaceId?.trim() ||
-    overrides?.projectId?.trim() ||
     state.spaceId?.trim() ||
-    state.projectId?.trim() ||
-    extractProjectId(state.currentPage) ||
+    state.currentPage?.spaceId?.trim() ||
     '';
 
   const pageProjectId = extractProjectId(state.currentPage);
@@ -230,7 +228,7 @@ export function resolveEditorScopeFromState(
 
   return {
     spaceKind: pageScope.spaceKind,
-    spaceId: rawSpaceId,
+    spaceId: pageScope.spaceId,
     projectId: pageScope.projectId,
     routeSpaceParam: pageScope.routeSpaceParam,
     libraryScope: pageScope.libraryScope,

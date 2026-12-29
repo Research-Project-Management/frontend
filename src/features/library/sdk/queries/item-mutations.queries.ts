@@ -337,7 +337,7 @@ export function useImportFromUserMutation(spaceId?: string) {
       const rawIds = Array.isArray(input) ? input : input.itemIds;
       const targetProject = Array.isArray(input)
         ? effectiveSpaceId
-        : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
+        : normalizeSpaceId(input.spaceId || effectiveSpaceId);
       const chunks = chunkUniqueIds(rawIds, 100);
       if (chunks.length === 0) return { success: true, importedCount: 0 };
       const results = await Promise.all(
@@ -352,7 +352,7 @@ export function useImportFromUserMutation(spaceId?: string) {
     onSettled: (_res, _err, input) => {
       const targetProject = Array.isArray(input)
         ? effectiveSpaceId
-        : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
+        : normalizeSpaceId(input.spaceId || effectiveSpaceId);
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(targetProject) });
       void queryClient.invalidateQueries({ queryKey: itemKeys.all('user') });
       void queryClient.invalidateQueries({ queryKey: itemKeys.counts(targetProject) });

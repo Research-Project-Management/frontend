@@ -88,7 +88,7 @@ export function AttachmentList({
         const targetPageId =
           (page as { pageId?: string; id?: string }).pageId || page.id || '';
         const pageHref = projectId
-          ? `/projects/${projectId}/writing/${targetPageId}`
+          ? `/spaces/${projectId}/writing/${targetPageId}`
           : `/writing/${targetPageId}`;
         return (
           <div key={page.id || targetPageId} className={CARD_CLASS}>

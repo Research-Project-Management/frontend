@@ -32,7 +32,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
   const handleJoin = async () => {
     if (joinMutation.isPending || isSuccess) return;
-    let res: { projectId?: string } | undefined;
+    let res: { projectId?: string; spaceId?: string } | undefined;
     try {
       res = await joinMutation.mutateAsync({ code: token });
     } catch (_err) {
@@ -41,12 +41,12 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
     }
 
     setIsSuccess(true);
-    if (res?.projectId) {
-      useSpaceStore.getState().setProjectSpace({ id: res.projectId });
+    if (res?.spaceId) {
+      useSpaceStore.getState().setProjectSpace({ spaceId: res.spaceId });
     }
     redirectTimerRef.current = setTimeout(() => {
       if (res?.projectId) {
-        router.replace(`/projects/${encodeURIComponent(res.projectId)}/overview`);
+        router.replace(`/spaces/${encodeURIComponent(res.projectId)}/overview`);
       } else {
         router.replace('/home');
       }

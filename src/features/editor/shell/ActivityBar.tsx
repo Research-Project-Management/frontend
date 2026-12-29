@@ -66,7 +66,7 @@ export function ActivityBar() {
   const aiAssistEnabled = useSettingsStore((s) => s.aiAssistEnabled);
   const { user } = useAuth();
   const currentSpaceId = usePageStore(
-    (s) => s.spaceId ?? s.projectId ?? s.currentPage?.spaceId ?? s.currentPage?.projectId ?? null,
+    (s) => s.spaceId ?? s.currentPage?.spaceId ?? null,
   );
   const isProjectSpace = Boolean(
     currentSpaceId && currentSpaceId !== 'personal' && currentSpaceId !== user?.id,

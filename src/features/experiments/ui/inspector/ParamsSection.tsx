@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils';
 import { formatShortDate } from '../../core/view-models/run.vm';
 import type { ParamMap, ScalarValue } from '../../types/common.types';
 import { parseScalarParamValue } from '../modals/KeyValueRowsField';
+import { InlineEditActions } from './InlineEditActions';
 
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -57,12 +58,10 @@ function ParamRow({
   const [isEditingKey, setIsEditingKey] = useState(false);
   const [keyDraft, setKeyDraft] = useState(paramKey);
   const [prevKey, setPrevKey] = useState(paramKey);
-  const skipKeyBlurRef = useRef(false);
 
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(displayValue);
   const [prevValue, setPrevValue] = useState(displayValue);
-  const skipBlurRef = useRef(false);
 
   if (prevKey !== paramKey) {
     setPrevKey(paramKey);
@@ -79,10 +78,6 @@ function ParamRow({
   }
 
   const commitKey = () => {
-    if (skipKeyBlurRef.current) {
-      skipKeyBlurRef.current = false;
-      return;
-    }
     setIsEditingKey(false);
     const trimmed = keyDraft.trim();
     if (trimmed && trimmed !== paramKey) {
@@ -92,11 +87,12 @@ function ParamRow({
     }
   };
 
+  const cancelKey = () => {
+    setKeyDraft(paramKey);
+    setIsEditingKey(false);
+  };
+
   const commit = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     setIsEditing(false);
     const trimmed = draft.trim();
     const parsed = parseScalarParamValue(trimmed);
@@ -107,6 +103,11 @@ function ParamRow({
     }
   };
 
+  const cancel = () => {
+    setDraft(displayValue);
+    setIsEditing(false);
+  };
+
   return (
     <div
       className={cn(
@@ -115,30 +116,26 @@ function ParamRow({
       )}
     >
       {isEditingKey && editable ? (
-        <Input
-          autoFocus
-          type="text"
-          value={keyDraft}
-          aria-label={`Edit parameter name ${paramKey}`}
-          onChange={(e) => setKeyDraft(e.target.value)}
-          onBlur={commitKey}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitKey();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              skipKeyBlurRef.current = true;
-              setKeyDraft(paramKey);
-              setIsEditingKey(false);
-            }
-          }}
-          className="h-6 w-full min-w-0 rounded-sm border border-primary bg-background px-1.5 font-sans text-12 text-foreground outline-none ring-1 ring-ring"
-        />
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Input
+            autoFocus
+            type="text"
+            value={keyDraft}
+            aria-label={`Edit parameter name ${paramKey}`}
+            onChange={(e) => setKeyDraft(e.target.value)}
+            onBlur={cancelKey}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); commitKey(); }
+              else if (e.key === 'Escape') { e.preventDefault(); cancelKey(); }
+            }}
+            className="h-6 min-w-0 flex-1 rounded-sm border border-primary/70 bg-primary/5 px-1.5 font-sans text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <InlineEditActions onSave={commitKey} onCancel={cancelKey} saveLabel="Save parameter name" />
+        </div>
       ) : editable ? (
         <Button variant="ghost"
           type="button"
-          title={paramKey}
+          aria-label={`Edit parameter name ${paramKey}`}
           onClick={() => {
             setKeyDraft(paramKey);
             setIsEditingKey(true);
@@ -148,7 +145,7 @@ function ParamRow({
           {paramKey}
         </Button>
       ) : (
-        <span title={paramKey} className="font-sans text-muted-foreground truncate cursor-default">
+        <span className="font-sans text-muted-foreground truncate cursor-default">
           {paramKey}
         </span>
       )}
@@ -171,30 +168,26 @@ function ParamRow({
         )}
 
         {isEditing && editable ? (
-          <Input
-            autoFocus
-            type="text"
-            value={draft}
-            aria-label={`Edit parameter ${paramKey}`}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                commit();
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                skipBlurRef.current = true;
-                setDraft(displayValue);
-                setIsEditing(false);
-              }
-            }}
-            className="h-6 w-32 rounded-sm border border-primary bg-background px-1.5 text-right font-mono tabular-nums text-12 text-foreground outline-none ring-1 ring-ring"
-          />
+          <div className="flex items-center gap-0.5">
+            <Input
+              autoFocus
+              type="text"
+              value={draft}
+              aria-label={`Edit parameter ${paramKey}`}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={cancel}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(); }
+                else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+              }}
+              className="h-6 w-32 rounded-sm border border-primary/70 bg-primary/5 px-1.5 text-right font-mono tabular-nums text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            <InlineEditActions onSave={commit} onCancel={cancel} saveLabel={`Save parameter ${paramKey}`} />
+          </div>
         ) : editable ? (
           <Button variant="ghost"
             type="button"
-            title={displayValue}
+            aria-label={`Edit parameter ${paramKey}`}
             onClick={() => {
               setDraft(displayValue);
               setIsEditing(true);
@@ -205,7 +198,6 @@ function ParamRow({
           </Button>
         ) : (
           <span
-            title={displayValue}
             className="font-mono tabular-nums text-foreground truncate max-w-[160px] cursor-default"
           >
             {displayValue}
@@ -217,7 +209,7 @@ function ParamRow({
             type="button"
             aria-label={`Remove parameter ${paramKey}`}
             onClick={() => onRemove(paramKey)}
-            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+            className="relative hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
           </Button>
@@ -243,7 +235,6 @@ export function ParamsSection({
   const [internalAdding, setInternalAdding] = useState(false);
   const [newKey, setNewKey] = useState('');
   const [newValue, setNewValue] = useState('');
-  const skipBlurRef = useRef(false);
   const newValueInputRef = useRef<HTMLInputElement>(null);
 
   const canEditParams = Boolean(editable && onSaveHyperparameters);
@@ -293,10 +284,6 @@ export function ParamsSection({
   };
 
   const commitNew = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     const cleanKey = newKey.trim();
     if (cleanKey && onSaveHyperparameters) {
       const parsedVal = parseScalarParamValue(newValue.trim());
@@ -312,7 +299,6 @@ export function ParamsSection({
   };
 
   const cancelNew = () => {
-    skipBlurRef.current = true;
     setNewKey('');
     setNewValue('');
     setAdding(false);
@@ -341,7 +327,7 @@ export function ParamsSection({
         <div
           onBlur={(e) => {
             if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
-              commitNew();
+              cancelNew();
             }
           }}
           className="flex items-center gap-1.5 px-1.5 py-1 rounded-md"
@@ -386,17 +372,7 @@ export function ParamsSection({
             aria-label="New parameter value"
             className="h-7 w-24 rounded-md border border-border bg-background px-2 text-right font-mono tabular-nums text-12 text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <Button variant="ghost" size="icon-xs"
-            type="button"
-            aria-label="Cancel adding parameter"
-            onMouseDown={(e) => {
-              e.preventDefault();
-            }}
-            onClick={cancelNew}
-            className="size-6 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </Button>
+          <InlineEditActions onSave={commitNew} onCancel={cancelNew} saveLabel="Save parameter" />
         </div>
       )}
     </div>

@@ -53,7 +53,7 @@ export function ReaderLeftRail({
         className,
       )}
     >
-      <div className="flex flex-col items-center gap-1 w-full pt-1 px-1">
+      <div className="flex flex-col items-center gap-1.5 w-full pt-2 px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = isOpen && activeTab === tab.id;

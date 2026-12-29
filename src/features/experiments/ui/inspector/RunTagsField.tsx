@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { MinusCircle, Tag } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { InlineEditActions } from './InlineEditActions';
 interface RunTagsFieldProps {
   tags: string[];
   editable: boolean;
@@ -25,7 +26,6 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(tag);
   const [prevTag, setPrevTag] = useState(tag);
-  const skipBlurRef = useRef(false);
 
   if (prevTag !== tag) {
     setPrevTag(tag);
@@ -33,10 +33,6 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
   }
 
   const commit = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     setIsEditing(false);
     const clean = draft.trim().toLowerCase();
     if (!clean) {
@@ -46,6 +42,11 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
     } else {
       setDraft(tag);
     }
+  };
+
+  const cancel = () => {
+    setDraft(tag);
+    setIsEditing(false);
   };
 
   return (
@@ -66,29 +67,29 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
       />
 
       {isEditing && editable ? (
-        <Input
-          autoFocus
-          type="text"
-          value={draft}
-          aria-label={`Edit tag ${tag}`}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commit();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              skipBlurRef.current = true;
-              setDraft(tag);
-              setIsEditing(false);
-            }
-          }}
-          className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-12 text-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
-        />
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">
+          <Input
+            autoFocus
+            type="text"
+            value={draft}
+            aria-label={`Edit tag ${tag}`}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={cancel}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+              }
+            }}
+            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0.5 text-12 text-foreground shadow-none outline-none ring-0 focus-visible:ring-0 leading-snug font-sans"
+          />
+          <InlineEditActions onSave={commit} onCancel={cancel} saveLabel={`Save tag ${tag}`} />
+        </div>
       ) : (
         <span
-          title={tag}
           onClick={() => {
             if (editable) {
               setDraft(tag);
@@ -109,7 +110,7 @@ function TagRow({ tag, editable, onRename, onRemove }: TagRowProps) {
           type="button"
           aria-label={`Remove tag ${tag}`}
           onClick={() => onRemove(tag)}
-          className="size-5 shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-destructive hover:bg-muted transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+          className="relative size-5 shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-destructive hover:bg-muted transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
         >
           <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
         </Button>
@@ -127,7 +128,6 @@ export function RunTagsField({
 }: RunTagsFieldProps) {
   const [internalAdding, setInternalAdding] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
-  const skipBlurRef = useRef(false);
 
   const isAdding = editable && (controlledAdding ?? internalAdding);
 
@@ -137,10 +137,6 @@ export function RunTagsField({
   };
 
   const commitNew = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     const clean = tagDraft.trim().toLowerCase();
     if (clean && !tags.includes(clean)) {
       onChangeTags([...tags, clean]);
@@ -150,7 +146,6 @@ export function RunTagsField({
   };
 
   const cancelNew = () => {
-    skipBlurRef.current = true;
     setTagDraft('');
     setAdding(false);
   };
@@ -190,7 +185,7 @@ export function RunTagsField({
             type="text"
             value={tagDraft}
             onChange={(e) => setTagDraft(e.target.value)}
-            onBlur={commitNew}
+            onBlur={cancelNew}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -204,17 +199,7 @@ export function RunTagsField({
             aria-label="New run tag"
             className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] flex-1 min-w-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground px-1 py-0.5 border-none outline-none ring-0 leading-snug font-sans"
           />
-          <Button variant="ghost" size="icon-xs"
-            type="button"
-            aria-label="Cancel adding tag"
-            onMouseDown={(e) => {
-              e.preventDefault();
-            }}
-            onClick={cancelNew}
-            className="size-5 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
-          >
-            <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </Button>
+          <InlineEditActions onSave={commitNew} onCancel={cancelNew} saveLabel="Save tag" />
         </div>
       )}
     </div>

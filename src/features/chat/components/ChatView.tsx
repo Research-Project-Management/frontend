@@ -75,12 +75,12 @@ export function ChatView() {
     setActiveConversation,
   ]);
 
-  // Deep link support via URL search params (e.g. /chat?projectId=... or /chat?conversationId=...)
+  // Deep link support via URL search params (e.g. /chat?spaceId=... or /chat?conversationId=...)
   useEffect(() => {
     if (typeof window === 'undefined' || isLoading) return;
     const params = new URLSearchParams(window.location.search);
     const paramConvId = params.get('conversationId') || params.get('id');
-    const paramProjectId = params.get('projectId') || params.get('project');
+    const paramSpaceId = params.get('spaceId');
 
     if (paramConvId) {
       const all = [
@@ -95,9 +95,9 @@ export function ChatView() {
       }
     }
 
-    if (paramProjectId) {
+    if (paramSpaceId) {
       const projectChannel = conversations.projectChannels.find(
-        (c) => c.projectId === paramProjectId,
+        (c) => c.spaceId === paramSpaceId,
       );
       if (projectChannel) {
         setActiveConversation(projectChannel);

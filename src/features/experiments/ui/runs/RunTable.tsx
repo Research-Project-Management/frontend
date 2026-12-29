@@ -72,7 +72,6 @@ export function RunTable({
   const hasSelection = useExperimentsUIStore((s) => s.selectedRunIds.size > 0);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const setDisplayOptions = useExperimentsUIStore((s) => s.setDisplayOptions);
-  const toggleActiveRun = useExperimentsUIStore((s) => s.toggleActiveRun);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const toggleSelectRun = useExperimentsUIStore((s) => s.toggleSelectRun);
   const selectRangeRuns = useExperimentsUIStore((s) => s.selectRangeRuns);
@@ -151,10 +150,10 @@ export function RunTable({
   const handleRowClick = useCallback(
     (run: ExperimentRunItem, index: number) => {
       setFocusedRowIndex(index);
-      toggleActiveRun(run.id);
+      setActiveRunId(run.id);
       lastClickedIndexRef.current = index;
     },
-    [toggleActiveRun],
+    [setActiveRunId],
   );
 
   const handleToggleCheckbox = useCallback(
@@ -305,7 +304,6 @@ export function RunTable({
             (e.target instanceof HTMLElement &&
               (e.target.tagName === 'TABLE' || e.target.tagName === 'TBODY'))
           ) {
-            setActiveRunId(null);
             clearSelectedRuns();
           }
         }}

@@ -4,8 +4,7 @@
  * SDK client for browsing, previewing, instantiating, and deleting LaTeX templates.
  */
 
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
-import { PAGES_API_BASE } from './base';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
 
 export type TemplateCategory =
   | 'journal'
@@ -139,10 +138,10 @@ export const templatesApi = {
 
     const key = `list:${JSON.stringify(params)}`;
     return coalesce(key, async () => {
-      const res = await apiGet<{
+      const res = await contractGetPath('/api/v1/pages/templates', {}, { params }) as {
         templates: TemplateSummary[];
         total: number;
-      }>(`${PAGES_API_BASE}/templates`, { params });
+      };
       return Array.isArray(res?.templates) ? res.templates : [];
     });
   },
@@ -152,26 +151,18 @@ export const templatesApi = {
     const cleanSpace = spaceId?.trim();
     const params = cleanSpace ? { spaceId: cleanSpace } : undefined;
     return coalesce(`detail:${clean}:${cleanSpace ?? ''}`, () =>
-      apiGet<TemplateDetail>(
-        `${PAGES_API_BASE}/templates/${encodeURIComponent(clean)}`,
-        params ? { params } : undefined,
-      ),
+      contractGetPath('/api/v1/pages/templates/{id}', { id: clean } as never, params ? { params } : undefined) as Promise<TemplateDetail>,
     );
   },
 
   publish: (dto: PublishTemplateInput): Promise<TemplateDetail> =>
-    apiPost<TemplateDetail>(`${PAGES_API_BASE}/templates`, dto),
+    contractPostPath('/api/v1/pages/templates', {}, dto as never) as Promise<TemplateDetail>,
 
   update: (id: string, dto: UpdateTemplateInput): Promise<TemplateSummary> =>
-    apiPatch<TemplateSummary>(
-      `${PAGES_API_BASE}/templates/${encodeURIComponent(id.trim())}`,
-      dto,
-    ),
+    contractPatchPath('/api/v1/pages/templates/{id}', { id: id.trim() } as never, dto as never) as Promise<TemplateSummary>,
 
   remove: (id: string): Promise<{ success: boolean }> =>
-    apiDelete<{ success: boolean }>(
-      `${PAGES_API_BASE}/templates/${encodeURIComponent(id)}`,
-    ),
+    contractDeletePath('/api/v1/pages/templates/{id}', { id } as never) as Promise<{ success: boolean }>,
 
   instantiate: (
     spaceId: string,
@@ -179,9 +170,6 @@ export const templatesApi = {
     opts?: { title?: string },
   ): Promise<InstantiateTemplateResult> => {
     const cleanTitle = opts?.title?.trim();
-    return apiPost<InstantiateTemplateResult>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/templates/${encodeURIComponent(templateId)}/instantiate`,
-      cleanTitle ? { title: cleanTitle } : {},
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/templates/{templateId}/instantiate', { spaceId, templateId } as never, (cleanTitle ? { title: cleanTitle } : {}) as never) as Promise<InstantiateTemplateResult>;
   },
 };

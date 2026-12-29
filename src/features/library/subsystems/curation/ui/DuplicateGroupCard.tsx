@@ -252,7 +252,7 @@ export function DuplicateGroupCard({
                 e.stopPropagation();
                 onSelectItem(groupKey, item.id);
               }}
-              onDoubleClick={() => openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }))}
+              onDoubleClick={() => openInNewTab(buildReaderPaperUrl(item.id, { spaceId }))}
               className={cn(
                 'flex items-center justify-between gap-4 px-5 py-3 cursor-pointer transition-colors text-13',
                 isSelected ? 'bg-muted' : 'hover:bg-muted',
@@ -290,7 +290,7 @@ export function DuplicateGroupCard({
                       size="icon"
                       onClick={(e) => {
                         e.stopPropagation();
-                        openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }));
+                        openInNewTab(buildReaderPaperUrl(item.id, { spaceId }));
                       }}
                       className="size-7 text-foreground hover:bg-muted cursor-pointer"
                       aria-label="Open in Reader"

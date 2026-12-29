@@ -51,7 +51,7 @@ export function useAttachments(
   const spaceId = normalizeSpaceId(
     typeof spaceIdOrOptions === "string"
       ? spaceIdOrOptions
-      : spaceIdOrOptions?.spaceId || spaceIdOrOptions?.projectId || "user",
+      : spaceIdOrOptions?.spaceId || "user",
   );
 
   const queryClient = useQueryClient();

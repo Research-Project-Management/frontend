@@ -1,4 +1,8 @@
 import { useExperimentsUIStore } from '@/features/experiments/core/store/ui.store';
+import {
+  isExperimentsPathname as isCanonicalExperimentsPathname,
+  isProjectExperimentsPathname,
+} from '@/shared/lib/experiments-routes';
 import type { ExperimentsTurnContext } from '../types/context';
 
 export interface ExperimentsSuggestionItem {
@@ -35,11 +39,9 @@ export const EXPERIMENTS_COMPANION_SUGGESTIONS: readonly ExperimentsSuggestionIt
 ];
 
 export function isExperimentsPathname(pathname?: string | null): boolean {
-  if (!pathname) return false;
-  return (
-    pathname === '/experiments' ||
-    pathname.startsWith('/experiments/') ||
-    /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname)
+  return Boolean(
+    pathname &&
+      (isCanonicalExperimentsPathname(pathname) || pathname.startsWith('/experiments/')),
   );
 }
 
@@ -59,7 +61,7 @@ export function readActiveExperimentsTurnContext(
         ? Array.from(ui.selectedRunIds)
         : [];
   const selectedIds = rawIds.slice(0, 20);
-  const isProjectRoute = Boolean(pathname && /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname));
+  const isProjectRoute = isProjectExperimentsPathname(pathname);
   const cleanSpaceId = spaceId?.trim();
   const isProjectScope =
     isProjectRoute || (Boolean(cleanSpaceId) && cleanSpaceId !== 'personal');

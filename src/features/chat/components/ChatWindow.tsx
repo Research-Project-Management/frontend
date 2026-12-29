@@ -422,7 +422,7 @@ export function ChatWindow({
       <ChatInput
         key={conversationId ?? 'none'}
         conversationId={conversationId}
-        projectId={conversation?.projectId}
+        spaceId={conversation?.spaceId}
         onSendMessage={handleSendMessage}
         onTyping={emitTyping}
         isSending={sendMessageMutation.isPending}

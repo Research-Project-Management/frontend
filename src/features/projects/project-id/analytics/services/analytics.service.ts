@@ -1,4 +1,4 @@
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import type {
   ProjectAnalyticsBreakdown,
   ProjectAnalyticsSummary,
@@ -35,8 +35,9 @@ export const analyticsKeys = {
 
 export const AnalyticsService = {
   getSummary: (projectId: string, signal?: AbortSignal) =>
-    apiGet<ProjectAnalyticsSummary>(
-      `/api/v1/spaces/${projectId}/analytics/summary`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/analytics/summary', ProjectAnalyticsSummary>(
+      '/api/v1/spaces/{spaceId}/analytics/summary',
+      { spaceId: projectId },
       { signal },
     ),
 
@@ -46,8 +47,9 @@ export const AnalyticsService = {
     granularity?: ThroughputGranularity,
     signal?: AbortSignal,
   ) =>
-    apiGet<ProjectThroughputSeries>(
-      `/api/v1/spaces/${projectId}/analytics/throughput`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/analytics/throughput', ProjectThroughputSeries>(
+      '/api/v1/spaces/{spaceId}/analytics/throughput',
+      { spaceId: projectId },
       {
         params: {
           range,
@@ -62,8 +64,9 @@ export const AnalyticsService = {
     milestoneId?: string | null,
     signal?: AbortSignal,
   ) =>
-    apiGet<ProjectAnalyticsBreakdown>(
-      `/api/v1/spaces/${projectId}/analytics/breakdown`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/analytics/breakdown', ProjectAnalyticsBreakdown>(
+      '/api/v1/spaces/{spaceId}/analytics/breakdown',
+      { spaceId: projectId },
       {
         params: milestoneId ? { milestoneId } : undefined,
         signal,
@@ -71,8 +74,9 @@ export const AnalyticsService = {
     ),
 
   getWeeklyReport: (projectId: string, days = 7, signal?: AbortSignal) =>
-    apiGet<WeeklyProgressReport>(
-      `/api/v1/spaces/${projectId}/analytics/report`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/analytics/report', WeeklyProgressReport>(
+      '/api/v1/spaces/{spaceId}/analytics/report',
+      { spaceId: projectId },
       { params: { days }, signal },
     ),
 };

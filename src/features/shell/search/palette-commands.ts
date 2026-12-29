@@ -96,11 +96,11 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
   const isProject = space.kind === 'project';
   const projectId = space.spaceId;
 
-  const pagesBasePath = isProject ? `/projects/${projectId}/writing` : '/writing';
+  const pagesBasePath = isProject ? `/spaces/${projectId}/writing` : '/writing';
   const experimentsBasePath = buildExperimentsHref({ spaceId: projectId });
-  const workItemsBasePath = isProject ? `/projects/${projectId}/work-items` : '/work-items';
-  const messagesPath = isProject ? `/projects/${projectId}/chat` : '/chat';
-  const homePath = isProject ? `/projects/${projectId}/overview` : '/home';
+  const workItemsBasePath = isProject ? `/spaces/${projectId}/work-items` : '/work-items';
+  const messagesPath = isProject ? `/spaces/${projectId}/chat` : '/chat';
+  const homePath = isProject ? `/spaces/${projectId}/overview` : '/home';
 
   const createCommands: PaletteCommandItem[] = [
     {
@@ -277,7 +277,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
           label: 'Go to analytics',
           keywords: ['metrics', 'charts'],
           icon: BarChart3,
-          perform: () => pushRoute(`/projects/${projectId}/analytics`),
+          perform: () => pushRoute(`/spaces/${projectId}/analytics`),
         },
         {
           id: 'go-activity',
@@ -285,7 +285,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
           label: 'Go to activity',
           keywords: ['feed', 'log', 'history'],
           icon: Activity,
-          perform: () => pushRoute(`/projects/${projectId}/activity`),
+          perform: () => pushRoute(`/spaces/${projectId}/activity`),
         },
         {
           id: 'go-project-settings',
@@ -293,7 +293,7 @@ export function buildPaletteCommands(ctx: BuildPaletteCommandsContext): PaletteC
           label: 'Go to project settings',
           keywords: ['members', 'states', 'labels', 'modules'],
           icon: Settings,
-          perform: () => pushRoute(`/projects/${projectId}/settings`),
+          perform: () => pushRoute(`/spaces/${projectId}/settings`),
         },
       ]
     : [

@@ -107,6 +107,8 @@ export const ProjectPermissionsSchema = z.object({
  */
 export const ProjectSchema = z.object({
   id: z.string(),
+  /** Canonical Space scope. Project.id remains the Project CRUD identifier. */
+  spaceId: z.string().min(1),
   name: z.string().min(1, 'Project name is required').max(100),
   description: z.string().nullish().transform((v) => v ?? '').default(''),
   institution: z.string().nullish().transform((v) => v ?? undefined),

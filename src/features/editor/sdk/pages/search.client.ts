@@ -4,8 +4,7 @@
  * Full-text project search and atomic batch replace sub-API.
  */
 
-import { apiPost } from '@/shared/lib/api';
-import { PAGES_API_BASE } from './base';
+import { contractPostPath } from '@/shared/lib/contract-api';
 import type {
   SearchOptions,
   SearchResultResponse,
@@ -19,16 +18,10 @@ export const search = {
     query: string,
     options: SearchOptions = {},
   ): Promise<SearchResultResponse> => {
-    const cleanProjectId = projectId?.trim();
-    const spaceSegment =
-      !cleanProjectId || cleanProjectId === 'personal' ? 'personal' : cleanProjectId;
-    return apiPost<SearchResultResponse>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceSegment)}/search`,
-      {
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/search', { spaceId: projectId } as never, {
         query,
         ...options,
-      },
-    );
+      } as never) as Promise<SearchResultResponse>;
   },
 
   batchReplace: async (
@@ -37,16 +30,10 @@ export const search = {
     replaceWith: string,
     options: BatchReplaceOptions = {},
   ): Promise<BatchReplaceResultResponse> => {
-    const cleanProjectId = projectId?.trim();
-    const spaceSegment =
-      !cleanProjectId || cleanProjectId === 'personal' ? 'personal' : cleanProjectId;
-    return apiPost<BatchReplaceResultResponse>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceSegment)}/replace`,
-      {
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/replace', { spaceId: projectId } as never, {
         query,
         replaceWith,
         ...options,
-      },
-    );
+      } as never) as Promise<BatchReplaceResultResponse>;
   },
 };

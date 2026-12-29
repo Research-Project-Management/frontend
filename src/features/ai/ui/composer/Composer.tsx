@@ -298,7 +298,7 @@ export function Composer({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         className={cn(
-          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai/50 focus-within:ring-1 focus-within:ring-ai/15',
+          'relative flex flex-col rounded-lg border border-border bg-background transition-colors',
           compact ? 'px-3 py-2.5' : 'p-3 sm:p-3.5',
           isDragging && 'border-ai/70 ring-2 ring-ai/20 bg-muted/30',
         )}

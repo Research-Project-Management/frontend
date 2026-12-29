@@ -29,7 +29,7 @@ export interface ArchiveCursorMeta {
 }
 
 export interface ProjectScopedArchivesResponse {
-  projectId: string;
+  spaceId: string;
   workItems: ArchivedWorkItem[];
   counts: {
     workItems: number;

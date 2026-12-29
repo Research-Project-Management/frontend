@@ -9,7 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 
 interface LinkedExperimentGroup {
@@ -23,7 +23,6 @@ interface LinkedExperimentGroup {
 interface PaperExperimentsBlockProps {
   paperId?: string;
   spaceId?: string;
-  projectId?: string | null;
 }
 
 const UUID_RE =
@@ -32,18 +31,15 @@ const UUID_RE =
 export function PaperExperimentsBlock({
   paperId,
   spaceId,
-  projectId,
 }: PaperExperimentsBlockProps) {
-  const rawScope = projectId || spaceId || 'personal';
+  const rawScope = spaceId || 'personal';
   const resolvedSpace = UUID_RE.test(rawScope) ? rawScope : 'personal';
   const isProjectScope = UUID_RE.test(rawScope);
 
   const query = useQuery({
     queryKey: ['library-paper-experiments', resolvedSpace, paperId ?? ''],
     queryFn: () =>
-      apiGet<LinkedExperimentGroup[]>(
-        `/api/v1/spaces/${encodeURIComponent(resolvedSpace)}/experiments?paperRefId=${encodeURIComponent(paperId!)}`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiments', { spaceId: resolvedSpace } as never, { params: { paperRefId: paperId! } }) as Promise<LinkedExperimentGroup[]>,
     enabled: Boolean(paperId && UUID_RE.test(paperId)),
     staleTime: 20_000,
   });

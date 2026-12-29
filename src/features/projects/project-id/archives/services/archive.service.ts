@@ -1,4 +1,8 @@
-import { apiFetch, apiGet, apiPost } from '@/shared/lib/api';
+import {
+  contractDeletePath,
+  contractGetPath,
+  contractPostPath,
+} from '@/shared/lib/contract-api';
 import type {
   ProjectArchiveTab,
   ProjectScopedArchivesResponse,
@@ -21,7 +25,7 @@ export interface FetchProjectArchivesParams {
 
 export const ProjectArchiveService = {
   getProjectArchives: (
-    projectId: string,
+    spaceId: string,
     query: FetchProjectArchivesParams = {},
     signal?: AbortSignal,
   ): Promise<ProjectScopedArchivesResponse> => {
@@ -32,85 +36,81 @@ export const ProjectArchiveService = {
     if (query.search && query.search.trim()) params.search = query.search.trim();
     if (query.cursor) params.cursor = query.cursor;
 
-    const endpoint = projectId === 'personal'
-      ? '/api/v1/spaces/personal/work-items/archives'
-      : `/api/v1/projects/${projectId}/archives`;
-    return apiGet<ProjectScopedArchivesResponse>(
-      endpoint,
+    return contractGetPath<
+      '/api/v1/spaces/{spaceId}/work-items/archives',
+      ProjectScopedArchivesResponse
+    >(
+      '/api/v1/spaces/{spaceId}/work-items/archives',
+      { spaceId },
       { params, signal },
     );
   },
 
   archiveItems: (
-    projectId: string,
+    spaceId: string,
     payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     archivedWorkItems: number;
     message: string;
   }> =>
-    apiPost(
-      projectId === 'personal'
-        ? '/api/v1/spaces/personal/work-items/archives'
-        : `/api/v1/projects/${projectId}/archives`,
-      payload,
-    ),
+    contractPostPath('/api/v1/spaces/{spaceId}/work-items/archives', { spaceId }, payload),
 
   archiveWorkItems: (
-    projectId: string,
+    spaceId: string,
     workItemIds: string[],
   ): Promise<{
     success: boolean;
     archivedWorkItems: number;
     message: string;
   }> =>
-    apiPost(
-      projectId === 'personal'
-        ? '/api/v1/spaces/personal/work-items/archives'
-        : `/api/v1/projects/${projectId}/archives`,
-      { workItemIds },
-    ),
+    contractPostPath('/api/v1/spaces/{spaceId}/work-items/archives', { spaceId }, { workItemIds }),
 
   restoreItems: (
-    projectId: string,
+    spaceId: string,
     payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     restoredWorkItems: number;
     message: string;
   }> =>
-    apiPost(
-      projectId === 'personal'
-        ? '/api/v1/spaces/personal/work-items/archives/restore'
-        : `/api/v1/projects/${projectId}/archives/restore`,
+    contractPostPath(
+      '/api/v1/spaces/{spaceId}/work-items/archives/restore',
+      { spaceId },
       payload,
     ),
 
   deleteItems: (
-    projectId: string,
+    spaceId: string,
     payload: { workItemIds: string[] },
   ): Promise<{
     success: boolean;
     deletedWorkItems: number;
     message: string;
   }> =>
-    apiFetch(
-      projectId === 'personal'
-        ? '/api/v1/spaces/personal/work-items/archives'
-        : `/api/v1/projects/${projectId}/archives`,
-      'DELETE',
+    contractDeletePath(
+      '/api/v1/spaces/{spaceId}/work-items/archives',
+      { spaceId },
       payload,
     ),
 
   getTrash: (spaceId: string, search?: string) =>
-    apiGet<{ workItems: import('../types/archive.types').ArchivedWorkItem[] }>(
-      `/api/v1/spaces/${spaceId}/work-items/trash`,
+    contractGetPath<
+      '/api/v1/spaces/{spaceId}/work-items/trash',
+      { workItems: import('../types/archive.types').ArchivedWorkItem[] }
+    >(
+      '/api/v1/spaces/{spaceId}/work-items/trash',
+      { spaceId },
       { params: search ? { search } : undefined },
     ),
 
   restoreTrash: (spaceId: string, workItemIds: string[]) =>
-    apiPost<{ restoredWorkItems: number; message: string }>(
-      `/api/v1/spaces/${spaceId}/work-items/trash/restore`,
+    contractPostPath<
+      '/api/v1/spaces/{spaceId}/work-items/trash/restore',
+      { restoredWorkItems: number; message: string }
+    >(
+      '/api/v1/spaces/{spaceId}/work-items/trash/restore',
+      { spaceId },
       { workItemIds },
     ),
 };

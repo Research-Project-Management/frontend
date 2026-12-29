@@ -56,12 +56,11 @@ export function PageExperimentDriftBanner({
   const editorScope = useEditorScope({
     pageId: rootPageId || undefined,
     projectId: projectId || undefined,
-    spaceId: projectId || undefined,
   });
   const effectiveRootPageId = rootPageId || editorScope.rootPageId;
   const targetSpaceId =
-    editorScope.spaceKind === 'project' && editorScope.projectId
-      ? editorScope.projectId
+    editorScope.spaceKind === 'project' && editorScope.spaceId
+      ? editorScope.spaceId
       : 'personal';
 
   const syncsQuery = useQuery({

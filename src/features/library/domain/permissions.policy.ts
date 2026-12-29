@@ -1,3 +1,5 @@
+import { buildSpaceApiPath } from '@/shared/lib/space-scope';
+
 /**
  * Pure Domain Policy: Library Scope & Permissions Resolution
  *
@@ -332,7 +334,7 @@ export function getScopeTarget(scope: LibrarySpace): {
   return {
     isProject: false,
     projectId: undefined,
-    itemsApiUrl: `/api/v1/spaces/user/library/items`,
+    itemsApiUrl: buildSpaceApiPath(null, '/library/items'),
   };
 }
 

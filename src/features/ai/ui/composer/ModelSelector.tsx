@@ -52,7 +52,6 @@ export function ModelSelector({
     models[0];
 
   const triggerLabel = active?.label || 'Auto';
-  const isCustomModel = Boolean(active && !active.is_default);
 
   return (
     <DropdownMenu>
@@ -63,9 +62,7 @@ export function ModelSelector({
           aria-label="Select AI model"
           className={cn(
             'py-0 inline-flex items-center gap-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[160px]',
-            isCustomModel
-              ? 'bg-ai/10 text-ai hover:bg-ai/15'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
+            'text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-foreground',
             compact ? 'h-7 px-2 text-11 has-[>svg]:px-2' : 'h-8 px-2.5 text-12 has-[>svg]:px-2.5',
             disabled && 'opacity-40 cursor-not-allowed disabled:opacity-40',
           )}
@@ -98,7 +95,7 @@ export function ModelSelector({
                 {item.label}
               </span>
               {isSelected && (
-                <Check className="size-3.5 text-ai shrink-0" aria-hidden="true" />
+                <Check className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
               )}
             </DropdownMenuItem>
           );

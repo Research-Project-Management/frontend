@@ -33,7 +33,7 @@ import {
 } from '@/features/projects/shell/utils/project-permission.util';
 import {
   CHAT_QUERY_KEYS,
-  useProjectChannels,
+  useSpaceChannels,
   useCreateDirect,
 } from '@/features/chat/hooks/use-chat-queries';
 import { chatService } from '@/features/chat/services/chat.service';
@@ -50,7 +50,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
   const { project } = useProject(projectId);
-  const { data: projectChannels = [] } = useProjectChannels(projectId);
+  const { data: projectChannels = [] } = useSpaceChannels(projectId);
   const createDirectMut = useCreateDirect();
   const [deletingChannel, setDeletingChannel] = useState<ConversationItem | null>(null);
   const [isDeletingChannel, setIsDeletingChannel] = useState(false);
@@ -67,7 +67,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
     openCreateChannelModal,
   } = useChatStore();
 
-  const messagesHref = `/projects/${projectId}/chat`;
+  const messagesHref = `/spaces/${projectId}/chat`;
   const isOnMessagesPage = pathname === messagesHref || pathname?.startsWith(`${messagesHref}/`);
 
   const activeChannelId = useMemo(() => {

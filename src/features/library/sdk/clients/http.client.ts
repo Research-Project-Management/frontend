@@ -1,6 +1,7 @@
 import * as api from '@/shared/lib/api';
 import { API_BASE_URL, LIBRARY_SERVICE_ENV } from '@/config/env';
 import { getAuthToken } from '@/shared/lib/token-storage';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import type { RequestOptions } from '@/shared/types/api.types';
 import { isProjectSpace, getItemFileUrl } from '@/features/library/domain/identifiers';
 import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
@@ -112,7 +113,7 @@ export function resolveLibraryUrl(
   const host = getLibraryServiceHost(domain);
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   const cleanSuffix = suffix ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : '';
-  const effectiveSpace = isProjectSpace(spaceId) ? spaceId : 'user';
+  const effectiveSpace = resolveCanonicalSpaceId(isProjectSpace(spaceId) ? spaceId : undefined);
   const basePath = `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library${cleanResource}${cleanSuffix}`;
   return host ? `${host}${basePath}` : basePath;
 }

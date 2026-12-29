@@ -7,7 +7,7 @@
  * Shows what changed and lets the user choose: Use latest or Keep mine.
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +42,14 @@ export function DocumentConflictDialog({
     if (!conflict) return null;
     return computeUnsyncedEditDiffSummary(conflict.localContent, conflict.remoteContent, 30);
   }, [conflict]);
+  const [activeTab, setActiveTab] = useState<'diff' | 'merge'>('diff');
+  const [mergedContent, setMergedContent] = useState('');
+
+  useEffect(() => {
+    if (!conflict) return;
+    setActiveTab('diff');
+    setMergedContent(conflict.localContent);
+  }, [conflict]);
 
   if (!conflict) return null;
 
@@ -53,20 +61,53 @@ export function DocumentConflictDialog({
       >
         <DialogHeader className="shrink-0 border-b border-border px-5 py-3.5 pr-12 bg-background">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight truncate">
-            <span className="font-mono font-medium">{fileName}</span> was updated elsewhere
+            Conflict in <span className="font-mono font-medium">{fileName}</span>
           </DialogTitle>
           <DialogDescription className="sr-only">
             Choose whether to load the latest version or keep your changes.
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex shrink-0 items-center gap-1 border-b border-border px-5 py-2 bg-muted/20">
+          <Button
+            type="button"
+            size="sm"
+            variant={activeTab === 'diff' ? 'secondary' : 'ghost'}
+            className="h-7 text-12"
+            data-testid="tab-diff"
+            onClick={() => setActiveTab('diff')}
+          >
+            Compare changes
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={activeTab === 'merge' ? 'secondary' : 'ghost'}
+            className="h-7 text-12"
+            data-testid="tab-merge"
+            onClick={() => setActiveTab('merge')}
+          >
+            Merge editor
+          </Button>
+        </div>
+
         <div className="flex-1 min-h-0 overflow-y-auto bg-background py-2 font-mono text-13">
-          {diffSummary?.identical ? (
+          {activeTab === 'merge' ? (
+            <div className="h-full min-h-64 px-5 py-3">
+              <textarea
+                data-testid="conflict-merge-textarea"
+                aria-label="Merged document content"
+                value={mergedContent}
+                onChange={(event) => setMergedContent(event.target.value)}
+                className="h-full min-h-64 w-full resize-none rounded-md border border-border bg-card p-3 font-mono text-13 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </div>
+          ) : diffSummary?.identical ? (
             <div className="flex items-center justify-center h-32 text-13 font-sans text-muted-foreground">
               No differences found.
             </div>
           ) : (
-            <div className="divide-y divide-border/30">
+            <div className="divide-y divide-border/30" data-testid="conflict-diff-metrics">
               {diffSummary?.preview.map((line, idx) => {
                 const isAdded = line.type === 'added';
                 return (
@@ -99,6 +140,17 @@ export function DocumentConflictDialog({
         </div>
 
         <DialogFooter className="shrink-0 flex flex-row items-center sm:justify-between gap-2 border-t border-border px-5 py-3 bg-background">
+          {activeTab === 'merge' ? (
+            <Button
+              type="button"
+              size="sm"
+              className="text-12 h-8 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => onResolve('custom-merge', mergedContent)}
+              data-testid="btn-apply-merge"
+            >
+              Apply merge
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"

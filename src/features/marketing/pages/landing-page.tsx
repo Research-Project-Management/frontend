@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import {
-  FileText,
   FlaskConical,
-  CheckSquare,
-  Bot,
-  BookOpen,
+  LibraryBig,
+  PenLine,
   Users,
 } from 'lucide-react';
+import { AIIcon, ProjectsIcon } from '@/shared/components/icons';
 
 import Navbar from '../components/navbar';
 import Footer from '../components/footer';
@@ -32,11 +31,6 @@ export default function LandingPage() {
         <section className="pt-24 pb-14 sm:pt-28 lg:pt-32 lg:pb-20">
           <div className="flux-container">
             <div className="max-w-3xl mx-auto text-center space-y-5">
-              <div className="inline-flex h-5 items-center gap-1.5 rounded-sm border border-border bg-card px-1.5 text-11 font-medium text-muted-foreground shadow-none">
-                <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-                Beta
-              </div>
-
               <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl text-foreground">
                 The workspace for
                 <br />
@@ -44,8 +38,9 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto">
-                Coordinate projects, manage literature, track experiments, and
-                co-author LaTeX manuscripts in one unified workbench.
+                Projects, literature, experiments, and LaTeX, all in one
+                AI-powered workspace. Built for academic teams to move from
+                reading to publication.
               </p>
 
               <HeroCta />
@@ -56,9 +51,9 @@ export default function LandingPage() {
               <div className="overflow-hidden rounded-md border border-border bg-card shadow-none">
                 <Image
                   src="/screenshot.png"
-                  alt="Flux workspace showing project dashboard with kanban board and document editor"
-                  width={2490}
-                  height={1447}
+                  alt="Flux project workspace showing Kanban board with research work items"
+                  width={1440}
+                  height={840}
                   priority
                   sizes="(max-width: 1024px) 100vw, 1024px"
                   className="w-full h-auto object-cover"
@@ -82,43 +77,41 @@ export default function LandingPage() {
               >
                 Everything your team needs
               </h2>
-              <p className="text-muted-foreground mt-2.5 text-base sm:text-lg leading-relaxed">
-                Five integrated modules linking work items, literature,
-                reproducible experiments, LaTeX manuscripts, and verified AI assistance.
-              </p>
             </MotionReveal>
 
-            <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 lg:grid-cols-3 shadow-none">
+            <div className="overflow-hidden rounded-md border border-border bg-card shadow-none">
+              <div className="grid -mr-px -mb-px md:grid-cols-2 lg:grid-cols-3">
               <FeatureCard
-                icon={<CheckSquare className="size-5 shrink-0" aria-hidden="true" />}
+                icon={<ProjectsIcon className="size-5 shrink-0" aria-hidden="true" />}
                 title="Project management"
-                description="Track work items across Kanban, list, table, calendar, and Gantt views with dependency links, drafts, and progress analytics."
+                description="Manage work items across Kanban, List, Table, Calendar, and Gantt views, track project progress, and communicate with team members."
               />
               <FeatureCard
-                icon={<BookOpen className="size-5 shrink-0" aria-hidden="true" />}
-                title="Academic library"
-                description="Extract structured PDF metadata, resolve DOIs, sync with Zotero and Mendeley, and read papers with synchronized annotations."
+                icon={<LibraryBig className="size-5 shrink-0" aria-hidden="true" />}
+                title="Library management"
+                description="Manage papers with automated PDF and DOI metadata extraction, export citations, and annotate PDFs in the paper reader."
               />
               <FeatureCard
                 icon={<FlaskConical className="size-5 shrink-0" aria-hidden="true" />}
-                title="Reproducible experiments"
-                description="Log runs via REST SDK, compare multi-seed metrics and ablations, manage hyperparameter sweeps, CAS artifacts, and reproducibility capsules."
+                title="Experiment management"
+                description="Track experiment runs with versioned artifacts, compare metrics across runs, and export LaTeX tables with reproducibility capsules."
               />
               <FeatureCard
-                icon={<FileText className="size-5 shrink-0" aria-hidden="true" />}
-                title="Pages & LaTeX editor"
-                description="Write hierarchical notes and multi-file LaTeX manuscripts with CodeMirror 6, lossless Visual Mode, CLSI PDF builds, and SyncTeX."
+                icon={<PenLine className="size-5 shrink-0" aria-hidden="true" />}
+                title="Writing management"
+                description="Write academic papers with a LaTeX editor, compile live PDF previews, and collaborate in real time."
               />
               <FeatureCard
-                icon={<Bot className="size-5 shrink-0" aria-hidden="true" />}
+                icon={<AIIcon className="size-5 shrink-0" aria-hidden="true" />}
                 title="AI research assistant"
-                description="Query uploaded literature and project context with source-grounded citations and inline diff proposals you review in place."
+                description="Get answers with citations from your library and the web, manage projects and experiments, and apply edits inside your LaTeX draft."
               />
               <FeatureCard
                 icon={<Users className="size-5 shrink-0" aria-hidden="true" />}
-                title="Dual-space collaboration"
-                description="Switch cleanly between Personal Space and Project Spaces with CRDT real-time co-authoring, role permissions, and team chat."
+                title="Real-time collaboration"
+                description="Co-author LaTeX documents in real time, manage member roles and permissions, and communicate with your team in one workspace."
               />
+              </div>
             </div>
           </div>
         </section>
@@ -126,7 +119,7 @@ export default function LandingPage() {
         {/* ── How it works ── */}
         <section
           id="how-it-works"
-          className="flux-section scroll-mt-14 border-t border-border bg-panel/30"
+          className="flux-section scroll-mt-14 border-t border-border"
           aria-labelledby="how-heading"
         >
           <div className="flux-container">
@@ -135,61 +128,31 @@ export default function LandingPage() {
                 id="how-heading"
                 className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl text-foreground"
               >
-                From literature to publication
+                How it works
               </h2>
             </MotionReveal>
 
-            <div className="grid lg:grid-cols-3 gap-8 md:gap-12">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
               <StepCard
                 step="01"
-                title="Organize sources & tasks"
-                description="Collect papers by DOI or feeds in your Personal Space, structure milestones in Project Space, and align advisors and collaborators."
+                title="Plan"
+                description="Create a project, organize tasks across Kanban or Gantt views, and assign roles to your team."
               />
               <StepCard
                 step="02"
-                title="Track experiments & write"
-                description="Record runs and artifact lineage alongside multi-file LaTeX drafts, linking verified citations and tables directly to team work items."
+                title="Read"
+                description="Import papers by PDF or DOI, annotate in the reader, and ask AI for answers with citations."
               />
               <StepCard
                 step="03"
-                title="Compile & archive"
-                description="Build submission-ready PDFs via isolated CLSI workers, package reproducibility capsules, and preserve complete revision history."
+                title="Experiment"
+                description="Log runs with versioned artifacts, compare metrics across experiments, and export result tables."
               />
-            </div>
-          </div>
-        </section>
-
-        {/* ── Stats ── */}
-        <section
-          className="flux-section border-t border-border"
-          aria-label="Platform statistics"
-        >
-          <div className="flux-container">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 py-4">
-              <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-foreground font-mono">
-                  99.9%
-                </div>
-                <p className="text-13 font-medium text-muted-foreground">Uptime</p>
-              </div>
-              <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-foreground font-mono">
-                  &lt;1s
-                </div>
-                <p className="text-13 font-medium text-muted-foreground">Compile time</p>
-              </div>
-              <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground font-mono">
-                  CRDT
-                </div>
-                <p className="text-13 font-medium text-muted-foreground">Real-time sync</p>
-              </div>
-              <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-foreground font-mono">
-                  2 Spaces
-                </div>
-                <p className="text-13 font-medium text-muted-foreground">Personal &amp; project</p>
-              </div>
+              <StepCard
+                step="04"
+                title="Write"
+                description="Co-author LaTeX manuscripts in real time, compile live PDF previews, and apply AI edits in place."
+              />
             </div>
           </div>
         </section>
@@ -208,7 +171,8 @@ export default function LandingPage() {
                 Ready to start?
               </h2>
               <p className="text-base text-muted-foreground max-w-lg mx-auto leading-relaxed">
-                Organize literature, track reproducible experiments, and co-author LaTeX manuscripts in one dual-space workbench.
+                Manage projects, organize literature, track experiments, and
+                write LaTeX manuscripts in one AI-powered workspace.
               </p>
               <SectionCta />
             </MotionReveal>
@@ -231,7 +195,7 @@ function FeatureCard({
   description: string;
 }) {
   return (
-    <div className="space-y-3 bg-card p-6 transition-colors hover:bg-muted/40 lg:p-7 relative h-full">
+    <div className="space-y-3 border-r border-b border-border bg-card p-6 transition-colors hover:bg-muted/40 lg:p-7 relative h-full">
       <div className="inline-flex text-foreground">{icon}</div>
       <h3 className="text-14 font-semibold text-foreground tracking-tight">{title}</h3>
       <p className="text-13 text-muted-foreground leading-relaxed">{description}</p>

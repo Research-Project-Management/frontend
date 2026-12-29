@@ -276,7 +276,7 @@ export function PdfPagePreview({
         <PdfPageCanvas
           key={paperUrl}
           paperUrl={paperUrl}
-          spaceId={spaceId || paper.projectId || undefined}
+          spaceId={spaceId || undefined}
         />
       )}
     </div>

@@ -5,7 +5,8 @@
  * aux artifacts, clean aux, and forward/reverse SyncTeX mapping.
  */
 
-import { apiDelete, apiGet, apiPost, rawFetch } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { rawFetch } from '@/shared/lib/api';
 import { isApiError } from '@/shared/types/api.types';
 import { PAGES_API_BASE, getPagesBaseUrl } from './base';
 import { resolveSdkSpaceId } from './scope-port';
@@ -72,15 +73,11 @@ export const compiler = {
     }
 
     try {
-      return await apiPost<CompileLatexResponse>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/compile`,
-        body,
-        {
+      return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/compile', { spaceId: resolveSdkSpaceId(payload.spaceId) } as never, body as never, {
           signal: effectiveSignal,
           timeout: clientHttpTimeout,
           silent: true,
-        },
-      );
+        }) as CompileLatexResponse;
     } catch (err: unknown) {
       const errMsg = getErrorMessage(err);
       const isClientAborted =
@@ -149,9 +146,7 @@ export const compiler = {
       pageId?: string;
     },
   ): Promise<WordCountResponse> => {
-    return await apiPost<WordCountResponse>(
-      `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(projectId))}/word-count`,
-      {
+    return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/word-count', { spaceId: resolveSdkSpaceId(projectId) } as never, {
         ...(source !== undefined ? { source } : {}),
         ...(projectId ? { spaceId: projectId } : {}),
         ...(options?.pageId ? { pageId: options.pageId } : {}),
@@ -160,9 +155,7 @@ export const compiler = {
           : {}),
         ...(options?.filename ? { filename: options.filename } : {}),
         ...(options?.files ? { files: options.files } : {}),
-      },
-      { silent: true },
-    );
+      } as never, { silent: true }) as WordCountResponse;
   },
 
   preview: async (opts: {
@@ -176,17 +169,14 @@ export const compiler = {
     const engine = opts.engine || DEFAULT_COMPILER_ENGINE;
 
     try {
-      const res = await apiPost<{ pdf?: string; logs?: string; synctex?: string; error?: string }>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/compile`,
-        {
+      const res = await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/compile', { spaceId: resolveSdkSpaceId() } as never, {
           spaceId: opts.sessionId || 'preview',
           mainFile: 'preview.tex',
           engine,
           source,
           draft: true,
           useCache: false,
-        },
-      );
+        } as never) as { pdf?: string; logs?: string; synctex?: string; error?: string };
 
       return {
         success: Boolean(res.pdf),
@@ -213,11 +203,9 @@ export const compiler = {
   ): Promise<AuxFileItem[]> => {
     if (!pageId) return [];
     try {
-      const data = await apiGet<{ files?: AuxFileItem[] }>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts`,
-        { silent: true },
-      );
-      return Array.isArray(data?.files) ? data.files : [];
+      const data = await contractGetPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/{pageId}/artifacts', { spaceId: resolveSdkSpaceId(), pageId } as never, { silent: true }) as { files?: AuxFileItem[]; data?: { files?: AuxFileItem[] } };
+      const files = data?.files ?? data?.data?.files;
+      return Array.isArray(files) ? files : [];
     } catch {
       return [];
     }
@@ -303,9 +291,7 @@ export const compiler = {
     _options?: { isPageScoped?: boolean },
   ): Promise<{ success: boolean; cancelled: boolean }> => {
     try {
-      return await apiDelete<{ success: boolean; cancelled: boolean }>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/compile`,
-      );
+      return await contractDeletePath('/api/v1/pages/clsi/spaces/{spaceId}/pages/{pageId}/compile', { spaceId: resolveSdkSpaceId(), pageId } as never) as { success: boolean; cancelled: boolean };
     } catch {
       return { success: false, cancelled: false };
     }
@@ -317,9 +303,7 @@ export const compiler = {
   ): Promise<{ success: boolean }> => {
     if (!pageId) return { success: false };
     try {
-      return await apiDelete<{ success: boolean }>(
-        `${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId())}/pages/${encodeURIComponent(pageId)}/artifacts`,
-      );
+      return await contractDeletePath('/api/v1/pages/clsi/spaces/{spaceId}/pages/{pageId}/artifacts', { spaceId: resolveSdkSpaceId(), pageId } as never) as { success: boolean };
     } catch {
       return { success: false };
     }
@@ -332,12 +316,12 @@ export const compiler = {
     offline?: boolean;
   }> => {
     try {
-      return await apiGet<{
+      return await contractGetPath('/api/v1/pages/clsi/status', {}) as {
         status: string;
         compilers?: Record<string, unknown>;
         engines?: string[];
         offline?: boolean;
-      }>(`${CLSI_API_BASE}/status`);
+      };
     } catch {
       return { status: 'degraded', engines: ['pdflatex', 'xelatex', 'lualatex', 'latex'], offline: true };
     }
@@ -346,7 +330,7 @@ export const compiler = {
 
 export const synctex = {
   forwardSync: async (payload: ForwardSyncPayload): Promise<ForwardSyncResult | null> => {
-    const res = await apiPost<{
+    const res = await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/synctex/forward', { spaceId: resolveSdkSpaceId(payload.spaceId) } as never, payload as never) as {
       success?: boolean;
       result?: {
         page?: number;
@@ -357,7 +341,7 @@ export const synctex = {
         width?: number;
         height?: number;
       };
-    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/synctex/forward`, payload);
+    };
     if (res?.success && res?.result) {
       return {
         page: res.result.page ?? 1,
@@ -371,14 +355,14 @@ export const synctex = {
   },
 
   reverseSync: async (payload: ReverseSyncPayload): Promise<ReverseSyncResult | null> => {
-    const res = await apiPost<{
+    const res = await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/synctex/reverse', { spaceId: resolveSdkSpaceId(payload.spaceId) } as never, payload as never) as {
       success?: boolean;
       result?: {
         file?: string;
         line?: number;
         column?: number;
       };
-    }>(`${CLSI_API_BASE}/spaces/${encodeURIComponent(resolveSdkSpaceId(payload.spaceId))}/synctex/reverse`, payload);
+    };
     if (res?.success && res?.result) {
       return {
         file: res.result.file ?? '',

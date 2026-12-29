@@ -153,7 +153,7 @@ export function HistoryPage({
     }
     router.push(
       !isPersonalSpace && editorScope.projectId
-        ? `/projects/${encodeURIComponent(editorScope.projectId)}`
+        ? `/spaces/${encodeURIComponent(editorScope.projectId)}`
         : '/writing',
     );
   }, [editorScope.spaceKind, editorScope.projectId, isPersonalSpace, pageId, router]);

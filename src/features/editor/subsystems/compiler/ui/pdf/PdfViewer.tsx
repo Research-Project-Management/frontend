@@ -64,12 +64,13 @@ interface PdfViewerProps {
 export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
   const {
     id: urlId,
-    projectId: rawProjectId,
+    spaceId: rawProjectId,
     pageId: urlPageId,
     draftId,
   } = useParams<{
     id?: string;
     projectId?: string;
+    spaceId?: string;
     pageId?: string;
     draftId?: string;
   }>();
@@ -85,7 +86,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
   const rootPageId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
-        projectId: rawProjectId,
+        spaceId: rawProjectId,
         pageId: routePageId,
       }).rootPageId || null,
   );

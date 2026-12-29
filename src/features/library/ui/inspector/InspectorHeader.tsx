@@ -260,7 +260,7 @@ export function InspectorTabs({
         </div>
       )}
 
-      <div className={cn('flex flex-col items-center gap-1 w-full px-1', hideRailToggle ? 'pt-1' : 'pt-1.5')}>
+      <div className={cn('flex flex-col items-center gap-1.5 w-full px-1', hideRailToggle ? 'pt-1.5' : 'pt-2')}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = isInspectorOpen && activeTab === tab.id;

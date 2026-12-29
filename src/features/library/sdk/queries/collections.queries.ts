@@ -91,7 +91,7 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
   const rawScope =
     typeof spaceIdOrOptions === 'string'
       ? spaceIdOrOptions
-      : (spaceIdOrOptions?.spaceId || spaceIdOrOptions?.projectId);
+      : spaceIdOrOptions?.spaceId;
   const spaceId = normalizeSpaceId(rawScope);
   const explicitEnabled =
     typeof spaceIdOrOptions === 'object' ? spaceIdOrOptions?.enabled : undefined;

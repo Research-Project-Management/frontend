@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { cn } from '@/shared/lib/utils';
 
 interface PageSyncSummaryItem {
@@ -24,10 +24,7 @@ export function useSpacePageSyncs(spaceId: string) {
   return useQuery({
     queryKey: ['pages', 'experiment-syncs', spaceId],
     queryFn: () =>
-      apiGet<PageSyncSummaryItem[]>(
-        `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs/page-syncs`,
-        { silent: true },
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs/page-syncs', { spaceId } as never, { silent: true }) as Promise<PageSyncSummaryItem[]>,
     enabled: Boolean(spaceId),
     staleTime: 30_000,
     retry: false,

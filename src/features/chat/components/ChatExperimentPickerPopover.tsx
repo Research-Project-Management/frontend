@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FlaskConical, Search } from 'lucide-react';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -36,7 +36,7 @@ interface PickerRunListResponse {
 }
 
 interface ChatExperimentPickerPopoverProps {
-  projectId?: string | null;
+  spaceId?: string | null;
   disabled?: boolean;
   onSelectRun: (attachment: ChatAttachment) => void;
 }
@@ -58,20 +58,18 @@ function extractTopNumericMetrics(
 }
 
 export function ChatExperimentPickerPopover({
-  projectId,
+  spaceId,
   disabled,
   onSelectRun,
 }: ChatExperimentPickerPopoverProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const spaceId = projectId?.trim() || 'personal';
+  const effectiveSpaceId = spaceId?.trim() || 'personal';
 
   const { data, isLoading } = useQuery({
     queryKey: ['chat', 'experiment-runs-picker', spaceId],
     queryFn: () =>
-      apiGet<PickerRunListResponse>(
-        `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs?limit=30`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs', { spaceId: effectiveSpaceId } as never, { params: { limit: 30 } }) as Promise<PickerRunListResponse>,
     enabled: open && Boolean(spaceId),
     staleTime: 15_000,
   });
@@ -90,7 +88,7 @@ export function ChatExperimentPickerPopover({
 
   const handlePick = (run: PickerRunItem) => {
     const metrics = extractTopNumericMetrics(run.summaryMetrics);
-    const url = buildExperimentsHref({ spaceId: projectId, runId: run.id });
+    const url = buildExperimentsHref({ spaceId: effectiveSpaceId, runId: run.id });
 
     onSelectRun({
       id: `exp-run-${run.id}`,

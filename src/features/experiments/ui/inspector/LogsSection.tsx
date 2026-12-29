@@ -213,7 +213,7 @@ export function LogsSection({
                 size="icon-xs"
                 onClick={() => onLogFilterChange({ ...logFilter, search: undefined })}
                 aria-label="Clear log filter"
-                className="absolute right-1 size-5 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-1 size-5 text-muted-foreground hover:text-foreground cursor-pointer before:absolute before:-inset-2 md:before:hidden"
               >
                 <X className="size-3.5" strokeWidth={1.5} />
               </Button>

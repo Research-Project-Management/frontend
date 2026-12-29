@@ -18,7 +18,7 @@ export interface CitationScopeInput {
 }
 
 export interface CitationScope {
-  /** Project/Space ID for `/api/v1/pages/spaces/:spaceId/citations` (never falls back to pageId). */
+  /** Space ID for `/api/v1/spaces/:spaceId/pages/citations` (never falls back to pageId). */
   spaceId: string;
   /** Scope for Library SDK (`projectId` for Project Library, or `'user'` for My Library). */
   libraryScope: string;

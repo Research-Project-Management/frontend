@@ -29,9 +29,9 @@ export default function Footer() {
   const currentYear = CURRENT_YEAR;
 
   return (
-    <footer className='border-t border-border bg-card' aria-label='Site footer'>
-      <div className='flux-container py-12'>
-        <div className='grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10 lg:gap-12'>
+    <footer className='border-t border-border bg-background' aria-label='Site footer'>
+      <div className='flux-container pt-10 pb-6'>
+        <div className='grid grid-cols-2 md:grid-cols-[1.6fr_1fr_1fr_1fr] gap-x-8 gap-y-8 lg:gap-x-12'>
 
           {/* Brand */}
           <div className='col-span-2 md:col-span-1 space-y-3'>
@@ -52,10 +52,10 @@ export default function Footer() {
               </span>
             </Link>
             <p className='text-13 text-muted-foreground leading-relaxed max-w-xs'>
-              The collaborative research workbench engineered for modern academic teams.
+              The research management system for academic teams.
             </p>
             <a
-              href='https://github.com/Research-Project-TDTU'
+              href='https://github.com/Research-Project-Management'
               target='_blank'
               rel='noopener noreferrer'
               className='inline-flex items-center gap-1.5 text-13 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm'
@@ -71,11 +71,11 @@ export default function Footer() {
             <h3 className='text-sm font-semibold text-foreground mb-3'>
               Product
             </h3>
-            <ul className='space-y-1'>
+            <ul className='space-y-1.5'>
               <FooterLink href='/#features' label='Features' />
               <FooterLink href='/#how-it-works' label='How it works' />
-              <FooterLink href='https://github.com/Research-Project-TDTU' label='Documentation' isExternal />
-              <FooterLink href='https://github.com/Research-Project-TDTU/flux/releases' label='Changelog' isExternal />
+              <FooterLink href='https://github.com/Research-Project-Management/frontend#readme' label='Documentation' isExternal />
+              <FooterLink href='https://github.com/Research-Project-Management/frontend/releases' label='Changelog' isExternal />
             </ul>
           </nav>
 
@@ -84,10 +84,10 @@ export default function Footer() {
             <h3 className='text-sm font-semibold text-foreground mb-3'>
               Community
             </h3>
-            <ul className='space-y-1'>
-              <FooterLink href='https://github.com/Research-Project-TDTU' label='GitHub Organization' isExternal />
-              <FooterLink href='https://github.com/Research-Project-TDTU/flux/issues' label='Report an issue' isExternal />
-              <FooterLink href='mailto:support@flux.ac.uk' label='Contact team' isExternal />
+            <ul className='space-y-1.5'>
+              <FooterLink href='https://github.com/Research-Project-Management' label='GitHub Organization' isExternal />
+              <FooterLink href='https://github.com/Research-Project-Management/frontend/issues' label='Report an issue' isExternal />
+              <FooterLink href='mailto:ngotanthanh72.29@gmail.com' label='Contact team' isExternal />
             </ul>
           </nav>
 
@@ -96,7 +96,7 @@ export default function Footer() {
             <h3 className='text-sm font-semibold text-foreground mb-3'>
               Legal
             </h3>
-            <ul className='space-y-1'>
+            <ul className='space-y-1.5'>
               <FooterLink href='/privacy' label='Privacy Policy' />
               <FooterLink href='/terms' label='Terms of Service' />
             </ul>
@@ -104,9 +104,9 @@ export default function Footer() {
         </div>
 
         {/* Bottom */}
-        <div className='mt-12 pt-6 border-t border-border flex items-center justify-center text-center'>
+        <div className='mt-8 pt-5 border-t border-border flex items-center justify-center text-center'>
           <p className='text-13 text-muted-foreground'>
-            © {currentYear} Flux · TDTU Research Project Team. All rights reserved.
+            © {currentYear} Flux. All rights reserved.
           </p>
         </div>
       </div>
@@ -131,7 +131,7 @@ function FooterLink({
           target='_blank'
           rel='noopener noreferrer'
           aria-label={`${label} (opens in new tab)`}
-          className='inline-flex items-center py-2 sm:py-1 text-13 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm'
+          className='inline-flex items-center py-1.5 sm:py-0.5 text-13 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm'
         >
           {label}
         </a>
@@ -143,7 +143,7 @@ function FooterLink({
     <li>
       <Link
         href={href}
-        className='inline-flex items-center py-2 sm:py-1 text-13 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm'
+        className='inline-flex items-center py-1.5 sm:py-0.5 text-13 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm'
       >
         {label}
       </Link>

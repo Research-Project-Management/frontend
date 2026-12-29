@@ -19,7 +19,7 @@ import {
   type ProjectMap,
 } from '../utils/your-work.utils';
 
-export function useYourWork(projectId?: string) {
+export function useYourWork(spaceId?: string) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const {
@@ -38,9 +38,9 @@ export function useYourWork(projectId?: string) {
     isError: isYourWorkError,
     error: yourWorkError,
   } = useQuery({
-    queryKey: ['your-work', projectId || 'me'],
+    queryKey: ['your-work', spaceId || 'me'],
     queryFn: async ({ signal }): Promise<YourWorkSummaryResponse> => {
-      const res = await getYourWork(projectId, signal);
+      const res = await getYourWork(spaceId, signal);
       const resObj = res as Record<string, unknown>;
       const unwrapped = (typeof res === 'object' && res !== null && 'data' in resObj ? resObj.data : res);
       const parsed = yourWorkSummaryResponseSchema.safeParse(unwrapped);
@@ -112,21 +112,21 @@ export function useYourWork(projectId?: string) {
     [payload, assigned],
   );
 
-  const projectBreakdown = useMemo(() => {
-    return Array.isArray(payload?.projectBreakdown) ? payload.projectBreakdown : [];
+  const spaceBreakdown = useMemo(() => {
+    return Array.isArray(payload?.spaceBreakdown) ? payload.spaceBreakdown : [];
   }, [payload]);
 
   const workItemProjectMap: ProjectMap = useMemo(() => {
     const map = createProjectMap(projects);
-    projectBreakdown.forEach((project) => {
-      map[project.projectId] = {
-        id: project.projectId,
-        name: project.projectName,
-        avatar: project.projectAvatar || null,
+    spaceBreakdown.forEach((space) => {
+      map[space.spaceId] = {
+        id: space.spaceId,
+        name: space.spaceName,
+        avatar: space.spaceAvatar || null,
       };
     });
     return map;
-  }, [projects, projectBreakdown]);
+  }, [projects, spaceBreakdown]);
 
   const userData = useMemo(
     () =>
@@ -170,7 +170,7 @@ export function useYourWork(projectId?: string) {
     allWorkItems,
     statusBreakdown,
     priorityBreakdown,
-    projectBreakdown,
+    spaceBreakdown,
     workItemProjectMap,
     userData,
     isLoading: isLoadingYourWork || isLoadingProjects,

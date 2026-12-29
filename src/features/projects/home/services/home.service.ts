@@ -1,4 +1,4 @@
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 
 import type { RecentItem } from '../types/home.types';
 
@@ -6,9 +6,10 @@ export const getRecentItems = async (
   spaceId?: string,
   signal?: AbortSignal,
 ): Promise<RecentItem[]> => {
-  const res = await apiGet<
+  const res = await contractGetPath<
+    '/api/v1/activities/recent',
     RecentItem[] | { activities?: RecentItem[]; items?: RecentItem[]; data?: RecentItem[] }
-  >('/api/v1/activities/recent', {
+  >('/api/v1/activities/recent', {}, {
     params: spaceId ? { spaceId } : undefined,
     signal,
   });

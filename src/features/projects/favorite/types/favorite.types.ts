@@ -15,9 +15,4 @@ export interface UseFavoritesActions {
 export interface UseFavoritesReturn {
   state: UseFavoritesState;
   actions: UseFavoritesActions;
-  // Backwards compatibility aliases
-  favoriteIds: Set<string>;
-  toggleFavorite: (id: string, e?: React.MouseEvent) => void;
-  isFavorite: (id: string) => boolean;
-  isPending: boolean;
 }

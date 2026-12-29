@@ -322,7 +322,7 @@ function CompanionDrawerInner() {
           'fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] max-w-[100vw] h-dvh max-h-dvh shadow-raised-200 border-l border-border animate-in slide-in-from-right duration-200 motion-reduce:animate-none motion-reduce:transform-none overflow-hidden',
           isPaperReader
             ? 'xl:relative xl:inset-auto xl:z-auto xl:order-3 xl:w-[380px] xl:h-full xl:max-h-none xl:max-w-none xl:shrink-0 xl:pb-0 xl:rounded-none xl:border-y-0 xl:border-r-0 xl:border-l xl:border-border xl:shadow-none xl:animate-none xl:overflow-visible'
-            : 'xl:relative xl:inset-auto xl:z-auto xl:order-3 xl:w-[380px] xl:h-auto xl:max-h-none xl:self-stretch xl:max-w-none xl:shrink-0 xl:pb-0 xl:rounded-md xl:border xl:border-border xl:mr-2 xl:mb-2 xl:shadow-none xl:animate-none xl:overflow-visible',
+            : 'xl:relative xl:inset-auto xl:z-auto xl:order-3 xl:w-[380px] xl:h-auto xl:max-h-none xl:self-stretch xl:max-w-none xl:shrink-0 xl:pb-0 xl:rounded-md xl:border xl:border-border xl:mr-2 xl:mt-2 xl:mb-2 xl:shadow-none xl:animate-none xl:overflow-visible',
           isResizing && 'transition-none select-none',
         )}
       >
@@ -362,8 +362,8 @@ function CompanionDrawerInner() {
         >
           <div
             className={cn(
-              'w-0.5 h-full transition-colors duration-150 bg-transparent group-hover:bg-foreground/30',
-              isResizing && 'bg-foreground/50',
+              'w-0.5 h-full transition-colors duration-150 bg-transparent group-hover:bg-primary',
+              isResizing && 'bg-primary',
             )}
           />
         </div>
@@ -481,7 +481,7 @@ function isDedicatedAiOrEditorRoute(pathname: string | null): boolean {
   if (/^\/pages\/[^/]+(\/|$)/.test(pathname)) {
     return true;
   }
-  if (/^\/projects\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname)) {
+  if (/^\/spaces\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname)) {
     return true;
   }
   return false;

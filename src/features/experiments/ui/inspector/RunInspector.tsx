@@ -35,6 +35,17 @@ interface RunInspectorProps {
 
 const emptySubscribe = () => () => {};
 
+const INITIAL_EXPANDED_SECTIONS: Record<InspectorSectionId, boolean> = {
+  overview: true,
+  tags: false,
+  notes: false,
+  params: false,
+  metrics: false,
+  diagnostics: false,
+  artifacts: false,
+  logs: false,
+};
+
 export function RunInspector(props: RunInspectorProps) {
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
 
@@ -64,9 +75,9 @@ function RunInspectorContent({
 }: RunInspectorProps) {
   const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
-  const toggleInspector = useExperimentsUIStore((s) => s.toggleInspector);
   const width = useExperimentsUIStore((s) => s.inspectorWidth);
   const setInspectorWidth = useExperimentsUIStore((s) => s.setInspectorWidth);
+  const toggleInspector = useExperimentsUIStore((s) => s.toggleInspector);
   const activeSection = useExperimentsUIStore((s) => s.activeInspectorSection);
   const setActiveSection = useExperimentsUIStore((s) => s.setActiveInspectorSection);
 
@@ -78,16 +89,22 @@ function RunInspectorContent({
   const isTablet = useIsTablet();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const [expanded, setExpanded] = useState<Record<InspectorSectionId, boolean>>({
-    overview: true,
-    tags: true,
-    notes: true,
-    params: true,
-    metrics: true,
-    diagnostics: false,
-    artifacts: true,
-    logs: false,
-  });
+  const [expanded, setExpanded] = useState(INITIAL_EXPANDED_SECTIONS);
+  const initializedRunIdRef = useRef<string | null>(null);
+  const runId = run?.id;
+
+  useEffect(() => {
+    if (!runId) {
+      initializedRunIdRef.current = null;
+      return;
+    }
+
+    if (initializedRunIdRef.current === runId) return;
+
+    initializedRunIdRef.current = runId;
+    setExpanded(INITIAL_EXPANDED_SECTIONS);
+    setActiveSection('overview');
+  }, [runId, setActiveSection]);
 
   const { isDragging, handleMouseDown } = usePanelResize({
     width,

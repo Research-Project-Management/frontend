@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Lock, RotateCcw, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -30,7 +30,6 @@ export function InspectorHeader({
   const [draft, setDraft] = useState(run.name);
   const [prevName, setPrevName] = useState(run.name);
   const [isFocused, setIsFocused] = useState(false);
-  const skipNextBlurRef = useRef(false);
 
   if (run.name !== prevName) {
     setPrevName(run.name);
@@ -51,6 +50,11 @@ export function InspectorHeader({
     }
   };
 
+  const cancel = () => {
+    setIsFocused(false);
+    setDraft(run.name);
+  };
+
   return (
     <div className="sticky top-0 z-10 h-11 px-1.5 flex items-center gap-0.5 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
       <Tooltip>
@@ -63,31 +67,15 @@ export function InspectorHeader({
             onFocus={() => setIsFocused(true)}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => {
-              setIsFocused(false);
-              if (skipNextBlurRef.current) {
-                skipNextBlurRef.current = false;
-                return;
-              }
-              commit();
+              cancel();
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                skipNextBlurRef.current = true;
                 commit();
-                e.currentTarget.blur();
-                queueMicrotask(() => {
-                  skipNextBlurRef.current = false;
-                });
               } else if (e.key === 'Escape') {
                 e.preventDefault();
-                skipNextBlurRef.current = true;
-                setIsFocused(false);
-                setDraft(run.name);
-                e.currentTarget.blur();
-                queueMicrotask(() => {
-                  skipNextBlurRef.current = false;
-                });
+                cancel();
               }
             }}
             className={cn(

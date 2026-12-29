@@ -618,7 +618,8 @@ export function LibrarySidebar() {
 
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost"
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={(e) => {
                         e.preventDefault();

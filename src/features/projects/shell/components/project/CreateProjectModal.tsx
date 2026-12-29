@@ -232,7 +232,7 @@ export function CreateProjectModal({
     if (createMutation.isPending) return;
 
     const initialModules = Array.from(
-      new Set(['overview', 'milestones', ...activeModules]),
+      new Set(['overview', 'analytics', 'milestones', ...activeModules]),
     );
 
     const safeAvatar =
@@ -295,16 +295,20 @@ export function CreateProjectModal({
     if (createdProject?.id) {
       updateMutation.mutate({
         projectId: createdProject.id,
-        modules: [...nextModules],
+        // Keep the same core modules used by the project shell/backend while
+        // persisting only the configurable feature switches from this step.
+        modules: Array.from(
+          new Set(['overview', 'analytics', 'milestones', ...nextModules]),
+        ),
       });
     }
   };
 
   const handleOpenProject = () => {
     const targetProjId = createdProject?.id;
-    if (targetProjId) {
+    if (targetProjId && createdProject?.spaceId) {
       useSpaceStore.getState().setProjectSpace({
-        id: targetProjId,
+        spaceId: createdProject.spaceId,
         name: createdProject?.name || 'Project',
         avatar: createdProject?.avatar ?? null,
       });
@@ -312,7 +316,7 @@ export function CreateProjectModal({
     handleClose();
     onSuccess?.(createdProject || undefined);
     if (targetProjId) {
-      router.push(`/projects/${encodeURIComponent(targetProjId)}/overview`);
+      router.push(`/spaces/${encodeURIComponent(targetProjId)}/overview`);
     }
   };
 
@@ -473,7 +477,7 @@ export function CreateProjectModal({
                       value={institution}
                       onChange={(e) => setInstitution(e.target.value)}
                       maxLength={150}
-                      placeholder="Institution or lab (e.g., Stanford NLP Group)"
+                      placeholder="Institution or lab"
                       aria-label="Institution or research lab"
                       className="h-10 text-13 rounded-md border border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-primary placeholder:text-muted-foreground"
                     />
@@ -506,7 +510,7 @@ export function CreateProjectModal({
                           )}
                         >
                           <ActivePriorityIcon className="size-3.5 shrink-0" />
-                          <span>{priority === 'none' ? 'Priority' : activePriorityOption.label}</span>
+                          <span>{activePriorityOption.label}</span>
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent

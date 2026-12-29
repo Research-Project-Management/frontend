@@ -66,12 +66,12 @@ export function CollaboratorAvatarStack({
   className,
   onJumpToCollaborator,
 }: CollaboratorAvatarStackProps) {
-  const params = useParams<{ projectId?: string; pageId?: string }>();
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
   const storeActivePageId = usePageStore((s) => s.activeDocId);
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? null);
 
   const pageId = storeActivePageId || currentPageId || params?.pageId || null;
-  const projectId = params?.projectId || null;
+  const projectId = params?.spaceId || null;
 
   const { data: presenceData } = useCollaborationPresence(pageId, projectId);
   const currentUserId = getCachedUser()?.id ?? null;

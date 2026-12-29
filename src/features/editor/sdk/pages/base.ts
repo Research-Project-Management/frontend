@@ -6,6 +6,7 @@
  */
 
 import { getEffectiveBaseUrl } from '@/shared/lib/api';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { PAGES_SERVICE_BASE_URL } from '@/config/env';
 
 export const PAGES_API_BASE = PAGES_SERVICE_BASE_URL;
@@ -39,21 +40,22 @@ export function resolveFilestoreCollectionRoute(
   const storeSpaceId = storeContext?.spaceId?.trim() || '';
   const storePageId = storeContext?.rootPageId?.trim() || '';
   if (trimmedPage && (!trimmedScope || (storeSpaceId && storeSpaceId !== trimmedPage))) {
-    const effectiveSpace = storeSpaceId || 'personal';
+    const effectiveSpace = resolveCanonicalSpaceId(storeSpaceId || undefined);
     return {
       basePath: `${apiBase}/spaces/${encodeURIComponent(effectiveSpace)}/files`,
       pageQuery: `pageId=${encodeURIComponent(trimmedPage)}`,
     };
   }
   if (!trimmedPage && trimmedScope && storePageId && trimmedScope === storePageId && storeSpaceId !== trimmedScope) {
-    const effectiveSpace = storeSpaceId || 'personal';
+    const effectiveSpace = resolveCanonicalSpaceId(storeSpaceId || undefined);
     return {
       basePath: `${apiBase}/spaces/${encodeURIComponent(effectiveSpace)}/files`,
       pageQuery: `pageId=${encodeURIComponent(trimmedScope)}`,
     };
   }
+  const fallbackSpace = resolveCanonicalSpaceId(trimmedScope || trimmedPage || undefined);
   return {
-    basePath: `${apiBase}/spaces/${encodeURIComponent(trimmedScope || trimmedPage || 'personal')}/files`,
+    basePath: `${apiBase}/spaces/${encodeURIComponent(fallbackSpace)}/files`,
     pageQuery: trimmedPage ? `pageId=${encodeURIComponent(trimmedPage)}` : undefined,
   };
 }

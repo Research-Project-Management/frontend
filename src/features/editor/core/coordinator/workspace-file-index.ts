@@ -80,10 +80,7 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
   getActiveProjectId: () => {
     const state = usePageStore.getState();
     return (
-      state.rootPageId ||
       state.spaceId ||
-      state.projectId ||
-      state.currentPage?.id ||
       null
     );
   },
@@ -91,10 +88,7 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
     const pageStore = usePageStore.getState();
     const wsBefore = useWorkspaceStore.getState();
     const activeScope =
-      pageStore.rootPageId ||
       pageStore.spaceId ||
-      pageStore.projectId ||
-      pageStore.currentPage?.id ||
       Object.keys(wsBefore.tabsByProject)[0] ||
       null;
 

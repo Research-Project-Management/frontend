@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
 import type {
   AskSweepTrialResponse,
   CreateSweepPayload,
@@ -8,40 +8,23 @@ import type {
   UpdateSweepPayload,
 } from '../types/sweep.types';
 
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-governance/sweeps`;
-
 export const sweepClient = {
   list(spaceId: string, experimentId?: string, method?: SweepMethod) {
-    const sp = new URLSearchParams();
-    if (experimentId) sp.set('experimentId', experimentId);
-    if (method) sp.set('method', method);
-    const qs = sp.toString();
-    return apiGet<SweepItem[]>(`${basePath(spaceId)}${qs ? `?${qs}` : ''}`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps', { spaceId } as never, { params: { experimentId, method } }) as Promise<SweepItem[]>;
   },
   create(spaceId: string, body: CreateSweepPayload) {
-    return apiPost<SweepItem>(basePath(spaceId), body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps', { spaceId } as never, body as never) as Promise<SweepItem>;
   },
   update(spaceId: string, sweepId: string, body: UpdateSweepPayload) {
-    return apiPatch<SweepItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(sweepId)}`,
-      body,
-    );
+    return contractPatchPath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps/{id}', { spaceId, id: sweepId } as never, body as never) as Promise<SweepItem>;
   },
   askTrial(spaceId: string, sweepId: string, body?: { runName?: string }) {
-    return apiPost<AskSweepTrialResponse>(
-      `${basePath(spaceId)}/${encodeURIComponent(sweepId)}/ask`,
-      body ?? {},
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps/{id}/ask', { spaceId, id: sweepId } as never, (body ?? {}) as never) as Promise<AskSweepTrialResponse>;
   },
   analyze(spaceId: string, sweepId: string) {
-    return apiGet<SweepAnalysisResponse>(
-      `${basePath(spaceId)}/${encodeURIComponent(sweepId)}/analysis`,
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps/{id}/analysis', { spaceId, id: sweepId } as never) as Promise<SweepAnalysisResponse>;
   },
   remove(spaceId: string, sweepId: string) {
-    return apiDelete<{ deleted: boolean }>(
-      `${basePath(spaceId)}/${encodeURIComponent(sweepId)}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/sweeps/{id}', { spaceId, id: sweepId } as never) as Promise<{ deleted: boolean }>;
   },
 };

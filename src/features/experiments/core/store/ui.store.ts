@@ -220,7 +220,7 @@ function toActiveModalState(id: ExperimentsModalId, raw: unknown): ActiveModalSt
   }
 }
 
-export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
+export const useExperimentsUIStore = create<ExperimentsUIState>((set) => ({
   ...INITIAL_TRANSIENT_UI_STATE,
   selectedRunIds: new Set<string>(),
   searchMode: 'all',
@@ -243,6 +243,8 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
       return {
         activeView,
         selectedDetailId: null,
+        activeRunId: null,
+        isInspectorOpen: false,
         viewSearchQuery: '',
         searchQuery: toCatalog ? s.catalogSearchQuery : '',
         runPageIndex: toCatalog ? 0 : s.runPageIndex,
@@ -255,21 +257,23 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
     set((s) =>
       s.selectedGroupId === selectedGroupId
         ? s
-        : { selectedGroupId, runPageIndex: 0, selectedRunIds: new Set<string>() },
+        : {
+            selectedGroupId,
+            activeRunId: null,
+            isInspectorOpen: false,
+            runPageIndex: 0,
+            selectedRunIds: new Set<string>(),
+          },
     ),
 
   setActiveRunId: (activeRunId) =>
-    set((s) =>
+    set(() =>
       activeRunId && isNarrowViewport()
         ? { activeRunId, isInspectorOpen: true, isSidebarOpen: false }
-        : { activeRunId, isInspectorOpen: activeRunId ? true : s.isInspectorOpen },
+        : { activeRunId, isInspectorOpen: Boolean(activeRunId) },
     ),
 
   toggleActiveRun: (id) => {
-    if (get().activeRunId === id) {
-      set({ activeRunId: null });
-      return false;
-    }
     set(
       isNarrowViewport()
         ? { activeRunId: id, isInspectorOpen: true, isSidebarOpen: false }

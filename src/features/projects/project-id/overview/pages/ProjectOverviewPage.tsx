@@ -58,8 +58,8 @@ import { RecentActivityCard } from '../components/RecentActivityCard';
 import { useProjectOverview } from '../hooks/use-project-overview';
 
 export function ProjectOverviewPage() {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = params?.projectId ?? '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = params?.spaceId ?? '';
   const {
     overview,
     activities,
@@ -314,7 +314,7 @@ export function ProjectOverviewPage() {
                       </h3>
                       <div className="rounded-lg border border-border bg-card grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
                         <Link
-                          href={`/projects/${projectId}/work-items`}
+                          href={`/spaces/${projectId}/work-items`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
                           <p className="text-12 text-muted-foreground">Progress</p>
@@ -329,7 +329,7 @@ export function ProjectOverviewPage() {
                         </Link>
 
                         <Link
-                          href={`/projects/${projectId}/work-items`}
+                          href={`/spaces/${projectId}/work-items`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
                           <p className="text-12 text-muted-foreground">Open work</p>
@@ -342,7 +342,7 @@ export function ProjectOverviewPage() {
                         </Link>
 
                         <Link
-                          href={`/projects/${projectId}/experiments`}
+                          href={`/spaces/${projectId}/experiments`}
                           className="p-4 hover:bg-muted/30 transition-colors"
                         >
                           <p className="text-12 text-muted-foreground">Experiments</p>
@@ -370,7 +370,7 @@ export function ProjectOverviewPage() {
                       </h3>
                       <div className="rounded-lg border border-border bg-card divide-y divide-border/60">
                         <Link
-                          href={`/projects/${projectId}/experiments`}
+                          href={`/spaces/${projectId}/experiments`}
                           className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
                         >
                           <span className="text-13 font-medium text-foreground">

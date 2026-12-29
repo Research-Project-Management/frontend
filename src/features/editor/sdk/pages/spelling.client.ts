@@ -1,11 +1,10 @@
-﻿/**
+/**
  * spelling.client.ts
  *
  * Pages Spelling & Project Dictionary Sub-API (Part of pagesService SDK).
  */
 
-import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
-import { PAGES_API_BASE } from './base';
+import { contractGetPath, contractPostPath, contractDeletePath } from '@/shared/lib/contract-api';
 
 export interface CustomDictionaryResponse {
   words: string[];
@@ -29,35 +28,25 @@ export interface CheckSpellingPayload {
   language?: string;
 }
 
-const spaceSpellingBase = (projectId: string) =>
-  `${PAGES_API_BASE}/spaces/${encodeURIComponent(projectId)}/spelling`;
-
 export const spelling = {
   check: (
     projectId: string,
     payload: CheckSpellingPayload,
   ): Promise<SpellingReport> =>
-    apiPost<SpellingReport>(`${spaceSpellingBase(projectId)}/check`, payload),
+    contractPostPath('/api/v1/spaces/{spaceId}/pages/spelling/check', { spaceId: projectId } as never, payload as never) as Promise<SpellingReport>,
 
   listDictionary: async (projectId: string): Promise<string[]> => {
-    const res = await apiGet<CustomDictionaryResponse>(
-      `${spaceSpellingBase(projectId)}/dictionary`,
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/spelling/dictionary', { spaceId: projectId } as never) as CustomDictionaryResponse;
     return res?.words || [];
   },
 
   learnWord: async (projectId: string, word: string): Promise<boolean> => {
-    const res = await apiPost<{ success: boolean; word: string }>(
-      `${spaceSpellingBase(projectId)}/dictionary`,
-      { word },
-    );
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/spelling/dictionary', { spaceId: projectId } as never, { word } as never) as { success: boolean; word: string };
     return res?.success ?? false;
   },
 
   unlearnWord: async (projectId: string, word: string): Promise<boolean> => {
-    const res = await apiDelete<{ success: boolean; removed: boolean; word: string }>(
-      `${spaceSpellingBase(projectId)}/dictionary/${encodeURIComponent(word)}`,
-    );
+    const res = await contractDeletePath('/api/v1/spaces/{spaceId}/pages/spelling/dictionary/{word}', { spaceId: projectId, word } as never) as { success: boolean; removed: boolean; word: string };
     return res?.success ?? false;
   },
 };

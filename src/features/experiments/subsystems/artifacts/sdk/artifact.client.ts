@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
 import {
   buildUploadFingerprint,
   computeClientSha256Hex,
@@ -18,9 +18,6 @@ import type {
   PresignArtifactPayload,
   PresignArtifactResponse,
 } from '../types/artifact.types';
-
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-artifacts`;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -68,26 +65,19 @@ async function putChunkWithRetry(
 
 export const artifactClient = {
   list(spaceId: string, kind?: ArtifactKind, stage?: ArtifactStage) {
-    const sp = new URLSearchParams();
-    if (kind) sp.set('kind', kind);
-    if (stage) sp.set('stage', stage);
-    const qs = sp.toString();
-    return apiGet<ArtifactItem[]>(`${basePath(spaceId)}${qs ? `?${qs}` : ''}`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-artifacts', { spaceId } as never, { params: { kind, stage } }) as Promise<ArtifactItem[]>;
   },
   getById(spaceId: string, id: string) {
-    return apiGet<ArtifactItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}', { spaceId, id } as never) as Promise<ArtifactItem>;
   },
   create(spaceId: string, body: CreateArtifactPayload) {
-    return apiPost<ArtifactItem>(basePath(spaceId), body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-artifacts', { spaceId } as never, body as never) as Promise<ArtifactItem>;
   },
   presignUpload(spaceId: string, body: PresignArtifactPayload) {
-    return apiPost<PresignArtifactResponse>(`${basePath(spaceId)}/presign`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-artifacts/presign', { spaceId } as never, body as never) as Promise<PresignArtifactResponse>;
   },
   completeUpload(spaceId: string, body: CompleteArtifactPayload) {
-    return apiPost<{ artifact: ArtifactItem; isDeduplicated: boolean }>(
-      `${basePath(spaceId)}/complete`,
-      body,
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-artifacts/complete', { spaceId } as never, body as never) as Promise<{ artifact: ArtifactItem; isDeduplicated: boolean }>;
   },
   async uploadAndRegisterCas(
     spaceId: string,
@@ -138,7 +128,7 @@ export const artifactClient = {
       presigned.parts.length > 0
     ) {
       const fp = buildUploadFingerprint({
-        baseEndpoint: basePath(spaceId),
+        baseEndpoint: `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-artifacts`,
         filename: file.name,
         size: file.size,
         lastModified: file.lastModified,
@@ -235,9 +225,7 @@ export const artifactClient = {
     return { artifact, deduplicated: Boolean(fallback.deduplicated) };
   },
   async downloadBinary(spaceId: string, id: string): Promise<string> {
-    const info = await apiGet<ArtifactDownloadInfo>(
-      `${basePath(spaceId)}/${encodeURIComponent(id)}/download`,
-    );
+    const info = await contractGetPath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}/download', { spaceId, id } as never) as ArtifactDownloadInfo;
     const resolvedUrl = resolveFileUrl(info.url);
     const isDirectSignedUrl =
       /^https?:\/\//i.test(info.url) || info.url.includes('sig=');
@@ -256,26 +244,15 @@ export const artifactClient = {
     return info.filename;
   },
   updateStage(spaceId: string, id: string, stage: ArtifactStage) {
-    return apiPatch<ArtifactItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(id)}/stage`,
-      { stage },
-    );
+    return contractPatchPath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}/stage', { spaceId, id } as never, { stage } as never) as Promise<ArtifactItem>;
   },
   remove(spaceId: string, id: string) {
-    return apiDelete<{ deleted: boolean }>(
-      `${basePath(spaceId)}/${encodeURIComponent(id)}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}', { spaceId, id } as never) as Promise<{ deleted: boolean }>;
   },
   linkToRun(spaceId: string, artifactId: string, runId: string, role: ArtifactRole) {
-    return apiPost(`${basePath(spaceId)}/${encodeURIComponent(artifactId)}/links`, {
-      runId,
-      role,
-    });
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}/links', { spaceId, id: artifactId } as never, { runId, role } as never);
   },
   unlinkFromRun(spaceId: string, artifactId: string, runId: string, role: ArtifactRole) {
-    const qs = new URLSearchParams({ runId, role }).toString();
-    return apiDelete(
-      `${basePath(spaceId)}/${encodeURIComponent(artifactId)}/links?${qs}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-artifacts/{id}/links', { spaceId, id: artifactId } as never, undefined, { params: { runId, role } });
   },
 };

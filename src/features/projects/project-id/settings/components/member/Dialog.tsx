@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { cn } from "@/shared/lib/utils";
-import { apiGet } from "@/shared/lib/api";
+import { contractGetPath } from "@/shared/lib/contract-api";
 import type { ProjectRole } from '../../types/member.types';
 
 interface CandidateUser {
@@ -78,11 +78,7 @@ export function AddMemberDialog({
       const controller = new AbortController();
       abortControllerRef.current = controller;
       try {
-        const queryParams = new URLSearchParams({ query: trimmed });
-        const res = await apiGet<CandidateUser[] | { users?: CandidateUser[] }>(
-          `/api/v1/users/search?${queryParams.toString()}`,
-          { signal: controller.signal },
-        );
+        const res = await contractGetPath('/api/v1/users/search', {}, { params: { query: trimmed }, signal: controller.signal }) as CandidateUser[] | { users?: CandidateUser[] };
         if (controller.signal.aborted) return;
         const rawUsers = Array.isArray(res) ? res : res?.users || [];
         const mapped: CandidateUser[] = rawUsers.map((u: Partial<CandidateUser>) => ({

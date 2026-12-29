@@ -1,4 +1,4 @@
-import { apiGet, apiPut } from '@/shared/lib/api';
+import { contractGetPath, contractPutPath } from '@/shared/lib/contract-api';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import type {
   Page,
@@ -61,35 +61,25 @@ export const PageService = {
   }) => pagesService.git.importGithubRepo(input),
 
   getStarredIds: async (spaceId: string): Promise<string[]> => {
-    const res = await apiGet<{ pageIds?: string[] }>(
-      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/stars`,
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/stars', { spaceId }) as { pageIds?: string[] };
     return Array.isArray(res?.pageIds) ? res.pageIds : [];
   },
 
   setStar: (spaceId: string, pageId: string, isStarred: boolean) =>
-    apiPut<{ pageId: string; isStarred: boolean }>(
-      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/docs/${encodeURIComponent(pageId)}/star`,
-      { isStarred },
-    ),
+    contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/star', { spaceId, pageId }, { isStarred }),
 
   getPinnedIds: async (spaceId: string): Promise<string[]> => {
-    const res = await apiGet<{ pageIds?: string[] }>(
-      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/pins`,
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/pins', { spaceId }) as { pageIds?: string[] };
     return Array.isArray(res?.pageIds) ? res.pageIds : [];
   },
 
   setPin: (spaceId: string, pageId: string, isPinned: boolean) =>
-    apiPut<{ pageId: string; isPinned: boolean }>(
-      `/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/docs/${encodeURIComponent(pageId)}/pin`,
-      { isPinned },
-    ),
+    contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/pin', { spaceId, pageId }, { isPinned }),
 
   getReviewOverview: async (
     spaceId: string,
   ): Promise<{ needsReviewPageIds: string[]; totalCount: number }> => {
-    const res = await apiGet<{
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/review-overview', { spaceId }) as {
       files?: Array<{
         id?: string;
         pageId?: string;
@@ -119,7 +109,7 @@ export const PageService = {
         status?: string;
         counts?: { openCommentsCount?: number; pendingSuggestionsCount?: number };
       }>;
-    }>(`/api/v1/pages/spaces/${encodeURIComponent(spaceId)}/review-overview`);
+    };
     const rows = res?.files ?? res?.pages ?? res?.items ?? [];
     const ids = getNeedsReviewPageIds(rows);
     return { needsReviewPageIds: ids, totalCount: ids.length };

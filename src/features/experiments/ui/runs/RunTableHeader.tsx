@@ -55,9 +55,9 @@ export function RunTableHeader({
         <th
           scope="col"
           aria-sort={getAriaSort('name')}
-          className="pl-2 pr-3 h-8 py-0 align-middle font-medium text-left bg-background border-b border-border"
+          className="pl-0.5 pr-3 h-8 py-0 align-middle font-medium text-left bg-background border-b border-border"
         >
-          <div className="flex items-center gap-1.5 w-full">
+          <div className="flex items-center gap-0.5 w-full">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
@@ -87,7 +87,7 @@ export function RunTableHeader({
                     tabIndex={-1}
                     aria-hidden="true"
                     className={cn(
-                      'size-3.5 border-border data-[state=checked]:border-primary data-[state=indeterminate]:border-primary transition-opacity duration-150 pointer-events-none',
+                      'size-3.5 rounded-[3px] border-border/90 bg-background data-[state=checked]:border-primary data-[state=indeterminate]:border-primary transition-opacity duration-150 pointer-events-none',
                       !hasSelection &&
                         !isAllSelected &&
                         !isSomeSelected &&

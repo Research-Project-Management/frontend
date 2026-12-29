@@ -53,23 +53,19 @@ export {
 };
 
 export function useReader(overridePaperId?: string | null, onBackOverride?: () => void) {
-  const params = useParams<{ paperId?: string; projectId?: string }>();
+  const params = useParams<{ paperId?: string; spaceId?: string }>();
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const searchParams = useSearchParams();
   const queryProjectId = searchParams?.get('spaceId') || undefined;
-  const paramProjectId = typeof params?.projectId === 'string' ? params.projectId : undefined;
+  const paramProjectId = typeof params?.spaceId === 'string' ? params.spaceId : undefined;
   const paramPaperId = typeof params?.paperId === 'string' ? params.paperId : undefined;
-  const isProject =
-    (activeSpace.type === 'project' && Boolean(activeSpace.spaceId)) ||
-    Boolean(paramProjectId) ||
-    Boolean(queryProjectId);
-  const rawProjectId =
-    paramProjectId ||
-    queryProjectId ||
-    (activeSpace.type === 'project' ? activeSpace.spaceId : undefined);
-  const projectId = rawProjectId || 'user';
-  const spaceId = normalizeSpaceId(projectId);
+  const activeSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
+  const spaceId = normalizeSpaceId(queryProjectId || activeSpaceId);
+  const isProject = isProjectSpace(spaceId);
+  // Keep the route Project.id only for URL navigation; never use it as an AI or
+  // Library scope. The active Space store carries the canonical Space.id.
+  const rawProjectId = paramProjectId;
 
   const storeReadingId = useReaderStore((s) => s.readingPaperId);
   const closeReader = useReaderStore((s) => s.closeReader);
@@ -88,14 +84,9 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const paper = paperQuery.data ?? null;
   const isLoadingPapers = paperQuery.isLoading;
 
-  const paperProjectId = paper?.projectId;
   const effectiveSpaceId = useMemo(() => {
-    if (isProjectSpace(spaceId)) return spaceId;
-    if (paperProjectId && isProjectSpace(paperProjectId)) {
-      return paperProjectId;
-    }
     return spaceId;
-  }, [spaceId, paperProjectId]);
+  }, [spaceId]);
 
   const fulltextQuery = useReaderFulltext(effectiveSpaceId, effectivePaperId);
   const fulltext = fulltextQuery.data ?? null;
@@ -376,7 +367,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       return;
     }
     setActiveTab('library');
-    router.push(isProject && rawProjectId ? `/projects/${rawProjectId}/library` : '/library');
+    router.push(isProject && rawProjectId ? `/spaces/${rawProjectId}/library` : '/library');
   }, [onBackOverride, setActiveTab, router, isProject, rawProjectId]);
 
   const state = useMemo(

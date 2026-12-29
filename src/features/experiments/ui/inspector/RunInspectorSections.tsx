@@ -25,6 +25,7 @@ import { OverviewSection } from './OverviewSection';
 import { ParamsSection } from './ParamsSection';
 import { RunArtifactsSection } from './RunArtifactsSection';
 import { RunTagsField } from './RunTagsField';
+import { RunInspectorEditModal, type EditorKind } from './RunInspectorEditModal';
 import { Button } from '@/shared/components/ui/button';
 
 interface RunInspectorSectionsProps {
@@ -58,12 +59,10 @@ export function RunInspectorSections({
   scrollRef,
   onClose,
 }: RunInspectorSectionsProps) {
-  const [addingMetricRunId, setAddingMetricRunId] = useState<string | null>(null);
-  const [addingParamRunId, setAddingParamRunId] = useState<string | null>(null);
   const [addingArtifactRunId, setAddingArtifactRunId] = useState<string | null>(null);
   const [addingDiagRunId, setAddingDiagRunId] = useState<string | null>(null);
   const [addingLogRunId, setAddingLogRunId] = useState<string | null>(null);
-  const [addingTagRunId, setAddingTagRunId] = useState<string | null>(null);
+  const [editorKind, setEditorKind] = useState<EditorKind | null>(null);
   const [showLogFilterRunId, setShowLogFilterRunId] = useState<string | null>(null);
   const [logFilter, setLogFilter] = useState<ListLogsParams>({});
 
@@ -133,10 +132,12 @@ export function RunInspectorSections({
             editableRun
               ? () => {
                   onExpandSection('metrics');
-                  setAddingMetricRunId((prev) => (expanded.metrics && prev === run.id ? null : run.id));
+                  setEditorKind('metrics');
                 }
               : undefined
           }
+          onEdit={editableRun ? () => setEditorKind('metrics') : undefined}
+          editLabel="Edit"
           addLabel="Add metric"
         >
           <MetricsSection
@@ -145,9 +146,8 @@ export function RunInspectorSections({
             editedMetricKeys={provenance.editedMetricKeys}
             metricPoints={metricPoints}
             isLoadingSeries={isLoadingMetrics}
-            editable={editableRun}
-            isAdding={addingMetricRunId === run.id}
-            onAddingChange={(open) => setAddingMetricRunId(open ? run.id : null)}
+            editable={false}
+            isAdding={false}
             onSaveSummaryMetrics={(summaryMetrics) =>
               updateRun({
                 runId: run.id,
@@ -174,19 +174,20 @@ export function RunInspectorSections({
             editableRun
               ? () => {
                   onExpandSection('params');
-                  setAddingParamRunId((prev) => (expanded.params && prev === run.id ? null : run.id));
+                  setEditorKind('params');
                 }
               : undefined
           }
+          onEdit={editableRun ? () => setEditorKind('params') : undefined}
+          editLabel="Edit"
           addLabel="Add parameter"
         >
           <ParamsSection
             key={`${run.id}:params`}
             hyperparameters={run.hyperparameters}
             editedParamKeys={provenance.editedParamKeys}
-            editable={editableRun}
-            isAdding={addingParamRunId === run.id}
-            onAddingChange={(open) => setAddingParamRunId(open ? run.id : null)}
+            editable={false}
+            isAdding={false}
             onSaveHyperparameters={(hyperparameters) =>
               updateRun({
                 runId: run.id,
@@ -338,22 +339,60 @@ export function RunInspectorSections({
             editableRun
               ? () => {
                   onExpandSection('tags');
-                  setAddingTagRunId((prev) => (expanded.tags && prev === run.id ? null : run.id));
+                  setEditorKind('tags');
                 }
               : undefined
           }
+          onEdit={editableRun ? () => setEditorKind('tags') : undefined}
+          editLabel="Edit"
           addLabel="Add tag"
         >
           <RunTagsField
             key={`${run.id}:tags`}
             tags={run.tags ?? []}
-            editable={editableRun}
-            isAdding={addingTagRunId === run.id}
-            onAddingChange={(open) => setAddingTagRunId(open ? run.id : null)}
+            editable={false}
+            isAdding={false}
             onChangeTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
           />
         </InspectorSection>
       </div>
+      <RunInspectorEditModal
+        key={`${run.id}:${editorKind ?? 'closed'}`}
+        kind={editorKind}
+        metrics={run.summaryMetrics}
+        params={run.hyperparameters}
+        tags={run.tags ?? []}
+        onOpenChange={(open) => setEditorKind(open ? editorKind : null)}
+        onSaveMetrics={(summaryMetrics) => {
+          updateRun({
+            runId: run.id,
+            body: {
+              summaryMetrics,
+              systemMetadata: buildUpdatedManualEditMetadata(
+                run.systemMetadata,
+                'metrics',
+                run.summaryMetrics,
+                summaryMetrics,
+              ),
+            },
+          });
+        }}
+        onSaveParams={(hyperparameters) => {
+          updateRun({
+            runId: run.id,
+            body: {
+              hyperparameters,
+              systemMetadata: buildUpdatedManualEditMetadata(
+                run.systemMetadata,
+                'params',
+                run.hyperparameters,
+                hyperparameters,
+              ),
+            },
+          });
+        }}
+        onSaveTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
+      />
     </>
   );
 }

@@ -1,10 +1,5 @@
-import {
-  apiDelete,
-  apiGet,
-  apiPost,
-  getAuthToken,
-  getEffectiveBaseUrl,
-} from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { getAuthToken, getEffectiveBaseUrl } from '@/shared/lib/api';
 import type { DocumentItem, KnowledgeQuotaSummary } from '../types/session';
 import { normalizeSpaceId } from './flux';
 
@@ -145,8 +140,7 @@ export async function fetchKnowledgeQuota(
   spaceId?: string | null,
 ): Promise<KnowledgeQuotaSummary> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  return apiGet<KnowledgeQuotaSummary>(`/api/v1/ai/documents/quota${qs}`);
+  return contractGetPath('/api/v1/ai/documents/quota', {}, { params: { spaceId: cleanId } }) as Promise<KnowledgeQuotaSummary>;
 }
 
 export async function promoteDocumentToKb(
@@ -154,10 +148,7 @@ export async function promoteDocumentToKb(
   spaceId?: string | null,
 ): Promise<DocumentItem> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  return apiPost<DocumentItem>(
-    `/api/v1/ai/documents/${encodeURIComponent(docId)}/index${qs}`,
-  );
+  return contractPostPath('/api/v1/ai/documents/{docId}/index', { docId } as never, undefined, { params: { spaceId: cleanId } }) as Promise<DocumentItem>;
 }
 
 export async function removeDocumentFromKb(
@@ -165,20 +156,14 @@ export async function removeDocumentFromKb(
   spaceId?: string | null,
 ): Promise<DocumentItem> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  return apiDelete<DocumentItem>(
-    `/api/v1/ai/documents/${encodeURIComponent(docId)}/index${qs}`,
-  );
+  return contractDeletePath('/api/v1/ai/documents/{docId}/index', { docId } as never, undefined, { params: { spaceId: cleanId } }) as Promise<DocumentItem>;
 }
 
 export async function fetchDocuments(
   spaceId?: string | null,
 ): Promise<DocumentItem[]> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  const res = await apiGet<DocumentItem[] | { documents?: DocumentItem[] }>(
-    `/api/v1/ai/documents${qs}`,
-  );
+  const res = await contractGetPath('/api/v1/ai/documents', {}, { params: { spaceId: cleanId } }) as DocumentItem[] | { documents?: DocumentItem[] };
   if (Array.isArray(res)) return res;
   return res?.documents ?? [];
 }
@@ -188,10 +173,7 @@ export async function fetchDocumentContent(
   spaceId?: string | null,
 ): Promise<{ text: string }> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  const data = await apiGet<string | { text?: string; content?: string }>(
-    `/api/v1/ai/documents/${encodeURIComponent(docId)}/content${qs}`,
-  );
+  const data = await contractGetPath('/api/v1/ai/documents/{docId}/content', { docId } as never, { params: { spaceId: cleanId } }) as string | { text?: string; content?: string };
 
   const contentStr =
     typeof data === 'string' ? data : (data?.text ?? data?.content ?? '');
@@ -204,7 +186,6 @@ export async function deleteDocument(
   spaceId?: string | null,
 ): Promise<boolean> {
   const cleanId = normalizeSpaceId(spaceId);
-  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  await apiDelete(`/api/v1/ai/documents/${encodeURIComponent(docId)}${qs}`);
+  await contractDeletePath('/api/v1/ai/documents/{docId}', { docId } as never, undefined, { params: { spaceId: cleanId } });
   return true;
 }

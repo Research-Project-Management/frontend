@@ -113,7 +113,7 @@ export function useItemActionHandlers(
   } = options;
 
   const router = useRouter();
-  const effectiveSpaceId = spaceId || item.projectId || 'user';
+  const effectiveSpaceId = spaceId || 'user';
 
   const assignCollectionItemsMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const reResolveMutation = useReResolveItemMetadataMutation(effectiveSpaceId);
@@ -155,20 +155,20 @@ export function useItemActionHandlers(
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
-      const targetSpaceId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      const targetSpaceId = isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined;
       router.push(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
     }
-  }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenItem, router]);
+  }, [item.id, effectiveSpaceId, onAfterAction, onOpenItem, router]);
 
   const handleOpenInNewTab = useCallback(() => {
     onAfterAction?.();
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
-      const targetSpaceId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      const targetSpaceId = isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined;
       openInNewTab(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
     }
-  }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
+  }, [item.id, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
 
   const handleCopyBibliography = useCallback(
     async (style: CslStyle = preferredCslStyle) => {

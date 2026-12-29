@@ -154,7 +154,7 @@ export class DetachedPreviewBridge {
 
   private computeScopePairKey(): string {
     const s = usePageStore.getState();
-    const proj = s.spaceId || s.projectId || '';
+    const proj = s.spaceId || '';
     const page = s.rootPageId || s.currentPage?.id || '';
     return `${proj}::${page}`;
   }
@@ -378,7 +378,7 @@ export class DetachedPreviewBridge {
         const pageStore = usePageStore.getState();
         const routeProjectMatch =
           typeof window !== 'undefined'
-            ? window.location.pathname.match(/\/projects\/([^/]+)/)?.[1] ?? null
+            ? window.location.pathname.match(/\/spaces\/([^/]+)/)?.[1] ?? null
             : null;
         const routePageMatch =
           typeof window !== 'undefined'

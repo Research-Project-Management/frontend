@@ -84,7 +84,7 @@ export function PaletteSubViewList({
 }: PaletteSubViewListProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useParams<{ projectId?: string }>();
+  const params = useParams<{ spaceId?: string }>();
 
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
@@ -182,7 +182,7 @@ export function PaletteSubViewList({
 
     const search = typeof window !== 'undefined' ? window.location.search : undefined;
     const currentProjectId =
-      typeof params?.projectId === 'string' ? params.projectId : undefined;
+      typeof params?.spaceId === 'string' ? params.spaceId : undefined;
 
     return (
       <CommandGroup>
@@ -201,21 +201,21 @@ export function PaletteSubViewList({
           </CommandItem>
         )}
         {activeProjects.map((proj) => {
-          const isCurrent = space.kind === 'project' && space.spaceId === proj.id;
+          const isCurrent = space.kind === 'project' && space.spaceId === proj.spaceId;
           return (
             <CommandItem
               key={proj.id}
-              value={`sub:project:${proj.id}`}
+              value={`sub:project:${proj.spaceId}`}
               onSelect={() => {
                 onClose();
                 setProjectSpace({
-                  id: proj.id,
+                  spaceId: proj.spaceId,
                   name: proj.name,
                   avatar: proj.avatar,
                 });
                 const nextPath = resolveProjectSwitchPath(
                   pathname,
-                  proj.id,
+                  proj.spaceId,
                   currentProjectId,
                   search,
                 );
@@ -270,12 +270,12 @@ export function PaletteSubViewList({
               }
               if (space.kind === 'personal' || space.spaceId !== ms.spaceId) {
                 setProjectSpace({
-                  id: ms.spaceId,
+                  spaceId: ms.spaceId,
                   name: ms.projectName || 'Project',
                   avatar: ms.projectAvatar ?? null,
                 });
               }
-              router.push(`/projects/${ms.spaceId}/milestones`);
+              router.push(`/spaces/${ms.spaceId}/milestones`);
             }}
           >
             <Flag className="size-4 text-foreground shrink-0" />

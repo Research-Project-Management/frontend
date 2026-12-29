@@ -12,8 +12,6 @@ export const yourWorkRecentItemSchema = z.object({
     name: z.string().optional(),
     identifier: z.string().nullable().optional(),
   }).nullable().optional(),
-  projectId: z.string().nullable().optional(),
-  projectName: z.string().nullable().optional(),
   updatedAt: z.string(),
 });
 
@@ -125,11 +123,11 @@ export const yourWorkActivityEventSchema = z.object({
   verb: z.string().optional(),
 });
 
-export const projectWorkloadBreakdownSchema = z.object({
-  projectId: z.string(),
-  projectName: z.string(),
-  projectIdentifier: z.string().nullable().optional(),
-  projectAvatar: z.string().nullable().optional(),
+export const spaceWorkloadBreakdownSchema = z.object({
+  spaceId: z.string(),
+  spaceName: z.string(),
+  spaceIdentifier: z.string().nullable().optional(),
+  spaceAvatar: z.string().nullable().optional(),
   assignedCount: z.number(),
   createdCount: z.number(),
   totalCount: z.number(),
@@ -154,7 +152,7 @@ export const yourWorkSummaryResponseSchema = z.object({
   recent: z.array(yourWorkRecentItemSchema).optional().default([]),
   stateGroupBreakdown: z.record(z.string(), z.number()).optional(),
   priorityBreakdown: z.record(z.string(), z.number()).optional(),
-  projectBreakdown: z.array(projectWorkloadBreakdownSchema).optional().default([]),
+  spaceBreakdown: z.array(spaceWorkloadBreakdownSchema).optional().default([]),
   userData: userProfileDataSchema.optional(),
   isEmpty: z.boolean().optional(),
   success: z.boolean().optional(),
@@ -162,6 +160,6 @@ export const yourWorkSummaryResponseSchema = z.object({
 
 export type YourWorkRecentItem = z.infer<typeof yourWorkRecentItemSchema>;
 export type YourWorkActivityEvent = z.infer<typeof yourWorkActivityEventSchema>;
-export type ProjectWorkloadBreakdown = z.infer<typeof projectWorkloadBreakdownSchema>;
+export type SpaceWorkloadBreakdown = z.infer<typeof spaceWorkloadBreakdownSchema>;
 export type UserProfileData = z.infer<typeof userProfileDataSchema>;
 export type YourWorkSummaryResponse = z.infer<typeof yourWorkSummaryResponseSchema>;

@@ -59,7 +59,7 @@ const ModalHost = dynamic(
 );
 
 export interface ExperimentsPageProps {
-  projectId?: string;
+  spaceId?: string;
 }
 
 const emptySubscribe = () => () => {};
@@ -143,9 +143,9 @@ function ExperimentsCommandBridge({ isReady }: { isReady: boolean }) {
   return null;
 }
 
-export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
+export function ExperimentsPage({ spaceId }: ExperimentsPageProps) {
   const isHydrated = useIsHydrated();
-  const space = useExperimentsWorkspaceCoordinator(projectId);
+  const space = useExperimentsWorkspaceCoordinator(spaceId);
   const activeView = useExperimentsUIStore((s) => s.activeView);
   const catalogSearchQuery = useExperimentsUIStore((s) => s.catalogSearchQuery);
   const hasModalOpen = useExperimentsUIStore((s) => Boolean(s.activeModal));

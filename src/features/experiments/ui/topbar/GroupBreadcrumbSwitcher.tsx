@@ -59,7 +59,7 @@ export function GroupBreadcrumbSwitcher({
         className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay select-none"
       >
         <div
-          className="flex items-center gap-2 px-2 h-8 mb-1 rounded-md bg-muted/60 border border-border/60"
+          className="flex items-center gap-2 px-2 h-8 mb-1 rounded-md bg-muted border border-border"
           onKeyDown={(e) => {
             if (e.key !== 'Escape') {
               e.stopPropagation();

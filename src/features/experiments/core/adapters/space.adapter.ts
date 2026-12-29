@@ -24,7 +24,7 @@ export interface ActiveExperimentsSpace {
 /**
  * Anti-Corruption Layer (ACL) for Workspace Space, Project RBAC, Web BFF Bootstrap, and Auth Session.
  * Resolves `user.id` for Personal Space and `projectId` for Project Space, and keeps the global
- * `SpaceSwitcher` synchronized when navigating directly to `/projects/[projectId]/experiments`
+ * `SpaceSwitcher` synchronized when navigating directly to `/spaces/[projectId]/experiments`
  * or `/experiments`.
  */
 export function useActiveExperimentsSpaceAdapter(
@@ -47,7 +47,7 @@ export function useActiveExperimentsSpaceAdapter(
     : user?.id
       ? String(user.id)
       : !isAuthLoading
-        ? resolveSpaceId(activeSpace, 'personal')
+        ? resolveSpaceId(activeSpace) || null
         : null;
 
   const expBootstrap = useWebExperimentsBootstrap(resolvedSpaceId, {
@@ -68,7 +68,7 @@ export function useActiveExperimentsSpaceAdapter(
   const activeProjectSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
   const activeProjectSpaceName = activeSpace.type === 'project' ? activeSpace.spaceName : null;
 
-  // Keep `/projects/[projectId]/experiments` and `/experiments` synchronized with SpaceSwitcher
+  // Keep `/spaces/[projectId]/experiments` and `/experiments` synchronized with SpaceSwitcher
   useEffect(() => {
     if (!propProjectId) {
       if (activeSpaceType === 'project') {
@@ -77,12 +77,13 @@ export function useActiveExperimentsSpaceAdapter(
       return;
     }
     if (
-      activeSpaceType !== 'project' ||
-      activeProjectSpaceId !== propProjectId ||
-      (matchedProject?.name && activeProjectSpaceName !== matchedProject.name)
+      matchedProject?.spaceId &&
+      (activeSpaceType !== 'project' ||
+        activeProjectSpaceId !== matchedProject.spaceId ||
+        (matchedProject.name && activeProjectSpaceName !== matchedProject.name))
     ) {
       setProjectSpace({
-        id: propProjectId,
+        spaceId: matchedProject.spaceId,
         name: matchedProject?.name,
         avatar: matchedProject?.avatar ?? null,
       });
@@ -93,6 +94,7 @@ export function useActiveExperimentsSpaceAdapter(
     activeProjectSpaceId,
     activeProjectSpaceName,
     matchedProject?.name,
+    matchedProject?.spaceId,
     matchedProject?.avatar,
     setPersonalSpace,
     setProjectSpace,

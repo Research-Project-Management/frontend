@@ -1,4 +1,5 @@
-import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { contractGetPath, contractPostPath, contractPatchPath, contractDeletePath } from '@/shared/lib/contract-api';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import type {
   Label,
   CreateLabelInput,
@@ -20,12 +21,7 @@ export const LabelService = {
     projectId: string,
     type?: string,
   ): Promise<Label[]> => {
-    const params = new URLSearchParams();
-    if (type) params.append('type', type);
-    const queryStr = params.toString() ? `?${params.toString()}` : '';
-    const data = await apiGet<{ labels?: Label[] }>(
-      `/api/v1/spaces/${projectId}/labels${queryStr}`,
-    );
+    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels?: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: projectId } as never, { params: { type } });
     return data.labels ?? [];
   },
 
@@ -33,10 +29,7 @@ export const LabelService = {
     projectId: string,
     input: CreateProjectLabelInput,
   ): Promise<Label> => {
-    const data = await apiPost<{ label?: Label }>(
-      `/api/v1/spaces/${projectId}/labels`,
-      input,
-    );
+    const data = await contractPostPath('/api/v1/spaces/{spaceId}/labels', { spaceId: projectId } as never, input as never) as { label?: Label };
     return data.label!;
   },
 
@@ -45,10 +38,7 @@ export const LabelService = {
     labelId: string,
     input: UpdateProjectLabelInput,
   ): Promise<Label> => {
-    const data = await apiPatch<{ label?: Label }>(
-      `/api/v1/spaces/${projectId}/labels/${labelId}`,
-      input,
-    );
+    const data = await contractPatchPath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: projectId, labelId } as never, input as never) as { label?: Label };
     return data.label!;
   },
 
@@ -56,29 +46,21 @@ export const LabelService = {
     projectId: string,
     labelId: string,
   ): Promise<void> => {
-    await apiDelete<{ message?: string }>(
-      `/api/v1/spaces/${projectId}/labels/${labelId}`,
-    );
+    await contractDeletePath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: projectId, labelId } as never);
   },
 
   reorderProjectLabels: async (
     projectId: string,
     labels: ReorderLabelItem[],
   ): Promise<void> => {
-    await apiPost<{ message?: string }>(
-      `/api/v1/spaces/${projectId}/labels/reorder`,
-      { labels },
-    );
+    await contractPostPath('/api/v1/spaces/{spaceId}/labels/reorder', { spaceId: projectId } as never, { labels } as never);
   },
 
   importProjectLabels: async (
     projectId: string,
     labels: ImportLabelRow[],
   ): Promise<ImportLabelResult> => {
-    return apiPost<ImportLabelResult>(
-      `/api/v1/spaces/${projectId}/labels/import`,
-      { labels },
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/labels/import', { spaceId: projectId } as never, { labels } as never) as Promise<ImportLabelResult>;
   },
 
   // ── 2. Personal Space Methods ─────────────────────────────────────────────
@@ -87,13 +69,8 @@ export const LabelService = {
     if (projectId) {
       return LabelService.getProjectLabels(projectId, type);
     }
-    const params = new URLSearchParams();
-    if (type) params.append('type', type);
-    const queryStr = params.toString() ? `?${params.toString()}` : '';
-
-    const data = await apiGet<{ labels?: Label[] }>(
-      `/api/v1/spaces/personal/labels${queryStr}`,
-    );
+    const normalizedType = type === 'work-item' ? 'work_item' : type;
+    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels?: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never, { params: { type: normalizedType } });
     return data.labels ?? [];
   },
 
@@ -101,22 +78,16 @@ export const LabelService = {
     if (input.projectId) {
       return LabelService.createProjectLabel(input.projectId, input as CreateProjectLabelInput);
     }
-    const data = await apiPost<{ label?: Label }>(
-      '/api/v1/spaces/personal/labels',
-      input,
-    );
+    const data = await contractPostPath('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never, input as never) as { label?: Label };
     return data.label!;
   },
 
   update: async (labelId: string, input: UpdateLabelInput): Promise<Label> => {
-    const data = await apiPatch<{ label?: Label }>(
-      `/api/v1/spaces/personal/labels/${labelId}`,
-      input,
-    );
+    const data = await contractPatchPath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: resolveCanonicalSpaceId(null), labelId } as never, input as never) as { label?: Label };
     return data.label!;
   },
 
   delete: async (labelId: string): Promise<void> => {
-    await apiDelete<{ message?: string }>(`/api/v1/spaces/personal/labels/${labelId}`);
+    await contractDeletePath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: resolveCanonicalSpaceId(null), labelId } as never);
   },
 };

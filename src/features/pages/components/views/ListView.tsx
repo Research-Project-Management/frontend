@@ -62,7 +62,7 @@ export const ListView = React.memo(function ListView({
   onToggleArchive,
 }: ListViewProps) {
   const router = useRouter();
-  const params = useParams<{ projectId?: string }>();
+  const params = useParams<{ spaceId?: string }>();
   const [sortColumn, setSortColumn] = useState<'title' | 'author' | 'updatedAt' | 'status'>('updatedAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [pendingDeletePage, setPendingDeletePage] = useState<{ id: string; title: string } | null>(null);
@@ -240,7 +240,7 @@ export const ListView = React.memo(function ListView({
 
         <tbody className="divide-y divide-border">
           {sortedPages.map((page) => {
-            const linkHref = buildPageEditorHref(page, params?.projectId ?? null);
+            const linkHref = buildPageEditorHref(page, params?.spaceId ?? null);
             const labels = page.labels ?? [];
             const authorName = page.author?.name;
             const isArchived = page.status === 'archived';

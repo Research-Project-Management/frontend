@@ -58,10 +58,10 @@ export default function HomeProjectsSection() {
             return (
               <Link
                 key={proj.id}
-                href={`/projects/${encodeURIComponent(proj.id)}/overview`}
+                href={`/spaces/${encodeURIComponent(proj.spaceId)}/overview`}
                 onClick={() =>
                   setProjectSpace({
-                    id: proj.id,
+                    spaceId: proj.spaceId,
                     name: proj.name,
                     avatar: proj.avatar ?? null,
                   })

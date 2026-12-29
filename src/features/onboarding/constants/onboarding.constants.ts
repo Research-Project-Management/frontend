@@ -97,7 +97,7 @@ export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
     id: 'projects',
     label: 'Projects',
     description: 'Plan milestones, tasks, and team progress.',
-    href: '/projects',
+    href: '/spaces',
   },
   {
     id: 'library',

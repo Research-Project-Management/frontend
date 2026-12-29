@@ -100,15 +100,15 @@ export const RunTableRow = React.memo(function RunTableRow({
           'cursor-pointer group text-13 h-8 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
           !isLast && 'border-b border-border/60',
           isSelected
-            ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+            ? 'bg-primary/10 font-medium'
             : isActive
               ? 'bg-muted'
               : 'hover:bg-muted',
         )}
       >
         {/* Run Name + Hover Checkbox + Trailing Indicators */}
-        <td className="pl-2 pr-3 h-8 py-0 align-middle min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0 h-full">
+        <td className="pl-0.5 pr-3 h-8 py-0 align-middle min-w-0">
+          <div className="flex items-center gap-0.5 min-w-0 h-full">
             <div
               role="checkbox"
               aria-checked={isSelected}
@@ -125,7 +125,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                 tabIndex={-1}
                 aria-hidden="true"
                 className={cn(
-                  'size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
+                  'size-3.5 rounded-[3px] border-border/90 bg-background data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
                   !isSelected &&
                     'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
                 )}
@@ -133,9 +133,8 @@ export const RunTableRow = React.memo(function RunTableRow({
             </div>
 
             <span
-              title={vm.name}
               className={cn(
-                'truncate text-13 text-foreground',
+                'truncate text-14 text-foreground',
                 vm.statusMeta.isCancelled && 'line-through text-muted-foreground',
               )}
             >
@@ -155,7 +154,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleStar?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Remove star' : 'Starred'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+                        className="relative inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
                       >
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
                       </Button>
@@ -179,7 +178,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleBaseline?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark Baseline' : 'Baseline reference'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+                        className="relative inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
                       >
                         <Flag className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </Button>
@@ -199,7 +198,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash && !run.isFrozen) onToggleSota?.(run);
                         }}
                         aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark SOTA' : 'SOTA benchmark'}
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+                        className="relative inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
                       >
                         <Award className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </Button>
@@ -258,7 +257,6 @@ export const RunTableRow = React.memo(function RunTableRow({
         {/* Group */}
         {columns.group && (
           <td
-            title={vm.groupLabel}
             className="px-3 h-8 py-0 align-middle truncate text-13 text-muted-foreground max-w-[180px]"
           >
             {vm.groupLabel}
@@ -279,7 +277,6 @@ export const RunTableRow = React.memo(function RunTableRow({
         {/* Device */}
         {columns.device && (
           <td
-            title={vm.device}
             className="px-3 h-8 py-0 align-middle truncate text-12 text-foreground"
           >
             {vm.device}

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
@@ -77,7 +78,9 @@ export function ChatPage() {
   const setPendingWorkspacePrompt = useAiCompanionStore(
     (s) => s.setPendingWorkspacePrompt,
   );
-  const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialProject);
+  const { projects = [] } = useProjects();
+  const initialSpaceId = projects.find((project) => project.id === initialProject)?.spaceId;
+  const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialSpaceId);
   const workspaceSpaceKey = toCompanionSpaceKey(workspaceSpaceId);
   const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
@@ -130,7 +133,7 @@ export function ChatPage() {
     prevWorkspaceSpaceKeyRef.current = toCompanionSpaceKey(targetSpaceId);
     const spaceStore = useSpaceStore.getState();
     if (targetSpaceId) {
-      spaceStore.setProjectSpace({ id: targetSpaceId });
+      spaceStore.setProjectSpace({ spaceId: targetSpaceId });
     } else {
       spaceStore.setPersonalSpace();
     }
@@ -415,13 +418,13 @@ export function ChatPage() {
                 })}
 
                 {isWaitingFirstChunk && (
-                  <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-panel/70 border border-border">
-                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
-                      <span className="text-xs text-muted-foreground">
-                        Thinking…
-                      </span>
-                    </div>
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-2 py-1 text-xs text-muted-foreground"
+                  >
+                    <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
+                    <span>Thinking…</span>
                   </div>
                 )}
 

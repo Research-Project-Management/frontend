@@ -66,7 +66,7 @@ export const ArchiveCard = React.memo(function ArchiveCard({
       <div className="pt-6 px-4 pb-4 flex flex-col justify-between flex-1 gap-3 min-w-0">
         <div className="space-y-0.5 min-w-0">
           <Link
-            href={`/projects/${projectId}/work-items`}
+            href={`/spaces/${projectId}/work-items`}
             className="text-13 font-semibold text-foreground tracking-tight truncate block hover:underline min-w-0"
           >
             {project.name}

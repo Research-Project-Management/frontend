@@ -25,8 +25,8 @@ import type {
 } from '../types/archive.types';
 
 export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = spaceId || params?.projectId || '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = spaceId || params?.spaceId || '';
   const { permissions } = useProjectDetails(projectId === 'personal' ? '' : projectId);
   const canMoveToTrash = projectId === 'personal' || hasProjectPermission(
     permissions,

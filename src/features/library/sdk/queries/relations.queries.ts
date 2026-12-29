@@ -22,7 +22,7 @@ export function useRelations(
   const spaceId =
     typeof spaceIdOrOptions === 'string'
       ? spaceIdOrOptions
-      : (spaceIdOrOptions?.spaceId || spaceIdOrOptions?.projectId || 'user');
+      : (spaceIdOrOptions?.spaceId || 'user');
   const explicitEnabled =
     (typeof spaceIdOrOptions === 'object' ? spaceIdOrOptions?.enabled : undefined) ??
     options?.enabled ??

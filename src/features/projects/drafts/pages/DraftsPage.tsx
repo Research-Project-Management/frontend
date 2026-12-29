@@ -60,7 +60,7 @@ export default function DraftsPage() {
   const rawDrafts = React.useMemo(() => data?.drafts ?? [], [data?.drafts]);
   const drafts = React.useMemo(() => {
     if (activeSpace.type === 'project' && activeProjectId) {
-      return rawDrafts.filter((d) => !d.projectId || d.projectId === activeProjectId);
+      return rawDrafts.filter((d) => !d.spaceId || d.spaceId === activeProjectId);
     }
     return rawDrafts;
   }, [rawDrafts, activeSpace.type, activeProjectId]);
@@ -102,7 +102,7 @@ export default function DraftsPage() {
     description: string;
     priority: Priority;
     columnId?: string;
-    projectId?: string;
+    spaceId?: string;
     labels?: string[];
     startDate?: string;
     dueDate?: string;
@@ -116,7 +116,7 @@ export default function DraftsPage() {
           content: formData.description,
           priority: formData.priority,
           columnId: formData.columnId,
-          projectId: formData.projectId,
+          spaceId: formData.spaceId,
           labels: formData.labels,
           startDate: formData.startDate,
           dueDate: formData.dueDate,
@@ -129,7 +129,7 @@ export default function DraftsPage() {
         content: formData.description,
         priority: formData.priority,
         columnId: formData.columnId,
-        projectId: formData.projectId || activeProjectId,
+          spaceId: formData.spaceId || activeProjectId,
         labels: formData.labels,
         startDate: formData.startDate,
         dueDate: formData.dueDate,
@@ -140,7 +140,7 @@ export default function DraftsPage() {
   const handleConfirmMove = async (draftId: string, targetProjectId: string) => {
     await publishDraft.mutateAsync({
       id: draftId,
-      input: { projectId: targetProjectId },
+      input: { spaceId: targetProjectId },
     });
     setIsMoveModalOpen(false);
   };

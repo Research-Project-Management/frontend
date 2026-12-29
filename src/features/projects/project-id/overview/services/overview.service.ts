@@ -1,4 +1,9 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import {
+  contractDeletePath,
+  contractGetPath,
+  contractPatchPath,
+  contractPostPath,
+} from '@/shared/lib/contract-api';
 import type {
   ProjectActivityFeedResponse,
   ProjectOverview,
@@ -37,52 +42,51 @@ export const overviewKeys = {
 
 export const OverviewService = {
   getOverview: (projectId: string, signal?: AbortSignal) =>
-    apiGet<ProjectOverview>(`/api/v1/spaces/${projectId}/overview`, {
-      signal,
-    }),
+    contractGetPath<'/api/v1/spaces/{spaceId}/overview', ProjectOverview>(
+      '/api/v1/spaces/{spaceId}/overview', { spaceId: projectId }, { signal },
+    ),
 
   getRecentActivities: (
     projectId: string,
     limit = 10,
     signal?: AbortSignal,
   ) =>
-    apiGet<ProjectActivityFeedResponse>(
-      `/api/v1/spaces/${projectId}/activities`,
+    contractGetPath<'/api/v1/spaces/{spaceId}/activities', ProjectActivityFeedResponse>(
+      '/api/v1/spaces/{spaceId}/activities', { spaceId: projectId },
       { params: { limit }, signal },
     ),
 
   getResources: (projectId: string, signal?: AbortSignal) =>
-    apiGet<OverviewResourcesResponse>(
-      `/api/v1/spaces/${projectId}/overview/resources`,
-      { signal },
+    contractGetPath<'/api/v1/spaces/{spaceId}/overview/resources', OverviewResourcesResponse>(
+      '/api/v1/spaces/{spaceId}/overview/resources', { spaceId: projectId }, { signal },
     ),
 
   addLink: (projectId: string, payload: { title: string; url: string }) =>
-    apiPost<OverviewLinkItem>(
-      `/api/v1/spaces/${projectId}/overview/links`,
-      payload,
+    contractPostPath<'/api/v1/spaces/{spaceId}/overview/links', OverviewLinkItem>(
+      '/api/v1/spaces/{spaceId}/overview/links', { spaceId: projectId }, payload,
     ),
 
   addAttachment: (
     projectId: string,
     payload: { filename: string; url: string; size?: number; mimeType?: string },
   ) =>
-    apiPost<OverviewAttachmentItem>(
-      `/api/v1/spaces/${projectId}/overview/attachments`,
-      payload,
+    contractPostPath<'/api/v1/spaces/{spaceId}/overview/attachments', OverviewAttachmentItem>(
+      '/api/v1/spaces/{spaceId}/overview/attachments', { spaceId: projectId }, payload,
     ),
 
   removeResource: (projectId: string, resourceId: string) =>
-    apiDelete(`/api/v1/spaces/${projectId}/overview/resources/${resourceId}`),
-
-  getLayout: (projectId: string, signal?: AbortSignal) =>
-    apiGet<{ layout: string[] }>(`/api/v1/spaces/${projectId}/overview/layout`, {
-      signal,
+    contractDeletePath('/api/v1/spaces/{spaceId}/overview/resources/{resourceId}', {
+      spaceId: projectId,
+      resourceId,
     }),
 
+  getLayout: (projectId: string, signal?: AbortSignal) =>
+    contractGetPath<'/api/v1/spaces/{spaceId}/overview/layout', { layout: string[] }>(
+      '/api/v1/spaces/{spaceId}/overview/layout', { spaceId: projectId }, { signal },
+    ),
+
   updateLayout: (projectId: string, layout: string[]) =>
-    apiPatch<{ layout: string[] }>(
-      `/api/v1/spaces/${projectId}/overview/layout`,
-      { layout },
+    contractPatchPath<'/api/v1/spaces/{spaceId}/overview/layout', { layout: string[] }>(
+      '/api/v1/spaces/{spaceId}/overview/layout', { spaceId: projectId }, { layout },
     ),
 };

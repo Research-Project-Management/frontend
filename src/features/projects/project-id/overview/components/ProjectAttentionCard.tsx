@@ -25,7 +25,7 @@ export function ProjectAttentionCard({
     items.push({
       label: `${overview.workItems.overdue} overdue work item${overview.workItems.overdue === 1 ? '' : 's'}`,
       detail: 'Review due dates and unblock the next piece of work.',
-      href: `/projects/${projectId}/work-items`,
+      href: `/spaces/${projectId}/work-items`,
     });
   }
 
@@ -33,7 +33,7 @@ export function ProjectAttentionCard({
     items.push({
       label: `${overview.milestones.overdue} overdue milestone${overview.milestones.overdue === 1 ? '' : 's'}`,
       detail: 'Reassess the target date or the work assigned to it.',
-      href: `/projects/${projectId}/milestones`,
+      href: `/spaces/${projectId}/milestones`,
     });
   }
 
@@ -41,7 +41,7 @@ export function ProjectAttentionCard({
     items.push({
       label: `${overview.experiments.failedRuns} failed experiment run${overview.experiments.failedRuns === 1 ? '' : 's'}`,
       detail: 'Inspect the run result and decide whether to retry or document it.',
-      href: `/projects/${projectId}/experiments`,
+      href: `/spaces/${projectId}/experiments`,
     });
   }
 

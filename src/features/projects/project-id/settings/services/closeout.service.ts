@@ -1,4 +1,4 @@
-import { apiGet, apiPatch } from '@/shared/lib/api';
+import { contractGetPath, contractPatchPath } from '@/shared/lib/contract-api';
 
 export interface ProjectCloseout {
   id: string;
@@ -25,10 +25,14 @@ export interface UpdateProjectCloseoutInput {
 
 export const CloseoutService = {
   get: (projectId: string) =>
-    apiGet<ProjectCloseoutResponse>(`/api/v1/projects/${projectId}/closeout`),
+    contractGetPath<'/api/v1/spaces/{spaceId}/project/closeout', ProjectCloseoutResponse>(
+      '/api/v1/spaces/{spaceId}/project/closeout',
+      { spaceId: projectId },
+    ),
   save: (projectId: string, input: UpdateProjectCloseoutInput) =>
-    apiPatch<{ closeout: ProjectCloseout }>(
-      `/api/v1/projects/${projectId}/closeout`,
-      input,
+    contractPatchPath<'/api/v1/spaces/{spaceId}/project/closeout', { closeout: ProjectCloseout }>(
+      '/api/v1/spaces/{spaceId}/project/closeout',
+      { spaceId: projectId },
+      { ...input, complete: input.complete ?? false },
     ),
 };

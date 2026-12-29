@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import type { BffEnvelope, BffResponseMeta } from '@/shared/types/bff.types';
 import {
   projectKeys,
@@ -86,9 +86,7 @@ export function fetchWebSpaceShell(options?: {
   refresh?: boolean;
   signal?: AbortSignal;
 }): Promise<BffEnvelope<WebSpaceShellData>> {
-  return apiGet<BffEnvelope<WebSpaceShellData>>(
-    '/api/v1/bff/web/space-shell',
-    {
+  return contractGetPath('/api/v1/bff/web/space-shell', {}, {
       params: options?.refresh ? { refresh: 'true' } : undefined,
       signal: options?.signal,
     },
@@ -99,9 +97,7 @@ export function fetchWebSpaceBootstrap(
   spaceId: string,
   options?: { refresh?: boolean; signal?: AbortSignal },
 ): Promise<BffEnvelope<WebSpaceBootstrapData>> {
-  return apiGet<BffEnvelope<WebSpaceBootstrapData>>(
-    `/api/v1/bff/web/spaces/${encodeURIComponent(spaceId)}/bootstrap`,
-    {
+  return contractGetPath('/api/v1/bff/web/spaces/{spaceId}/bootstrap', { spaceId }, {
       params: options?.refresh ? { refresh: 'true' } : undefined,
       signal: options?.signal,
     },
@@ -162,9 +158,7 @@ export function fetchWebExperimentsBootstrap(
   if (options?.refresh) {
     params.refresh = 'true';
   }
-  return apiGet<BffEnvelope<WebExperimentsBootstrapData>>(
-    `/api/v1/bff/web/spaces/${encodeURIComponent(spaceId)}/experiments-bootstrap`,
-    {
+  return contractGetPath('/api/v1/bff/web/spaces/{spaceId}/experiments-bootstrap', { spaceId }, {
       params,
       signal: options?.signal,
     },

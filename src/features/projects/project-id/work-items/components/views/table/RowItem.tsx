@@ -1,54 +1,23 @@
 'use client';
-
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Layers,
-  Plus,
-  MoreHorizontal,
-  Pencil,
-  Copy,
-  Trash2,
-  ChevronDown,
-  ChevronRight,
-  CornerDownRight,
-  Paperclip,
-  Link2,
-  User,
-} from 'lucide-react';
+import { Layers, Plus, MoreHorizontal, Pencil, Copy, Trash2, ChevronDown, ChevronRight, CornerDownRight, Paperclip, Link2, User } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { useCopyItemText } from '@/features/projects/project-id/work-items/hooks/use-work-item';
-import {
-  ItemHelpers,
-  MemberHelpers,
-  formatTableDate,
-} from '@/features/projects/project-id/work-items/utils/item';
+import { ItemHelpers, MemberHelpers, formatTableDate } from '@/features/projects/project-id/work-items/utils/item';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
-import type {
-  Item,
-  Column,
-  ProjectMember,
-  Priority,
-  ItemCardLabel,
-} from '@/features/projects/project-id/work-items/types/item.types';
+import type { Item, Column, ProjectMember, Priority, ItemCardLabel } from '@/features/projects/project-id/work-items/types/item.types';
 import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/item.types';
 import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
 import { Button } from "@/shared/components/ui/button";
-
 export interface RowItemProps {
   item: Item;
   columns: Column[];
@@ -70,7 +39,6 @@ export interface RowItemProps {
   isChildrenExpanded?: boolean;
   onToggleExpandChildren?: (id: string) => void;
 }
-
 export const RowItem = React.memo(function RowItem({
   item,
   columns,
@@ -94,23 +62,18 @@ export const RowItem = React.memo(function RowItem({
 }: RowItemProps) {
   const copyItemText = useCopyItemText();
   const stateList = projectStates && projectStates.length > 0 ? projectStates : columns;
-
-  // Title inline editing state
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(item.title);
   const inputRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     setTitleValue(item.title);
   }, [item.title]);
-
   useEffect(() => {
     if (isEditingTitle) {
       inputRef.current?.focus();
       inputRef.current?.select();
     }
   }, [isEditingTitle]);
-
   const handleSaveTitle = () => {
     setIsEditingTitle(false);
     const trimmed = titleValue.trim();
@@ -120,7 +83,6 @@ export const RowItem = React.memo(function RowItem({
       setTitleValue(item.title);
     }
   };
-
   const handleKeyDownTitle = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -130,15 +92,11 @@ export const RowItem = React.memo(function RowItem({
       setTitleValue(item.title);
     }
   };
-
-  // State & metadata resolution
   const itemMeta = useMemo(
     () => ItemHelpers.resolveItemMeta(item, columns, projectStates),
     [item, columns, projectStates]
   );
   const currentColumn = itemMeta.resolvedState;
-
-  // Assignee resolution
   const resolvedAssignees = ItemHelpers.resolveAssignees(item, members);
   const resolvedAssignee = ItemHelpers.resolveAssignee(item);
   const assigneeId = ItemHelpers.resolveAssigneeId(item);
@@ -147,24 +105,17 @@ export const RowItem = React.memo(function RowItem({
     resolvedAssignee?.name || memberMatch?.name || resolvedAssignees[0]?.name || null;
   const assigneeAvatar =
     resolvedAssignee?.avatar || memberMatch?.avatar || resolvedAssignees[0]?.avatar || undefined;
-
-  // Popover state toggles
   const [stateOpen, setStateOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [assigneeOpen, setAssigneeOpen] = useState(false);
   const [dueDateOpen, setDueDateOpen] = useState(false);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
-
-  // Active properties list
   const activeProperties = useMemo(
     () => TABLE_PROPERTIES.filter((p) => visibleProperties[p.key]),
     [visibleProperties]
   );
-
   const titleWidth = columnWidths?.title || DEFAULT_COLUMN_WIDTHS.title;
-
-  // Sub-items count & metadata
   const childCount =
     item.childWorkItemCount ?? item.childWorkItems?.length ?? 0;
   const { attachmentsCount, linksCount, isCancelled, isCompleted } = itemMeta;
@@ -182,36 +133,30 @@ export const RowItem = React.memo(function RowItem({
     (item as { created_by_name?: string }).created_by_name ||
     (authorMember ? MemberHelpers.resolveDisplayName(authorMember, '') : '') ||
     '-';
-
   const isOverdue = ItemHelpers.isItemOverdue(item, stateList);
   const formattedDue = formatTableDate(item.dueDate);
   const formattedStart = formatTableDate(item.startDate);
   const formattedCreated = formatTableDate(item.createdAt);
   const formattedUpdated = formatTableDate(item.updatedAt);
-
-  // Copy identifier helper
   const handleCopyIdentifier = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (item.identifier) {
       copyItemText(item.identifier, 'Item ID copied to clipboard');
     }
   };
-
-  // Copy item link helper
   const handleCopyLink = (e: React.MouseEvent) => {
     e.stopPropagation();
     const targetProjectId = item.spaceId || projectId;
     const url =
       typeof window !== 'undefined'
         ? targetProjectId
-          ? `${window.location.origin}/projects/${targetProjectId}/work-items?itemId=${item.identifier || item.id}`
+          ? `${window.location.origin}/spaces/${targetProjectId}/work-items?itemId=${item.identifier || item.id}`
           : window.location.href
         : '';
     if (url) {
       copyItemText(url, 'Link copied to clipboard');
     }
   };
-
   return (
     <div
       role="row"
@@ -249,7 +194,6 @@ export const RowItem = React.memo(function RowItem({
           isSelected && 'bg-primary/10 group-hover/row:bg-primary/15'
         )}
         onClick={(e) => {
-          // If double click title cell, allow inline edit
           if (e.detail === 2 && !isReadOnly) {
             e.stopPropagation();
             setIsEditingTitle(true);
@@ -273,11 +217,8 @@ export const RowItem = React.memo(function RowItem({
             className="size-3.5 rounded-sm"
           />
         </div>
-
         {/* Subitem connector indicator removed */}
-
         {/* Subitem expand/collapse removed — managed in detail modal */}
-
         {/* Identifier Badge */}
         {item.identifier && (
           <Button
@@ -288,7 +229,6 @@ export const RowItem = React.memo(function RowItem({
             {item.identifier}
           </Button>
         )}
-
         {/* Sub-item Count Badge (only shown when not expanded into inline tree rows) */}
         {!hasChildren && childCount > 0 && (
           <div
@@ -299,7 +239,6 @@ export const RowItem = React.memo(function RowItem({
             <span>{childCount}</span>
           </div>
         )}
-
         {/* Title Content */}
         {isEditingTitle ? (
           <div className="flex-1 mr-2" onClick={(e) => e.stopPropagation()}>
@@ -327,11 +266,9 @@ export const RowItem = React.memo(function RowItem({
           </div>
         )}
       </div>
-
       {/* ── 2. Dynamic Property Cells ────────────────────────────────────────── */}
       {activeProperties.map((p) => {
         const propWidth = columnWidths?.[p.key] || DEFAULT_COLUMN_WIDTHS[p.key] || p.minWidth || 144;
-
         return (
           <div
             key={p.key}
@@ -373,7 +310,6 @@ export const RowItem = React.memo(function RowItem({
                   </StatePicker>
                 </div>
               )}
-
               {/* PRIORITY CELL */}
               {p.key === 'priority' && (
                 <div className="w-full">
@@ -389,7 +325,6 @@ export const RowItem = React.memo(function RowItem({
                   />
                 </div>
               )}
-
               {/* ASSIGNEES CELL */}
               {p.key === 'assignees' && (
                 <div className="relative w-full">
@@ -455,7 +390,6 @@ export const RowItem = React.memo(function RowItem({
                   </MemberPicker>
                 </div>
               )}
-
               {/* DUE DATE CELL */}
               {p.key === 'dueDate' && (
                 <div className="relative w-full">
@@ -482,7 +416,6 @@ export const RowItem = React.memo(function RowItem({
                   />
                 </div>
               )}
-
               {/* LABELS CELL */}
               {p.key === 'labels' && (
                 <div className="relative w-full">
@@ -504,7 +437,6 @@ export const RowItem = React.memo(function RowItem({
                   />
                 </div>
               )}
-
               {/* START DATE CELL */}
               {p.key === 'startDate' && (
                 <div className="relative w-full">
@@ -526,14 +458,12 @@ export const RowItem = React.memo(function RowItem({
                   />
                 </div>
               )}
-
               {/* CREATED ON CELL */}
               {p.key === 'createdOn' && (
                 <span className="text-11 font-mono text-foreground px-2 truncate tabular-nums">
                   {formattedCreated || '-'}
                 </span>
               )}
-
               {/* CREATED BY CELL */}
               {p.key === 'createdBy' && (
                 <div className="flex items-center gap-1.5 px-1 min-w-0">
@@ -543,14 +473,12 @@ export const RowItem = React.memo(function RowItem({
                   </span>
                 </div>
               )}
-
               {/* UPDATED ON CELL */}
               {p.key === 'updatedOn' && (
                 <span className="text-11 font-mono text-foreground px-2 truncate tabular-nums">
                   {formattedUpdated || '-'}
                 </span>
               )}
-
               {/* ATTACHMENT CELL */}
               {p.key === 'attachment' && (
                 <Button
@@ -568,7 +496,6 @@ export const RowItem = React.memo(function RowItem({
                   )}
                 </Button>
               )}
-
               {/* SUB ITEM COUNT CELL */}
               {p.key === 'subItemCount' && (
                 <Button
@@ -586,7 +513,6 @@ export const RowItem = React.memo(function RowItem({
                   )}
                 </Button>
               )}
-
               {/* LINK CELL */}
               {p.key === 'link' && (
                 <Button
@@ -607,7 +533,6 @@ export const RowItem = React.memo(function RowItem({
             </div>
           );
         })}
-
       {/* ── 3. Actions Column Cell (Flush right edge, no trailing spacer) ────── */}
       <div
         role="cell"

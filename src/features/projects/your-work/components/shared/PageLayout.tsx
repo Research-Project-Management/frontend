@@ -13,7 +13,7 @@ export interface PageLayoutProps {
   isError?: boolean;
   error?: Error | null;
   children?: React.ReactNode;
-  renderList?: (handleOpenItem: (id: string, projectId?: string) => void) => React.ReactNode;
+  renderList?: (handleOpenItem: (id: string, spaceId?: string) => void) => React.ReactNode;
 }
 
 export function PageLayout({

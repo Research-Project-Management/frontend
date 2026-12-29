@@ -62,7 +62,7 @@ export function useDetailModal({
   isReadOnly = false,
 }: DetailModalProps) {
   const availableItems = useMemo(() => propAvailableItems ?? [], [propAvailableItems]);
-  const { projectId: routeProjectId } = useParams() as { projectId?: string };
+  const { spaceId: routeProjectId } = useParams() as { spaceId?: string };
   const currentProjectId = routeProjectId || project?.id || card?.spaceId;
   const { user: currentUser } = useAuth();
   const copyItemText = useCopyItemText();
@@ -207,7 +207,7 @@ export function useDetailModal({
       currentProjectId === 'personal'
         ? `${origin}/work-items?itemId=${targetRef}`
         : currentProjectId
-          ? `${origin}/projects/${currentProjectId}/work-items?itemId=${targetRef}`
+          ? `${origin}/spaces/${currentProjectId}/work-items?itemId=${targetRef}`
           : window.location.href;
     copyItemText(permalink, 'Copied link to clipboard');
     setCopiedLink(true);

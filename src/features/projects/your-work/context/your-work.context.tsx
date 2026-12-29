@@ -8,29 +8,29 @@ import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 import {
   calculateStatusBreakdown,
   calculatePriorityBreakdown,
-  getWorkItemProjectId,
+  getWorkItemSpaceId,
 } from '../utils/your-work.utils';
 import type {
   YourWorkItem,
   YourWorkActivityEvent,
   YourWorkRecentItem,
-  ProjectWorkloadBreakdown,
+  SpaceWorkloadBreakdown,
   UserProfileData,
 } from '../schemas/your-work.schema';
 import type { ProjectMap } from '../utils/your-work.utils';
 
 export interface SelectedWorkItemState {
   workItemId: string;
-  projectId: string;
+  spaceId: string;
   workItem?: YourWorkItem;
 }
 
 export interface YourWorkContextType {
   currentUserId?: string | null;
-  // Selected project state
-  selectedProjectId: string | null;
-  selectedProject: ProjectWorkloadBreakdown | null;
-  setSelectedProjectId: (projectId: string | null) => void;
+  // Selected space state
+  selectedSpaceId: string | null;
+  selectedSpace: SpaceWorkloadBreakdown | null;
+  setSelectedSpaceId: (spaceId: string | null) => void;
   // Modal state & handlers
   selectedWorkItem: SelectedWorkItemState | null;
   openWorkItem: (workItemId: string, fallbackProjectId?: string) => void;
@@ -45,7 +45,7 @@ export interface YourWorkContextType {
   recent: YourWorkRecentItem[];
   statusBreakdown: Record<string, number>;
   priorityBreakdown: Record<string, number>;
-  projectBreakdown: ProjectWorkloadBreakdown[];
+  spaceBreakdown: SpaceWorkloadBreakdown[];
   workItemProjectMap: ProjectMap;
   userData?: UserProfileData;
   // Raw / Unfiltered counts
@@ -78,7 +78,7 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       ? activeSpace.spaceId
       : null;
 
-  const [selectedProjectId, setSelectedProjectIdState] = useState<string | null>(
+  const [selectedSpaceId, setSelectedSpaceIdState] = useState<string | null>(
     activeSpaceProjectId
   );
   const prevActiveSpaceProjectIdRef = useRef<string | null | undefined>(undefined);
@@ -97,12 +97,12 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       const urlParams = new URLSearchParams(window.location.search);
       const proj = urlParams.get('project');
       if (proj) {
-        setSelectedProjectIdState(proj);
+        setSelectedSpaceIdState(proj);
         return;
       }
     }
     if (spaceChanged) {
-      setSelectedProjectIdState(activeSpaceProjectId);
+      setSelectedSpaceIdState(activeSpaceProjectId);
       if (!isInitialMount && typeof window !== 'undefined') {
         const url = new URL(window.location.href);
         if (activeSpaceProjectId) {
@@ -115,8 +115,8 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeSpaceProjectId]);
 
-  const setSelectedProjectId = useCallback((id: string | null) => {
-    setSelectedProjectIdState(id);
+  const setSelectedSpaceId = useCallback((id: string | null) => {
+    setSelectedSpaceIdState(id);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (id) {
@@ -128,42 +128,42 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Filter items if a project is selected
+  // Filter items if a space is selected
   const filteredAssigned = useMemo(() => {
-    if (!selectedProjectId) return base.assigned;
-    return base.assigned.filter((t) => getWorkItemProjectId(t) === selectedProjectId);
-  }, [base.assigned, selectedProjectId]);
+    if (!selectedSpaceId) return base.assigned;
+    return base.assigned.filter((t) => getWorkItemSpaceId(t) === selectedSpaceId);
+  }, [base.assigned, selectedSpaceId]);
 
   const filteredCreated = useMemo(() => {
-    if (!selectedProjectId) return base.created;
-    return base.created.filter((t) => getWorkItemProjectId(t) === selectedProjectId);
-  }, [base.created, selectedProjectId]);
+    if (!selectedSpaceId) return base.created;
+    return base.created.filter((t) => getWorkItemSpaceId(t) === selectedSpaceId);
+  }, [base.created, selectedSpaceId]);
 
   const filteredDueSoon = useMemo(() => {
-    if (!selectedProjectId) return base.dueSoon;
-    return base.dueSoon.filter((item) => getWorkItemProjectId(item) === selectedProjectId);
-  }, [base.dueSoon, selectedProjectId]);
+    if (!selectedSpaceId) return base.dueSoon;
+    return base.dueSoon.filter((item) => getWorkItemSpaceId(item) === selectedSpaceId);
+  }, [base.dueSoon, selectedSpaceId]);
 
   const filteredOverdue = useMemo(() => {
-    if (!selectedProjectId) return base.overdue;
-    return base.overdue.filter((item) => getWorkItemProjectId(item) === selectedProjectId);
-  }, [base.overdue, selectedProjectId]);
+    if (!selectedSpaceId) return base.overdue;
+    return base.overdue.filter((item) => getWorkItemSpaceId(item) === selectedSpaceId);
+  }, [base.overdue, selectedSpaceId]);
 
   const filteredRecent = useMemo(() => {
-    if (!selectedProjectId) return base.recent;
+    if (!selectedSpaceId) return base.recent;
     return base.recent.filter((item) => {
-      const itemSpaceId = item.spaceId || item.project?.id || item.projectId;
-      return itemSpaceId === selectedProjectId;
+      const itemSpaceId = item.spaceId || item.project?.id;
+      return itemSpaceId === selectedSpaceId;
     });
-  }, [base.recent, selectedProjectId]);
+  }, [base.recent, selectedSpaceId]);
 
   const filteredActivities = useMemo(() => {
-    if (!selectedProjectId) return base.activities;
+    if (!selectedSpaceId) return base.activities;
     return base.activities.filter((act) => {
       const actProjId = typeof act.project === 'object' ? act.project?.id : act.project;
-      return actProjId === selectedProjectId;
+      return actProjId === selectedSpaceId;
     });
-  }, [base.activities, selectedProjectId]);
+  }, [base.activities, selectedSpaceId]);
 
   const filteredAllWorkItems = useMemo(() => {
     const map = new Map<string, YourWorkItem>();
@@ -178,14 +178,14 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
   const [selectedWorkItem, setSelectedWorkItem] = useState<SelectedWorkItemState | null>(null);
 
   const openWorkItem = useCallback(
-    (workItemId: string, fallbackProjectId?: string) => {
+    (workItemId: string, fallbackSpaceId?: string) => {
       const workItem = filteredAllWorkItems.find((t) => t.id === workItemId);
-      const projectId = workItem ? getWorkItemProjectId(workItem) : fallbackProjectId || null;
+      const spaceId = workItem ? getWorkItemSpaceId(workItem) : fallbackSpaceId || null;
 
-      if (projectId) {
+      if (spaceId) {
         setSelectedWorkItem({
           workItemId,
-          projectId,
+          spaceId,
           workItem,
         });
       }
@@ -197,25 +197,25 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     setSelectedWorkItem(null);
   }, []);
 
-  // Selected project metadata
-  const selectedProject = useMemo(() => {
-    if (!selectedProjectId) return null;
+  // Selected space metadata
+  const selectedSpace = useMemo(() => {
+    if (!selectedSpaceId) return null;
     return (
-      base.projectBreakdown.find((p) => p.projectId === selectedProjectId) || null
+      base.spaceBreakdown.find((p) => p.spaceId === selectedSpaceId) || null
     );
-  }, [base.projectBreakdown, selectedProjectId]);
+  }, [base.spaceBreakdown, selectedSpaceId]);
 
   // Recompute breakdowns for the filtered view (prefer server breakdown when unfiltered)
   const statusBreakdown = useMemo(() => {
-    if (!selectedProjectId) return base.statusBreakdown;
-    if (selectedProject?.stateGroupBreakdown) return selectedProject.stateGroupBreakdown;
+    if (!selectedSpaceId) return base.statusBreakdown;
+    if (selectedSpace?.stateGroupBreakdown) return selectedSpace.stateGroupBreakdown;
     return calculateStatusBreakdown(filteredAssigned);
-  }, [base.statusBreakdown, filteredAssigned, selectedProjectId, selectedProject]);
+  }, [base.statusBreakdown, filteredAssigned, selectedSpaceId, selectedSpace]);
 
   const priorityBreakdown = useMemo(() => {
-    if (!selectedProjectId) return base.priorityBreakdown;
+    if (!selectedSpaceId) return base.priorityBreakdown;
     return calculatePriorityBreakdown(filteredAssigned);
-  }, [base.priorityBreakdown, filteredAssigned, selectedProjectId]);
+  }, [base.priorityBreakdown, filteredAssigned, selectedSpaceId]);
 
   const totalCounts = useMemo(
     () => ({
@@ -237,9 +237,9 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
   const contextValue: YourWorkContextType = useMemo(
     () => ({
       currentUserId: base.currentUserId,
-      selectedProjectId,
-      selectedProject,
-      setSelectedProjectId,
+      selectedSpaceId,
+      selectedSpace,
+      setSelectedSpaceId,
       selectedWorkItem,
       openWorkItem,
       closeWorkItem,
@@ -252,7 +252,7 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       recent: filteredRecent,
       statusBreakdown,
       priorityBreakdown,
-      projectBreakdown: base.projectBreakdown,
+      spaceBreakdown: base.spaceBreakdown,
       workItemProjectMap: base.workItemProjectMap,
       userData: base.userData,
       totalCounts,
@@ -268,9 +268,9 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       base.currentUserId,
-      selectedProjectId,
-      selectedProject,
-      setSelectedProjectId,
+      selectedSpaceId,
+      selectedSpace,
+      setSelectedSpaceId,
       selectedWorkItem,
       openWorkItem,
       closeWorkItem,
@@ -283,7 +283,7 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       filteredRecent,
       statusBreakdown,
       priorityBreakdown,
-      base.projectBreakdown,
+      base.spaceBreakdown,
       base.workItemProjectMap,
       base.userData,
       totalCounts,

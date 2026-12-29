@@ -36,7 +36,7 @@ export function MilestoneFocusCard({
           Milestones
         </h3>
         <Link
-          href={`/projects/${projectId}/milestones`}
+          href={`/spaces/${projectId}/milestones`}
           className="text-12 font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           View all
@@ -58,7 +58,7 @@ export function MilestoneFocusCard({
             return (
               <Link
                 key={milestone.id}
-                href={`/projects/${projectId}/milestones`}
+                href={`/spaces/${projectId}/milestones`}
                 className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-muted/40 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
               >
                 <div className="flex items-start gap-2.5 min-w-0">

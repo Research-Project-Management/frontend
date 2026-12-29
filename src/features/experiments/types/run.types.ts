@@ -148,6 +148,7 @@ export interface CreateRunPayload {
   summaryMetrics?: Record<string, unknown>;
   tags?: string[];
   notes?: string;
+  systemMetadata?: Record<string, unknown>;
 }
 
 export interface UpdateRunPayload {

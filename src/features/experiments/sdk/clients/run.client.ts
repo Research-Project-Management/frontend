@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
 import type { DeletionImpactInfo } from '../../types/group.types';
 import type {
   CreateRunPayload,
@@ -11,9 +11,6 @@ import type {
   RunLogItem,
   UpdateRunPayload,
 } from '../../types/run.types';
-
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs`;
 
 export const runClient = {
   list(spaceId: string, params?: ListRunsParams) {
@@ -39,59 +36,66 @@ export const runClient = {
     if (params?.limit) qs.set('limit', String(params.limit));
     if (params?.offset) qs.set('offset', String(params.offset));
     if (params?.cursor) qs.set('cursor', params.cursor);
-    const query = qs.toString();
-    return apiGet<RunListResponse>(`${basePath(spaceId)}${query ? `?${query}` : ''}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiment-runs', RunListResponse>(
+      '/api/v1/spaces/{spaceId}/experiment-runs', { spaceId },
+      { params: Object.fromEntries(qs.entries()) },
+    );
   },
   getFacets(spaceId: string, experimentId?: string) {
-    const qs = experimentId ? `?experimentId=${encodeURIComponent(experimentId)}` : '';
-    return apiGet<RunFacetsResponse>(`${basePath(spaceId)}/facets${qs}`);
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiment-runs/facets', RunFacetsResponse>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/facets', { spaceId },
+      { params: experimentId ? { experimentId } : undefined },
+    );
   },
   checkImpact(spaceId: string, runIds: string[]) {
-    return apiPost<DeletionImpactInfo>(`${basePath(spaceId)}/impact`, { runIds });
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs/impact', DeletionImpactInfo>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/impact', { spaceId }, { runIds } as never,
+    );
   },
   emptyTrash(spaceId: string) {
-    return apiDelete<{ deletedRuns: number; deletedGroups: number }>(
-      `${basePath(spaceId)}/trash`,
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiment-runs/trash', { deletedRuns: number; deletedGroups: number }>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/trash', { spaceId },
     );
   },
   getById(spaceId: string, runId: string) {
-    return apiGet<ExperimentRunItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}', ExperimentRunItem>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}', { spaceId, id: runId },
     );
   },
   create(spaceId: string, body: CreateRunPayload) {
-    return apiPost<ExperimentRunItem>(basePath(spaceId), body);
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs', ExperimentRunItem>(
+      '/api/v1/spaces/{spaceId}/experiment-runs', { spaceId }, body as never,
+    );
   },
   update(spaceId: string, runId: string, body: UpdateRunPayload) {
-    return apiPatch<ExperimentRunItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}`,
-      body,
+    return contractPatchPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}', ExperimentRunItem>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}', { spaceId, id: runId }, body as never,
     );
   },
   remove(spaceId: string, runId: string) {
-    return apiDelete<{ deleted: boolean }>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}`,
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}', { deleted: boolean }>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}', { spaceId, id: runId },
     );
   },
   restore(spaceId: string, runId: string) {
-    return apiPost<ExperimentRunItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/restore`,
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/restore', ExperimentRunItem>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/restore', { spaceId, id: runId }, undefined,
     );
   },
   clone(spaceId: string, runId: string) {
-    return apiPost<ExperimentRunItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/clone`,
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/clone', ExperimentRunItem>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/clone', { spaceId, id: runId }, undefined,
     );
   },
   hardRemove(spaceId: string, runId: string) {
-    return apiDelete<{ deleted: boolean; permanent: boolean }>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/permanent`,
+    return contractDeletePath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/permanent', { deleted: boolean; permanent: boolean }>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/permanent', { spaceId, id: runId },
     );
   },
   listMetrics(spaceId: string, runId: string, maxPoints = 500) {
-    const qs = maxPoints ? `?maxPoints=${encodeURIComponent(String(maxPoints))}` : '';
-    return apiGet<MetricPointItem[]>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/metrics${qs}`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/metrics', MetricPointItem[]>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/metrics', { spaceId, id: runId },
+      { params: { maxPoints } },
     );
   },
   appendMetrics(
@@ -99,9 +103,9 @@ export const runClient = {
     runId: string,
     points: Array<{ key: string; step: number; value: number }>,
   ) {
-    return apiPost(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/metrics`,
-      { points },
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/metrics', unknown>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/metrics', { spaceId, id: runId },
+      { points } as never,
     );
   },
   listLogs(spaceId: string, runId: string, params?: ListLogsParams) {
@@ -111,9 +115,9 @@ export const runClient = {
     if (params?.afterId) qs.set('afterId', params.afterId);
     if (params?.afterSeq !== undefined) qs.set('afterSeq', String(params.afterSeq));
     if (params?.limit) qs.set('limit', String(params.limit));
-    const query = qs.toString();
-    return apiGet<RunLogItem[]>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/logs${query ? `?${query}` : ''}`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/logs', RunLogItem[]>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/logs', { spaceId, id: runId },
+      { params: Object.fromEntries(qs.entries()) },
     );
   },
   appendLogs(
@@ -121,9 +125,9 @@ export const runClient = {
     runId: string,
     entries: Array<{ level?: string; message: string }>,
   ) {
-    return apiPost(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/logs`,
-      { entries },
+    return contractPostPath<'/api/v1/spaces/{spaceId}/experiment-runs/{id}/logs', unknown>(
+      '/api/v1/spaces/{spaceId}/experiment-runs/{id}/logs', { spaceId, id: runId },
+      { entries } as never,
     );
   },
 };

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo, useRef, useEffect, KeyboardEvent } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -7,23 +7,19 @@ import {
   Maximize2,
   ArrowLeft,
   Search,
-  Send,
   Hash,
-  Loader2,
-  Plus,
   UserPlus,
+  MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { useConversations, useInfiniteMessages, useSendMessage, useChatBadgeCounts } from '../hooks/use-chat-queries';
-import { useChatSocket } from '../realtime/useChatRealtime';
-import { ConversationItem, FilterTab } from '../types/chat.types';
+import { useConversations, useChatBadgeCounts } from '../hooks/use-chat-queries';
+import { ConversationItem } from '../types/chat.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { EmptyState } from '@/shared/components/ui/EmptyState';
-import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { FloatingConversationView } from './FloatingConversationView';
 import { useChatStore } from '../store/chat.store';
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useIsMobile } from '@/shared/hooks/use-media-query';
@@ -31,13 +27,15 @@ function isDedicatedAiOrEditorRoute(pathname: string | null): boolean {
   if (!pathname) return false;
   if (pathname === '/ai' || pathname.startsWith('/ai/') || pathname === '/chat') return true;
   if (/^\/pages\/[^/]+(\/|$)/.test(pathname)) return true;
-  return /^\/projects\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname);
+  return /^\/spaces\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname);
 }
+
+const QUICK_CHAT_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '💡', '🚀', '👀', '✨', '👏'];
 export default function FloatingChatWidget({
   side = 'right',
   embedded = false,
-  projectId,
-}: { side?: 'left' | 'right'; embedded?: boolean; projectId?: string | null } = {}) {
+  spaceId,
+}: { side?: 'left' | 'right'; embedded?: boolean; spaceId?: string | null } = {}) {
   const pathname = usePathname();
   const { user } = useAuth();
   const isMobile = useIsMobile();
@@ -48,10 +46,16 @@ export default function FloatingChatWidget({
   const isOpen = isFloatingChatOpen;
   const setIsOpen = setFloatingChatOpen;
   const [selectedConversation, setSelectedConversation] = useState<ConversationItem | null>(null);
-  const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [filterTab, setFilterTab] = useState<'inbox' | 'channels'>('inbox');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const routeSpaceId = pathname?.match(/^\/spaces\/([^/]+)/)?.[1] ?? null;
+  const currentSpaceId = spaceId ?? routeSpaceId;
+  useEffect(() => {
+    setFilterTab(currentSpaceId ? 'channels' : 'inbox');
+    setSelectedConversation(null);
+  }, [currentSpaceId]);
   const expandSearch = () => {
     if (!isSearchExpanded) {
       setIsSearchExpanded(true);
@@ -63,8 +67,9 @@ export default function FloatingChatWidget({
     setSearchQuery('');
     setIsSearchExpanded(false);
   };
-  const { data: conversationsData } = useConversations();
-  const { totalUnreadMessages, pendingFriendRequests, totalBadgeCount } = useChatBadgeCounts();
+  const { data: conversationsData } = useConversations(currentSpaceId);
+  const { totalUnreadMessages, pendingFriendRequests, totalBadgeCount } =
+    useChatBadgeCounts();
   // Group conversations
   const allConversations = useMemo(() => {
     const directs = conversationsData?.directs || [];
@@ -72,36 +77,29 @@ export default function FloatingChatWidget({
     const projectChannels = conversationsData?.projectChannels || [];
     return { directs, groups, projectChannels };
   }, [conversationsData]);
-  const isProjectScoped = Boolean(embedded && projectId);
+  const isSpaceScoped = Boolean(currentSpaceId);
+  const currentSpaceName = allConversations.projectChannels.find(
+    (conversation) => conversation.spaceId === currentSpaceId,
+  )?.spaceName;
   // Filtered list
   const filteredList = useMemo(() => {
-    let items: ConversationItem[] = [];
-    if (isProjectScoped) {
-      items = allConversations.projectChannels.filter((c) => c.projectId === projectId);
-    } else if (filterTab === 'all') {
-      items = [
-        ...allConversations.projectChannels,
-        ...allConversations.directs,
-        ...allConversations.groups,
-      ];
-    } else if (filterTab === 'project') {
-      items = allConversations.projectChannels;
-    } else if (filterTab === 'direct') {
-      items = allConversations.directs;
-    } else if (filterTab === 'group') {
-      items = allConversations.groups;
-    }
+    const items: ConversationItem[] = filterTab === 'inbox'
+      ? [...allConversations.directs, ...allConversations.groups]
+          : allConversations.projectChannels.filter(
+          (conversation) => !isSpaceScoped || conversation.spaceId === currentSpaceId,
+        );
     const q = searchQuery.toLowerCase().trim();
     if (!q) return items;
     return items.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         (c.lastMessageSnippet && c.lastMessageSnippet.toLowerCase().includes(q)) ||
-        (c.projectName && c.projectName.toLowerCase().includes(q)),
+        (c.spaceName && c.spaceName.toLowerCase().includes(q)),
     );
-  }, [allConversations, filterTab, searchQuery, isProjectScoped, projectId]);
-  const activeConversation =
-    selectedConversation ?? (isProjectScoped ? (filteredList[0] ?? null) : null);
+  }, [allConversations, filterTab, searchQuery, isSpaceScoped, currentSpaceId]);
+  const activeConversation = isSpaceScoped
+    ? filteredList.find((conversation) => conversation.id === selectedConversation?.id) ?? null
+    : selectedConversation;
   // If on the full /chat page, do not render the floating widget
   if (pathname === '/chat' || pathname.startsWith('/chat/')) {
     return null;
@@ -137,9 +135,9 @@ export default function FloatingChatWidget({
           <div className={cn(
             embedded ? 'h-9 px-3' : 'h-11 px-2.5 bg-background',
             'flex items-center justify-between shrink-0 select-none',
-            selectedConversation || isProjectScoped ? 'border-b border-border' : ''
+            activeConversation || isSpaceScoped ? 'border-b border-border' : ''
           )}>
-            {selectedConversation ? (
+            {activeConversation ? (
               <div className="flex items-center gap-2 min-w-0">
                 <Tooltip delayDuration={150}>
                   <TooltipTrigger asChild>
@@ -156,18 +154,18 @@ export default function FloatingChatWidget({
                   <TooltipContent side="bottom">Back to conversations</TooltipContent>
                 </Tooltip>
                 <div className="flex items-center gap-1.5 min-w-0">
-                  {selectedConversation.type === 'project_channel' ? (
+                  {activeConversation.type === 'project_channel' ? (
                     <Hash className="size-3.5 text-foreground shrink-0" />
                   ) : (
                     <Avatar className="size-6 shrink-0">
-                      <AvatarImage src={selectedConversation.avatar || selectedConversation.otherUser?.avatar || undefined} />
+                      <AvatarImage src={activeConversation.avatar || activeConversation.otherUser?.avatar || undefined} />
                       <AvatarFallback className="text-11 font-medium bg-muted text-foreground">
-                        {selectedConversation.name.slice(0, 2).toUpperCase()}
+                        {activeConversation.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                   )}
                   <span className="text-13 font-semibold text-foreground truncate max-w-[160px]">
-                    {selectedConversation.name}
+                    {activeConversation.name}
                   </span>
                 </div>
               </div>
@@ -217,8 +215,8 @@ export default function FloatingChatWidget({
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-13 font-semibold text-foreground">
-                  {embedded ? 'Chat' : 'Messages'}
+                <span className="text-15 font-semibold tracking-tight text-foreground">
+                  Chat
                 </span>
                 {totalBadgeCount > 0 && (
                   <span
@@ -230,9 +228,9 @@ export default function FloatingChatWidget({
                 )}
               </div>
             )}
-            {(!isSearchExpanded && !searchQuery || selectedConversation) && (
+            {(!isSearchExpanded && !searchQuery || activeConversation) && (
               <div className="flex items-center gap-1">
-                {!embedded && !selectedConversation && (
+                {!embedded && !activeConversation && (
                   <Tooltip delayDuration={150}>
                     <TooltipTrigger asChild>
                       <Button
@@ -269,7 +267,7 @@ export default function FloatingChatWidget({
                 <Tooltip delayDuration={150}>
                   <TooltipTrigger asChild>
                     <Link
-                      href={selectedConversation ? `/chat?id=${selectedConversation.id}` : '/chat'}
+                      href={activeConversation ? `/chat?id=${activeConversation.id}` : '/chat'}
                       onClick={() => setIsOpen(false)}
                       title="Full screen"
                       aria-label="Full screen"
@@ -310,48 +308,63 @@ export default function FloatingChatWidget({
             <div className={cn('flex-1 flex flex-col min-h-0', !embedded && 'bg-background')}>
               {/* Tabs */}
               {!embedded && (
-                <div className="px-2 shrink-0 grid grid-cols-4 border-b border-border bg-background">
-                  {(['all', 'project', 'direct', 'group'] as const).map((tab) => (
-                    <Button variant="ghost"
-                      key={tab}
-                      onClick={() => setFilterTab(tab)}
-                      className={cn(
-                        'h-auto px-0 gap-0 rounded-none hover:bg-transparent py-1.5 text-center text-11 transition-colors cursor-pointer capitalize outline-none truncate',
-                        filterTab === tab
-                          ? 'text-primary font-medium border-b-2 border-primary -mb-[1px]'
-                          : 'text-muted-foreground hover:text-foreground font-normal border-b-2 border-transparent -mb-[1px]',
-                      )}
-                    >
-                      {tab === 'project' ? 'Projects' : tab === 'direct' ? 'Direct' : tab === 'group' ? 'Groups' : 'All'}
-                    </Button>
-                  ))}
+                <div className="shrink-0 border-b border-border bg-background px-2 py-1.5">
+                  <div className="grid grid-cols-2 gap-0.5 rounded-md bg-muted/50 p-0.5">
+                    {(['inbox', 'channels'] as const).map((tab) => (
+                      <Button variant="ghost"
+                        key={tab}
+                        onClick={() => setFilterTab(tab)}
+                        className={cn(
+                          'h-7 rounded-[4px] px-2 text-12 font-medium transition-colors cursor-pointer outline-none',
+                          filterTab === tab
+                            ? 'bg-background text-foreground shadow-xs hover:bg-background'
+                            : 'text-muted-foreground hover:bg-transparent hover:text-foreground',
+                        )}
+                      >
+                        {tab === 'inbox' ? 'Inbox' : 'Channels'}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               )}
               {/* List */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
+              <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-0.5 sidebar-scrollbar">
                 {filteredList.length === 0 ? (
-                  <div className="h-full flex items-center justify-center p-4">
-                    <EmptyState
-                      variant="chat"
-                      isCompact
-                      title="No conversations"
-                      description="No conversations found."
-                    />
+                  <div className="flex h-full min-h-[220px] items-center justify-center px-6 pb-10">
+                    <div className="flex max-w-[220px] flex-col items-center text-center">
+                      <div className="mb-3 flex size-9 items-center justify-center rounded-md border border-border bg-muted/60 text-muted-foreground">
+                        {filterTab === 'inbox' ? (
+                          <MessageSquare className="size-4" strokeWidth={1.6} />
+                        ) : (
+                          <Hash className="size-4" strokeWidth={1.6} />
+                        )}
+                      </div>
+                      <h3 className="text-13 font-semibold text-foreground">
+                        {filterTab === 'inbox' ? 'Your inbox is empty' : 'No channels yet'}
+                      </h3>
+                      <p className="mt-1 text-11 leading-relaxed text-muted-foreground">
+                        {filterTab === 'inbox'
+                          ? 'Direct and group messages will appear here.'
+                          : currentSpaceName
+                            ? `Channels for ${currentSpaceName} will appear here.`
+                            : 'Space channels will appear here.'}
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   filteredList.map((conv) => (
                     <Button variant="ghost"
                       key={conv.id}
                       onClick={() => setSelectedConversation(conv)}
-                      className="h-auto justify-start text-[length:inherit] font-normal whitespace-normal text-inherit w-full px-2 py-1.5 rounded-md flex items-center gap-2 hover:bg-muted text-left transition-colors cursor-pointer outline-none group"
+                      className="h-auto justify-start text-[length:inherit] font-normal whitespace-normal text-inherit w-full px-2 py-2 rounded-md flex items-center gap-2.5 hover:bg-muted text-left transition-colors cursor-pointer outline-none group"
                     >
                       {conv.type === 'project_channel' ? (
-                        <div className="size-7 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
+                        <div className="size-8 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
                           <Hash className="size-3.5 text-muted-foreground group-hover:text-foreground" />
                         </div>
                       ) : (
                         <div className="relative shrink-0">
-                          <Avatar className="size-7">
+                          <Avatar className="size-8">
                             <AvatarImage src={conv.avatar || conv.otherUser?.avatar || undefined} />
                             <AvatarFallback className="text-11 font-medium bg-muted text-foreground">
                               {conv.name.slice(0, 2).toUpperCase()}
@@ -361,7 +374,7 @@ export default function FloatingChatWidget({
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
-                          <span className="text-12 font-medium text-foreground truncate">
+                          <span className="text-13 font-medium text-foreground truncate">
                             {conv.name}
                           </span>
                           {conv.unreadCount > 0 && (
@@ -386,179 +399,5 @@ export default function FloatingChatWidget({
         </div>
       )}
     </>
-  );
-}
-// ── Subcomponent: Compact Conversation View inside Floating Widget ──
-function FloatingConversationView({
-  conversation,
-  currentUserId,
-}: {
-  conversation: ConversationItem;
-  currentUserId?: string;
-}) {
-  const [content, setContent] = useState('');
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { data, isLoading, isError, error } = useInfiniteMessages(conversation.id);
-  const { emitTyping, sendSocketMessage } = useChatSocket(conversation.id);
-  const sendMessageMutation = useSendMessage(
-    conversation.id,
-    sendSocketMessage,
-  );
-  const typingDebounceRef = useRef<NodeJS.Timeout | null>(null);
-  // Flatten messages
-  const flatMessages = useMemo(() => {
-    if (!data?.pages) return [];
-    const all = data.pages.flatMap((p) => p.messages);
-    return [...all].reverse();
-  }, [data]);
-  // Auto scroll to bottom
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [flatMessages.length]);
-  // Cleanup typing timer on unmount
-  useEffect(() => {
-    return () => {
-      if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
-    };
-  }, []);
-  const handleSend = () => {
-    const trimmed = content.trim();
-    if (!trimmed || sendMessageMutation.isPending) return;
-    if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
-    emitTyping(false);
-    sendMessageMutation.mutate(
-      { content: trimmed },
-      { onError: () => setContent((current) => current || trimmed) },
-    );
-    setContent('');
-    requestAnimationFrame(() => {
-      if (scrollRef.current) {
-        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-      }
-    });
-  };
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setContent(val);
-    if (val.trim().length > 0) {
-      emitTyping(true);
-      if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
-      typingDebounceRef.current = setTimeout(() => {
-        emitTyping(false);
-      }, 1500);
-    } else {
-      if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
-      emitTyping(false);
-    }
-  };
-  const handleBlur = () => {
-    if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
-    emitTyping(false);
-  };
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-  return (
-    <div className="flex-1 flex flex-col min-h-0">
-      {/* Messages */}
-      <div
-        ref={scrollRef}
-        className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 sidebar-scrollbar"
-      >
-        {isLoading ? (
-          <div className="h-full flex items-center justify-center py-10">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          </div>
-        ) : isError ? (
-          <div className="h-full flex items-center justify-center p-4">
-            <ErrorState
-              title="Unable to load messages"
-              description="Could not load message history."
-              error={error}
-            />
-          </div>
-        ) : flatMessages.length === 0 ? (
-          <div className="h-full flex items-center justify-center p-4">
-            <EmptyState
-              variant="chat"
-              isCompact
-              title="No messages yet"
-              description="Send a message to start the conversation."
-            />
-          </div>
-        ) : (
-          flatMessages.map((msg) => {
-            const isSelf = msg.senderId === currentUserId;
-            return (
-              <div
-                key={msg.id}
-                className={cn('flex flex-col max-w-[85%] space-y-0.5', isSelf ? 'ml-auto items-end' : 'mr-auto items-start')}
-              >
-                {!isSelf && (
-                  <span className="text-11 text-muted-foreground px-1 truncate">
-                    {msg.sender?.name || 'User'}
-                  </span>
-                )}
-                <div
-                  className={cn(
-                    'px-2.5 py-1.5 rounded-md text-12 leading-relaxed whitespace-pre-wrap break-words',
-                    isSelf
-                      ? 'bg-background border border-border text-foreground'
-                      : 'bg-muted border border-border/50 text-foreground',
-                  )}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-      {/* Input */}
-      <div className="px-2.5 pb-2.5 pt-1 flex items-center gap-1.5 shrink-0">
-        <Tooltip delayDuration={150}>
-          <TooltipTrigger asChild>
-            <Link
-              href={`/chat?id=${conversation.id}`}
-              aria-label="More options in full chat"
-              className="size-8 rounded-md text-foreground hover:bg-muted flex items-center justify-center shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <Plus className="size-4 shrink-0" strokeWidth={1.75} />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent side="top">Attach or open full chat</TooltipContent>
-        </Tooltip>
-        <Input
-          type="text"
-          aria-label="Type a message"
-          value={content}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          placeholder="Type a message..."
-          className="flex-1 h-8 px-2.5 text-12 font-normal rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
-          autoFocus
-        />
-        <Tooltip delayDuration={150}>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon"
-              disabled={!content.trim() || sendMessageMutation.isPending}
-              onClick={handleSend}
-              className="size-8 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover shrink-0 shadow-none transition-transform active:scale-95 disabled:opacity-50"
-              aria-label="Send message"
-            >
-              <Send className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Send (Enter)</TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
   );
 }

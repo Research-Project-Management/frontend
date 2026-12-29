@@ -19,7 +19,7 @@ export interface SearchResultItem {
   readonly href: string;
   readonly score: number;
   readonly spaceSwitch?: {
-    readonly id: string;
+    readonly spaceId: string;
     readonly name: string;
     readonly avatar?: string | null;
   };

@@ -101,7 +101,7 @@ export default function OnboardingPage() {
     const redirectTarget = getOnboardingRedirectTarget();
     if (!redirectTarget) return;
     setPreservedRedirect(redirectTarget);
-    if (redirectTarget.startsWith('/projects/') && !initialDraft.hasPickedSubsystem) {
+    if (redirectTarget.startsWith('/spaces/') && !initialDraft.hasPickedSubsystem) {
       setSelectedSubsystem('projects');
     }
   }, [initialDraft.hasPickedSubsystem]);
@@ -121,7 +121,7 @@ export default function OnboardingPage() {
 
   const handleSelectRole = (nextRole: AcademicRoleId) => {
     setRole(nextRole);
-    if (!hasPickedSubsystem && !preservedRedirect?.startsWith('/projects/')) {
+    if (!hasPickedSubsystem && !preservedRedirect?.startsWith('/spaces/')) {
       setSelectedSubsystem(getRecommendedSubsystemForRole(nextRole));
     }
   };
@@ -149,7 +149,7 @@ export default function OnboardingPage() {
         return;
       }
       if (variables.startingSubsystem === 'projects') {
-        router.replace('/projects?intent=start');
+        router.replace('/spaces?intent=start');
         return;
       }
       router.replace(getSubsystemHref(variables.startingSubsystem));

@@ -66,8 +66,8 @@ export function LabelPicker({
   iconOnly = false,
   children,
 }: LabelPickerProps) {
-  const params = useParams() as { projectId?: string } | null;
-  const projectId = propProjectId || params?.projectId;
+  const params = useParams() as { spaceId?: string } | null;
+  const projectId = propProjectId || params?.spaceId;
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;

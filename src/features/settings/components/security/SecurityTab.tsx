@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { useChangePassword } from '../../hooks/use-security';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -26,7 +26,7 @@ export function SecurityTab() {
   const { data: identitiesData } = useQuery({
     queryKey: ['user-identities', user?.id],
     queryFn: () =>
-      apiGet<{ identities?: Array<{ provider: string }> }>('/api/v1/users/me/identities'),
+      contractGetPath('/api/v1/users/me/identities', {}) as Promise<{ identities?: Array<{ provider: string }> }>,
     enabled: Boolean(user?.id),
     staleTime: 60_000,
   });

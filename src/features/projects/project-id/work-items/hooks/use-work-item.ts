@@ -255,7 +255,6 @@ export function useProject({ projectId, params }: UseProjectOptions) {
       if (startDate !== undefined) data.startDate = startDate;
       bulkMutAsync({
         workItemIds: itemIds,
-        ids: itemIds,
         data,
         spaceId: projectId,
         quiet,

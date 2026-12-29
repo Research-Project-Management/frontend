@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '@/shared/lib/api';
+import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import type {
   EvaluationKind,
   EvaluationSampleDiffResult,
@@ -8,23 +8,15 @@ import type {
 } from '../../types/evaluation.types';
 import type { ExperimentRunItem } from '../../types/run.types';
 
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs`;
-
 export const evaluationClient = {
   listForRun(
     spaceId: string,
     runId: string,
     params?: { kind?: EvaluationKind; key?: string; step?: number },
   ) {
-    const qs = new URLSearchParams();
-    if (params?.kind) qs.set('kind', params.kind);
-    if (params?.key) qs.set('key', params.key);
-    if (typeof params?.step === 'number') qs.set('step', String(params.step));
-    const suffix = qs.toString();
-    return apiGet<RunEvaluationsResponse>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/evaluations${suffix ? `?${suffix}` : ''}`,
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs/{id}/evaluations', { spaceId, id: runId } as never, {
+      params,
+    }) as Promise<RunEvaluationsResponse>;
   },
 
   appendForRun(
@@ -37,10 +29,7 @@ export const evaluationClient = {
       payload: Record<string, unknown>;
     }>,
   ) {
-    return apiPost<{ count: number }>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/evaluations`,
-      { entries },
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/{id}/evaluations', { spaceId, id: runId } as never, { entries } as never) as Promise<{ count: number }>;
   },
 
   compareSamples(
@@ -52,17 +41,11 @@ export const evaluationClient = {
       slice?: string;
     },
   ) {
-    return apiPost<EvaluationSampleDiffResult>(
-      `${basePath(spaceId)}/compare-samples`,
-      body,
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/compare-samples', { spaceId } as never, body as never) as Promise<EvaluationSampleDiffResult>;
   },
 
   freezeRun(spaceId: string, runId: string, reason?: string) {
-    return apiPost<ExperimentRunItem>(
-      `${basePath(spaceId)}/${encodeURIComponent(runId)}/freeze`,
-      { reason },
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/{id}/freeze', { spaceId, id: runId } as never, { reason } as never) as Promise<ExperimentRunItem>;
   },
 
   analyzePowerAndTost(
@@ -74,7 +57,7 @@ export const evaluationClient = {
       targetPower?: number;
     },
   ) {
-    return apiPost<PowerTostReport>(`${basePath(spaceId)}/power-tost`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/power-tost', { spaceId } as never, body as never) as Promise<PowerTostReport>;
   },
 
   computeRliable(
@@ -86,9 +69,6 @@ export const evaluationClient = {
       baselineMethod?: string;
     },
   ) {
-    return apiPost<RliableMultiBenchmarkReport>(
-      `${basePath(spaceId)}/rliable`,
-      body,
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-runs/rliable', { spaceId } as never, body as never) as Promise<RliableMultiBenchmarkReport>;
   },
 };

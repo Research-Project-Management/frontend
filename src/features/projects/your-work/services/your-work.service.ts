@@ -1,4 +1,4 @@
-import { apiGet } from "@/shared/lib/api";
+import { contractGet } from '@/shared/lib/contract-api';
 import type { YourWorkSummaryResponse } from '../schemas/your-work.schema';
 
 /**
@@ -6,7 +6,9 @@ import type { YourWorkSummaryResponse } from '../schemas/your-work.schema';
  * Endpoint: GET /api/v1/analytics/your-work
  */
 export const getYourWork = (spaceId?: string, signal?: AbortSignal): Promise<YourWorkSummaryResponse> => {
-  const query = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
-  return apiGet(`/api/v1/analytics/your-work${query}`, { signal });
+  return contractGet<'/api/v1/analytics/your-work', YourWorkSummaryResponse>(
+    '/api/v1/analytics/your-work',
+    { params: { spaceId }, signal },
+  );
 };
 

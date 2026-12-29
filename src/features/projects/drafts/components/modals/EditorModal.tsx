@@ -56,7 +56,7 @@ export interface EditorModalProps {
     description: string;
     priority: Priority;
     columnId?: string;
-    projectId?: string;
+    spaceId?: string;
     labels?: string[];
     startDate?: string;
     dueDate?: string;
@@ -109,7 +109,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
     if (isOpen) {
       const currentProjects = projectsRef.current;
       if (draft) {
-        const targetProjId = draft.projectId || currentProjects[0]?.id || '';
+        const targetProjId = draft.spaceId || currentProjects[0]?.id || '';
         const targetProj = currentProjects.find((p) => p.id === targetProjId);
         const projCols = targetProj?.workItemColumns || targetProj?.columns || [];
         const matchedCol = projCols.find((c) => c.id === draft.columnId) ||
@@ -171,7 +171,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
       description: description.trim(),
       priority,
       columnId: columnId || availableStates[0]?.key || 'backlog',
-      projectId: selectedProjectId || undefined,
+      spaceId: selectedProjectId || undefined,
       labels,
       startDate: startDate || undefined,
       dueDate: dueDate || undefined,

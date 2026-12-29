@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * LayoutSwitcher.tsx
@@ -89,12 +89,12 @@ export function toggleFocusMode() {
 }
 
 export function detachPdfPreview(
-  projectId?: string | null,
+  spaceId?: string | null,
   pdfUrl?: string | null,
   pageId?: string | null,
 ) {
   const scope = resolveEditorScope({
-    projectId: projectId ?? undefined,
+    projectId: spaceId ?? undefined,
     pageId: pageId ?? undefined,
   });
   const detachScopeId = scope.projectId || scope.rootPageId || scope.spaceId;
@@ -123,10 +123,10 @@ function LayoutSwitcher() {
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
   const isPreviewCollapsed = useWorkspaceStore((s) => s.isPreviewCollapsed);
   const setPreviewCollapsed = useWorkspaceStore((s) => s.setPreviewCollapsed);
-  const params = useParams<{ projectId?: string; pageId?: string }>();
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
 
   const handleOpenPdfSeparateTab = () => {
-    detachPdfPreview(params?.projectId, pdfUrl, params?.pageId);
+    detachPdfPreview(params?.spaceId, pdfUrl, params?.pageId);
   };
 
   const isSplitChecked = layout === 'split' && !isPreviewCollapsed;

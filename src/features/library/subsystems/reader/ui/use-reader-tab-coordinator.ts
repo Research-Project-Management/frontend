@@ -227,12 +227,11 @@ export function useReaderTabCoordinator({
       const resolvedUrl = targetTab?.fileUrl || warmItem?.fileUrl;
       if (!resolvedUrl) return;
       const targetScope =
-        targetTab?.projectId ||
         warmItem?.spaceId ||
-        (isProject && rawProjectId ? rawProjectId : undefined);
+        (isProject ? spaceId : undefined);
       void prefetchReaderDocumentBlob(resolvedUrl, { spaceId: targetScope });
     },
-    [isProject, rawProjectId, tabs],
+    [isProject, spaceId, tabs],
   );
 
   const handleSelectNextTab = useCallback(() => {

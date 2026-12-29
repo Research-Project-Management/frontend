@@ -11,7 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import { cn } from '@/shared/lib/utils';
 import { Input } from '@/shared/components/ui/input';
 
@@ -76,9 +76,7 @@ export function LabsPicker({
   const { data, isLoading } = useQuery({
     queryKey: ['work-item-exp-runs', projectId],
     queryFn: () =>
-      apiGet<ExperimentRunsResponse>(
-        `/api/v1/spaces/${encodeURIComponent(projectId)}/experiment-runs?limit=50`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/experiment-runs', { spaceId: projectId } as never, { params: { limit: 50 } }) as Promise<ExperimentRunsResponse>,
     enabled: isOpen && Boolean(projectId),
   });
 

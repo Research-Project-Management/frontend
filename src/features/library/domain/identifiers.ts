@@ -1,5 +1,6 @@
 import { stripLatexMarkup } from './metadata/sanitizers';
 import { asRecord, replacePdfControlCharsWithSpace } from './type-guards';
+import { isProjectSpaceId, resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 const BRACKET_PAIRS: ReadonlyArray<readonly [string, number, number]> = [
   [')', 41, 40],
@@ -316,18 +317,8 @@ export function normalizeTitleCase(title?: string | null): string {
     .join(' ');
 }
 
-const NON_PROJECT_SPACE_IDS: ReadonlySet<string> = new Set([
-  'user',
-  'personal',
-  'me',
-  'global',
-  'default',
-]);
-
 export function isProjectSpace(spaceId?: string): spaceId is string {
-  if (!spaceId) return false;
-  const s = spaceId.trim().toLowerCase();
-  return s.length > 0 && !NON_PROJECT_SPACE_IDS.has(s);
+  return isProjectSpaceId(spaceId);
 }
 
 type ItemFileSource = {
@@ -365,7 +356,7 @@ export function getItemFileUrl(
       ? item.projectId
       : undefined;
 
-  const effectiveSpace = effectiveSpaceId || 'user';
+  const effectiveSpace = resolveCanonicalSpaceId(effectiveSpaceId);
 
   const normalizeUrl = (url?: string | null, fileId?: string | null): string => {
     if (fileId) {

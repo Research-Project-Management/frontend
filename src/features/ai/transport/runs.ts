@@ -1,4 +1,4 @@
-import { apiPost } from '@/shared/lib/api';
+import { contractPostPath } from '@/shared/lib/contract-api';
 
 export interface RunAccepted {
   runId: string;
@@ -32,20 +32,17 @@ function mapRunAccepted(res: {
 
 async function postThreadRunEndpoint(
   endpoint: string,
+  chatId: string,
   body: Record<string, unknown>,
   opts?: { idempotencyKey?: string; signal?: AbortSignal },
 ): Promise<RunAccepted> {
   const key = opts?.idempotencyKey ?? generateIdempotencyKey();
-  const res = await apiPost<{
-    run_id: string;
-    chat_id: string;
-    space_id: string;
-    trace_id: string;
-    status: string;
-  }>(endpoint, body, {
-    headers: { 'Idempotency-Key': key },
-    signal: opts?.signal,
-  });
+  const res = await contractPostPath(
+    endpoint as '/api/v1/ai/chat/{chatId}/runs' | '/api/v1/ai/chat/{chatId}/runs/resume',
+    { chatId } as never,
+    body as never,
+    { headers: { 'Idempotency-Key': key }, signal: opts?.signal },
+  ) as { run_id: string; chat_id: string; space_id: string; trace_id: string; status: string };
   return mapRunAccepted(res);
 }
 
@@ -55,7 +52,8 @@ export async function startThreadRun(
   opts?: { idempotencyKey?: string; signal?: AbortSignal },
 ): Promise<RunAccepted> {
   return postThreadRunEndpoint(
-    `/api/v1/ai/chat/${encodeURIComponent(chatId)}/runs`,
+    '/api/v1/ai/chat/{chatId}/runs',
+    chatId,
     body,
     opts,
   );
@@ -67,7 +65,8 @@ export async function resumeThreadRun(
   opts?: { idempotencyKey?: string; signal?: AbortSignal },
 ): Promise<RunAccepted> {
   return postThreadRunEndpoint(
-    `/api/v1/ai/chat/${encodeURIComponent(chatId)}/runs/resume`,
+    '/api/v1/ai/chat/{chatId}/runs/resume',
+    chatId,
     body,
     opts,
   );

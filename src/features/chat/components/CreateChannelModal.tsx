@@ -21,7 +21,7 @@ export function CreateChannelModal() {
   const {
     isCreateChannelModalOpen,
     closeCreateChannelModal,
-    selectedProjectIdForChannel,
+    selectedSpaceIdForChannel,
     setActiveConversation,
   } = useChatStore();
 
@@ -37,11 +37,11 @@ export function CreateChannelModal() {
       .toLowerCase()
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9_-]/g, '');
-    if (!normalizedName || !selectedProjectIdForChannel) return;
+    if (!normalizedName || !selectedSpaceIdForChannel) return;
 
     try {
       const channel = await createChannelMutation.mutateAsync({
-        projectId: selectedProjectIdForChannel,
+        spaceId: selectedSpaceIdForChannel,
         name: normalizedName,
         topic: topic.trim() || undefined,
       });

@@ -5,15 +5,14 @@
  */
 
 import {
-  apiGet,
-  apiPost,
-  apiPut,
-  apiPatch,
-  apiDelete,
-} from '@/shared/lib/api';
+  contractGetPath,
+  contractPostPath,
+  contractPutPath,
+  contractPatchPath,
+  contractDeletePath,
+} from '@/shared/lib/contract-api';
 import type { BffEnvelope } from '@/shared/types/bff.types';
-import { PAGES_API_BASE } from './base';
-import { buildSpaceDocUrl } from './scope-port';
+import { resolveSdkSpaceId } from './scope-port';
 import { flushYjsProviders } from '../realtime/provider-pool';
 import { PageFileMapper, type RawPageFileRecord } from './doc-mapper';
 import type {
@@ -35,9 +34,7 @@ interface UpdatePageMetadataPayload {
 export const docs = {
   getById: async (docId: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiGet<{ page: Page & { docContent?: string } }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId),
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}', { spaceId: resolveSdkSpaceId(), pageId: docId } as never) as { page: Page & { docContent?: string } };
     if (!res || !res.page) {
       throw new Error(`Document ${docId} not found`);
     }
@@ -58,59 +55,41 @@ export const docs = {
       ...(options?.expectedRev !== undefined ? { expectedRev: options.expectedRev } : {}),
       ...(options?.expectedVersion !== undefined ? { expectedVersion: options.expectedVersion } : {}),
     };
-    const res = await apiPut<{ page: Page }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '', options?.spaceId),
-      payload,
-    );
+    const res = await contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}', { spaceId: resolveSdkSpaceId(options?.spaceId), pageId: docId } as never, payload as never) as { page: Page };
     return res.page;
   },
 
   updateThumbnail: async (docId: string, dataUrl: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPut<{ page: Page }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '/thumbnail'),
-      { pdfThumbnail: dataUrl },
-      { silent: true },
-    );
+    const res = await contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/thumbnail', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, { pdfThumbnail: dataUrl } as never, { silent: true }) as { page: Page };
     return res.page;
   },
 
   updateTitle: async (docId: string, title: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPut<{ page: Page }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId),
-      { title },
-    );
+    const res = await contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, { title } as never) as { page: Page };
     return res.page;
   },
 
   delete: async (docId: string): Promise<void> => {
     if (!docId) return;
-    await apiDelete(buildSpaceDocUrl(PAGES_API_BASE, docId));
+    await contractDeletePath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}', { spaceId: resolveSdkSpaceId(), pageId: docId } as never);
   },
 
   restore: async <TPage = Page>(docId: string): Promise<TPage> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{ page: TPage }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '/restore'),
-      {},
-    );
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/restore', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, undefined) as { page: TPage };
     return res.page;
   },
 
   purge: async (docId: string): Promise<{ success: boolean; purgedPageId: string }> => {
     if (!docId) throw new Error('docId is required');
-    return await apiDelete<{ success: boolean; purgedPageId: string }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '/permanent'),
-    );
+    return await contractDeletePath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/permanent', { spaceId: resolveSdkSpaceId(), pageId: docId } as never) as { success: boolean; purgedPageId: string };
   },
 
   duplicate: async (docId: string): Promise<Page> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{ page: Page }>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '/duplicate'),
-      {},
-    );
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/duplicate', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, undefined) as { page: Page };
     return res.page;
   },
 
@@ -119,12 +98,12 @@ export const docs = {
     options?: { mapPage?: (page: TPage) => TPage },
   ) => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/duplicate', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, undefined) as {
       page: TPage;
       mainFile?: { id: string; [key: string]: unknown } | string | null;
       rootPageId?: string;
       mainFileId?: string | null;
-    }>(buildSpaceDocUrl(PAGES_API_BASE, docId, '/duplicate'), {});
+    };
     return options?.mapPage ? { ...res, page: options.mapPage(res.page) } : res;
   },
 
@@ -133,10 +112,7 @@ export const docs = {
     data: UpdatePageMetadataPayload,
   ): Promise<TPage> => {
     if (!pageId) throw new Error('pageId is required');
-    const res = await apiPatch<{ page?: TPage } & TPage>(
-      buildSpaceDocUrl(PAGES_API_BASE, pageId, '/metadata'),
-      data,
-    );
+    const res = await contractPatchPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/metadata', { spaceId: resolveSdkSpaceId(), pageId } as never, data as never) as { page?: TPage } & TPage;
     return (res && typeof res === 'object' && 'page' in res && res.page ? res.page : res);
   },
 
@@ -145,14 +121,10 @@ export const docs = {
     status?: string,
     search?: string,
   ): Promise<TPage[]> => {
-    const targetScope = !spaceId ? 'personal' : spaceId;
     const params: Record<string, string> = {};
     if (status && status !== 'all') params.status = status;
     if (search && search.trim()) params.search = search.trim();
-    const res = await apiGet<{ pages: TPage[]; total?: number; isEmpty?: boolean }>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(targetScope)}/docs`,
-      { params },
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/docs', { spaceId: resolveSdkSpaceId(spaceId) } as never, { params }) as { pages: TPage[]; total?: number; isEmpty?: boolean };
     return res?.pages ?? [];
   },
 
@@ -166,16 +138,12 @@ export const docs = {
     },
     options?: { mapPage?: (page: TPage) => TPage },
   ) => {
-    const targetScope = !input.spaceId ? 'personal' : input.spaceId;
-    const res = await apiPost<{
-      page: TPage;
-      mainFile?: { id: string; [key: string]: unknown } | string | null;
-    }>(`${PAGES_API_BASE}/spaces/${encodeURIComponent(targetScope)}/docs`, {
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs', { spaceId: resolveSdkSpaceId(input.spaceId) } as never, {
       title: input.title,
       content: input.content,
       status: input.status,
       labelIds: input.labelIds,
-    });
+    } as never) as { page: TPage; mainFile?: { id: string; [key: string]: unknown } | string | null };
     const mainFile = res.mainFile || null;
     const mainFileId =
       typeof mainFile === 'object' && mainFile !== null
@@ -192,28 +160,18 @@ export const docs = {
   },
 
   getTrash: async <TPage = Page>(spaceId: string): Promise<TPage[]> => {
-    const targetScope = !spaceId ? 'personal' : spaceId;
-    const res = await apiGet<{ pages: TPage[]; total?: number }>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(targetScope)}/trash`,
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/trash', { spaceId: resolveSdkSpaceId(spaceId) } as never) as { pages: TPage[]; total?: number };
     return res?.pages ?? [];
   },
 
   replaceLabels: (spaceId: string, pageId: string, labelIds: string[]) => {
-    const targetScope = !spaceId ? 'personal' : spaceId;
-    return apiPut<{ labels: Array<{ id: string; name: string; color: string }> }>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(targetScope)}/docs/${encodeURIComponent(pageId)}/labels`,
-      { labelIds },
-    );
+    return contractPutPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/labels', { spaceId: resolveSdkSpaceId(spaceId), pageId } as never, { labelIds } as never) as Promise<{ labels: Array<{ id: string; name: string; color: string }> }>;
   },
 
   getFiles: async (docId: string): Promise<PageFile[]> => {
     if (!docId) return [];
     try {
-      const res = await apiGet<{ files: RawPageFileRecord[] }>(
-        buildSpaceDocUrl(PAGES_API_BASE, docId, '/files'),
-        { silent: true },
-      );
+      const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/files', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, { silent: true }) as { files: RawPageFileRecord[] };
       return PageFileMapper.toDomainList(res?.files, {
         defaultPageId: docId,
         defaultTitle: 'untitled.tex',
@@ -235,9 +193,7 @@ export const docs = {
     content?: string;
     spaceId?: string;
   }): Promise<PageFile> => {
-    const res = await apiPost<
-      { file?: RawPageFileRecord; files?: RawPageFileRecord[] } & Partial<RawPageFileRecord>
-    >(buildSpaceDocUrl(PAGES_API_BASE, parentPageId, '/files', spaceId), { title, content: content || '' });
+    const res = await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/files', { spaceId: resolveSdkSpaceId(spaceId), pageId: parentPageId } as never, { title, content: content || '' } as never) as { file?: RawPageFileRecord; files?: RawPageFileRecord[] } & Partial<RawPageFileRecord>;
     const node = res.file || (Array.isArray(res.files) ? res.files[0] : res);
     return PageFileMapper.toDomain(node, {
       defaultPageId: parentPageId,
@@ -251,12 +207,7 @@ export const docs = {
     dirtyFileIds: string[],
     forceAll?: boolean,
   ): Promise<{ synced: string[] }> => {
-    return await apiPost<{ synced: string[] }>(
-      buildSpaceDocUrl(PAGES_API_BASE, rootDocId, '/sync-incremental'),
-      {
-      dirtyFileIds,
-      forceAll,
-    });
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{rootPageId}/sync-incremental', { spaceId: resolveSdkSpaceId(), rootPageId: rootDocId } as never, { dirtyFileIds, forceAll } as never) as { synced: string[] };
   },
 
   getProjectDocs: async (projectId: string, status?: string, search?: string): Promise<Page[]> => {
@@ -264,7 +215,7 @@ export const docs = {
     if (status && status !== 'all') params.status = status;
     if (search) params.search = search;
     try {
-      const res = await apiGet<{ pages: Page[] }>(`${PAGES_API_BASE}/spaces/${projectId}/docs`, { params });
+      const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/docs', { spaceId: resolveSdkSpaceId(projectId) } as never, { params }) as { pages: Page[] };
       return res.pages || [];
     } catch {
       return [];
@@ -279,10 +230,7 @@ export const updater = {
   ): Promise<FlushResultDto> => {
     const localFlushedCount = flushYjsProviders(projectId);
     try {
-      const serverFlush = await apiPost<FlushResultDto & { flushedDocsCount?: number; flushedDocs?: number }>(
-        `${PAGES_API_BASE}/spaces/${projectId}/updater/flush`,
-        { force },
-      );
+      const serverFlush = await contractPostPath('/api/v1/spaces/{spaceId}/pages/updater/flush', { spaceId: resolveSdkSpaceId(projectId) } as never, { force } as never) as FlushResultDto & { flushedDocsCount?: number; flushedDocs?: number };
       const serverCount = serverFlush?.flushedDocsCount ?? serverFlush?.flushedDocCount ?? serverFlush?.flushedDocs ?? 0;
       const totalCount = Math.max(localFlushedCount, serverCount);
       return {
@@ -321,13 +269,10 @@ export const bootstrap = {
     if (options?.fileId) {
       params.fileId = options.fileId;
     }
-    const envelope = await apiGet<BffEnvelope<EditorBootstrapResponseDto>>(
-      `/api/v1/bff/web/spaces/${encodeURIComponent(spaceSegment)}/editor-bootstrap`,
-      {
-        params,
-        signal: options?.signal,
-      },
-    );
+    const envelope = await contractGetPath('/api/v1/bff/web/spaces/{spaceId}/editor-bootstrap', { spaceId: resolveSdkSpaceId(spaceSegment) } as never, {
+      params,
+      signal: options?.signal,
+    }) as BffEnvelope<EditorBootstrapResponseDto>;
     return envelope.data;
   },
 };

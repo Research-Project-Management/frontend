@@ -90,7 +90,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
     label: string;
   } | null>(null);
 
-  const activeSpaceId = spaceId || item?.projectId || "user";
+  const activeSpaceId = spaceId || "user";
 
   // 1. Backend CSL style registry is the single source of truth for styles
   const { data: serverStyles = [] } = useCitationStyles(activeSpaceId);

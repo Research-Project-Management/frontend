@@ -47,9 +47,9 @@ export function InspectorRail({
           { id: 'overview', label: 'Overview', icon: Info },
           { id: 'metrics', label: 'Metrics', icon: Activity },
           { id: 'params', label: 'Hyperparameters', icon: Sliders },
+          { id: 'logs', label: 'Console Logs', icon: Terminal },
           { id: 'diagnostics', label: 'Diagnostics', icon: BarChart3 },
           { id: 'artifacts', label: 'Artifacts', icon: Database },
-          { id: 'logs', label: 'Console Logs', icon: Terminal },
           { id: 'notes', label: 'Notes', icon: StickyNote },
           { id: 'tags', label: 'Tags', icon: Tag },
         ]
@@ -86,7 +86,7 @@ export function InspectorRail({
         </div>
       )}
 
-      <div className={cn('flex flex-col items-center gap-1 w-full px-1', hideToggle ? 'pt-1' : 'pt-1.5')}>
+      <div className={cn('flex flex-col items-center gap-1.5 w-full px-1', hideToggle ? 'pt-1.5' : 'pt-2')}>
         {items.map((tab) => {
           const Icon = tab.icon;
           const isActive = isInspectorOpen && activeSection === tab.id;

@@ -48,8 +48,8 @@ const getQuicklinkIcon = (url: string, title?: string) => {
 };
 
 export default function Quicklinks() {
-  const params = useParams() as { projectId?: string } | null;
-  const spaceId = params?.projectId || 'personal';
+  const params = useParams() as { spaceId?: string } | null;
+  const spaceId = params?.spaceId || 'personal';
   const { state, actions } = useQuicklinks(spaceId);
   const { links, isLoaded } = state;
   const { addQuicklink, updateQuicklink, removeQuicklink } = actions;

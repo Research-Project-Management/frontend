@@ -47,7 +47,7 @@ import { useAiChatActions } from '../hooks/useAiChatActions';
 
 export default function AiTab() {
   const params = useParams<{
-    projectId?: string;
+    spaceId?: string;
     pageId?: string;
     draftId?: string;
   }>();
@@ -58,14 +58,14 @@ export default function AiTab() {
   const currentProjectId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
-        projectId: params?.projectId,
+        projectId: params?.spaceId,
         pageId: params?.pageId ?? params?.draftId,
       }).spaceId || null,
   );
   const activePageId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
-        projectId: params?.projectId,
+        projectId: params?.spaceId,
         pageId: params?.pageId ?? params?.draftId,
       }).rootPageId || null,
   );

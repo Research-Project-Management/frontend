@@ -89,7 +89,7 @@ export function ProjectSidebarCard({
             Contributors ({members.length})
           </h2>
           <Link
-            href={`/projects/${project.id}/settings/members`}
+            href={`/spaces/${project.id}/settings/members`}
             className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             Manage
@@ -127,7 +127,7 @@ export function ProjectSidebarCard({
             </div>
             {members.length > 5 && (
               <Link
-                href={`/projects/${project.id}/settings/members`}
+                href={`/spaces/${project.id}/settings/members`}
                 className="block pt-1 text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
                 +{members.length - 5} more · View all {members.length}

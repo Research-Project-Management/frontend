@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldAlert, FileEdit } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
-import { useParams } from 'next/navigation';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
 import type { Collection, CslStyle, Item } from '@/features/library/types/core.types';
 import { useLibraryBatchCoordinator } from '@/features/library/core/coordinator/batch-action.coordinator';
@@ -55,11 +54,9 @@ export function BatchBar({
   canDelete = canEdit,
   canPurge = canEdit,
 }: BatchBarProps) {
-  const params = useParams<{ projectId?: string }>();
   const { isProject: isProjectSpace, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
   const effectiveSpaceId =
     propsSpaceId ||
-    params?.projectId ||
     (isProjectSpace && activeSpaceId ? activeSpaceId : "user");
 
   const coordinator = useLibraryBatchCoordinator({

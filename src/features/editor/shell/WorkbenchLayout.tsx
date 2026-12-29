@@ -1,4 +1,4 @@
-﻿/**
+/**
  * WorkbenchLayout.tsx
  *
  * Workbench Layout Orchestrator (Block 7: UI Shell Layer).
@@ -68,6 +68,7 @@ function getDocContent(doc: unknown, fallbackEngineContent?: string): string {
 interface ConnectedWordCountModalProps {
   open: boolean;
   projectId?: string;
+  spaceId?: string;
   rootPageId: string | null;
   engine: ReturnType<typeof useEditorInstance>['engine'];
 }
@@ -121,8 +122,8 @@ function ConnectedWordCountModal({ open, projectId, rootPageId, engine }: Connec
 export function WorkbenchLayout() {
   const router = useRouter();
   const pathname = usePathname();
-  const { projectId: routeProjectId, pageId, draftId } = useParams<{
-    projectId?: string;
+  const { spaceId: routeProjectId, pageId, draftId } = useParams<{
+    spaceId?: string;
     pageId?: string;
     draftId?: string;
   }>();

@@ -23,7 +23,7 @@ import type {
   ResearchDomainId,
   ResearchDomainOption,
   ResearchSubfield,
-} from '../../../../shell/types/research.types';
+} from '../../../../../projects/shell/types/research.types';
 
 interface GeneralDetailsProps {
   projectId?: string;

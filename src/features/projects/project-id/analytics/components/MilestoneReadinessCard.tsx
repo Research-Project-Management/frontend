@@ -33,7 +33,7 @@ export function MilestoneReadinessCard({
           Milestones
         </h2>
         <Link
-          href={`/projects/${projectId}/milestones`}
+          href={`/spaces/${projectId}/milestones`}
           className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           View all

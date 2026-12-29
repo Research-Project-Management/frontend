@@ -1,4 +1,10 @@
-import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/shared/lib/api';
+import {
+  contractGetPath,
+  contractPostPath,
+  contractPutPath,
+  contractPatchPath,
+  contractDeletePath,
+} from '@/shared/lib/contract-api';
 import { UPLOAD_LIMITS } from '@/config/limits';
 import {
   ConversationsData,
@@ -18,12 +24,14 @@ export const CHAT_UPLOAD_LIMITS = {
 
 export const chatService = {
   // ─── Conversations & Channels ───────────────────────────────────────────────
-  async getConversations(): Promise<ConversationsData> {
-    return apiGet<ConversationsData>('/api/v1/chat/conversations');
+  async getConversations(spaceId?: string | null): Promise<ConversationsData> {
+    return contractGetPath('/api/v1/chat/conversations', {}, {
+      params: spaceId ? { spaceId } : undefined,
+    });
   },
 
   async createDirectConversation(targetUserId: string): Promise<ConversationItem> {
-    return apiPost<ConversationItem>('/api/v1/chat/conversations/direct', { targetUserId });
+    return contractPostPath('/api/v1/chat/conversations/direct', {}, { targetUserId } as never);
   },
 
   async createGroupConversation(dto: {
@@ -31,7 +39,7 @@ export const chatService = {
     avatar?: string;
     memberIds?: string[];
   }): Promise<ConversationItem> {
-    return apiPost<ConversationItem>('/api/v1/chat/conversations/group', dto);
+    return contractPostPath('/api/v1/chat/conversations/group', {}, dto as never);
   },
 
   // ─── Messages & Reactions ───────────────────────────────────────────────────
@@ -44,9 +52,9 @@ export const chatService = {
     if (cursor) params.append('cursor', cursor);
     if (limit) params.append('limit', limit.toString());
 
-    const qs = params.toString();
-    const url = `/api/v1/chat/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`;
-    return apiGet<{ messages: ChatMessage[]; nextCursor: string | null }>(url);
+    return contractGetPath('/api/v1/chat/conversations/{id}/messages', { id: conversationId }, {
+      params: { cursor, limit },
+    });
   },
 
   async sendMessage(
@@ -58,19 +66,19 @@ export const chatService = {
       replyToId?: string;
     },
   ): Promise<ChatMessage> {
-    return apiPost<ChatMessage>(`/api/v1/chat/conversations/${conversationId}/messages`, dto);
+    return contractPostPath('/api/v1/chat/conversations/{id}/messages', { id: conversationId }, dto);
   },
 
   async markAsRead(conversationId: string): Promise<{ success: boolean; lastReadAt: string }> {
-    return apiPost<{ success: boolean; lastReadAt: string }>(`/api/v1/chat/conversations/${conversationId}/read`);
+    return contractPostPath('/api/v1/chat/conversations/{id}/read', { id: conversationId }, undefined);
   },
 
   async addReaction(messageId: string, emoji: string): Promise<unknown> {
-    return apiPost(`/api/v1/chat/messages/${messageId}/reactions`, { emoji });
+    return contractPostPath('/api/v1/chat/messages/{id}/reactions', { id: messageId } as never, { emoji } as never);
   },
 
   async removeReaction(messageId: string, emoji: string): Promise<unknown> {
-    return apiDelete(`/api/v1/chat/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`);
+    return contractDeletePath('/api/v1/chat/messages/{id}/reactions/{emoji}', { id: messageId, emoji } as never);
   },
 
   // ─── Attachments & Media (Cloudflare R2 Direct Upload & Scale) ───────────
@@ -87,10 +95,7 @@ export const chatService = {
     expiresIn: number;
     type: 'image' | 'file';
   }> {
-    return apiPost(
-      `/api/v1/chat/conversations/${conversationId}/attachments/presign`,
-      dto,
-    );
+    return contractPostPath('/api/v1/chat/conversations/{id}/attachments/presign', { id: conversationId }, dto);
   },
 
   async uploadToPresignedUrl(
@@ -137,20 +142,14 @@ export const chatService = {
       mimeType?: string;
     },
   ): Promise<ChatAttachment> {
-    return apiPost<ChatAttachment>(
-      `/api/v1/chat/conversations/${conversationId}/attachments/complete`,
-      dto,
-    );
+    return contractPostPath('/api/v1/chat/conversations/{id}/attachments/complete', { id: conversationId }, dto);
   },
 
   async uploadAttachmentDirect(
     conversationId: string,
     formData: FormData,
   ): Promise<ChatAttachment> {
-    return apiPost<ChatAttachment>(
-      `/api/v1/chat/conversations/${conversationId}/attachments/upload`,
-      formData,
-    );
+    return contractPostPath('/api/v1/chat/conversations/{id}/attachments/upload', { id: conversationId }, formData as never);
   },
 
   /**
@@ -207,18 +206,18 @@ export const chatService = {
 
   // ─── Project Chat Channels ──────────────────────────────────────────────────
   async enableProjectChat(spaceId: string): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/chat/enable`);
+    return contractPostPath('/api/v1/spaces/{spaceId}/chat/enable', { spaceId }, undefined);
   },
 
   async getProjectChannels(spaceId: string): Promise<ConversationItem[]> {
-    return apiGet<ConversationItem[]>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/channels`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/channels', { spaceId });
   },
 
   async createProjectChannel(
     spaceId: string,
     dto: { name: string; topic?: string },
   ): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/channels`, dto);
+    return contractPostPath('/api/v1/spaces/{spaceId}/channels', { spaceId }, dto);
   },
 
   async updateProjectChannel(
@@ -226,42 +225,36 @@ export const chatService = {
     channelId: string,
     dto: { name?: string; topic?: string },
   ): Promise<ConversationItem> {
-    return apiPatch<ConversationItem>(
-      `/api/v1/spaces/${encodeURIComponent(spaceId)}/channels/${encodeURIComponent(channelId)}`,
-      dto,
-    );
+    return contractPatchPath('/api/v1/spaces/{spaceId}/channels/{channelId}', { spaceId, channelId }, dto);
   },
 
   async deleteProjectChannel(spaceId: string, channelId: string): Promise<{ success: boolean }> {
-    return apiDelete<{ success: boolean }>(
-      `/api/v1/spaces/${encodeURIComponent(spaceId)}/channels/${encodeURIComponent(channelId)}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/channels/{channelId}', { spaceId, channelId });
   },
 
   // ─── Friends & Relationships ───────────────────────────────────────────────
   async getFriends(): Promise<FriendItem[]> {
-    return apiGet<FriendItem[]>('/api/v1/chat/friends');
+    return contractGetPath('/api/v1/chat/friends', {});
   },
 
   async getFriendRequests(): Promise<FriendRequestsData> {
-    return apiGet<FriendRequestsData>('/api/v1/chat/friends/requests');
+    return contractGetPath('/api/v1/chat/friends/requests', {});
   },
 
   async sendFriendRequest(targetUserId: string): Promise<unknown> {
-    return apiPost(`/api/v1/chat/friends/request/${targetUserId}`);
+    return contractPostPath('/api/v1/chat/friends/request/{targetUserId}', { targetUserId }, undefined);
   },
 
   async acceptFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/v1/chat/friends/requests/${requestId}/accept`);
+    return contractPutPath('/api/v1/chat/friends/requests/{requestId}/accept', { requestId }, undefined);
   },
 
   async declineFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/v1/chat/friends/requests/${requestId}/decline`);
+    return contractPutPath('/api/v1/chat/friends/requests/{requestId}/decline', { requestId }, undefined);
   },
 
   async searchUsers(query: string = ''): Promise<SearchedUser[]> {
     const clean = query?.trim() || '';
-    const qParam = clean ? `?q=${encodeURIComponent(clean)}` : '';
-    return apiGet<SearchedUser[]>(`/api/v1/chat/friends/search${qParam}`);
+    return contractGetPath('/api/v1/chat/friends/search', {}, { params: { q: clean || undefined } });
   },
 };

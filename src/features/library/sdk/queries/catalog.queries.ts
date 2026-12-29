@@ -395,8 +395,8 @@ interface UseItemsOptions {
 
 export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
   const options = typeof optionsOrScope === 'string' ? { spaceId: optionsOrScope } : optionsOrScope;
-  const { spaceId, projectId, collectionId, itemId, limit } = options;
-  const targetScope = normalizeSpaceId(spaceId || projectId);
+  const { spaceId, collectionId, itemId, limit } = options;
+  const targetScope = normalizeSpaceId(spaceId);
   const activeItemId = itemId || '';
   const effectiveLimit = limit ?? 200;
 
@@ -462,7 +462,7 @@ export function useItemTypes(
   const rawSid =
     typeof spaceIdOrOptions === 'string'
       ? spaceIdOrOptions
-      : (spaceIdOrOptions?.spaceId || spaceIdOrOptions?.projectId || 'user');
+      : (spaceIdOrOptions?.spaceId || 'user');
   const sid = normalizeSpaceId(rawSid);
   const enabled =
     typeof spaceIdOrOptions === 'object' ? (spaceIdOrOptions?.enabled ?? true) : true;

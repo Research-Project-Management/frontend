@@ -95,7 +95,7 @@ export function ProjectOverviewRightRail({
                 {isDetailsOpen && (
                   <div className="space-y-0.5 text-13">
                     <Link
-                      href={`/projects/${projectId}/settings/members`}
+                      href={`/spaces/${projectId}/settings/members`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -141,7 +141,7 @@ export function ProjectOverviewRightRail({
                         ))}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                          <Link href={`/projects/${projectId}/settings/members`}>
+                          <Link href={`/spaces/${projectId}/settings/members`}>
                             Manage members
                           </Link>
                         </DropdownMenuItem>
@@ -149,7 +149,7 @@ export function ProjectOverviewRightRail({
                     </DropdownMenu>
 
                     <Link
-                      href={`/projects/${projectId}/settings`}
+                      href={`/spaces/${projectId}/settings`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -162,7 +162,7 @@ export function ProjectOverviewRightRail({
                     </Link>
 
                     <Link
-                      href={`/projects/${projectId}/settings`}
+                      href={`/spaces/${projectId}/settings`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -175,7 +175,7 @@ export function ProjectOverviewRightRail({
                     </Link>
 
                     <Link
-                      href={`/projects/${projectId}/settings`}
+                      href={`/spaces/${projectId}/settings`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -210,7 +210,7 @@ export function ProjectOverviewRightRail({
                 {isInProjectOpen && (
                   <div className="space-y-0.5 text-13">
                     <Link
-                      href={`/projects/${projectId}/work-items`}
+                      href={`/spaces/${projectId}/work-items`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -223,7 +223,7 @@ export function ProjectOverviewRightRail({
                     </Link>
 
                     <Link
-                      href={`/projects/${projectId}/milestones`}
+                      href={`/spaces/${projectId}/milestones`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -249,7 +249,7 @@ export function ProjectOverviewRightRail({
                     </Link>
 
                     <Link
-                      href={`/projects/${projectId}/experiments`}
+                      href={`/spaces/${projectId}/experiments`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -262,7 +262,7 @@ export function ProjectOverviewRightRail({
                     </Link>
 
                     <Link
-                      href={`/projects/${projectId}/writing`}
+                      href={`/spaces/${projectId}/writing`}
                       className="grid grid-cols-[112px_1fr] items-center gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
                     >
                       <span className="flex items-center gap-2 text-muted-foreground">

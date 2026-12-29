@@ -90,7 +90,7 @@ export function TypeConversionModal({
   const sourceType = currentItem?.itemType || "journalArticle";
   const currentType = sourceType;
   const isOpen = open;
-  const spaceId = propSpaceId || currentItem?.projectId || "user";
+  const spaceId = propSpaceId || "user";
 
   // ── State & Preview Query ──────────────────────────────────────────────────
   const [retainUnmapped, setRetainUnmapped] = useState(true);
@@ -175,7 +175,7 @@ export function TypeConversionModal({
       }
     } catch (err: unknown) {
       // Invalidate item query cache immediately on error so UI synchronizes latest version
-      const targetScope = spaceId || currentItem?.projectId || "user";
+      const targetScope = spaceId || "user";
       void invalidateItemById(itemId, targetScope);
 
       const errMsg = getErrorMessage(err, "");

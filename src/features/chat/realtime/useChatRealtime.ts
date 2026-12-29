@@ -154,11 +154,11 @@ export function useChatSocket(activeConversationId: string | null) {
       }
 
       clearPeerTyping(targetConvId, message.senderId, message.sender?.name);
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
     };
 
     const handleConversationUpdated = () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
     };
 
     const handleTypingStatus = (payload: TypingStatusPayload) => {

@@ -88,8 +88,8 @@ function SortableHeader({
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function MemberPage() {
-  const { projectId } = useParams() as { projectId: string };
-  const { state, actions } = useMembers(projectId);
+  const { spaceId } = useParams() as { spaceId: string };
+  const { state, actions } = useMembers(spaceId);
 
   const {
     project,

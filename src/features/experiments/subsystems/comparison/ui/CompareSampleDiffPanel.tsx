@@ -301,7 +301,7 @@ export function CompareSampleDiffPanel({
                       className={cn(
                         'h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
                         isSelected
-                          ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                          ? 'bg-primary/10 font-medium'
                           : 'hover:bg-muted',
                       )}
                     >

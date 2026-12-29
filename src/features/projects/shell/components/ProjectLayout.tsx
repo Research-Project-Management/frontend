@@ -41,7 +41,7 @@ export default function ProjectsLayout({ children }: { children?: React.ReactNod
   const pathname = usePathname();
   const params = useParams();
   const activeProjectId =
-    typeof params?.projectId === 'string' ? params.projectId : undefined;
+    typeof params?.spaceId === 'string' ? params.spaceId : undefined;
   useWebSpaceBootstrap(activeProjectId);
 
   useEffect(() => {

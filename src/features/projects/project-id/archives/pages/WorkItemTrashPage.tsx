@@ -11,8 +11,8 @@ import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ProjectArchiveService } from '../services/archive.service';
 
 export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}) {
-  const { projectId = '' } = useParams<{ projectId: string }>();
-  const resolvedSpaceId = spaceId || projectId;
+  const { spaceId: routeSpaceId = '' } = useParams<{ spaceId: string }>();
+  const resolvedSpaceId = spaceId || routeSpaceId;
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const query = useQuery({

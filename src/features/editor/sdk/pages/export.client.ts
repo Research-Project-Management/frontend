@@ -4,9 +4,8 @@
  * Canonical 1:1 HTTP client for Backend `ExportImportController` (`api/v1/pages`).
  */
 
-import { apiPost, rawFetch } from '@/shared/lib/api';
-import { PAGES_API_BASE, getPagesBaseUrl } from './base';
-import { buildSpaceDocUrl } from './scope-port';
+import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 import type {
   DocumentExportFormat,
   ExportFileResult,
@@ -55,21 +54,7 @@ export const exportDocs = {
   ): Promise<Blob> => {
     const cleanPageId = query.pageId?.trim();
     const targetSpaceId = spaceId || cleanPageId || '';
-    const qs = buildQuery({
-      includePdf: query.includePdf,
-      cleanArxiv: query.cleanArxiv,
-      mode: query.mode,
-      version: query.version,
-      projectName: query.projectName,
-      pageId: cleanPageId,
-    });
-    const url = `${getPagesBaseUrl()}/spaces/${encodeURIComponent(targetSpaceId)}/export/zip${qs}`;
-
-    const res = await rawFetch(url, 'GET');
-    if (!res.ok) {
-      throw new Error(await parseErrorMessage(res, 'Export ZIP failed'));
-    }
-    return res.blob();
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/export/zip', { spaceId: resolveSdkSpaceId(targetSpaceId) } as never, { params: query as Record<string, string | number | boolean | undefined>, responseType: 'blob' }) as Promise<Blob>;
   },
 
   importZip: async (
@@ -77,15 +62,16 @@ export const exportDocs = {
     file: File | Blob,
     options?: { preferredRootDoc?: string; pageId?: string },
   ): Promise<ImportZipResult> => {
-    const qs = buildQuery({
-      preferredRootDoc: options?.preferredRootDoc,
-      pageId: options?.pageId,
-    });
-
-    return apiPost<ImportZipResult>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/import/zip${qs}`,
-      toFileFormData(file),
-    );
+    const params = {
+      ...(options?.preferredRootDoc ? { preferredRootDoc: options.preferredRootDoc } : {}),
+      ...(options?.pageId ? { pageId: options.pageId } : {}),
+    };
+    return contractPostPath(
+      '/api/v1/spaces/{spaceId}/pages/import/zip',
+      { spaceId: resolveSdkSpaceId(spaceId) } as never,
+      toFileFormData(file) as never,
+      Object.keys(params).length > 0 ? { params } : undefined,
+    ) as Promise<ImportZipResult>;
   },
 
   importFromUrl: async (
@@ -93,14 +79,11 @@ export const exportDocs = {
     input: ImportFromUrlInput,
   ): Promise<ImportFromUrlResult> => {
     const cleanPageId = input.pageId?.trim();
-    return apiPost<ImportFromUrlResult>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/import/url`,
-      {
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/import/url', { spaceId: resolveSdkSpaceId(spaceId) } as never, {
         url: input.url.trim(),
         ...(input.filename?.trim() ? { filename: input.filename.trim() } : {}),
         ...(cleanPageId ? { pageId: cleanPageId } : {}),
-      },
-    );
+      } as never) as Promise<ImportFromUrlResult>;
   },
 
   convertDocument: async (
@@ -108,15 +91,16 @@ export const exportDocs = {
     file: File | Blob,
     options?: { format?: 'docx' | 'md'; pageId?: string },
   ): Promise<ImportZipResult> => {
-    const qs = buildQuery({
-      format: options?.format,
-      pageId: options?.pageId,
-    });
-
-    return apiPost<ImportZipResult>(
-      `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/import/convert${qs}`,
-      toFileFormData(file),
-    );
+    const params = {
+      ...(options?.format ? { format: options.format } : {}),
+      ...(options?.pageId ? { pageId: options.pageId } : {}),
+    };
+    return contractPostPath(
+      '/api/v1/spaces/{spaceId}/pages/import/convert',
+      { spaceId: resolveSdkSpaceId(spaceId) } as never,
+      toFileFormData(file) as never,
+      Object.keys(params).length > 0 ? { params } : undefined,
+    ) as Promise<ImportZipResult>;
   },
 
   exportDocument: (
@@ -124,8 +108,5 @@ export const exportDocs = {
     format: DocumentExportFormat,
     includeChildren = true,
   ): Promise<ExportFileResult> =>
-    apiPost<ExportFileResult>(
-      buildSpaceDocUrl(PAGES_API_BASE, docId, '/export'),
-      { format, includeChildren },
-    ),
+    contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/export', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, { format, includeChildren } as never) as Promise<ExportFileResult>,
 };

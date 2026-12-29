@@ -403,14 +403,14 @@ function revokeRemoteBlobSafely(url: string | null): void {
 }
 
 function applyResolvedRemoteArtifact(params: {
-  projectId: string;
+  spaceId: string;
   incomingTarget: string | null;
   pdfUrl: string;
   timestamp: number;
 }): void {
   const pageState = usePageStore.getState();
   const activeScopeId = resolveEditorScopeFromState(pageState).effectiveScopeId;
-  if (!activeScopeId || activeScopeId !== params.projectId) {
+  if (!activeScopeId || activeScopeId !== params.spaceId) {
     revokeRemoteBlobSafely(params.pdfUrl);
     return;
   }
@@ -449,7 +449,7 @@ export function handleRemoteCompilationCompleted(
 
   if (msg.pdfUrl && !msg.pdfUrl.startsWith('blob:')) {
     applyResolvedRemoteArtifact({
-      projectId: msg.projectId,
+      spaceId: msg.projectId,
       incomingTarget,
       pdfUrl: msg.pdfUrl,
       timestamp: msg.timestamp,
@@ -469,7 +469,7 @@ export function handleRemoteCompilationCompleted(
         return;
       }
       applyResolvedRemoteArtifact({
-        projectId: msg.projectId,
+        spaceId: msg.projectId,
         incomingTarget,
         pdfUrl: localBlobUrl,
         timestamp: msg.timestamp,

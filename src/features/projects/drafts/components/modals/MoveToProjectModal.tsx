@@ -46,8 +46,8 @@ export const MoveToProjectModal: React.FC<MoveToProjectModalProps> = ({
 
   useEffect(() => {
     if (isOpen && draft) {
-      if (draft.projectId && projects.some((p) => p.id === draft.projectId)) {
-        setSelectedProjectId(draft.projectId);
+      if (draft.spaceId && projects.some((p) => p.id === draft.spaceId)) {
+        setSelectedProjectId(draft.spaceId);
       } else if (activeSpaceProjectId && projects.some((p) => p.id === activeSpaceProjectId)) {
         setSelectedProjectId(activeSpaceProjectId);
       } else if (projects.length > 0) {

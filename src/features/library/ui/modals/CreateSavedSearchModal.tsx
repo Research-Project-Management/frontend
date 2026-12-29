@@ -294,7 +294,7 @@ export function CreateSavedSearchModal({
           onSubmit={builder.handleSubmit}
           className="flex-1 min-h-0 flex flex-col gap-3"
         >
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 px-1 -mx-1 py-0.5">
           <div className="space-y-1.5">
             <Label
               htmlFor="smart-search-name"
@@ -311,7 +311,7 @@ export function CreateSavedSearchModal({
               }}
               placeholder="Saved search name..."
               autoFocus
-              className="h-8 text-13 text-foreground bg-background border border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md placeholder:text-muted-foreground"
+              className="h-8 bg-background"
             />
           </div>
 
@@ -359,7 +359,7 @@ export function CreateSavedSearchModal({
           </div>
 
           <div className="space-y-2">
-            <div className="max-h-40 overflow-y-auto pr-1 space-y-2 scrollbar-thin">
+            <div className="max-h-40 overflow-y-auto p-1 -m-1 space-y-2 scrollbar-thin">
               {builder.conditions.map((cond, idx) => (
                 <ConditionRowEditor
                   key={cond.id}

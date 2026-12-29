@@ -17,7 +17,32 @@ import type { ExperimentItem } from '../../types/group.types';
 import { GroupNavSection } from './GroupNavSection';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarResizer } from './SidebarResizer';
-import { SystemNavSection } from './SystemNavSection';
+import {
+  SystemNavSection,
+  buildDefaultVisibleFeatures,
+} from './SystemNavSection';
+
+const SIDEBAR_FEATURES_STORAGE_KEY = 'flux:experiments:sidebar-features';
+
+function readVisibleFeatures(): Record<string, boolean> {
+  const defaults = buildDefaultVisibleFeatures();
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_FEATURES_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    const merged = { ...defaults };
+    for (const key of Object.keys(defaults)) {
+      if (typeof parsed[key] === 'boolean') {
+        merged[key] = parsed[key];
+      }
+    }
+    return merged;
+  } catch {
+    return defaults;
+  }
+}
 
 interface ExperimentsSidebarProps {
   spaceName: string;
@@ -38,7 +63,20 @@ export function ExperimentsSidebar({
   const openModal = useExperimentsUIStore((s) => s.openModal);
 
   const [groupSearch, setGroupSearch] = useState('');
+  const [visibleFeatures, setVisibleFeatures] = useState<Record<string, boolean>>(readVisibleFeatures);
   const isTablet = useIsTablet();
+
+  const handleToggleFeature = (featureId: string) => {
+    setVisibleFeatures((prev) => {
+      const next = { ...prev, [featureId]: !(prev[featureId] !== false) };
+      try {
+        window.localStorage.setItem(SIDEBAR_FEATURES_STORAGE_KEY, JSON.stringify(next));
+      } catch (_err) {
+        // Local storage can be unavailable in restricted/private browser contexts.
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -81,10 +119,12 @@ export function ExperimentsSidebar({
           canEdit={canEdit}
           onCreateGroup={() => openModal('create-group')}
           onToggleCollapse={toggleSidebar}
+          visibleFeatures={visibleFeatures}
+          onToggleFeature={handleToggleFeature}
         />
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col p-2.5 pt-2.5 pb-1">
+      <div className="flex-1 min-h-0 flex flex-col p-3 pt-3 pb-2">
         <nav
           aria-label="Experiments navigation"
           className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
@@ -96,7 +136,10 @@ export function ExperimentsSidebar({
             canEdit={canEdit}
             onItemSelected={handleMobileItemClick}
           />
-          <SystemNavSection onItemSelected={handleMobileItemClick} />
+          <SystemNavSection
+            visibleFeatures={visibleFeatures}
+            onItemSelected={handleMobileItemClick}
+          />
         </nav>
       </div>
 

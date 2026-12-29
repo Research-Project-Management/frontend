@@ -68,10 +68,10 @@ export function ChatSidebar() {
       .get(`draft:workspace:${toCompanionSpaceKey(spaceId)}`)
       ?.reset();
     if (spaceId) {
-      const project = projects.find((item) => item.id === spaceId);
+      const project = projects.find((item) => item.spaceId === spaceId);
       if (project) {
         setProjectSpace({
-          id: project.id,
+          spaceId: project.spaceId,
           name: project.name || 'Untitled project',
           avatar: project.avatar ?? null,
         });
@@ -95,11 +95,11 @@ export function ChatSidebar() {
     }
   };
 
-  const handleToggleProject = (projectId: string) => {
+  const handleToggleProject = (spaceId: string) => {
     setExpandedWorkspaceIds((current) => {
       const next = new Set(current);
-      if (next.has(projectId)) next.delete(projectId);
-      else next.add(projectId);
+      if (next.has(spaceId)) next.delete(spaceId);
+      else next.add(spaceId);
       return next;
     });
   };

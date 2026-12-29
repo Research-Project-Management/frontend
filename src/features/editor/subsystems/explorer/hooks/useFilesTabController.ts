@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useFilesTabController.ts
  *
  * State, queries, mutations, inline create/rename/delete handlers, upload wiring,
@@ -57,7 +57,7 @@ import type { AddFilesTab } from '../model/add-files.types';
 export type { FileSortBy, FileSortDirection };
 
 export function useFilesTabController() {
-  const { pageId, projectId: routeProjectId } = useParams<{ pageId?: string; projectId?: string }>();
+  const { pageId, spaceId: routeProjectId } = useParams<{ pageId?: string; spaceId?: string }>();
   const searchParams = useSearchParams();
   const fileParam = searchParams.get('file');
   const setSearchParams = useCallback((newParams: Record<string, string>) => {
@@ -416,7 +416,7 @@ export function useFilesTabController() {
         const nextRootDocId = matchedNode?.docId || fileId || targetFile.id || prevRootDocId;
         setMainDocument({ rootDocId: nextRootDocId, mainFilePath: cleanTitle });
         setMainFileMutation.mutate(
-          { pageId: snap.parentPageId, fileId, projectId: effectiveProjectId },
+          { pageId: snap.parentPageId, fileId, spaceId: effectiveProjectId },
           {
             onError: () =>
               setMainDocument({ rootDocId: prevRootDocId, mainFilePath: prevMainFilePath }),
@@ -424,7 +424,7 @@ export function useFilesTabController() {
         );
         return;
       }
-      setMainFileMutation.mutate({ pageId: snap.parentPageId, fileId, projectId: effectiveProjectId });
+      setMainFileMutation.mutate({ pageId: snap.parentPageId, fileId, spaceId: effectiveProjectId });
     },
     [setMainDocument, projectId, setMainFileMutation],
   );

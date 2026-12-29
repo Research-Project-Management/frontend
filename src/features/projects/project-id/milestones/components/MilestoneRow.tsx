@@ -99,7 +99,7 @@ export function MilestoneRow({
   const getWorkItemHref = (workItemId: string) =>
     projectId === 'personal'
       ? `/work-items?itemId=${workItemId}`
-      : `/projects/${projectId}/work-items?itemId=${workItemId}`;
+      : `/spaces/${projectId}/work-items?itemId=${workItemId}`;
 
   const isOverdue =
     Boolean(milestone.targetDate) &&

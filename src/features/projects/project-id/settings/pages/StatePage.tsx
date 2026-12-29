@@ -32,6 +32,7 @@ import {
   resolveStateTitle,
 } from '../types/state.types';
 import { StateIcon } from '../components/state/StateIcon';
+import { StateInlineForm } from '../components/state/StateInlineForm';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 
@@ -50,137 +51,9 @@ export const STATE_PALETTE = [
   { id: 'zinc', value: '#71717A', label: 'Zinc' },
 ];
 
-interface StateInlineFormProps {
-  inputRef: React.RefObject<HTMLInputElement | null>;
-  name: string;
-  onNameChange: (val: string) => void;
-  description: string;
-  onDescriptionChange: (val: string) => void;
-  color: string;
-  onColorChange: (val: string) => void;
-  error: string;
-  isColorPickerOpen: boolean;
-  onColorPickerOpenChange: (open: boolean) => void;
-  submitLabel: string;
-  onSubmit: () => void;
-  onCancel: () => void;
-}
-
-function StateInlineForm({
-  inputRef,
-  name,
-  onNameChange,
-  description,
-  onDescriptionChange,
-  color,
-  onColorChange,
-  error,
-  isColorPickerOpen,
-  onColorPickerOpenChange,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: StateInlineFormProps) {
-  return (
-    <div className="rounded-md border border-border bg-background p-3.5 space-y-3">
-      <div className="space-y-1">
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(220px,280px)_1fr] gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Popover open={isColorPickerOpen} onOpenChange={onColorPickerOpenChange}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="relative size-9 rounded-md shrink-0 border border-border hover:scale-105 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-                  style={{ backgroundColor: color }}
-                  aria-label="Pick state color"
-                />
-              </PopoverTrigger>
-              <PopoverContent className="w-48 p-2.5 shadow-overlay" align="start">
-                <div className="grid grid-cols-4 gap-2">
-                  {STATE_PALETTE.map((c) => {
-                    const isSelected = color?.toLowerCase() === c.value.toLowerCase();
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          onColorChange(c.value);
-                          onColorPickerOpenChange(false);
-                        }}
-                        className="relative size-7 rounded-md flex items-center justify-center border border-border cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-                        style={{ backgroundColor: c.value }}
-                        aria-label={c.label}
-                      >
-                        {isSelected && <Check className="size-3.5 text-white" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            <Input
-              ref={inputRef}
-              aria-label="State name"
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="State name"
-              autoFocus
-              className={`flex-1 min-w-0 h-9 text-13 px-3 bg-background ${
-                error
-                  ? 'border-destructive focus-visible:ring-1 focus-visible:ring-destructive'
-                  : 'border-border focus-visible:ring-1 focus-visible:ring-ring'
-              }`}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') onSubmit();
-                if (e.key === 'Escape') onCancel();
-              }}
-            />
-          </div>
-
-          <Input
-            aria-label="State description"
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder="Description (optional)"
-            className="w-full min-w-0 h-9 text-13 px-3 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') onSubmit();
-              if (e.key === 'Escape') onCancel();
-            }}
-          />
-        </div>
-        {error && (
-          <p className="text-11 text-destructive font-normal pl-11">{error}</p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onCancel}
-          className="relative h-8 px-3 text-12 font-medium rounded-md border-border cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          onClick={onSubmit}
-          className="relative h-8 px-3.5 text-12 font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-        >
-          {submitLabel}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = spaceId || params?.projectId || '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = spaceId || params?.spaceId || '';
   const { permissions } = useProjectDetails(projectId);
   const canManageSettings = hasProjectPermission(
     permissions,
@@ -220,7 +93,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
 
   // Delete modal state
   const [deletingState, setDeletingState] = useState<WorkItemState | null>(null);
-  const [fallbackStateId, setFallbackStateId] = useState<string>('');
+  const [targetStateId, setTargetStateId] = useState<string>('');
 
   const toggleGroup = (group: StateGroup) => {
     setCollapsedGroups((prev) => {
@@ -338,7 +211,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
       candidates[0];
 
     setDeletingState(s);
-    setFallbackStateId(preferredFallback?.id || '');
+    setTargetStateId(preferredFallback?.id || '');
   };
 
   const handleDeleteConfirm = async () => {
@@ -346,7 +219,7 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
     const count = itemCounts[deletingState.id] || 0;
     await deleteState({
       stateId: deletingState.id,
-      fallbackStateId: count > 0 ? fallbackStateId : undefined,
+      targetStateId: count > 0 ? targetStateId : undefined,
     });
     setDeletingState(null);
   };
@@ -567,8 +440,8 @@ export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
                   Please choose a destination state to safely move them to:
                 </p>
                 <Select
-                  value={fallbackStateId}
-                  onValueChange={setFallbackStateId}
+                  value={targetStateId}
+                  onValueChange={setTargetStateId}
                 >
                   <SelectTrigger
                     aria-label="Destination workflow state"

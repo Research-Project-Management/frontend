@@ -57,7 +57,7 @@ import { projectRenameSchema, type ProjectRenameInput } from '@/features/editor/
 import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleActions';
 
 function ProjectTitleDropdown() {
-  const params = useParams<{ projectId?: string; pageId?: string }>();
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? undefined);
   const currentPageTitle = usePageStore((s) => s.currentPage?.title ?? undefined);
   const activeFileId = usePageStore((s) => s.activeFilePage?.id ?? undefined);
@@ -67,7 +67,7 @@ function ProjectTitleDropdown() {
   const spaceId = usePageStore((s) => s.spaceId);
   const canEdit = !isEffectiveSessionReadOnly(useEffectiveSessionMode());
 
-  const effectiveProjectId = params?.projectId || '';
+  const effectiveProjectId = params?.spaceId || '';
 
   const realProjectId =
     effectiveProjectId &&

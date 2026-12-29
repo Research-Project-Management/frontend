@@ -204,6 +204,16 @@ export function TopbarNewItemDropdown({
         className="w-56 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
       >
         <DropdownMenuItem
+          onClick={onCreateCollectionClick}
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="text-foreground">
+            {isSubcollection ? "New Subcollection" : "New Collection"}
+          </span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
           onClick={onAddLinkClick}
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
@@ -282,18 +292,6 @@ export function TopbarNewItemDropdown({
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
-        <DropdownMenuSeparator className="my-1" />
-
-        <DropdownMenuItem
-          onClick={onCreateCollectionClick}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-        >
-          <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span className="text-foreground">
-            {isSubcollection ? "New Subcollection" : "New Collection"}
-          </span>
-        </DropdownMenuItem>
-
         {onImportFromUser && (
           <DropdownMenuItem
             onClick={onImportFromUser}
@@ -343,8 +341,6 @@ export function TopbarNewItemDropdown({
           <Rss className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
           <span className="text-foreground">New RSS Feed...</span>
         </DropdownMenuItem>
-
-        <DropdownMenuSeparator className="my-1" />
 
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">

@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { FolderPlus, PanelLeft, Search, X } from 'lucide-react';
+import { FolderPlus, PanelLeft, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import { Switch } from '@/shared/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { SIDEBAR_FEATURE_ITEMS } from './SystemNavSection';
 
 import { Button } from '@/shared/components/ui/button';
 interface SidebarHeaderProps {
@@ -13,6 +16,8 @@ interface SidebarHeaderProps {
   canEdit: boolean;
   onCreateGroup: () => void;
   onToggleCollapse: () => void;
+  visibleFeatures: Record<string, boolean>;
+  onToggleFeature: (featureId: string) => void;
 }
 
 export function SidebarHeader({
@@ -21,6 +26,8 @@ export function SidebarHeader({
   canEdit,
   onCreateGroup,
   onToggleCollapse,
+  visibleFeatures,
+  onToggleFeature,
 }: SidebarHeaderProps) {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -147,6 +154,51 @@ export function SidebarHeader({
                 </TooltipContent>
               </Tooltip>
             )}
+
+            <Popover>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      aria-label="Customize sidebar features"
+                      className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden h-auto has-[>svg]:px-1.5 gap-0 font-normal text-[length:inherit] whitespace-normal"
+                    >
+                      <SlidersHorizontal className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                    </Button>
+                  </PopoverTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="start" sideOffset={6}>
+                  Customize sidebar
+                </TooltipContent>
+              </Tooltip>
+              <PopoverContent
+                align="end"
+                side="bottom"
+                sideOffset={6}
+                className="w-52 p-1.5 space-y-0.5 select-none"
+              >
+                {SIDEBAR_FEATURE_ITEMS.map((item) => {
+                  const checked = visibleFeatures[item.id] !== false;
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => onToggleFeature(item.id)}
+                      className="flex h-8 w-full items-center justify-between px-2 rounded-md cursor-pointer text-13 text-foreground"
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <Switch
+                        checked={checked}
+                        onCheckedChange={() => onToggleFeature(item.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`Toggle ${item.label}`}
+                      />
+                    </div>
+                  );
+                })}
+              </PopoverContent>
+            </Popover>
 
             <Tooltip>
               <TooltipTrigger asChild>

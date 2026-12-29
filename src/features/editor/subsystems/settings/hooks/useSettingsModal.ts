@@ -20,14 +20,14 @@ import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 export type SettingsView = 'compiler' | 'editor' | 'github' | 'dictionary';
 
 export function useSettingsModal() {
-  const params = useParams<{ pageId?: string; projectId?: string }>();
+  const params = useParams<{ pageId?: string; spaceId?: string }>();
   const pathname = usePathname();
   const { user } = useAuth();
-  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.projectId;
+  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.spaceId;
   const scopeOverrides = {
     spaceKind: isPersonalRoute ? ('personal' as const) : undefined,
     spaceId: isPersonalRoute ? user?.id : undefined,
-    projectId: isPersonalRoute ? undefined : params?.projectId,
+    projectId: isPersonalRoute ? undefined : params?.spaceId,
   };
   const currentPage = usePageStore((s) => s.currentPage);
   const pageId = usePageStore(
@@ -136,7 +136,7 @@ export function useSettingsModal() {
         {
           pageId: pageId || projectId,
           fileId: targetFile.docId || targetFile.id,
-          projectId: projectId || undefined,
+          spaceId: projectId || undefined,
         },
         { onError },
       );
@@ -150,7 +150,7 @@ export function useSettingsModal() {
         {
           pageId: pageId || projectId,
           fileId: parentPage.id,
-          projectId: projectId || undefined,
+          spaceId: projectId || undefined,
         },
         { onError },
       );

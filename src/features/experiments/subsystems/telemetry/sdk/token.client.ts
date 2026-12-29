@@ -1,17 +1,14 @@
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import type { IngestionTokenItem, IssuedTokenResponse } from '../types/token.types';
-
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-governance/tokens`;
 
 export const tokenClient = {
   list(spaceId: string) {
-    return apiGet<IngestionTokenItem[]>(basePath(spaceId));
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId } as never) as Promise<IngestionTokenItem[]>;
   },
   issue(spaceId: string, name: string) {
-    return apiPost<IssuedTokenResponse>(basePath(spaceId), { name });
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId } as never, { name } as never) as Promise<IssuedTokenResponse>;
   },
   revoke(spaceId: string, id: string) {
-    return apiDelete<{ revoked: boolean }>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/tokens/{id}', { spaceId, id } as never) as Promise<{ revoked: boolean }>;
   },
 };

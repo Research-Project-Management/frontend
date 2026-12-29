@@ -255,7 +255,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
         currentPage: state.currentPage ?? doc,
       };
     }),
-  getSpaceId: () => get().spaceId || get().projectId,
+  getSpaceId: () => get().spaceId || '',
   getRootPageId: () => get().rootPageId,
   getActiveDocId: () => get().activeDocId,
 }));

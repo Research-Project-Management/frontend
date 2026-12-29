@@ -799,7 +799,7 @@ interface ReaderInspectorProps extends Omit<LibraryInspectorProps, 'item'> {
 export function ReaderInspector({ item, onSelectItem, ...rest }: ReaderInspectorProps) {
   const defaultSelectItem = useCallback(
     (itemId: string) => {
-      const targetSpaceId = item?.projectId || rest.spaceId;
+      const targetSpaceId = rest.spaceId;
       openInNewTab(buildReaderPaperUrl(itemId, { spaceId: targetSpaceId }));
     },
     [item, rest.spaceId],

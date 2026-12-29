@@ -1,4 +1,5 @@
-import { apiGet, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath, contractPutPath } from '@/shared/lib/contract-api';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 import type {
   WorkItemDraft,
   CreateDraftInput,
@@ -12,8 +13,8 @@ import type {
 export const DraftService = {
   getMyDrafts: async (filter?: DraftQueryFilter): Promise<DraftListResponse> => {
     const params: Record<string, string> = {};
-    if (filter?.projectId && filter.projectId !== 'all') {
-      params.projectId = filter.projectId;
+    if (filter?.spaceId && filter.spaceId !== 'all') {
+      params.spaceId = filter.spaceId;
     }
     if (filter?.search && filter.search.trim()) {
       params.search = filter.search.trim();
@@ -31,27 +32,51 @@ export const DraftService = {
       params.forceError = filter.forceError;
     }
 
-    const res = await apiGet<DraftListResponse>('/api/v1/work-items/drafts', { params });
+    const res = await contractGetPath<'/api/v1/work-items/drafts', DraftListResponse>(
+      '/api/v1/work-items/drafts',
+      {},
+      { params },
+    );
     return res;
   },
 
   getDraft: async (id: string): Promise<WorkItemDraft> => {
-    const res = await apiGet<WorkItemDraft>(`/api/v1/work-items/drafts/${id}`);
+    const res = await contractGetPath<'/api/v1/work-items/drafts/{id}', WorkItemDraft>(
+      '/api/v1/work-items/drafts/{id}',
+      { id },
+    );
     return res;
   },
 
   createDraft: async (input: CreateDraftInput): Promise<WorkItemDraft> => {
-    const res = await apiPost<WorkItemDraft>('/api/v1/work-items/drafts', input);
+    const payload = Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined),
+    ) as ApiSchema<'CreateDraftDto'>;
+    const res = await contractPostPath<'/api/v1/work-items/drafts', WorkItemDraft>(
+      '/api/v1/work-items/drafts',
+      {},
+      payload,
+    );
     return res;
   },
 
   updateDraft: async (id: string, input: UpdateDraftInput): Promise<WorkItemDraft> => {
-    const res = await apiPut<WorkItemDraft>(`/api/v1/work-items/drafts/${id}`, input);
+    const payload = Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined),
+    ) as ApiSchema<'UpdateDraftDto'>;
+    const res = await contractPutPath<'/api/v1/work-items/drafts/{id}', WorkItemDraft>(
+      '/api/v1/work-items/drafts/{id}',
+      { id },
+      payload,
+    );
     return res;
   },
 
   deleteDraft: async (id: string): Promise<{ success: boolean; id: string }> => {
-    const res = await apiDelete<{ success: boolean; id: string }>(`/api/v1/work-items/drafts/${id}`);
+    const res = await contractDeletePath<'/api/v1/work-items/drafts/{id}', { success: boolean; id: string }>(
+      '/api/v1/work-items/drafts/{id}',
+      { id },
+    );
     return res;
   },
 
@@ -59,15 +84,20 @@ export const DraftService = {
     id: string,
     input: PublishDraftInput,
   ): Promise<PublishDraftResponse> => {
-    const res = await apiPost<PublishDraftResponse>(
-      `/api/v1/work-items/drafts/${id}/publish`,
+    const res = await contractPostPath<'/api/v1/work-items/drafts/{id}/publish', PublishDraftResponse>(
+      '/api/v1/work-items/drafts/{id}/publish',
+      { id },
       input,
     );
     return res;
   },
 
   duplicateDraft: async (id: string): Promise<WorkItemDraft> => {
-    const res = await apiPost<WorkItemDraft>(`/api/v1/work-items/drafts/${id}/duplicate`, {});
+    const res = await contractPostPath<'/api/v1/work-items/drafts/{id}/duplicate', WorkItemDraft>(
+      '/api/v1/work-items/drafts/{id}/duplicate',
+      { id },
+      undefined,
+    );
     return res;
   },
 };

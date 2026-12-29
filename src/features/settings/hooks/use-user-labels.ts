@@ -1,7 +1,8 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { contractGetPath, contractPostPath, contractPatchPath, contractDeletePath } from '@/shared/lib/contract-api';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { toast } from 'sonner';
 import type {
   Label,
@@ -21,7 +22,7 @@ export function useUserLabels() {
   return useQuery({
     queryKey: userLabelKeys.list(),
     queryFn: async () => {
-      const res = await apiGet<{ labels?: Label[] }>('/api/v1/spaces/personal/labels');
+      const res = await contractGetPath('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never) as { labels?: Label[] };
       return res.labels ?? [];
     },
     staleTime: 1000 * 60 * 3,
@@ -35,7 +36,7 @@ export function useCreateUserLabel() {
 
   return useMutation({
     mutationFn: async (input: CreateLabelInput) => {
-      const res = await apiPost<{ label?: Label }>('/api/v1/spaces/personal/labels', input);
+      const res = await contractPostPath('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never, input as never) as { label?: Label };
       return res.label!;
     },
     onSuccess: () => {
@@ -58,10 +59,7 @@ export function useUpdateUserLabel() {
       labelId,
       ...input
     }: UpdateLabelInput & { labelId: string }) => {
-      const res = await apiPatch<{ label?: Label }>(
-        `/api/v1/spaces/personal/labels/${labelId}`,
-        input,
-      );
+      const res = await contractPatchPath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: resolveCanonicalSpaceId(null), labelId } as never, input as never) as { label?: Label };
       return res.label!;
     },
     onSuccess: () => {
@@ -81,7 +79,7 @@ export function useDeleteUserLabel() {
 
   return useMutation({
     mutationFn: async (labelId: string) => {
-      await apiDelete<{ message?: string }>(`/api/v1/spaces/personal/labels/${labelId}`);
+      await contractDeletePath('/api/v1/spaces/{spaceId}/labels/{labelId}', { spaceId: resolveCanonicalSpaceId(null), labelId } as never);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userLabelKeys.all });

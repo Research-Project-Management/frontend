@@ -117,7 +117,7 @@ export function RunConditionFilterSection({
           onClick={handleOpenAdd}
           aria-label={isAdding ? 'Close condition builder' : 'Add condition'}
           className={cn(
-            'size-5 text-muted-foreground hover:text-foreground cursor-pointer',
+            'relative size-5 text-muted-foreground hover:text-foreground cursor-pointer before:absolute before:-inset-2 md:before:hidden',
             isAdding && 'bg-muted text-foreground',
           )}
         >
@@ -140,7 +140,7 @@ export function RunConditionFilterSection({
                 <span className="text-10 font-sans text-muted-foreground shrink-0">
                   {rule.scope === 'metric' ? 'metric' : 'param'}
                 </span>
-                <span className="font-medium text-foreground truncate" title={rule.key}>
+                <span className="font-medium text-foreground truncate">
                   {rule.key}
                 </span>
                 <span className="text-muted-foreground shrink-0">
@@ -148,7 +148,6 @@ export function RunConditionFilterSection({
                 </span>
                 <span
                   className="text-foreground tabular-nums truncate max-w-[76px]"
-                  title={rule.value}
                 >
                   {rule.value}
                 </span>
@@ -159,7 +158,7 @@ export function RunConditionFilterSection({
                 size="icon-xs"
                 onClick={() => handleRemoveRule(rule.id)}
                 aria-label={`Remove ${rule.key} condition`}
-                className="size-5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                className="relative size-5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 before:absolute before:-inset-2 md:before:hidden"
               >
                 <X className="size-3 shrink-0" strokeWidth={1.5} />
               </Button>

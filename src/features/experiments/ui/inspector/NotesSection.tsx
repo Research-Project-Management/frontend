@@ -24,12 +24,13 @@ export function NotesSection({
   const [draft, setDraft] = useState(notes ?? '');
   const [prevNotes, setPrevNotes] = useState(notes);
   const [isFocused, setIsFocused] = useState(false);
+  const lastCommittedNotesRef = useRef(notes ?? '');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const prevWidthRef = useRef<number>(0);
-  const skipNextBlurRef = useRef(false);
 
   if (notes !== prevNotes) {
     setPrevNotes(notes);
+    lastCommittedNotesRef.current = notes ?? '';
     if (!isFocused) {
       setDraft(notes ?? '');
     }
@@ -77,7 +78,14 @@ export function NotesSection({
     setIsFocused(false);
     const trimmed = draft.trim();
     if (trimmed === (notes ?? '').trim()) return;
+    if (trimmed === lastCommittedNotesRef.current.trim()) return;
+    lastCommittedNotesRef.current = trimmed;
     onSaveNotes(trimmed ? trimmed : null);
+  };
+
+  const cancel = () => {
+    setIsFocused(false);
+    setDraft(notes ?? '');
   };
 
   return (
@@ -100,34 +108,17 @@ export function NotesSection({
         }}
         onBlur={() => {
           setIsFocused(false);
-          if (skipNextBlurRef.current) {
-            skipNextBlurRef.current = false;
-            return;
-          }
           commit();
         }}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault();
-            skipNextBlurRef.current = true;
             commit();
             textareaRef.current?.blur();
-            queueMicrotask(() => {
-              skipNextBlurRef.current = false;
-            });
           } else if (e.key === 'Escape') {
             e.preventDefault();
-            skipNextBlurRef.current = true;
-            setIsFocused(false);
-            setDraft(notes ?? '');
-            if (textareaRef.current) {
-              textareaRef.current.value = notes ?? '';
-              adjustHeight();
-              textareaRef.current.blur();
-            }
-            queueMicrotask(() => {
-              skipNextBlurRef.current = false;
-            });
+            cancel();
+            textareaRef.current?.blur();
           }
         }}
         className="field-sizing-fixed min-h-0 block rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-y-auto outline-none focus:outline-none focus:ring-0 break-words select-text"

@@ -152,7 +152,7 @@ export function OverviewGitAndBenchmarkFields({
       )}
 
       <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
-        <dt className={labelClass}>Git</dt>
+        <dt className={labelClass}>Source code</dt>
         <dd className="min-w-0">
           <GitRefPopover
             run={run}

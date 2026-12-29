@@ -13,8 +13,8 @@ import { GeneralDanger } from '../components/general/Danger';
 import { useGeneral } from '../hooks/use-general';
 
 export default function GeneralPage() {
-  const { projectId } = useParams<{
-    projectId: string;
+  const { spaceId } = useParams<{
+    spaceId: string;
   }>();
 
   const {
@@ -59,7 +59,7 @@ export default function GeneralPage() {
     handleUploadCustomCover,
     deleteProj,
     isDeleting,
-  } = useGeneral(projectId);
+  } = useGeneral(spaceId);
 
   if (isLoading) {
     return (
@@ -113,7 +113,7 @@ export default function GeneralPage() {
           />
 
           <GeneralDetails
-            projectId={projectId}
+            projectId={spaceId}
             name={name}
             identifier={identifier}
             description={description}

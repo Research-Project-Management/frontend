@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
@@ -78,7 +78,6 @@ export function GroupInspectorPanel({
   const [nameDraft, setNameDraft] = useState(group.name);
   const [prevGroupName, setPrevGroupName] = useState(group.name);
   const [isNameFocused, setIsNameFocused] = useState(false);
-  const skipNextBlurRef = useRef(false);
   const [expanded, setExpanded] = useState({
     overview: true,
     hypothesis: true,
@@ -101,6 +100,7 @@ export function GroupInspectorPanel({
     : null;
 
   const commitName = () => {
+    setIsNameFocused(false);
     if (!canEdit) return;
     const clean = nameDraft.trim();
     if (!clean) {
@@ -110,6 +110,11 @@ export function GroupInspectorPanel({
     if (clean !== group.name) {
       void updateGroup({ id: group.id, body: { name: clean } });
     }
+  };
+
+  const cancelName = () => {
+    setIsNameFocused(false);
+    setNameDraft(group.name);
   };
 
   const labelClass =
@@ -130,32 +135,15 @@ export function GroupInspectorPanel({
               onFocus={() => setIsNameFocused(true)}
               onChange={(e) => setNameDraft(e.target.value)}
               onBlur={() => {
-                setIsNameFocused(false);
-                if (skipNextBlurRef.current) {
-                  skipNextBlurRef.current = false;
-                  return;
-                }
-                commitName();
+                cancelName();
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  skipNextBlurRef.current = true;
-                  setIsNameFocused(false);
                   commitName();
-                  e.currentTarget.blur();
-                  queueMicrotask(() => {
-                    skipNextBlurRef.current = false;
-                  });
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
-                  skipNextBlurRef.current = true;
-                  setIsNameFocused(false);
-                  setNameDraft(group.name);
-                  e.currentTarget.blur();
-                  queueMicrotask(() => {
-                    skipNextBlurRef.current = false;
-                  });
+                  cancelName();
                 }
               }}
               className={cn(

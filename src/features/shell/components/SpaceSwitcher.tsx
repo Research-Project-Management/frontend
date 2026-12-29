@@ -7,6 +7,7 @@ import {
   PlusCircle,
   Mail,
   LogOut,
+  Settings,
   User,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -15,6 +16,8 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from '@/shared/components/ui/popover';
+import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
+import { resolveFileUrl } from '@/shared/lib/file-client';
 import { ProjectAvatar } from '@/shared/components/icons';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { useMyProjectInvitations } from '@/features/projects/invitation/hooks/use-project-invitations';
@@ -47,6 +50,8 @@ const ProjectInvitesModal = dynamic(
   { ssr: false }
 );
 
+const SERVER_PERSONAL_SPACE = { type: 'personal' as const, spaceId: null };
+
 function SpaceSquareIcon({
   name,
   avatar,
@@ -63,18 +68,27 @@ function SpaceSquareIcon({
   if (isPersonal) {
     const isMd = size === 'md';
     return (
-      <div
+      <Avatar
         className={cn(
-          'flex shrink-0 items-center justify-center select-none text-foreground',
-          isMd ? 'size-8' : 'size-5',
+          'shrink-0 border border-border/60 rounded-full',
+          isMd ? 'size-8' : 'size-7',
         )}
-        aria-hidden="true"
       >
-        <User
-          className={cn('shrink-0', isMd ? 'size-4.5' : 'size-4')}
-          strokeWidth={1.75}
-        />
-      </div>
+        {avatar ? (
+          <AvatarImage
+            src={resolveFileUrl(avatar) || undefined}
+            alt={name}
+            referrerPolicy="no-referrer"
+          />
+        ) : null}
+        <AvatarFallback className="bg-background text-muted-foreground">
+          <User
+            className={cn('shrink-0', isMd ? 'size-4' : 'size-3.5')}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        </AvatarFallback>
+      </Avatar>
     );
   }
 
@@ -89,17 +103,18 @@ function SpaceSquareIcon({
   );
 }
 
-export default function SpaceSwitcher() {
+export default function SpaceSwitcher({ compact = false }: { compact?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryProjectId = searchParams.get('project');
-  const params = useParams<{ projectId?: string }>();
+  const params = useParams<{ spaceId?: string }>();
   const { user, logout } = useAuth();
   const { projects = [], isLoading: isLoadingProjects, isError: isProjectsError } = useProjects();
   const { data: invitations = [] } = useMyProjectInvitations();
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const syncOwnerUser = useSpaceStore((s) => s.syncOwnerUser);
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
   const validateOrHealSpace = useSpaceStore((s) => s.validateOrHealSpace);
@@ -107,6 +122,11 @@ export default function SpaceSwitcher() {
   const [open, setOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
   const [isProjectInvitesOpen, setIsProjectInvitesOpen] = useState(false);
+  const isHydrated = React.useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
 
   const activeProjects = useMemo(
     () => projects.filter((p) => !p.isArchived),
@@ -129,39 +149,48 @@ export default function SpaceSwitcher() {
     };
   }, []);
 
+  // Reset persisted activeSpace whenever the authenticated user changes.
+  React.useEffect(() => {
+    if (user?.id) {
+      syncOwnerUser(user.id);
+    }
+  }, [user?.id, syncOwnerUser]);
+
   // Auto-heal workspace space and library scope if active project is deleted/inaccessible
   React.useEffect(() => {
     if (
-      !params?.projectId &&
+      !params?.spaceId &&
       !isLoadingProjects &&
       !isProjectsError &&
       Array.isArray(projects)
     ) {
-      validateOrHealSpace(projects);
+      validateOrHealSpace(activeProjects);
     }
   }, [
-    params?.projectId,
+    params?.spaceId,
     isLoadingProjects,
     isProjectsError,
     projects,
+    activeProjects,
     validateOrHealSpace,
   ]);
 
   // Sync URL [projectId] param and personal /settings routes with useSpaceStore
   React.useEffect(() => {
-    const urlSpaceId = params?.projectId || queryProjectId;
+    const urlSpaceId = params?.spaceId || queryProjectId;
     if (urlSpaceId && urlSpaceId !== 'personal' && urlSpaceId !== 'pages') {
       const matched = projects.find((p) => p.id === urlSpaceId);
       const currentName = activeSpace.type === 'project' ? activeSpace.spaceName : undefined;
       const currentAvatar = activeSpace.type === 'project' ? activeSpace.spaceAvatar : null;
       const resolvedName = matched?.name || currentName || 'Project';
       if (
-        activeSpace.type !== 'project' ||
-        activeSpace.spaceId !== urlSpaceId ||
-        (matched && currentName !== matched.name)
+        matched?.spaceId &&
+        (activeSpace.type !== 'project' ||
+          activeSpace.spaceId !== matched.spaceId ||
+          currentName !== matched.name)
       ) {
         setProjectSpace({
-          id: urlSpaceId,
+          spaceId: matched.spaceId,
           name: resolvedName,
           avatar: matched?.avatar ?? currentAvatar ?? null,
         });
@@ -178,7 +207,7 @@ export default function SpaceSwitcher() {
       setPersonalSpace();
     }
   }, [
-    params?.projectId,
+    params?.spaceId,
     queryProjectId,
     pathname,
     projects,
@@ -193,13 +222,17 @@ export default function SpaceSwitcher() {
     return 'Personal';
   }, [user]);
 
-  const currentProject: Project | null = useMemo(() => {
-    if (activeSpace.type !== 'project') return null;
-    return projects.find((p) => p.id === activeSpace.spaceId) ?? null;
-  }, [activeSpace, projects]);
+  const displayActiveSpace = isHydrated
+    ? activeSpace
+    : SERVER_PERSONAL_SPACE;
 
-  const isPersonal = activeSpace.type === 'personal';
-  const activeSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
+  const currentProject: Project | null = useMemo(() => {
+    if (displayActiveSpace.type !== 'project') return null;
+    return projects.find((p) => p.spaceId === displayActiveSpace.spaceId) ?? null;
+  }, [displayActiveSpace, projects]);
+
+  const isPersonal = displayActiveSpace.type === 'personal';
+  const activeSpaceId = displayActiveSpace.type === 'project' ? displayActiveSpace.spaceId : null;
 
   const handleSelectPersonal = () => {
     setOpen(false);
@@ -211,25 +244,32 @@ export default function SpaceSwitcher() {
 
   const handleSelectProject = (proj: {
     id: string;
+    spaceId: string;
     name: string;
     avatar?: string | null;
   }) => {
     setOpen(false);
-    setProjectSpace(proj);
+    setProjectSpace({
+      spaceId: proj.spaceId,
+      name: proj.name,
+      avatar: proj.avatar,
+    });
     const search = typeof window !== 'undefined' ? window.location.search : undefined;
-    const nextPath = resolveProjectSwitchPath(pathname, proj.id, params?.projectId, search);
+    const nextPath = resolveProjectSwitchPath(pathname, proj.id, params?.spaceId, search);
     if (nextPath) router.push(nextPath);
   };
 
   const activeTitle =
-    activeSpace.type === 'personal'
+    displayActiveSpace.type === 'personal'
       ? 'Personal'
-      : currentProject?.name || activeSpace.spaceName || 'Project';
+      : currentProject?.name || displayActiveSpace.spaceName || 'Project';
 
   const activeAvatar =
-    activeSpace.type === 'personal'
-      ? (user?.avatar ?? null)
-      : (currentProject?.avatar ?? activeSpace.spaceAvatar ?? null);
+    !isHydrated
+      ? null
+      : displayActiveSpace.type === 'personal'
+        ? (user?.avatar ?? null)
+        : (currentProject?.avatar ?? displayActiveSpace.spaceAvatar ?? null);
 
   return (
     <>
@@ -239,9 +279,9 @@ export default function SpaceSwitcher() {
           onOpenChange={setIsCreateProjectOpen}
           onSuccess={(newProj) => {
             setIsCreateProjectOpen(false);
-            if (newProj?.id) {
+            if (newProj?.id && newProj.spaceId) {
               setProjectSpace({
-                id: newProj.id,
+                spaceId: newProj.spaceId,
                 name: newProj.name || 'New Project',
                 avatar: newProj.avatar ?? null,
               });
@@ -262,10 +302,12 @@ export default function SpaceSwitcher() {
           <Button variant="ghost"
             type="button"
             aria-label="Switch space"
+            title={isPersonal ? 'Flux · Personal space' : activeTitle}
             className={cn(
-              'py-0 whitespace-normal has-[>svg]:px-2',
-              'group flex h-8 items-center gap-2 rounded-md border-0 shadow-none px-2 text-13 font-medium text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary select-none max-w-[200px]',
-              open && 'bg-background/80'
+              compact
+                ? 'p-0 flex size-9 items-center justify-center rounded-md border-0 shadow-none transition-colors hover:bg-sidebar-hover cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary select-none'
+                : 'py-0 whitespace-normal has-[>svg]:px-2 group flex h-8 items-center gap-2 rounded-md border-0 shadow-none px-2 text-13 font-medium text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary select-none max-w-[200px]',
+              open && (compact ? 'bg-sidebar-hover' : 'bg-background/80')
             )}
           >
             <SpaceSquareIcon
@@ -276,38 +318,44 @@ export default function SpaceSwitcher() {
               isPersonal={isPersonal}
             />
 
-            <span className="truncate text-13 font-medium tracking-tight text-foreground">
-              {activeTitle}
-            </span>
+            {!compact && (
+              <span className="truncate text-13 font-medium tracking-tight text-foreground">
+                {activeTitle}
+              </span>
+            )}
 
-            <ChevronDown
-              className={cn(
-                'size-3.5 text-muted-foreground transition-transform duration-150 shrink-0',
-                open && 'rotate-180 text-foreground'
-              )}
-              strokeWidth={1.75}
-            />
+            {!compact && (
+              <ChevronDown
+                className={cn(
+                  'size-3.5 text-muted-foreground transition-transform duration-150 shrink-0',
+                  open && 'rotate-180 text-foreground'
+                )}
+                strokeWidth={1.75}
+              />
+            )}
           </Button>
         </PopoverTrigger>
 
         <PopoverContent
-          align="start"
-          sideOffset={6}
-          className="w-80 p-0 border border-border bg-background text-foreground rounded-lg shadow-raised-200 select-none z-50 overflow-hidden"
+          side={compact ? 'right' : 'bottom'}
+          align={compact ? 'end' : 'start'}
+          sideOffset={compact ? 8 : 6}
+          className="w-64 p-0 border border-border bg-background text-foreground rounded-lg shadow-raised-200 select-none z-50 overflow-hidden"
         >
           {/* ── 1. Personal Space (always pinned at top) ── */}
-          <div className="border-b border-border">
+          <div className="p-1.5 pb-0.5">
             <Button variant="ghost"
               type="button"
               onClick={handleSelectPersonal}
               className={cn(
-                'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3',
-                'flex h-12 w-full items-center gap-2.5 px-3 py-0 rounded-none border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
-                isPersonal ? 'bg-muted/60' : 'hover:bg-muted',
+                'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5',
+                'flex h-11 w-full items-center gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
+                isPersonal ? 'bg-muted/70' : 'hover:bg-muted/60',
               )}
             >
               <SpaceSquareIcon
                 name={personalDisplayName}
+                avatar={user?.avatar ?? null}
                 id={user?.id || 'personal'}
                 size="md"
                 isPersonal
@@ -317,7 +365,7 @@ export default function SpaceSwitcher() {
                   {personalDisplayName}
                 </span>
                 <span className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
-                  Personal space
+                  {user?.email || 'Personal space'}
                 </span>
               </div>
             </Button>
@@ -325,10 +373,12 @@ export default function SpaceSwitcher() {
 
           {/* ── 2. Project Spaces List ── */}
           {activeProjects.length > 0 && (
-            <div className="max-h-[240px] overflow-y-auto">
+            <div>
+              <div className="w-full border-t border-border/60" aria-hidden="true" />
+              <div className="max-h-[240px] overflow-y-auto px-1.5 pb-1.5 pt-0.5 space-y-0.5">
               {activeProjects.map((proj) => {
                 const memberCount = getProjectMemberCount(proj);
-                const isSelectedProject = !isPersonal && proj.id === activeSpaceId;
+                const isSelectedProject = !isPersonal && proj.spaceId === activeSpaceId;
                 return (
                   <Button variant="ghost"
                     key={proj.id}
@@ -336,14 +386,15 @@ export default function SpaceSwitcher() {
                     onClick={() =>
                       handleSelectProject({
                         id: proj.id,
+                        spaceId: proj.spaceId,
                         name: proj.name,
                         avatar: proj.avatar,
                       })
                     }
                     className={cn(
-                      'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3',
-                      'flex h-12 w-full items-center gap-2.5 px-3 py-0 rounded-none border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
-                      isSelectedProject ? 'bg-muted/60' : 'hover:bg-muted',
+                      'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5',
+                      'flex h-11 w-full items-center gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
+                      isSelectedProject ? 'bg-muted/70' : 'hover:bg-muted/60',
                     )}
                   >
                     <SpaceSquareIcon
@@ -363,20 +414,21 @@ export default function SpaceSwitcher() {
                   </Button>
                 );
               })}
+              </div>
             </div>
           )}
 
-          {/* ── 3. Footer Actions (Create project, Invites & Sign out) ── */}
-          <div className={projects.length > 0 ? 'border-t border-border/60' : undefined}>
+          {/* ── 3. Actions (Create project, Invites, Settings & Sign out) ── */}
+          <div className="border-t border-border/60 p-1.5 space-y-0.5">
             <Button variant="ghost"
               type="button"
               onClick={() => {
                 setOpen(false);
                 setIsCreateProjectOpen(true);
               }}
-              className="whitespace-normal has-[>svg]:px-3 flex h-10 w-full items-center justify-start gap-2.5 px-3 py-0 rounded-none border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
+              className="whitespace-normal has-[>svg]:px-2.5 flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left outline-none"
             >
-              <PlusCircle className="size-4 text-foreground shrink-0" />
+              <PlusCircle className="size-4 text-muted-foreground shrink-0" />
               <span>Create project</span>
             </Button>
 
@@ -386,9 +438,9 @@ export default function SpaceSwitcher() {
                 setOpen(false);
                 setIsProjectInvitesOpen(true);
               }}
-              className="whitespace-normal has-[>svg]:px-3 flex h-10 w-full items-center justify-start gap-2.5 px-3 py-0 rounded-none border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted transition-colors cursor-pointer text-left outline-none"
+              className="whitespace-normal has-[>svg]:px-2.5 flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left outline-none"
             >
-              <Mail className="size-4 text-foreground shrink-0" />
+              <Mail className="size-4 text-muted-foreground shrink-0" />
               <span>Project invites</span>
               {invitations.length > 0 && (
                 <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-10 font-semibold leading-none tabular-nums text-primary-foreground">
@@ -401,10 +453,22 @@ export default function SpaceSwitcher() {
               type="button"
               onClick={() => {
                 setOpen(false);
+                router.push(activeSpaceId ? `/spaces/${activeSpaceId}/settings` : '/settings');
+              }}
+              className="whitespace-normal has-[>svg]:px-2.5 flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left outline-none"
+            >
+              <Settings className="size-4 text-muted-foreground shrink-0" />
+              <span>{isPersonal ? 'Settings' : 'Project settings'}</span>
+            </Button>
+
+            <Button variant="ghost"
+              type="button"
+              onClick={() => {
+                setOpen(false);
                 setPersonalSpace();
                 logout();
               }}
-              className="whitespace-normal has-[>svg]:px-3 flex h-10 w-full items-center justify-start gap-2.5 px-3 py-0 rounded-none border-0 shadow-none text-13 font-normal text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-left outline-none"
+              className="whitespace-normal has-[>svg]:px-2.5 flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-left outline-none"
             >
               <LogOut className="size-4 text-destructive shrink-0" />
               <span>Sign out</span>

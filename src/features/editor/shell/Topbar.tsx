@@ -50,8 +50,8 @@ import { useWorkspaceStore } from '../core/store/workspace.store';
 import { Button } from '@/shared/components/ui/button';
 
 export function Topbar() {
-  const params = useParams<{ projectId?: string; pageId?: string }>();
-  const routeProjectId = params?.projectId;
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
+  const routeProjectId = params?.spaceId;
   const homeHref = buildBackToPagesHref(routeProjectId);
 
   const isHistoryOpen = useSettingsStore((s) => s.isHistoryOpen);

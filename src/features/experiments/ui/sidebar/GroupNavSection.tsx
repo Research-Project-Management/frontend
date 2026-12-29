@@ -63,6 +63,7 @@ export function GroupNavSection({
   );
 
   const isRootActive = activeView === 'all-runs' && !selectedGroupId;
+  const displayLabel = spaceName === 'Personal' ? 'My Experiments' : spaceName;
 
   const selectRoot = () => {
     setSelectedGroupId(null);
@@ -78,7 +79,7 @@ export function GroupNavSection({
 
   return (
     <div className="flex flex-col gap-0.5 w-full">
-      {/* Root Space Row — matches LibrarySidebar Root Row */}
+      {/* Root Space Row */}
       <div className="relative group/root flex items-center w-full">
         <ContextMenu>
           <ContextMenuTrigger asChild>
@@ -86,7 +87,8 @@ export function GroupNavSection({
               type="button"
               onClick={selectRoot}
               className={cn(
-                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-2.5 has-[>svg]:pr-8', 'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
+                'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-2.5 has-[>svg]:pr-8',
+                'relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 pr-8 text-13 leading-5 outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-primary',
                 isRootActive
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground hover:bg-muted group-hover/root:bg-muted font-normal',
@@ -94,7 +96,7 @@ export function GroupNavSection({
             >
               <FlaskConical className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               <span className="min-w-0 truncate flex-1 tracking-tight text-foreground">
-                {spaceName}
+                {displayLabel}
               </span>
             </Button>
           </ContextMenuTrigger>
@@ -124,7 +126,9 @@ export function GroupNavSection({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-xs"
+            <Button
+              variant="ghost"
+              size="icon-xs"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();

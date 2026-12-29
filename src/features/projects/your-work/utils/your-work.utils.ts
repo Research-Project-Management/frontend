@@ -148,7 +148,7 @@ export function createProjectMap(
   return map;
 }
 
-export function getWorkItemProjectId(
+export function getWorkItemSpaceId(
   workItem:
     | YourWorkItem
     | {
@@ -167,8 +167,8 @@ export function getWorkItemProjectId(
   }
   if (workItem.project) {
     if (typeof workItem.project === 'string') return workItem.project;
-    const projectId = workItem.project.id;
-    if (projectId) return projectId;
+    const spaceId = workItem.project.id;
+    if (spaceId) return spaceId;
   }
   return null;
 }
@@ -192,9 +192,9 @@ export function getWorkItemProject(
     };
   }
 
-  const projectId = getWorkItemProjectId(workItem);
-  if (projectId && projectMap[projectId]) {
-    return projectMap[projectId];
+  const spaceId = getWorkItemSpaceId(workItem);
+  if (spaceId && projectMap[spaceId]) {
+    return projectMap[spaceId];
   }
 
   return null;

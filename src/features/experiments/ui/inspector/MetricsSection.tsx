@@ -14,6 +14,7 @@ import {
 import type { MetricMap } from '../../types/common.types';
 import type { MetricPointItem } from '../../types/run.types';
 import { MetricCurveChart } from './MetricCurveChart';
+import { InlineEditActions } from './InlineEditActions';
 
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -67,12 +68,10 @@ function MetricRow({
   const [isEditingKey, setIsEditingKey] = useState(false);
   const [keyDraft, setKeyDraft] = useState(metricKey);
   const [prevKey, setPrevKey] = useState(metricKey);
-  const skipKeyBlurRef = useRef(false);
 
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(rawString);
   const [prevValue, setPrevValue] = useState(rawString);
-  const skipBlurRef = useRef(false);
 
   if (prevKey !== metricKey) {
     setPrevKey(metricKey);
@@ -89,10 +88,6 @@ function MetricRow({
   }
 
   const commitKey = () => {
-    if (skipKeyBlurRef.current) {
-      skipKeyBlurRef.current = false;
-      return;
-    }
     setIsEditingKey(false);
     const trimmed = keyDraft.trim();
     if (trimmed && trimmed !== metricKey) {
@@ -102,11 +97,12 @@ function MetricRow({
     }
   };
 
+  const cancelKey = () => {
+    setKeyDraft(metricKey);
+    setIsEditingKey(false);
+  };
+
   const commit = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     setIsEditing(false);
     const trimmed = draft.trim();
     const parsed = Number(trimmed);
@@ -117,6 +113,11 @@ function MetricRow({
     }
   };
 
+  const cancel = () => {
+    setDraft(rawString);
+    setIsEditing(false);
+  };
+
   return (
     <div
       className={cn(
@@ -125,30 +126,26 @@ function MetricRow({
       )}
     >
       {isEditingKey && editable ? (
-        <Input
-          autoFocus
-          type="text"
-          value={keyDraft}
-          aria-label={`Edit metric name ${metricKey}`}
-          onChange={(e) => setKeyDraft(e.target.value)}
-          onBlur={commitKey}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitKey();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              skipKeyBlurRef.current = true;
-              setKeyDraft(metricKey);
-              setIsEditingKey(false);
-            }
-          }}
-          className="h-6 w-full min-w-0 rounded-sm border border-primary bg-background px-1.5 font-sans text-12 text-foreground outline-none ring-1 ring-ring"
-        />
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Input
+            autoFocus
+            type="text"
+            value={keyDraft}
+            aria-label={`Edit metric name ${metricKey}`}
+            onChange={(e) => setKeyDraft(e.target.value)}
+            onBlur={cancelKey}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); commitKey(); }
+              else if (e.key === 'Escape') { e.preventDefault(); cancelKey(); }
+            }}
+            className="h-6 min-w-0 flex-1 rounded-sm border border-primary/70 bg-primary/5 px-1.5 font-sans text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <InlineEditActions onSave={commitKey} onCancel={cancelKey} saveLabel="Save metric name" />
+        </div>
       ) : editable ? (
         <Button variant="ghost"
           type="button"
-          title={metricKey}
+          aria-label={`Edit metric name ${metricKey}`}
           onClick={() => {
             setKeyDraft(metricKey);
             setIsEditingKey(true);
@@ -158,7 +155,7 @@ function MetricRow({
           {metricKey}
         </Button>
       ) : (
-        <span title={metricKey} className="font-sans truncate text-muted-foreground cursor-default">
+        <span className="font-sans truncate text-muted-foreground cursor-default">
           {metricKey}
         </span>
       )}
@@ -181,31 +178,27 @@ function MetricRow({
         )}
 
         {isEditing && editable ? (
-          <Input
-            autoFocus
-            type="text"
-            inputMode="decimal"
-            value={draft}
-            aria-label={`Edit metric ${metricKey}`}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                commit();
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                skipBlurRef.current = true;
-                setDraft(rawString);
-                setIsEditing(false);
-              }
-            }}
-            className="h-6 w-28 rounded-sm border border-primary bg-background px-1.5 text-right font-mono tabular-nums font-medium text-12 text-foreground outline-none ring-1 ring-ring"
-          />
+          <div className="flex items-center gap-0.5">
+            <Input
+              autoFocus
+              type="text"
+              inputMode="decimal"
+              value={draft}
+              aria-label={`Edit metric ${metricKey}`}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={cancel}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(); }
+                else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+              }}
+              className="h-6 w-28 rounded-sm border border-primary/70 bg-primary/5 px-1.5 text-right font-mono tabular-nums font-medium text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            <InlineEditActions onSave={commit} onCancel={cancel} saveLabel={`Save metric ${metricKey}`} />
+          </div>
         ) : editable ? (
           <Button variant="ghost"
             type="button"
-            title={rawString}
+            aria-label={`Edit metric ${metricKey}`}
             onClick={() => {
               setDraft(rawString);
               setIsEditing(true);
@@ -215,7 +208,7 @@ function MetricRow({
             {formatted}
           </Button>
         ) : (
-          <span title={rawString} className="font-mono tabular-nums font-medium text-foreground cursor-default">
+          <span className="font-mono tabular-nums font-medium text-foreground cursor-default">
             {formatted}
           </span>
         )}
@@ -225,7 +218,7 @@ function MetricRow({
             type="button"
             aria-label={`Remove metric ${metricKey}`}
             onClick={() => onRemove(metricKey)}
-            className="hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring p-0"
+            className="relative hidden group-hover:flex group-focus-within:flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
           >
             <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
           </Button>
@@ -257,7 +250,6 @@ export function MetricsSection({
   const [internalAdding, setInternalAdding] = useState(false);
   const [newKey, setNewKey] = useState('');
   const [newValue, setNewValue] = useState('');
-  const skipBlurRef = useRef(false);
   const newValueInputRef = useRef<HTMLInputElement>(null);
 
   const canEditSummary = Boolean(editable && onSaveSummaryMetrics);
@@ -307,10 +299,6 @@ export function MetricsSection({
   };
 
   const commitNew = () => {
-    if (skipBlurRef.current) {
-      skipBlurRef.current = false;
-      return;
-    }
     const cleanKey = newKey.trim();
     const trimmedVal = newValue.trim();
     const parsedVal = Number(trimmedVal);
@@ -327,7 +315,6 @@ export function MetricsSection({
   };
 
   const cancelNew = () => {
-    skipBlurRef.current = true;
     setNewKey('');
     setNewValue('');
     setAdding(false);
@@ -358,7 +345,7 @@ export function MetricsSection({
         <div
           onBlur={(e) => {
             if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
-              commitNew();
+              cancelNew();
             }
           }}
           className="flex items-center gap-1.5 px-1.5 py-1 rounded-md"
@@ -404,17 +391,7 @@ export function MetricsSection({
             aria-label="New metric value"
             className="h-7 w-24 rounded-md border border-border bg-background px-2 text-right font-mono tabular-nums text-12 text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <Button variant="ghost" size="icon-xs"
-            type="button"
-            aria-label="Cancel adding metric"
-            onMouseDown={(e) => {
-              e.preventDefault();
-            }}
-            onClick={cancelNew}
-            className="size-6 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <MinusCircle className="size-3.5 shrink-0" strokeWidth={1.5} />
-          </Button>
+          <InlineEditActions onSave={commitNew} onCancel={cancelNew} saveLabel="Save metric" />
         </div>
       )}
 

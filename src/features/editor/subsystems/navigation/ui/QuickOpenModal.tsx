@@ -102,12 +102,12 @@ export interface QuickOpenModalProps {
 
 export function QuickOpenModal({ open, onOpenChange }: QuickOpenModalProps) {
   const [query, setQuery] = useState('');
-  const params = useParams<{ pageId?: string; projectId?: string }>();
+  const params = useParams<{ pageId?: string; spaceId?: string }>();
   const rootId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
         pageId: params?.pageId,
-        projectId: params?.projectId,
+        projectId: params?.spaceId,
       }).rootPageId,
   );
   const activeFileId = usePageStore((s) => s.activeFilePage?.id);

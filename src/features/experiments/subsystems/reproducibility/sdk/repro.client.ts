@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
 import { downloadFileAuthorized } from '@/shared/lib/file-client';
 import type {
   AuditChainResponse,
@@ -12,58 +12,41 @@ import type {
   ProtocolStep,
 } from '../types/repro.types';
 
-const basePath = (spaceId: string) =>
-  `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-governance`;
-
 export const reproClient = {
   listProtocols(spaceId: string) {
-    return apiGet<ProtocolItem[]>(`${basePath(spaceId)}/protocols`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/protocols', { spaceId } as never) as Promise<ProtocolItem[]>;
   },
   createProtocol(spaceId: string, body: CreateProtocolPayload) {
-    return apiPost<ProtocolItem>(`${basePath(spaceId)}/protocols`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/protocols', { spaceId } as never, body as never) as Promise<ProtocolItem>;
   },
   updateProtocolSteps(spaceId: string, id: string, steps: ProtocolStep[]) {
-    return apiPatch<ProtocolItem>(
-      `${basePath(spaceId)}/protocols/${encodeURIComponent(id)}/steps`,
-      { steps },
-    );
+    return contractPatchPath('/api/v1/spaces/{spaceId}/experiment-governance/protocols/{id}/steps', { spaceId, id } as never, { steps } as never) as Promise<ProtocolItem>;
   },
   deleteProtocol(spaceId: string, id: string) {
-    return apiDelete<{ deleted: boolean }>(
-      `${basePath(spaceId)}/protocols/${encodeURIComponent(id)}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/protocols/{id}', { spaceId, id } as never) as Promise<{ deleted: boolean }>;
   },
   listCapsules(spaceId: string, runId?: string) {
-    const qs = runId ? `?runId=${encodeURIComponent(runId)}` : '';
-    return apiGet<CapsuleItem[]>(`${basePath(spaceId)}/capsules${qs}`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/capsules', { spaceId } as never, { params: { runId } }) as Promise<CapsuleItem[]>;
   },
   getCapsuleBundle(spaceId: string, id: string) {
-    return apiGet<CapsuleBundleResponse>(
-      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/bundle`,
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/capsules/{id}/bundle', { spaceId, id } as never) as Promise<CapsuleBundleResponse>;
   },
   downloadCapsuleArchive(spaceId: string, id: string, filename: string) {
     return downloadFileAuthorized(
-      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/archive`,
+      `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-governance/capsules/${encodeURIComponent(id)}/archive`,
       filename,
     );
   },
   createCapsule(spaceId: string, body: CreateCapsulePayload) {
-    return apiPost<CapsuleItem>(`${basePath(spaceId)}/capsules`, body);
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/capsules', { spaceId } as never, body as never) as Promise<CapsuleItem>;
   },
   deleteCapsule(spaceId: string, id: string) {
-    return apiDelete<{ deleted: boolean }>(
-      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}`,
-    );
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/capsules/{id}', { spaceId, id } as never) as Promise<{ deleted: boolean }>;
   },
   attestCapsule(spaceId: string, id: string, body: CapsuleAttestationPayload) {
-    return apiPost<CapsuleAttestationResponse>(
-      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/attest`,
-      body,
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/capsules/{id}/attest', { spaceId, id } as never, body as never) as Promise<CapsuleAttestationResponse>;
   },
   listAuditLogs(spaceId: string, entityId?: string) {
-    const qs = entityId ? `?entityId=${encodeURIComponent(entityId)}` : '';
-    return apiGet<AuditChainResponse>(`${basePath(spaceId)}/audit-logs${qs}`);
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/audit-logs', { spaceId } as never, { params: { entityId } }) as Promise<AuditChainResponse>;
   },
 };

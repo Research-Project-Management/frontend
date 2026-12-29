@@ -1,4 +1,9 @@
-import { apiDelete, apiGet, apiPost, apiPut } from "@/shared/lib/api";
+import {
+  contractDelete,
+  contractGet,
+  contractPostPath,
+  contractPut,
+} from '@/shared/lib/contract-api';
 import type { AuthUser } from '@/features/auth/types/auth.types';
 import type { OnboardingPreferences } from '@/features/onboarding/types/onboarding.types';
 import type { UpdateProfilePayload } from '../types/profile.types';
@@ -55,21 +60,27 @@ export interface UpdateAiByokPayload {
 export const updateProfile = async (
   data: UpdateProfilePayload,
 ): Promise<{ user: AuthUser }> => {
-  return apiPut<{ user: AuthUser }>('/api/v1/users/profile', {
+  const response = await contractPut('/api/v1/users/profile', {
     name: data.name,
-    avatar: data.avatar ?? null,
+    ...(data.avatar ? { avatar: data.avatar } : {}),
     ...(data.institution !== undefined ? { institution: data.institution } : {}),
   });
+  return {
+    user: {
+      ...response.user,
+      email: response.user.email ?? '',
+    },
+  };
 };
 
 export const getUserSettings = async (): Promise<UserSettingsResponse> => {
-  return apiGet<UserSettingsResponse>('/api/v1/users/settings');
+  return contractGet('/api/v1/users/settings');
 };
 
 export const updateAiByokSettings = async (
   payload: UpdateAiByokPayload,
 ): Promise<UserSettingsResponse> => {
-  return apiPut<UserSettingsResponse>('/api/v1/users/settings', {
+  return contractPut('/api/v1/users/settings', {
     settings: {
       editorConfig: {
         aiByok: payload,
@@ -90,7 +101,9 @@ export const testAiByokConnection = async (payload: {
   baseUrl: string;
   model: string;
 }): Promise<TestAiByokResponse> => {
-  return apiPost<TestAiByokResponse>('/api/v1/ai/byok/test', payload);
+  return contractPostPath<'/api/v1/ai/byok/test', TestAiByokResponse>(
+    '/api/v1/ai/byok/test', {}, payload,
+  );
 };
 
 export const updateUserPreferences = async (payload: {
@@ -98,7 +111,7 @@ export const updateUserPreferences = async (payload: {
   timezone?: string;
   preferences?: Record<string, unknown>;
 }): Promise<UserSettingsResponse> => {
-  return apiPut<UserSettingsResponse>('/api/v1/users/settings', {
+  return contractPut('/api/v1/users/settings', {
     ...(payload.timezone !== undefined ? { timezone: payload.timezone } : {}),
     settings: {
       ...(payload.theme !== undefined ? { theme: payload.theme } : {}),
@@ -108,5 +121,5 @@ export const updateUserPreferences = async (payload: {
 };
 
 export const deactivateAccount = async (): Promise<void> => {
-  await apiDelete('/api/v1/users/me');
+  await contractDelete('/api/v1/users/me');
 };

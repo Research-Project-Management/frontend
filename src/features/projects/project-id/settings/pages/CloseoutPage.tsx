@@ -19,17 +19,17 @@ import {
 import { CloseoutService } from '../services/closeout.service';
 
 export default function CloseoutPage() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const { spaceId } = useParams<{ spaceId: string }>();
   const queryClient = useQueryClient();
-  const { permissions } = useProjectDetails(projectId);
+  const { permissions } = useProjectDetails(spaceId);
   const canManageCloseout = hasProjectPermission(
     permissions,
     PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
   );
   const query = useQuery({
-    queryKey: ['project-closeout', projectId],
-    queryFn: () => CloseoutService.get(projectId),
-    enabled: Boolean(projectId),
+    queryKey: ['project-closeout', spaceId],
+    queryFn: () => CloseoutService.get(spaceId),
+    enabled: Boolean(spaceId),
   });
   return (
     <PageLayout>
@@ -44,7 +44,7 @@ export default function CloseoutPage() {
         ) : query.data ? (
           <CloseoutEditor
             key={query.data.closeout?.id ?? 'new'}
-            projectId={projectId}
+            projectId={spaceId}
             closeout={query.data.closeout}
             isCompleted={query.data.projectState?.group === 'completed'}
             canManageCloseout={canManageCloseout}

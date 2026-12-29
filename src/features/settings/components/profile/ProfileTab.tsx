@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Image as ImageIcon, Loader2, Lock } from 'lucide-react';
+import { Camera, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -268,10 +268,9 @@ function UnifiedProfileForm({
           <div className="space-y-1.5">
             <label
               htmlFor="profile-email-address"
-              className="text-12 font-medium text-foreground flex items-center gap-1.5"
+              className="text-12 font-medium text-foreground"
             >
-              <span>Email</span>
-              <Lock className="size-3 text-muted-foreground shrink-0" />
+              Email
             </label>
             <Input
               id="profile-email-address"
@@ -359,7 +358,7 @@ function UnifiedProfileForm({
                     'h-auto gap-0 whitespace-normal',
                     'inline-flex items-center rounded-md border px-2.5 py-1 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
                     isSelected
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-transparent bg-primary/10 text-primary'
                       : 'border-border bg-card text-foreground hover:bg-muted/60',
                   )}
                 >
@@ -387,7 +386,7 @@ function UnifiedProfileForm({
                     'py-0 gap-0 whitespace-normal',
                     'h-8 rounded-md border px-3 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-transparent bg-primary/10 text-primary'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60',
                   )}
                 >

@@ -1,10 +1,9 @@
 /**
  * history.client.ts
- * Canonical History SDK client targeting `api/v1/pages/spaces/:spaceId/history`.
+ * Canonical History SDK client targeting `api/v1/spaces/:spaceId/pages/history`.
  */
 
-import { apiGet, apiPost, apiDelete, rawFetch } from '@/shared/lib/api';
-import { PAGES_API_BASE, getPagesBaseUrl } from './base';
+import { contractGetPath, contractPostPath, contractDeletePath } from '@/shared/lib/contract-api';
 import type {
   ProjectVersionListItem,
   ProjectSnapshotDetail,
@@ -21,22 +20,12 @@ export const historyKeys = {
       : (['history', 'space', spaceId, 'versions'] as const),
 };
 
-function buildHistoryUrl(spaceId: string, suffix: string, pageId?: string): string {
-  const base = `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/history${suffix}`;
-  const cleanPageId = pageId?.trim();
-  if (!cleanPageId) return base;
-  const sep = base.includes('?') ? '&' : '?';
-  return `${base}${sep}pageId=${encodeURIComponent(cleanPageId)}`;
-}
-
 export const history = {
   getProjectVersions: async (
     spaceId: string,
     options?: { pageId?: string },
   ): Promise<ProjectVersionListItem[]> => {
-    const res = await apiGet<ProjectVersionListItem[]>(
-      buildHistoryUrl(spaceId, '/versions', options?.pageId),
-    );
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions', { spaceId } as never, { params: { pageId: options?.pageId } }) as ProjectVersionListItem[];
     return Array.isArray(res) ? res : [];
   },
 
@@ -45,9 +34,7 @@ export const history = {
     version: number,
     options?: { pageId?: string },
   ): Promise<ProjectSnapshotDetail | null> => {
-    return apiGet<ProjectSnapshotDetail>(
-      buildHistoryUrl(spaceId, `/versions/${version}`, options?.pageId),
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}', { spaceId, version } as never, { params: { pageId: options?.pageId } }) as Promise<ProjectSnapshotDetail>;
   },
 
   compareProjectVersions: async (
@@ -56,13 +43,7 @@ export const history = {
     targetVersion: number,
     options?: { pageId?: string },
   ): Promise<ProjectDiffResponse | null> => {
-    return apiGet<ProjectDiffResponse>(
-      buildHistoryUrl(
-        spaceId,
-        `/diff?baseVersion=${baseVersion}&targetVersion=${targetVersion}`,
-        options?.pageId,
-      ),
-    );
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/diff', { spaceId } as never, { params: { baseVersion, targetVersion, pageId: options?.pageId } }) as Promise<ProjectDiffResponse>;
   },
 
   labelProjectVersion: async (
@@ -72,10 +53,7 @@ export const history = {
     options?: { pageId?: string },
   ): Promise<VersionLabelItem | null> => {
     const cleanPageId = options?.pageId?.trim();
-    return apiPost<VersionLabelItem>(
-      buildHistoryUrl(spaceId, `/versions/${version}/labels`, cleanPageId),
-      { label, ...(cleanPageId ? { pageId: cleanPageId } : {}) },
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/labels', { spaceId, version } as never, { label, ...(cleanPageId ? { pageId: cleanPageId } : {}) } as never) as Promise<VersionLabelItem>;
   },
 
   deleteProjectLabel: async (
@@ -83,9 +61,7 @@ export const history = {
     labelId: string,
     options?: { pageId?: string },
   ): Promise<void> => {
-    await apiDelete(
-      buildHistoryUrl(spaceId, `/labels/${labelId}`, options?.pageId),
-    );
+    await contractDeletePath('/api/v1/spaces/{spaceId}/pages/history/labels/{labelId}', { spaceId, labelId } as never, undefined, { params: { pageId: options?.pageId } });
   },
 
   restoreProjectVersion: async (
@@ -98,10 +74,7 @@ export const history = {
     restoreResult: { restoredFilesCount: number; restoredDocIds: string[] };
   }> => {
     const cleanPageId = options?.pageId?.trim();
-    return apiPost(
-      buildHistoryUrl(spaceId, '/restore', cleanPageId),
-      { targetVersion, ...(cleanPageId ? { pageId: cleanPageId } : {}) },
-    );
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/restore', { spaceId } as never, { targetVersion, ...(cleanPageId ? { pageId: cleanPageId } : {}) } as never) as Promise<{ restoredSnapshot: ProjectSnapshotDetail; newSnapshot: ProjectSnapshotDetail; restoreResult: { restoredFilesCount: number; restoredDocIds: string[] } }>;
   },
 
   restoreProjectVersionFile: async (
@@ -112,14 +85,11 @@ export const history = {
     options?: { pageId?: string },
   ): Promise<RestoreProjectVersionFileResult> => {
     const cleanPageId = options?.pageId?.trim();
-    return apiPost<RestoreProjectVersionFileResult>(
-      buildHistoryUrl(spaceId, `/versions/${version}/restore-file`, cleanPageId),
-      {
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/restore-file', { spaceId, version } as never, {
         pathname,
         ...(fileId ? { fileId } : {}),
         ...(cleanPageId ? { pageId: cleanPageId } : {}),
-      },
-    );
+      } as never) as Promise<RestoreProjectVersionFileResult>;
   },
 
   exportVersionZip: async (
@@ -128,25 +98,13 @@ export const history = {
     projectName?: string,
     options?: { pageId?: string },
   ): Promise<Blob> => {
-    const params = new URLSearchParams();
-    if (projectName) params.set('projectName', projectName);
-    const cleanPageId = options?.pageId?.trim();
-    if (cleanPageId) params.set('pageId', cleanPageId);
-    const qs = params.toString() ? `?${params.toString()}` : '';
-    const res = await rawFetch(
-      `${getPagesBaseUrl()}/spaces/${encodeURIComponent(spaceId)}/history/versions/${encodeURIComponent(String(version))}/export-zip${qs}`,
-      'GET',
-    );
-    if (!res.ok) {
-      throw new Error(`Export Version ZIP failed: ${res.statusText}`);
-    }
-    return res.blob();
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/export-zip', { spaceId, version: String(version) } as never, { params: { projectName, pageId: options?.pageId }, responseType: 'blob' }) as Promise<Blob>;
   },
 
   flushHistory: async (
     spaceId: string,
     options?: { pageId?: string },
   ): Promise<{ flushed: boolean; snapshot: ProjectSnapshotDetail | null }> => {
-    return apiPost(buildHistoryUrl(spaceId, '/flush', options?.pageId), {});
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/flush', { spaceId } as never, { pageId: options?.pageId } as never);
   },
 };

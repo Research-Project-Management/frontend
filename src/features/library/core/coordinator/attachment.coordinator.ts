@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getItemFileUrl, isProjectSpace } from '@/features/library/domain/identifiers';
 import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader';
@@ -62,10 +62,8 @@ export function useAttachmentCoordinator({
   spaceId,
   onRegisterAdd,
 }: UseAttachmentCoordinatorParams) {
-  const params = useParams();
   const searchParams = useSearchParams();
-  const routeProjectId = typeof params?.projectId === 'string' ? params.projectId : undefined;
-  const rawSpaceId = spaceId || paper.projectId || routeProjectId || 'user';
+  const rawSpaceId = spaceId || 'user';
 
   const {
     setPrimary,
@@ -283,7 +281,6 @@ export function useAttachmentCoordinator({
       if (!paper.id) return;
       const spaceParam =
         searchParams.get('spaceId') ||
-        (paper.projectId ? paper.projectId : undefined) ||
         (rawSpaceId && isProjectSpace(rawSpaceId) ? rawSpaceId : undefined);
       openInNewTab(
         buildReaderPaperUrl(paper.id, {
@@ -294,7 +291,7 @@ export function useAttachmentCoordinator({
         }),
       );
     },
-    [paper.id, paper.projectId, rawSpaceId, allAttachments.length, searchParams],
+    [paper.id, rawSpaceId, allAttachments.length, searchParams],
   );
 
   const handleDownload = useCallback((url: string, filename: string) => {

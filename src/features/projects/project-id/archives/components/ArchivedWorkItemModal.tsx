@@ -147,7 +147,7 @@ export function ArchivedWorkItemModal({
       if (!target?.id) return;
       onOpenChange(false);
       router.push(
-        `/projects/${projectId}/work-items?itemId=${encodeURIComponent(target.identifier || target.id)}`,
+        `/spaces/${projectId}/work-items?itemId=${encodeURIComponent(target.identifier || target.id)}`,
       );
     },
     [onOpenChange, projectId, router],

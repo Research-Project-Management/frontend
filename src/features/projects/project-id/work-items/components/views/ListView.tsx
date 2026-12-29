@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -30,19 +29,15 @@ import {
   useUpdateItem,
   useDeleteItem,
 } from '@/features/projects/project-id/work-items/hooks/use-crud';
-
-// Subcomponents, types, and constants
 export * from '@/features/projects/project-id/work-items/types/item.types';
 export * from './list/ChildItemRow';
 export * from './list/ItemRow';
 export * from './list/GroupRow';
-
 import { SortableItemRow, GroupRow } from './list/GroupRow';
 import type { ListViewProps } from '@/features/projects/project-id/work-items/types/item.types';
 import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-
 export const ListView = React.memo(function ListView({
   projectId,
   itemsByColumnId: propItemsByColumnId,
@@ -67,10 +62,7 @@ export const ListView = React.memo(function ListView({
   const createSubItemMutation = useCreateSubItem();
   const updateItemMutation = useUpdateItem();
   const deleteItemMutation = useDeleteItem();
-  // ── Grouping definition (Guaranteed top-of-component scope) ─────────────────
   const effectiveGroupBy = displayOptions?.groupBy ?? 'state';
-
-  // Groups with items are expanded by default
   const itemsByColumnId = useMemo(
     () => propItemsByColumnId || new Map(),
     [propItemsByColumnId]
@@ -87,18 +79,15 @@ export const ListView = React.memo(function ListView({
         initial.add(colId);
       }
     });
-    // If all groups are empty, expand the first group
     if (initial.size === 0 && columns.length > 0) {
       initial.add(resolveColumnId(columns[0]));
     }
     return initial;
   });
-
   const [quickAddKey, setQuickAddKey] = useState<string | null>(null);
   const [activeItem, setActiveItem] = useState<Item | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [expandedChildParentIds, setExpandedChildParentIds] = useState<Set<string>>(new Set());
-
   const defaultUnstartedColumnId = useMemo(() => {
     if (!Array.isArray(columns) || columns.length === 0) return 'todo';
     const col =
@@ -108,7 +97,6 @@ export const ListView = React.memo(function ListView({
       columns[0];
     return col ? resolveColumnId(col) : 'todo';
   }, [columns]);
-
   const handleToggleExpandChildren = useCallback((itemId: string) => {
     setExpandedChildParentIds((prev) => {
       const next = new Set(prev);
@@ -120,12 +108,9 @@ export const ListView = React.memo(function ListView({
       return next;
     });
   }, []);
-
   useEffect(() => {
     setIsMounted(true);
   }, []);
-
-  // Update expanded keys when columns or items change (auto-expand newly populated columns)
   useEffect(() => {
     setExpandedKeys((prev) => {
       const next = new Set(prev);
@@ -142,7 +127,6 @@ export const ListView = React.memo(function ListView({
       return next;
     });
   }, [columns, itemsByColumnId]);
-
   const toggleExpand = useCallback((key: string) => {
     setExpandedKeys((prev) => {
       const next = new Set(prev);
@@ -154,7 +138,6 @@ export const ListView = React.memo(function ListView({
       return next;
     });
   }, []);
-
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 4 },
@@ -163,13 +146,11 @@ export const ListView = React.memo(function ListView({
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-
   const groups = useMemo(() => {
     if (!Array.isArray(columns)) return [];
     const rawGroups = columns.map((col) => {
       const colId = resolveColumnId(col);
       const colColor = col.color || col.accentColor || '#6B7280';
-
       return {
         key: colId,
         label: col.title || col.name || 'Backlog',
@@ -185,13 +166,11 @@ export const ListView = React.memo(function ListView({
             : (itemsByColumnId as Record<string, Item[]>)?.[colId] ?? [],
       };
     });
-
     if (displayOptions?.showEmptyGroups === false && displayOptions?.groupBy !== 'none') {
       return rawGroups.filter((g) => g.items.length > 0);
     }
     return rawGroups;
   }, [columns, itemsByColumnId, displayOptions?.showEmptyGroups, displayOptions?.groupBy]);
-
   const projectPrefix = useMemo(() => {
     for (const group of groups) {
       for (const item of group.items) {
@@ -202,11 +181,9 @@ export const ListView = React.memo(function ListView({
     }
     return '';
   }, [groups]);
-
   const isFlat = effectiveGroupBy === 'none' || (columns.length === 1 && resolveColumnId(columns[0]) === '__all__');
   const flatItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const flatItemIds = useMemo(() => flatItems.map((t) => t.id), [flatItems]);
-
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isFlatVirtualized = isFlat && flatItems.length > 30;
   const flatVirtualizer = useVirtualizer({
@@ -216,16 +193,13 @@ export const ListView = React.memo(function ListView({
     overscan: 10,
     enabled: isFlatVirtualized,
   });
-
   const [flatQuickTitle, setFlatQuickTitle] = useState('');
   const flatInputRef = useRef<HTMLInputElement | null>(null);
-
   useEffect(() => {
     if (quickAddKey === '__flat__') {
       flatInputRef.current?.focus();
     }
   }, [quickAddKey]);
-
   const handleFlatQuickAdd = () => {
     const trimmed = flatQuickTitle.trim();
     if (!trimmed) {
@@ -235,7 +209,6 @@ export const ListView = React.memo(function ListView({
     setFlatQuickTitle('');
     onAddItem(defaultUnstartedColumnId, trimmed);
   };
-
   const handleUpdateChildItem = useCallback(
     async (_parentItem: Item, childItem: SubItem, _subIndex: number, data: Partial<SubItem>) => {
       if (childItem.id && !childItem.id.startsWith('sub_')) {
@@ -254,20 +227,17 @@ export const ListView = React.memo(function ListView({
               ...(data.columnId !== undefined && { columnId: data.columnId }),
               ...(data.completed !== undefined && { completed: data.completed }),
             });
-          } catch (_err) {
-            // Error toast handled by mutation hook
+          } catch (_err) { // Keep the optimistic list stable after a failed child update.
           }
         }
       }
     },
     [onUpdateItem, updateItemMutation, projectId]
   );
-
   const handleDeleteChildItem = useCallback(
     async (parentItem: Item, childItemId: string, _subIndex: number) => {
       const childList: SubItem[] =
         parentItem.subItems && parentItem.subItems.length > 0 ? parentItem.subItems : [];
-
       if (childItemId && !childItemId.startsWith('sub_')) {
         if (onDeleteItem) {
           const targetChild = childList.find((s) => s.id === childItemId);
@@ -295,15 +265,13 @@ export const ListView = React.memo(function ListView({
         } else {
           try {
             await deleteItemMutation.mutateAsync({ id: childItemId, projectId });
-          } catch (_err) {
-            // Error toast handled by mutation hook
+          } catch (_err) { // The parent view surfaces deletion failures through its mutation state.
           }
         }
       }
     },
     [onDeleteItem, deleteItemMutation, projectId, defaultUnstartedColumnId]
   );
-
   const handleAddChildItem = useCallback(
     async (parentItemId: string, title: string) => {
       if (!title.trim()) return;
@@ -315,19 +283,16 @@ export const ListView = React.memo(function ListView({
           columnId: defaultUnstartedColumnId,
         });
       } catch (_err) {
-        // Error toast handled by createSubItemMutation
         return;
       }
       setExpandedChildParentIds((prev) => new Set(prev).add(parentItemId));
     },
     [defaultUnstartedColumnId, createSubItemMutation, projectId]
   );
-
   const handleDragStart = (event: DragStartEvent) => {
     const item = event.active.data.current?.item as Item | undefined;
     if (item) setActiveItem(item);
   };
-
   const parseSortableRowId = (rawId: string): { groupKey?: string; itemId: string } => {
     if (rawId.includes('@@')) {
       const [gKey, iId] = rawId.split('@@');
@@ -335,31 +300,25 @@ export const ListView = React.memo(function ListView({
     }
     return { itemId: rawId };
   };
-
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveItem(null);
     if (!over || isReadOnly || active.id === over.id) return;
-
     const rawActiveId = String(active.id);
     const rawOverId = String(over.id);
     const parsedActive = parseSortableRowId(rawActiveId);
     const activeId = parsedActive.itemId;
-
     if (isFlat) {
       const parsedOver = parseSortableRowId(rawOverId);
       const overId = parsedOver.itemId;
       const sourceIndex = flatItems.findIndex((t) => t.id === activeId);
       const targetIndex = flatItems.findIndex((t) => t.id === overId);
       if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return;
-
       const draggedItem = flatItems[sourceIndex];
       const targetColId = draggedItem?.columnId || defaultUnstartedColumnId;
       onReorderItem?.(activeId, targetColId, targetIndex);
       return;
     }
-
-    // Grouped mode:
     let sourceGroupKey = parsedActive.groupKey || (active.data.current as { groupKey?: string } | undefined)?.groupKey || '';
     if (!sourceGroupKey) {
       for (const g of groups) {
@@ -370,11 +329,8 @@ export const ListView = React.memo(function ListView({
       }
     }
     if (!sourceGroupKey) return;
-
-    // Find target group and index
     let targetGroupKey = '';
     let targetIndex = 0;
-
     const isOverGroup = groups.some((g) => g.key === rawOverId);
     if (isOverGroup) {
       targetGroupKey = rawOverId;
@@ -403,28 +359,21 @@ export const ListView = React.memo(function ListView({
         }
       }
     }
-
     if (!targetGroupKey) return;
-
-    // Same group reordering:
     if (sourceGroupKey === targetGroupKey) {
       const group = groups.find((g) => g.key === sourceGroupKey);
       if (!group) return;
       const sourceIndex = group.items.findIndex((item: Item) => item.id === activeId);
       if (sourceIndex === -1 || sourceIndex === targetIndex) return;
-
       onReorderItem?.(activeId, targetGroupKey, targetIndex, sourceGroupKey);
       return;
     }
-
-    // Cross group move:
     if (onReorderItem) {
       onReorderItem(activeId, targetGroupKey, targetIndex, sourceGroupKey);
     } else {
       onMoveItem(activeId, targetGroupKey);
     }
   };
-
   return (
     <DndContext
       sensors={sensors}
@@ -524,7 +473,6 @@ export const ListView = React.memo(function ListView({
                 ))
               )}
             </SortableContext>
-
             {/* Quick Add at the bottom of the flat list */}
             {!isReadOnly && (
               <div>
@@ -612,7 +560,6 @@ export const ListView = React.memo(function ListView({
           ))
         )}
       </div>
-
       {isMounted &&
         activeItem &&
         createPortal(
@@ -633,5 +580,4 @@ export const ListView = React.memo(function ListView({
     </DndContext>
   );
 });
-
 export default ListView;

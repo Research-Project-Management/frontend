@@ -45,7 +45,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
     canEdit = true,
   } = props;
 
-  const activeSpaceId = spaceId || item?.projectId || 'user';
+  const activeSpaceId = spaceId || 'user';
 
   const [internalAddOpen, setInternalAddOpen] = useState(false);
   const isModalOpen = isAddOpen !== undefined ? isAddOpen : internalAddOpen;
@@ -323,7 +323,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
       <PaperExperimentsBlock
         paperId={item?.id}
         spaceId={activeSpaceId}
-        projectId={item?.projectId}
       />
 
       <RelatedSelectItemsDialog

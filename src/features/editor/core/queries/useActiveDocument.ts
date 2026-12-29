@@ -85,12 +85,13 @@ function syncWorkspaceTabs(
 export function useActiveDocument() {
   const {
     id: rawId,
-    projectId: rawProjectId,
+    spaceId: rawProjectId,
     pageId: rawPageId,
     draftId,
   } = useParams<{
     id?: string;
     projectId?: string;
+    spaceId?: string;
     pageId?: string;
     draftId?: string;
   }>();
@@ -390,7 +391,7 @@ export function useActiveDocument() {
   const hydratedPageScopeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const resolvedSpaceId = bootstrapData?.workspace?.spaceId || effectiveProjectId || '';
+    const resolvedSpaceId = bootstrapData?.workspace?.spaceId || '';
     const canonicalPageId = bootstrapData?.workspace?.pageId || pageId;
     if (resolvedSpaceId || effectiveProjectId || canonicalPageId) {
       setHierarchy({

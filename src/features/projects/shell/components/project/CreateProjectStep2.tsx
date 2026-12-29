@@ -62,7 +62,7 @@ export function CreateProjectStep2({
         })}
       </div>
 
-      <div className="border-t border-border px-5 sm:px-6 py-3 bg-background flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="px-5 sm:px-6 py-3 bg-background flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 text-13 text-foreground font-medium truncate min-w-0">
           <span className="text-muted-foreground">Congrats!</span>
           <ProjectAvatar avatar={avatar} name={projectName} size="sm" />

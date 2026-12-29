@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { contractDeletePath, contractGetPath, contractPostPath, contractPutPath } from '@/shared/lib/contract-api';
 
 export interface TransitionApprovalRule {
   id: string;
@@ -32,26 +32,32 @@ export interface WorkItemApprovalRequest {
 
 export const ApprovalService = {
   listRules: async (spaceId: string): Promise<TransitionApprovalRule[]> => {
-    const response = await apiGet<{ rules?: TransitionApprovalRule[] }>(
-      `/api/v1/spaces/${spaceId}/approval-rules`,
+    const response = await contractGetPath<'/api/v1/spaces/{spaceId}/approval-rules', { rules?: TransitionApprovalRule[] }>(
+      '/api/v1/spaces/{spaceId}/approval-rules', { spaceId },
     );
     return response.rules ?? [];
   },
   createRule: async (spaceId: string, input: CreateTransitionApprovalRuleInput) =>
-    apiPost<TransitionApprovalRule>(`/api/v1/spaces/${spaceId}/approval-rules`, input),
+    contractPostPath<'/api/v1/spaces/{spaceId}/approval-rules', TransitionApprovalRule>(
+      '/api/v1/spaces/{spaceId}/approval-rules', { spaceId }, input as never,
+    ),
   updateRule: async (
     spaceId: string,
     ruleId: string,
     input: Partial<Pick<TransitionApprovalRule, 'approverRole' | 'enabled'>>,
-  ) => apiPut<TransitionApprovalRule>(`/api/v1/spaces/${spaceId}/approval-rules/${ruleId}`, input),
+  ) => contractPutPath<'/api/v1/spaces/{spaceId}/approval-rules/{ruleId}', TransitionApprovalRule>(
+    '/api/v1/spaces/{spaceId}/approval-rules/{ruleId}', { spaceId, ruleId }, input as never,
+  ),
   deleteRule: async (spaceId: string, ruleId: string) =>
-    apiDelete<{ message?: string }>(`/api/v1/spaces/${spaceId}/approval-rules/${ruleId}`),
+    contractDeletePath<'/api/v1/spaces/{spaceId}/approval-rules/{ruleId}', { message?: string }>(
+      '/api/v1/spaces/{spaceId}/approval-rules/{ruleId}', { spaceId, ruleId },
+    ),
   listRequests: async (
     spaceId: string,
     status: WorkItemApprovalRequest['status'] | 'decided' = 'pending',
   ): Promise<WorkItemApprovalRequest[]> => {
-    const response = await apiGet<{ requests?: WorkItemApprovalRequest[] }>(
-      `/api/v1/spaces/${spaceId}/approval-requests?status=${status}`,
+    const response = await contractGetPath<'/api/v1/spaces/{spaceId}/approval-requests', { requests?: WorkItemApprovalRequest[] }>(
+      '/api/v1/spaces/{spaceId}/approval-requests', { spaceId }, { params: { status } },
     );
     return response.requests ?? [];
   },
@@ -60,8 +66,8 @@ export const ApprovalService = {
     requestId: string,
     status: 'approved' | 'changes_requested' | 'rejected',
     decisionNote?: string,
-  ) => apiPost<{ request: WorkItemApprovalRequest }>(
-    `/api/v1/spaces/${spaceId}/approval-requests/${requestId}/decision`,
-    { status, decisionNote },
+  ) => contractPostPath<'/api/v1/spaces/{spaceId}/approval-requests/{requestId}/decision', { request: WorkItemApprovalRequest }>(
+    '/api/v1/spaces/{spaceId}/approval-requests/{requestId}/decision', { spaceId, requestId },
+    { status, decisionNote } as never,
   ),
 };

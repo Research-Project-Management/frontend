@@ -36,6 +36,7 @@ export function TopbarActionMenu({
   onEmptyTrash,
 }: TopbarActionMenuProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
+  const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const [confirmEmptyOpen, setConfirmEmptyOpen] = useState(false);
 
   if (activeView === 'trash') {
@@ -177,7 +178,7 @@ export function TopbarActionMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <Play className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Log Run</span>
+          <span>Record Run</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -185,15 +186,15 @@ export function TopbarActionMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>New Group</span>
+          <span>New Experiment</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => openModal('issue-token')}
+          onClick={() => setActiveView('tokens')}
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <KeyRound className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Stream via SDK</span>
+          <span>Connect SDK</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

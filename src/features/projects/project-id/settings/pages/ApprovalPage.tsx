@@ -23,13 +23,14 @@ import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/sh
  * definitions remain the canonical Work Item lifecycle.
  */
 export default function ApprovalPage() {
-  const { projectId } = useParams<{ projectId: string }>();
-  const { permissions } = useProjectDetails(projectId);
+  const { spaceId } = useParams<{ spaceId: string }>();
+  const projectId = spaceId;
+  const { permissions } = useProjectDetails(spaceId);
   const canManageSettings = hasProjectPermission(
     permissions,
     PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
   );
-  const { states, isLoading } = useStateSettings(projectId);
+  const { states, isLoading } = useStateSettings(spaceId);
   const queryClient = useQueryClient();
   const [fromStateId, setFromStateId] = useState('');
   const [toStateId, setToStateId] = useState('');

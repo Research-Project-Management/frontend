@@ -161,7 +161,7 @@ export const CollectionNode = memo(function CollectionNode({
   onLinkClick,
   onDropItems,
 }: CollectionNodeProps) {
-  const { prefetchCollection } = useLibraryCacheSynchronizer(node.projectId || undefined);
+  const { prefetchCollection } = useLibraryCacheSynchronizer(node.spaceId || undefined);
   const to = `${basePath}/${node.id}`;
   const isActive = activeId === node.id;
   const isHighlightedContainer = Boolean(highlightedCollectionIds?.has(node.id));

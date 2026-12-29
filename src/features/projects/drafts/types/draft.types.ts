@@ -32,7 +32,7 @@ export interface WorkItemDraft {
   assigneeId: string | null;
   assigneeIds: string[];
   metadata?: Record<string, unknown>;
-  projectId: string | null;
+  spaceId: string;
   project?: ProjectSummary | null;
   authorId: string;
   createdAt: string;
@@ -43,7 +43,7 @@ export interface CreateDraftInput {
   title?: string;
   content?: string;
   description?: string;
-  projectId?: string;
+  spaceId?: string;
   columnId?: string;
   priority?: WorkItemPriority;
   startDate?: string;
@@ -58,7 +58,7 @@ export interface UpdateDraftInput {
   title?: string;
   content?: string;
   description?: string;
-  projectId?: string;
+  spaceId?: string;
   columnId?: string;
   priority?: WorkItemPriority;
   startDate?: string;
@@ -70,7 +70,7 @@ export interface UpdateDraftInput {
 }
 
 export interface PublishDraftInput {
-  projectId?: string;
+  spaceId?: string;
   columnId?: string;
   title?: string;
   priority?: WorkItemPriority;
@@ -82,7 +82,7 @@ export interface PublishDraftResponse {
 }
 
 export interface DraftQueryFilter {
-  projectId?: string;
+  spaceId?: string;
   search?: string;
   page?: number;
   limit?: number;

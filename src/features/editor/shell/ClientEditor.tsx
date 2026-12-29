@@ -32,7 +32,7 @@ let activeEditorTargetId: string | null = null;
 export default function ClientEditor() {
   const params = useParams<{
     id?: string;
-    projectId?: string;
+    spaceId?: string;
     pageId?: string;
     draftId?: string;
   }>();
@@ -40,13 +40,13 @@ export default function ClientEditor() {
   const queryClient = useSafeQueryClient();
 
   const directPageId = params?.pageId || params?.id || params?.draftId || '';
-  const projectId = params?.projectId || '';
+  const projectId = params?.spaceId || '';
   const bootstrapTargetId = directPageId || projectId || '';
   const isProjectRoute = Boolean(!directPageId && projectId);
   const fileId = searchParams?.get('file') ?? null;
 
   const storedRootId = usePageStore((s) => s.rootPageId || s.currentPage?.id || null);
-  const storedSpaceId = usePageStore((s) => s.spaceId || s.projectId || null);
+  const storedSpaceId = usePageStore((s) => s.spaceId || null);
   const hasStaleForeignState =
     Boolean(bootstrapTargetId) &&
     Boolean(
@@ -68,7 +68,7 @@ export default function ClientEditor() {
       currentPageState.currentPage?.id ||
       null;
     const currentStoredSpace =
-      currentPageState.spaceId || currentPageState.projectId || null;
+      currentPageState.spaceId || null;
     const needsReset =
       Boolean(activeEditorTargetId && activeEditorTargetId !== bootstrapTargetId) ||
       Boolean(

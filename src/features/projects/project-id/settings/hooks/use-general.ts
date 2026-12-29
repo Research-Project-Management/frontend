@@ -27,7 +27,7 @@ import {
   type ProjectResearchProfile,
   type ResearchDomainId,
   type ResearchSubfield,
-} from '../../../shell/types/research.types';
+} from '../../../../projects/shell/types/research.types';
 import { fetchResearchDomainOptions } from '../services/research-taxonomy.service';
 import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 

@@ -44,10 +44,10 @@ export function resolvePersonalSwitchPath(
   if (!pathname) return null;
   if (pathname.startsWith('/library/')) return '/library';
   if (pathname === '/library' && hasLibrarySpaceQuery(search)) return '/library';
-  if (!pathname.startsWith('/projects/')) return null;
+  if (!pathname.startsWith('/spaces/')) return null;
 
-  if (/^\/projects\/[^/]+\/work-items(\/|$)/.test(pathname)) return '/work-items';
-  if (/^\/projects\/[^/]+\/milestones(\/|$)/.test(pathname)) return '/milestones';
+  if (/^\/spaces\/[^/]+\/work-items(\/|$)/.test(pathname)) return '/work-items';
+  if (/^\/spaces\/[^/]+\/milestones(\/|$)/.test(pathname)) return '/milestones';
   if (pathname.includes('/settings')) return '/settings';
   if (pathname.includes('/writing')) return '/writing';
   if (pathname.includes('/experiments')) return buildExperimentsHref();
@@ -63,7 +63,7 @@ export function resolveProjectSwitchPath(
   currentProjectId?: string,
   search?: string | null,
 ): string | null {
-  if (!pathname) return `/projects/${targetProjectId}/overview`;
+  if (!pathname) return `/spaces/${targetProjectId}/overview`;
   if (pathname.startsWith('/library/')) return '/library';
   if (pathname === '/library') {
     return hasLibrarySpaceQuery(search) ? '/library' : null;
@@ -71,33 +71,33 @@ export function resolveProjectSwitchPath(
   if (pathname.startsWith('/ai')) return null;
 
   if (pathname === '/work-items' || pathname.startsWith('/work-items/')) {
-    return `/projects/${targetProjectId}/work-items`;
+    return `/spaces/${targetProjectId}/work-items`;
   }
   if (pathname === '/milestones' || pathname.startsWith('/milestones/')) {
-    return `/projects/${targetProjectId}/milestones`;
+    return `/spaces/${targetProjectId}/milestones`;
   }
   if (pathname === '/chat' || pathname.startsWith('/chat/')) {
-    return `/projects/${targetProjectId}/chat`;
+    return `/spaces/${targetProjectId}/chat`;
   }
   if (pathname === '/your-work/activity' || pathname.startsWith('/your-work/activity/')) {
-    return `/projects/${targetProjectId}/activity`;
+    return `/spaces/${targetProjectId}/activity`;
   }
   if (pathname === '/your-work' || pathname.startsWith('/your-work/')) {
-    return `/projects/${targetProjectId}/analytics`;
+    return `/spaces/${targetProjectId}/analytics`;
   }
   if (pathname.startsWith('/settings') || pathname.includes('/settings')) {
-    return `/projects/${targetProjectId}/settings`;
+    return `/spaces/${targetProjectId}/settings`;
   }
   if (pathname.startsWith('/writing') || pathname.includes('/writing')) {
-    return `/projects/${targetProjectId}/writing`;
+    return `/spaces/${targetProjectId}/writing`;
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
     return buildExperimentsHref({ spaceId: targetProjectId });
   }
-  if (pathname.startsWith('/projects/') && currentProjectId) {
-    return pathname.replace(`/projects/${currentProjectId}`, `/projects/${targetProjectId}`);
+  if (pathname.startsWith('/spaces/') && currentProjectId) {
+    return pathname.replace(`/spaces/${currentProjectId}`, `/spaces/${targetProjectId}`);
   }
-  return `/projects/${targetProjectId}/overview`;
+  return `/spaces/${targetProjectId}/overview`;
 }
 
 export function getProjectMemberCount(project: {

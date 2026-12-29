@@ -107,8 +107,6 @@ export interface ToolPartProps {
 export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
   const [open, setOpen] = useState(false);
 
-  const meta = getToolMeta(part.toolName);
-  const Icon = meta.icon;
   const displayLabel = getToolDisplayLabel(part.toolName, part.status);
   const summary = useMemo(() => extractToolRowSummary(part), [part]);
 
@@ -131,12 +129,12 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
             aria-label="Executing"
           />
         ) : (
-          <Icon
+          <span
             className={cn(
-              'size-3.5 shrink-0',
+              'size-1.5 rounded-full shrink-0 mx-1',
               part.status === 'error'
-                ? 'text-destructive/80'
-                : 'text-muted-foreground',
+                ? 'bg-destructive/80'
+                : 'bg-muted-foreground/45',
             )}
             aria-label={part.status === 'error' ? 'Failed' : 'Completed'}
           />
@@ -231,15 +229,13 @@ function GroupedInlineListRow({
   entry: Extract<GroupedToolTraceEntry, { kind: 'inline-list' }>;
 }) {
   const [open, setOpen] = useState(false);
-  const meta = getToolMeta(entry.toolName);
-  const Icon = meta.icon;
   const hasInspectorData = entry.parts.some(hasInspectablePayload);
 
   return (
     <div className="group/tool py-0.5">
       <div className="flex items-center gap-1.5 min-h-6 max-w-full text-12 leading-snug">
-        <Icon
-          className="size-3.5 text-muted-foreground shrink-0"
+        <span
+          className="size-1.5 rounded-full bg-muted-foreground/45 shrink-0 mx-1"
           aria-label="Completed"
         />
         <span className="font-medium text-foreground/90 shrink-0">
@@ -280,14 +276,11 @@ function GroupedSublistSection({
 }: {
   entry: Extract<GroupedToolTraceEntry, { kind: 'sublist' }>;
 }) {
-  const meta = getToolMeta(entry.toolName);
-  const Icon = meta.icon;
-
   return (
     <div className="py-0.5">
       <div className="flex items-center gap-1.5 min-h-6 text-12 leading-snug">
-        <Icon
-          className="size-3.5 text-muted-foreground shrink-0"
+        <span
+          className="size-1.5 rounded-full bg-muted-foreground/45 shrink-0 mx-1"
           aria-label="Completed"
         />
         <span className="font-medium text-foreground/90">

@@ -131,22 +131,22 @@ export default function Recent() {
           {items.map((item) => {
             const linkTo = (() => {
               if (item.type === 'project') {
-                return `/projects/${item.id}/overview`;
+                return `/spaces/${item.id}/overview`;
               }
               if (item.type === 'work-item') {
                 return item.project?.id
-                  ? `/projects/${item.project.id}/work-items`
+                  ? `/spaces/${item.project.id}/work-items`
                   : '/your-work';
               }
               if (item.type === 'page') {
                 return item.project?.id
-                  ? `/projects/${item.project.id}/writing/${item.id}`
+                  ? `/spaces/${item.project.id}/writing/${item.id}`
                   : `/writing/${item.id}`;
               }
               if (item.type === 'file' || item.type === 'experiment') {
                 return buildExperimentsHref({ spaceId: item.project?.id });
               }
-              return item.project?.id ? `/projects/${item.project.id}/overview` : '/home';
+              return item.project?.id ? `/spaces/${item.project.id}/overview` : '/home';
             })();
 
             const Icon =

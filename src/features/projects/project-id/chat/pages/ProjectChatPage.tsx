@@ -23,7 +23,7 @@ import {
   PROJECT_PERMISSION,
 } from '@/features/projects/shell/utils/project-permission.util';
 import { ChatWindow } from '@/features/chat/components/ChatWindow';
-import { useProjectChannels } from '@/features/chat/hooks/use-chat-queries';
+import { useSpaceChannels } from '@/features/chat/hooks/use-chat-queries';
 import { useChatStore } from '@/features/chat/store/chat.store';
 import type { ConversationItem } from '@/features/chat/types/chat.types';
 
@@ -33,8 +33,8 @@ const CreateChannelModal = dynamic(
 );
 
 export function ProjectChatPage() {
-  const params = useParams<{ projectId: string }>();
-  const projectId = params?.projectId || '';
+  const params = useParams<{ spaceId: string }>();
+  const projectId = params?.spaceId || '';
   const { project } = useProject(projectId);
 
   const canManageChannels = hasProjectPermission(
@@ -48,7 +48,7 @@ export function ProjectChatPage() {
     isError: isChannelsError,
     error: channelsError,
     refetch: refetchChannels,
-  } = useProjectChannels(projectId);
+  } = useSpaceChannels(projectId);
 
   const {
     activeConversation,
@@ -73,14 +73,14 @@ export function ProjectChatPage() {
   // Resolve active conversation: project-scoped DM/channel -> active channel in projectChannels -> last opened channel -> default #general
   const currentConversation = useMemo<ConversationItem | null>(() => {
     if (isDirect && activeConversation) {
-      const convProjId = (activeConversation as { projectId?: string | null }).projectId;
-      if (!convProjId || convProjId === projectId) {
+      const convSpaceId = (activeConversation as { spaceId?: string | null }).spaceId;
+      if (!convSpaceId || convSpaceId === projectId) {
         return activeConversation;
       }
     }
     if (activeConversationId) {
       const matchedChannel = projectChannels.find(
-        (c) => c.id === activeConversationId && (!c.projectId || c.projectId === projectId),
+        (c) => c.id === activeConversationId && (!c.spaceId || c.spaceId === projectId),
       );
       if (matchedChannel) return matchedChannel;
     }
@@ -105,7 +105,7 @@ export function ProjectChatPage() {
     }
   }, [currentConversation, projectId, activeConversationId, setActiveConversation]);
 
-  const backToProjectHref = `/projects/${projectId}/work-items`;
+  const backToProjectHref = `/spaces/${projectId}/work-items`;
 
   return (
     <div className="flex-1 flex min-h-0 flex-col h-full bg-background overflow-hidden select-none">

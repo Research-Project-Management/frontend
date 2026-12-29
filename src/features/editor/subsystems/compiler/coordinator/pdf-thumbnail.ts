@@ -65,7 +65,7 @@ export function buildCompileRequestPayload(params: {
     }
 
     return {
-      spaceId: projectId || pageId || undefined,
+      spaceId: projectId || undefined,
       pageId: pageId || undefined,
       mainFile: mainFile || undefined,
       files: Object.keys(overlayFiles).length > 0 ? overlayFiles : undefined,

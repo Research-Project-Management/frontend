@@ -4,8 +4,7 @@
  * GoF Facade + Virtual Single-Flight Proxy (`coalesce`) for Backend `TokenController`.
  */
 
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
-import { PAGES_API_BASE } from './base';
+import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 
 export interface GitToken {
   id: string;
@@ -77,24 +76,18 @@ export const gitApi = {
     const pid = opts?.pageId?.trim();
     const qs = pid && pid !== sid ? `?pageId=${encodeURIComponent(pid)}` : '';
     return coalesce(`repo:${sid}:${pid ?? ''}`, () =>
-      apiGet<GitRepoInfo>(
-        `${PAGES_API_BASE}/spaces/${encodeURIComponent(sid)}/git${qs}`,
-      ),
+      contractGetPath('/api/v1/spaces/{spaceId}/pages/git', { spaceId: sid } as never, { params: pid && pid !== sid ? { pageId: pid } : undefined }) as Promise<GitRepoInfo>,
     );
   },
 
   createToken: (label?: string): Promise<CreatedGitToken> => {
     const clean = label?.trim();
-    return apiPost<CreatedGitToken>(`${PAGES_API_BASE}/git/tokens`, {
-      ...(clean ? { label: clean.slice(0, 100) } : {}),
-    });
+    return contractPostPath('/api/v1/git/tokens', {}, { ...(clean ? { label: clean.slice(0, 100) } : {}) } as never) as Promise<CreatedGitToken>;
   },
 
   revokeToken: (tokenId: string): Promise<{ success: boolean }> =>
-    apiDelete<{ success: boolean }>(
-      `${PAGES_API_BASE}/git/tokens/${encodeURIComponent(tokenId)}`,
-    ),
+    contractDeletePath('/api/v1/git/tokens/{tokenId}', { tokenId } as never) as Promise<{ success: boolean }>,
 
   importGithubRepo: (dto: ImportGithubRepoInput): Promise<ImportGithubRepoResult> =>
-    apiPost<ImportGithubRepoResult>('/api/v1/integrations/github/pages/import', dto),
+    contractPostPath('/api/v1/integrations/github/pages/import', {}, dto as never) as Promise<ImportGithubRepoResult>,
 };

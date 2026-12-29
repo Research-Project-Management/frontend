@@ -2,7 +2,7 @@
  * zip-import.ts
  *
  * O(1) 4-byte PKZIP magic-header pre-flight check + authoritative server-side ZIP import
- * (`POST /api/v1/pages/spaces/:spaceId/import/zip`).
+ * (`POST /api/v1/spaces/:spaceId/pages/import/zip`).
  */
 
 import { exportDocs } from '../pages/export.client';
@@ -144,7 +144,7 @@ export async function importZip({
       const cleanupId = createdNewSpaceId;
       await ProjectService.permanentDelete(cleanupId)
         .catch(() => ProjectService.delete(cleanupId))
-        .catch((_cleanupErr) => {
+        .catch((_cleanupErr: unknown) => {
           // Best-effort orphan space cleanup on failed import
         });
     }

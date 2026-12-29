@@ -35,7 +35,7 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 z-50 w-full border-b border-border transition-colors duration-150 ${
         isScrolled
-          ? 'bg-card/85 backdrop-blur-md'
+          ? 'bg-background/90 backdrop-blur-md'
           : 'bg-background/80 backdrop-blur-sm'
       }`}
       aria-label='Main navigation'

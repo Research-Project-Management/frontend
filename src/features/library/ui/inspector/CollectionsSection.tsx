@@ -82,7 +82,7 @@ function CollectionPickerContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreatingQuick, setIsCreatingQuick] = useState(false);
 
-  const effectiveSpaceId = spaceId || item?.projectId || "user";
+  const effectiveSpaceId = spaceId || "user";
   const internalManager = useItemCollectionsManager(
     item,
     effectiveSpaceId,
@@ -367,7 +367,7 @@ interface CollectionsSectionProps {
 
 export default function CollectionsSection(props: CollectionsSectionProps) {
   const { item, spaceId, hideHeader = false, canEdit = true, onUpdateItem } = props;
-  const effectiveSpaceId = spaceId || item?.projectId || "user";
+  const effectiveSpaceId = spaceId || "user";
   const manager = useItemCollectionsManager(
     item,
     effectiveSpaceId,
@@ -411,7 +411,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
   const handleLibraryScopeNavigation = () => {
     if (isProject && matchedProject) {
       useSpaceStore.getState().setProjectSpace({
-        id: matchedProject.id,
+        spaceId: getStringField(matchedProject, "spaceId") || matchedProject.id,
         name: matchedProject.name || "",
       });
     } else if (!isProject) {
@@ -422,7 +422,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
   // List of assigned collection objects with resolved names and paths
   const assignedCollections = useMemo(() => {
     const list: Array<{ id: string; name: string; path: string }> = [];
-    assignedCollectionIdsSet.forEach((colId) => {
+    (Array.from(assignedCollectionIdsSet) as string[]).forEach((colId) => {
       const col = colMap.get(colId);
       const name = col?.name || "Collection";
       const path =

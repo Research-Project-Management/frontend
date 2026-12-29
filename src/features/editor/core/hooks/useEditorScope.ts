@@ -22,11 +22,11 @@ import { isPersonalSpaceRoute } from '@/features/shell/lib/space-routing';
 export type { ResolvedEditorScope, EditorScopeOverrides };
 
 export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditorScope {
-  const params = useParams<{ projectId?: string; pageId?: string }>();
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const fileParam = searchParams.get('file');
-  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.projectId;
+  const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.spaceId;
   const { user } = useAuth();
 
   const storeSlice = usePageStore(
@@ -46,7 +46,7 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
       resolveEditorScopeFromState(storeSlice, {
         spaceKind: isPersonalRoute ? 'personal' : overrides?.spaceKind,
         spaceId: isPersonalRoute ? user?.id : overrides?.spaceId,
-        projectId: isPersonalRoute ? undefined : overrides?.projectId ?? params?.projectId,
+        projectId: isPersonalRoute ? undefined : overrides?.projectId ?? params?.spaceId,
         pageId: overrides?.pageId ?? params?.pageId,
         fileId: overrides?.fileId ?? fileParam,
       }),
@@ -59,7 +59,7 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
       overrides?.projectId,
       overrides?.pageId,
       overrides?.fileId,
-      params?.projectId,
+      params?.spaceId,
       params?.pageId,
       fileParam,
     ],

@@ -26,10 +26,6 @@ interface LogRunEnvFieldsProps {
   onDeviceChange: (val: string) => void;
   benchmarkName?: string;
   onBenchmarkNameChange?: (val: string) => void;
-  gitBranch: string;
-  onGitBranchChange: (val: string) => void;
-  gitCommit: string;
-  onGitCommitChange: (val: string) => void;
 }
 
 export function LogRunEnvFields({
@@ -43,11 +39,12 @@ export function LogRunEnvFields({
   onDeviceChange,
   benchmarkName = '',
   onBenchmarkNameChange,
-  gitBranch,
-  onGitBranchChange,
-  gitCommit,
-  onGitCommitChange,
 }: LogRunEnvFieldsProps) {
+  const trimPastedValue = (onChange: (value: string) => void) => (event: React.ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    onChange(event.clipboardData.getData('text').trim());
+  };
+
   return (
     <>
       {(groupSweeps.length > 0 || protocols.length > 0) && (
@@ -118,7 +115,7 @@ export function LogRunEnvFields({
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5 min-w-0">
           <Label htmlFor="log-run-device" className="text-12 font-medium text-foreground">
             Device
@@ -127,6 +124,7 @@ export function LogRunEnvFields({
             id="log-run-device"
             value={device}
             onChange={(e) => onDeviceChange(e.target.value)}
+            onPaste={trimPastedValue(onDeviceChange)}
             placeholder="RTX 4090"
             className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
@@ -140,36 +138,12 @@ export function LogRunEnvFields({
             id="log-run-benchmark"
             value={benchmarkName}
             onChange={(e) => onBenchmarkNameChange?.(e.target.value)}
+            onPaste={trimPastedValue((value) => onBenchmarkNameChange?.(value))}
             placeholder="imagenet1k"
             className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
 
-        <div className="space-y-1.5 min-w-0">
-          <Label htmlFor="log-run-branch" className="text-12 font-medium text-foreground">
-            Git Branch
-          </Label>
-          <Input
-            id="log-run-branch"
-            value={gitBranch}
-            onChange={(e) => onGitBranchChange(e.target.value)}
-            placeholder="main"
-            className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-          />
-        </div>
-
-        <div className="space-y-1.5 min-w-0">
-          <Label htmlFor="log-run-commit" className="text-12 font-medium text-foreground">
-            Git Commit
-          </Label>
-          <Input
-            id="log-run-commit"
-            value={gitCommit}
-            onChange={(e) => onGitCommitChange(e.target.value)}
-            placeholder="a1b2c3d"
-            className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-          />
-        </div>
       </div>
     </>
   );

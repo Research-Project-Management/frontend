@@ -1,4 +1,5 @@
-import { apiGet, apiPost, apiRawFetch, hasAuthToken } from '@/shared/lib/api';
+import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { apiRawFetch, hasAuthToken } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
 import type { AiStreamEvent } from '../types/event';
 import {
@@ -396,11 +397,8 @@ export class FluxHttpTransport implements AiTransportPort {
   async cancel(chatId: string, spaceId?: string | null): Promise<void> {
     if (!chatId) return;
     const cleanSpaceId = normalizeSpaceId(spaceId);
-    const qs = cleanSpaceId
-      ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
-      : '';
     try {
-      await apiPost(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/cancel${qs}`, {});
+      await contractPostPath('/api/v1/ai/chat/{chatId}/cancel', { chatId } as never, undefined, { params: { spaceId: cleanSpaceId } });
     } catch (err) {
       logger.debug('[FluxHttpTransport] Cooperative cancel failed', {
         chatId,
@@ -420,13 +418,7 @@ export class FluxHttpTransport implements AiTransportPort {
     results: TurnRevertItemResult[];
   }> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
-    const qs = cleanSpaceId
-      ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
-      : '';
-    return apiPost(
-      `/api/v1/ai/turns/${encodeURIComponent(traceId)}/revert${qs}`,
-      entityIds?.length ? { entityIds } : {},
-    );
+    return contractPostPath('/api/v1/ai/turns/{traceId}/revert', { traceId } as never, (entityIds?.length ? { entityIds } : {}) as never, { params: { spaceId: cleanSpaceId } }) as Promise<{ trace_id: string; space_id: string; reverted_count: number; results: TurnRevertItemResult[] }>;
   }
 
   async listCheckpoints(
@@ -447,13 +439,7 @@ export class FluxHttpTransport implements AiTransportPort {
     }>;
   }> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
-    const params = new URLSearchParams();
-    if (cleanSpaceId) params.set('spaceId', cleanSpaceId);
-    if (limit !== undefined) params.set('limit', String(limit));
-    const qs = params.toString() ? `?${params.toString()}` : '';
-    return apiGet(
-      `/api/v1/ai/chat/${encodeURIComponent(chatId)}/checkpoints${qs}`,
-    );
+    return contractGetPath('/api/v1/ai/chat/{chatId}/checkpoints', { chatId } as never, { params: { spaceId: cleanSpaceId, limit } }) as Promise<{ chat_id: string; space_id: string; checkpoints: Array<{ checkpoint_id: string; parent_checkpoint_id?: string | null; created_at?: string | null; step?: number | null; message_count: number; route?: string | null; preview: string }> }>;
   }
 
   async rewindThread(
@@ -471,16 +457,10 @@ export class FluxHttpTransport implements AiTransportPort {
     revert_results: TurnRevertItemResult[];
   }> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
-    const qs = cleanSpaceId
-      ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
-      : '';
-    return apiPost(
-      `/api/v1/ai/chat/${encodeURIComponent(chatId)}/rewind${qs}`,
-      {
+    return contractPostPath('/api/v1/ai/chat/{chatId}/rewind', { chatId } as never, {
         checkpointId,
         ...(revertTraceIds?.length ? { revertTraceIds } : {}),
-      },
-    );
+      } as never, { params: { spaceId: cleanSpaceId } }) as Promise<{ chat_id: string; space_id: string; target_checkpoint_id: string; new_checkpoint_id: string; message_count: number; reverted_count: number; revert_results: TurnRevertItemResult[] }>;
   }
 
   async getThreadState(
@@ -488,15 +468,14 @@ export class FluxHttpTransport implements AiTransportPort {
     spaceId?: string | null,
   ): Promise<ThreadRunState> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
-    const qs = cleanSpaceId ? `?spaceId=${encodeURIComponent(cleanSpaceId)}` : '';
-    const raw = await apiGet<{
+    const raw = await contractGetPath('/api/v1/ai/chat/{chatId}/state', { chatId } as never, { params: { spaceId: cleanSpaceId } }) as {
       chat_id: string;
       space_id: string;
       exists: boolean;
       status: 'empty' | 'idle' | 'running' | 'interrupted';
       active_run_id?: string | null;
       last_seq?: number;
-    }>(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/state${qs}`);
+    };
     return {
       chatId: raw.chat_id,
       spaceId: raw.space_id,
@@ -547,7 +526,7 @@ export class FluxHttpTransport implements AiTransportPort {
   }
 
   async listModels(): Promise<AiModelInfo[]> {
-    const res = await apiGet<{ models?: AiModelInfo[] }>('/api/v1/ai/models');
+    const res = await contractGetPath('/api/v1/ai/models', {}) as { models?: AiModelInfo[] };
     const models = Array.isArray(res.models) ? res.models : [];
     if (models.length > 0) {
       const current = getStoredModelId();
@@ -559,7 +538,7 @@ export class FluxHttpTransport implements AiTransportPort {
   }
 
   async getUserSettings(): Promise<UserAiSettingsEnvelope> {
-    return apiGet<UserAiSettingsEnvelope>('/api/v1/users/settings');
+    return contractGetPath('/api/v1/users/settings', {}) as Promise<UserAiSettingsEnvelope>;
   }
 }
 

@@ -31,30 +31,30 @@ interface SendMessageOptimisticContext {
 }
 
 export const CHAT_QUERY_KEYS = {
-  conversations: ['chat-conversations'] as const,
-  projectChannels: (projectId: string | null) => ['chat-project-channels', projectId] as const,
+  conversations: (spaceId?: string | null) => ['chat-conversations', spaceId ?? null] as const,
+  projectChannels: (spaceId: string | null) => ['chat-project-channels', spaceId] as const,
   messages: (convId: string | null) => ['chat-messages', convId] as const,
   friends: ['chat-friends'] as const,
   friendRequests: ['chat-friend-requests'] as const,
 };
 
-export function useConversations() {
+export function useConversations(spaceId?: string | null) {
   return useQuery({
-    queryKey: CHAT_QUERY_KEYS.conversations,
-    queryFn: () => chatService.getConversations(),
+    queryKey: CHAT_QUERY_KEYS.conversations(spaceId),
+    queryFn: () => chatService.getConversations(spaceId),
     staleTime: 1000 * 60 * 2, // 2 minutes (real-time updates arrive via WebSocket)
     refetchOnWindowFocus: false,
   });
 }
 
-export function useProjectChannels(projectId: string | null) {
+export function useSpaceChannels(spaceId: string | null) {
   return useQuery({
-    queryKey: CHAT_QUERY_KEYS.projectChannels(projectId),
+    queryKey: CHAT_QUERY_KEYS.projectChannels(spaceId),
     queryFn: async () => {
-      if (!projectId) return [];
-      return chatService.getProjectChannels(projectId);
+      if (!spaceId) return [];
+      return chatService.getProjectChannels(spaceId);
     },
-    enabled: Boolean(projectId),
+    enabled: Boolean(spaceId),
     staleTime: 1000 * 60,
   });
 }
@@ -91,8 +91,8 @@ export function useFriendRequests() {
   });
 }
 
-export function useChatBadgeCounts() {
-  const { data: conversations } = useConversations();
+export function useChatBadgeCounts(spaceId?: string | null) {
+  const { data: conversations } = useConversations(spaceId);
   const { data: friendRequests } = useFriendRequests();
 
   const totalUnreadMessages = useMemo(() => {
@@ -236,7 +236,7 @@ export function useSendMessage(
           };
         },
       );
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
       queryClient.invalidateQueries({ queryKey: ['chat-project-channels'] });
     },
   });
@@ -271,16 +271,16 @@ export function useCreateChannel() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
-      projectId,
+      spaceId,
       name,
       topic,
     }: {
-      projectId: string;
+      spaceId: string;
       name: string;
       topic?: string;
-    }) => chatService.createProjectChannel(projectId, { name, topic }),
+    }) => chatService.createProjectChannel(spaceId, { name, topic }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
     },
   });
 }
@@ -291,7 +291,7 @@ export function useCreateGroup() {
     mutationFn: (dto: { name: string; avatar?: string; memberIds?: string[] }) =>
       chatService.createGroupConversation(dto),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
     },
   });
 }
@@ -302,7 +302,7 @@ export function useCreateDirect() {
     mutationFn: (targetUserId: string) =>
       chatService.createDirectConversation(targetUserId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
     },
   });
 }

@@ -1,4 +1,4 @@
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 import type { ProjectActivityFeedResponse } from '@/features/projects/project-id/overview/types/overview.types';
 
 export interface ProjectActivityFilters {
@@ -40,8 +40,9 @@ export const ProjectActivityService = {
     if (filters.from) params.from = filters.from;
     if (filters.to) params.to = filters.to;
 
-    return apiGet<ProjectActivityFeedResponse>(
-      `/api/v1/spaces/${projectId}/activities`,
+    return contractGetPath<'/api/v1/spaces/{spaceId}/activities', ProjectActivityFeedResponse>(
+      '/api/v1/spaces/{spaceId}/activities',
+      { spaceId: projectId },
       { params, signal },
     );
   },

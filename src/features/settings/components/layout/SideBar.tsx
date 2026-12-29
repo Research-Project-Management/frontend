@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ArrowLeft, User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks, CircleDot } from 'lucide-react';
+import { ArrowLeft, User, SlidersHorizontal, Sparkles, Lock, Tag, Blocks, CircleDot } from 'lucide-react';
 import React from 'react';
 import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
@@ -29,18 +29,33 @@ export function SideBar() {
       ? candidateReturnUrl
       : '';
 
-  const backLabel = safeReturnUrl.startsWith('/projects/')
+  const backLabel = safeReturnUrl.startsWith('/spaces/')
     ? `Back to ${activeSpace.type === 'project' && activeSpace.spaceName ? activeSpace.spaceName : 'project'}`
     : 'Back to Personal';
 
-  const navItems: NavItem[] = [
-    { label: 'Profile', icon: User, to: '/settings' },
-    { label: 'Preferences', icon: SlidersHorizontal, to: '/settings/preferences' },
-    { label: 'Security', icon: Lock, to: '/settings/security' },
-    { label: 'States', icon: CircleDot, to: '/settings/states' },
-    { label: 'Labels', icon: Tag, to: '/settings/labels' },
-    { label: 'AI Assistant', icon: KeyRound, to: '/settings/ai' },
-    { label: 'Integrations', icon: Blocks, to: '/settings/integrations' },
+  const navSections: Array<{ title: string; items: NavItem[] }> = [
+    {
+      title: 'Account',
+      items: [
+        { label: 'Profile', icon: User, to: '/settings' },
+        { label: 'Preferences', icon: SlidersHorizontal, to: '/settings/preferences' },
+        { label: 'Security', icon: Lock, to: '/settings/security' },
+      ],
+    },
+    {
+      title: 'Workspace',
+      items: [
+        { label: 'States', icon: CircleDot, to: '/settings/states' },
+        { label: 'Labels', icon: Tag, to: '/settings/labels' },
+      ],
+    },
+    {
+      title: 'Connections',
+      items: [
+        { label: 'AI Assistant', icon: Sparkles, to: '/settings/ai' },
+        { label: 'Integrations', icon: Blocks, to: '/settings/integrations' },
+      ],
+    },
   ];
 
   const renderItem = (item: NavItem) => {
@@ -103,7 +118,20 @@ export function SideBar() {
               <span className="min-w-0 truncate tracking-tight">{backLabel}</span>
             </Link>
           )}
-          {navItems.map(renderItem)}
+          {navSections.map((section, idx) => (
+            <div
+              key={section.title}
+              className={cn(
+                'flex flex-col gap-0.5 max-lg:flex-row max-lg:gap-2',
+                idx > 0 && 'lg:mt-4',
+              )}
+            >
+              <span className="px-2.5 pb-1 text-12 font-medium text-foreground max-lg:hidden">
+                {section.title}
+              </span>
+              {section.items.map(renderItem)}
+            </div>
+          ))}
         </nav>
       </div>
     </aside>

@@ -49,7 +49,7 @@ export function usePagesSpace(
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const params = useParams<{ projectId?: string }>();
+  const params = useParams<{ spaceId?: string }>();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isTablet = useIsTablet();
   const onOpenCreateRef = useRef(options?.onOpenCreate);
@@ -57,7 +57,7 @@ export function usePagesSpace(
     onOpenCreateRef.current = options?.onOpenCreate;
   }, [options?.onOpenCreate]);
 
-  const routeOrPropSpaceId = propSpaceId || params?.projectId || '';
+  const routeOrPropSpaceId = propSpaceId || params?.spaceId || '';
   const isProjectMode = Boolean(routeOrPropSpaceId);
 
   const rawView = searchParams.get('view');
@@ -91,9 +91,9 @@ export function usePagesSpace(
 
   const spaceId = useMemo(() => {
     if (propSpaceId) return propSpaceId;
-    if (params?.projectId) return params.projectId;
+    if (params?.spaceId) return params.spaceId;
     return '';
-  }, [propSpaceId, params?.projectId]);
+  }, [propSpaceId, params?.spaceId]);
 
   useEffect(() => {
     return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {

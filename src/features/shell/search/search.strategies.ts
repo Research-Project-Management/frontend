@@ -31,6 +31,7 @@ interface IndexedPageEntry {
 
 interface IndexedProjectEntry {
   readonly id: string;
+  readonly spaceId: string;
   readonly name: string;
   readonly nameLower: string;
   readonly identifier?: string;
@@ -82,7 +83,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
           category: 'work-items',
           title,
           badge: identifier,
-          href: `/projects/${targetSpaceId}/work-items?itemId=${encodeURIComponent(identifier || item.id)}`,
+          href: `/spaces/${targetSpaceId}/work-items?itemId=${encodeURIComponent(identifier || item.id)}`,
           score: computeMatchScore(ctx.queryLower, title, identifier),
         });
       }
@@ -111,7 +112,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
         continue;
       }
       const href = item.projectId
-        ? `/projects/${item.projectId}/work-items?itemId=${encodeURIComponent(item.identifier || item.id)}`
+        ? `/spaces/${item.projectId}/work-items?itemId=${encodeURIComponent(item.identifier || item.id)}`
         : '/your-work';
       matched.push({
         id: item.id,
@@ -205,6 +206,11 @@ const ProjectSearchStrategy: SearchProviderStrategy = {
         const identifier = proj.identifier || undefined;
         entries.push({
           id: proj.id,
+          // Project.id is the CRUD identity. A search result must never turn
+          // it into an AI/workspace scope when the canonical Space is absent.
+          // ProjectSchema makes spaceId required, so malformed responses are
+          // rejected by the contract parser before this strategy runs.
+          spaceId: proj.spaceId,
           name,
           nameLower: name.toLowerCase(),
           identifier,
@@ -225,10 +231,10 @@ const ProjectSearchStrategy: SearchProviderStrategy = {
         category: 'projects',
         title: proj.name,
         badge: proj.identifier,
-        href: `/projects/${proj.id}/overview`,
+        href: `/spaces/${proj.id}/overview`,
         score: computeMatchScore(ctx.queryLower, proj.name, proj.identifier),
         spaceSwitch: {
-          id: proj.id,
+          spaceId: proj.spaceId,
           name: proj.name,
           avatar: proj.avatar,
         },

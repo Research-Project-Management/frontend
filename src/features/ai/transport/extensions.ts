@@ -1,4 +1,4 @@
-import { apiGet } from '@/shared/lib/api';
+import { contractGetPath } from '@/shared/lib/contract-api';
 
 export interface SlashCommandInfo {
   name: string;
@@ -7,6 +7,6 @@ export interface SlashCommandInfo {
 }
 
 export async function listCommands(): Promise<SlashCommandInfo[]> {
-  const res = await apiGet<{ commands?: SlashCommandInfo[] }>('/api/v1/ai/commands');
+  const res = await contractGetPath('/api/v1/ai/commands', {}) as { commands?: SlashCommandInfo[] };
   return Array.isArray(res.commands) ? res.commands : [];
 }

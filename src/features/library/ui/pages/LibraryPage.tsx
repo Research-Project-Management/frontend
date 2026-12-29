@@ -118,7 +118,7 @@ export function LibraryPage({
 }: LibraryPageProps) {
   const router = useRouter();
   const nav = useLibraryNavigation();
-  const params = useParams<{ collectionId?: string; projectId?: string; feedId?: string }>();
+  const params = useParams<{ collectionId?: string; spaceId?: string; feedId?: string }>();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -165,7 +165,7 @@ export function LibraryPage({
   React.useEffect(() => {
     if (
       isProject &&
-      !params?.projectId &&
+      !params?.spaceId &&
       !isLoadingProjects &&
       !isProjectsError &&
       Array.isArray(projects)
@@ -174,7 +174,7 @@ export function LibraryPage({
     }
   }, [
     isProject,
-    params?.projectId,
+    params?.spaceId,
     isLoadingProjects,
     isProjectsError,
     projects,
@@ -183,7 +183,6 @@ export function LibraryPage({
 
   const effectiveSpaceId =
     propSpaceId ||
-    params?.projectId ||
     activeSpaceId;
 
   const { queryClient, invalidateScopeItemsAndCounts, resolveCachedItem } =
@@ -817,7 +816,7 @@ export function LibraryPage({
             )
           ) : null
         ) : effectiveView === 'feed' ? (
-          isInspectorOpen ? (
+          isInspectorOpen && selectedFeedEntry ? (
             isTablet ? (
               isMounted && typeof document !== 'undefined' ? (
                 createPortal(

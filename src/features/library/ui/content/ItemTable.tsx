@@ -289,17 +289,14 @@ export const ItemTable = React.memo(function ItemTable({
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("q")
           : null;
-      const targetItem = itemsById.get(itemId);
-      const effectiveProjectId =
-        targetItem?.projectId ||
-        (isProjectSpace ? activeSpaceId : null);
+      const effectiveProjectId = isProjectSpace ? activeSpaceId : null;
 
       return buildReaderPaperUrl(itemId, {
         spaceId: effectiveProjectId,
         query: currentQuery,
       });
     },
-    [activeSpaceId, isProjectSpace, itemsById],
+    [activeSpaceId, isProjectSpace],
   );
 
   const handleOpenItem = useCallback(

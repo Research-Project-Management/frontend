@@ -52,13 +52,15 @@ export function ProjectInvitesModal({
     }
     if (!res) return;
     onOpenChange(false);
-    if (res.projectId) {
+    if (res.projectId && res.spaceId) {
       useSpaceStore.getState().setProjectSpace({
-        id: res.projectId,
+        spaceId: res.spaceId,
         name: inv.project?.name || 'Project',
         avatar: inv.project?.avatar ?? null,
       });
-      router.push(`/projects/${encodeURIComponent(res.projectId)}/overview`);
+    }
+    if (res.projectId) {
+      router.push(`/spaces/${encodeURIComponent(res.projectId)}/overview`);
     }
   };
 

@@ -9,7 +9,7 @@ const INITIAL_CHAT_TRANSIENT_STATE = {
   replyingToMessage: null as ChatMessage | null,
   typingUsers: {} as Record<string, string[]>,
   isCreateChannelModalOpen: false,
-  selectedProjectIdForChannel: null as string | null,
+  selectedSpaceIdForChannel: null as string | null,
   isCreateGroupModalOpen: false,
   isFriendManagerModalOpen: false,
 };
@@ -37,7 +37,7 @@ interface ChatStore {
 
   // Modals state
   isCreateChannelModalOpen: boolean;
-  selectedProjectIdForChannel: string | null;
+  selectedSpaceIdForChannel: string | null;
   isCreateGroupModalOpen: boolean;
   isFriendManagerModalOpen: boolean;
   toggleSidebar: () => void;
@@ -52,7 +52,7 @@ interface ChatStore {
 
   setTypingUser: (conversationId: string, userName: string, isTyping: boolean) => void;
 
-  openCreateChannelModal: (projectId: string) => void;
+  openCreateChannelModal: (spaceId: string) => void;
   closeCreateChannelModal: () => void;
   openCreateGroupModal: () => void;
   closeCreateGroupModal: () => void;
@@ -103,16 +103,16 @@ export const useChatStore = create<ChatStore>((set) => ({
       };
     }),
 
-  openCreateChannelModal: (projectId) =>
+  openCreateChannelModal: (spaceId) =>
     set({
       isCreateChannelModalOpen: true,
-      selectedProjectIdForChannel: projectId,
+      selectedSpaceIdForChannel: spaceId,
     }),
 
   closeCreateChannelModal: () =>
     set({
       isCreateChannelModalOpen: false,
-      selectedProjectIdForChannel: null,
+      selectedSpaceIdForChannel: null,
     }),
 
   openCreateGroupModal: () => set({ isCreateGroupModalOpen: true }),

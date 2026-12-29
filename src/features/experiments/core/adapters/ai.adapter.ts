@@ -33,7 +33,7 @@ export function buildLibraryPaperHref(
 }
 
 export function buildWorkItemHref(spaceId: string, itemKey: string): string {
-  return `/projects/${encodeURIComponent(spaceId)}/work-items?itemId=${encodeURIComponent(itemKey)}`;
+  return `/spaces/${encodeURIComponent(spaceId)}/work-items?itemId=${encodeURIComponent(itemKey)}`;
 }
 
 export function buildExperimentPageHref(
@@ -45,7 +45,7 @@ export function buildExperimentPageHref(
   const cleanPageId = encodeURIComponent(pageId.trim());
   const basePath =
     isProject && spaceId
-      ? `/projects/${encodeURIComponent(spaceId)}/pages/${cleanPageId}`
+      ? `/spaces/${encodeURIComponent(spaceId)}/pages/${cleanPageId}`
       : `/pages/${cleanPageId}`;
   const cleanFileId = fileId?.trim();
   return cleanFileId ? `${basePath}?file=${encodeURIComponent(cleanFileId)}` : basePath;

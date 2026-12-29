@@ -1,8 +1,14 @@
 'use client';
 
 import React from 'react';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 
 import { Button } from '@/shared/components/ui/button';
 interface InspectorSectionProps {
@@ -12,6 +18,8 @@ interface InspectorSectionProps {
   onToggle: () => void;
   onAdd?: () => void;
   addLabel?: string;
+  onEdit?: () => void;
+  editLabel?: string;
   actionSlot?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -23,6 +31,8 @@ export function InspectorSection({
   onToggle,
   onAdd,
   addLabel,
+  onEdit,
+  editLabel = 'Edit',
   actionSlot,
   children,
 }: InspectorSectionProps) {
@@ -32,7 +42,6 @@ export function InspectorSection({
       className="border-b border-border last:border-b-0 w-full"
     >
       <div
-        onClick={onToggle}
         className="flex items-center justify-between px-3 h-9 box-border select-none w-full cursor-pointer"
       >
         <Button variant="ghost"
@@ -56,25 +65,39 @@ export function InspectorSection({
           onClick={(e) => e.stopPropagation()}
         >
           {actionSlot}
-          {onAdd && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-xs"
+          {(onAdd || onEdit) && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAdd();
-                  }}
-                  aria-label={addLabel ?? `Add ${title.toLowerCase()}`}
-                  className="relative size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden p-0"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`${title} actions`}
+                  className="relative size-6 rounded-md p-0 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
                 >
-                  <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                  <MoreHorizontal className="size-4 shrink-0" strokeWidth={1.75} />
                 </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                {addLabel ?? `Add ${title.toLowerCase()}`}
-              </TooltipContent>
-            </Tooltip>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={4} className="min-w-40">
+                {onEdit && (
+                  <DropdownMenuItem onSelect={onEdit}>
+                    {editLabel === 'Done editing' ? (
+                      <Check className="size-3.5" strokeWidth={1.75} />
+                    ) : (
+                      <Pencil className="size-3.5" strokeWidth={1.75} />
+                    )}
+                    {editLabel}
+                  </DropdownMenuItem>
+                )}
+                {onAdd && (
+                  <DropdownMenuItem onSelect={onAdd}>
+                    <Plus className="size-3.5" strokeWidth={1.75} />
+                    {addLabel ?? `Add ${title.toLowerCase()}`}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
 
           <Tooltip>

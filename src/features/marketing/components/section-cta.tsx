@@ -16,7 +16,7 @@ export function SectionCta() {
         {isAuthenticated ? 'Open app' : 'Get started'}
       </Link>
       <a
-        href='https://github.com/Research-Project-TDTU'
+        href='https://github.com/Research-Project-Management'
         target='_blank'
         rel='noopener noreferrer'
         aria-label='View Flux on GitHub (opens in new tab)'

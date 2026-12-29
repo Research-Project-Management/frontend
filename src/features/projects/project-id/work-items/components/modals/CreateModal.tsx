@@ -71,8 +71,8 @@ export function CreateModal({
   onSubmit,
   isSubmitting = false,
 }: CreateModalProps) {
-  const { projectId: routeProjectId } = useParams() as {
-    projectId?: string;
+  const { spaceId: routeProjectId } = useParams() as {
+    spaceId?: string;
   };
 
   const defaultProjectId =

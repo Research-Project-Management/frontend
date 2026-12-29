@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RESEARCH_DOMAIN_IDS } from '../../../shell/types/research.types';
+import { RESEARCH_DOMAIN_IDS } from '../../../../projects/shell/types/research.types';
 
 export const projectGeneralSchema = z.object({
   name: z.string().min(1, 'Project name is required').trim(),

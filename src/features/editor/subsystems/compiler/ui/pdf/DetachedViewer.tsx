@@ -31,10 +31,10 @@ function isSyncTeXMap(
 }
 
 export function DetachedPdfViewer() {
-  const params = useParams<{ projectId?: string; pageId?: string }>();
+  const params = useParams<{ spaceId?: string; pageId?: string }>();
   const searchParams = useSearchParams();
   const targetId =
-    searchParams?.get('pageId') || params?.pageId || params?.projectId || '';
+    searchParams?.get('pageId') || params?.pageId || params?.spaceId || '';
 
   useEffect(() => {
     useWorkspaceStore.getState().setPdfDetached(true);

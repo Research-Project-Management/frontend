@@ -28,8 +28,8 @@ import type { ThroughputRange } from '../types/analytics.types';
 const REPORT_DAY_OPTIONS = [7, 14, 30, 90] as const;
 
 export function ProjectAnalyticsPage() {
-  const params = useParams<{ projectId?: string }>();
-  const projectId = params?.projectId ?? '';
+  const params = useParams<{ spaceId?: string }>();
+  const projectId = params?.spaceId ?? '';
   const [range, setRange] = useState<ThroughputRange>('30d');
   const [milestoneId, setMilestoneId] = useState<string | null>(null);
   const [reportDays, setReportDays] = useState<number>(7);

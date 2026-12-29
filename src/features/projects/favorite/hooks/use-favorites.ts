@@ -187,9 +187,5 @@ export function useFavorites(): UseFavoritesReturn {
   return {
     state,
     actions,
-    favoriteIds,
-    toggleFavorite,
-    isFavorite,
-    isPending: toggleFavoriteMutation.isPending,
   };
 }

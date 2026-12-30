@@ -29,7 +29,6 @@ type WrappedSavedSearchPreviewArgs = {
   sortOrder?: 'asc' | 'desc';
   scopeOptions?: SavedSearchScopeOptions;
   spaceId?: string;
-  targetScope?: string;
 };
 
 function isWrappedSavedSearchPreviewArgs(
@@ -61,7 +60,7 @@ export function useSavedSearches(
 
   const createMutation = useMutation({
     mutationFn: async (data: CreateSavedSearchInput) => {
-      const targetScope = normalizeSpaceId(data.targetScope || data.scope || effectiveSpaceId);
+      const targetScope = normalizeSpaceId(data.spaceId || effectiveSpaceId);
       const created = await SavedSearchesService.create(targetScope, data);
       return { created, targetScope };
     },
@@ -70,7 +69,7 @@ export function useSavedSearches(
       if (targetScope !== effectiveSpaceId) {
         invalidateSavedSearches(queryClient, effectiveSpaceId);
       }
-      const varScope = variables.targetScope ? normalizeSpaceId(variables.targetScope) : undefined;
+      const varScope = variables.spaceId ? normalizeSpaceId(variables.spaceId) : undefined;
       if (varScope && varScope !== effectiveSpaceId && varScope !== targetScope) {
         invalidateSavedSearches(queryClient, varScope);
       }
@@ -95,7 +94,7 @@ export function useSavedSearches(
       sourceSpaceId?: string;
     }) => {
       const requestSpaceId = normalizeSpaceId(sourceSpaceId || effectiveSpaceId);
-      const targetScope = normalizeSpaceId(data.targetScope || data.scope || requestSpaceId);
+      const targetScope = normalizeSpaceId(data.spaceId || requestSpaceId);
       const updated = await SavedSearchesService.update(requestSpaceId, id, data);
       return { updated, requestSpaceId, targetScope };
     },
@@ -116,7 +115,7 @@ export function useSavedSearches(
           queryKey: savedSearchKeys.byId(targetScope, variables.id),
         });
       }
-      const varTargetScope = variables.data.targetScope || variables.data.scope;
+      const varTargetScope = variables.data.spaceId;
       if (varTargetScope && varTargetScope !== effectiveSpaceId && varTargetScope !== targetScope) {
         invalidateSavedSearches(queryClient, varTargetScope);
         void queryClient.invalidateQueries({
@@ -150,7 +149,7 @@ export function useSavedSearches(
   const previewMutation = useMutation({
     mutationFn: (args: SavedSearchConditionGroup | WrappedSavedSearchPreviewArgs) => {
       if (isWrappedSavedSearchPreviewArgs(args)) {
-        const previewScope = normalizeSpaceId(args.targetScope || args.spaceId || effectiveSpaceId);
+        const previewScope = normalizeSpaceId(args.spaceId || effectiveSpaceId);
         return SavedSearchesService.preview(previewScope, args.conditions, {
           sortBy: args.sortBy,
           sortOrder: args.sortOrder,

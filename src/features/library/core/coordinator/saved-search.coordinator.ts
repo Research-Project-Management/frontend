@@ -50,14 +50,19 @@ function resolveSavedSearchScope(
     !value || ['all', 'trash', 'duplicates', 'unfiled'].includes(value);
 
   if (search) {
-    if (isProjectSpaceId(search.projectId)) {
-      return search.projectId;
+    const legacySearch = search as SavedSearch & {
+      projectId?: string;
+      spaceType?: string;
+      userId?: string;
+      createdById?: string;
+    };
+    if (isProjectSpaceId(legacySearch.projectId)) {
+      return legacySearch.projectId;
     }
-    if (search.spaceType === 'personal') {
+    if (legacySearch.spaceType === 'personal') {
       return getCanonicalSpaceId() ?? '';
     }
-    const creatorId =
-      (search as { createdById?: string }).createdById || search.userId;
+    const creatorId = legacySearch.createdById || legacySearch.userId;
     if (isProjectSpaceId(search.spaceId) && search.spaceId !== creatorId) {
       return search.spaceId;
     }
@@ -258,7 +263,6 @@ export function useSavedSearchBuilder({
         sortOrder,
         scopeOptions: activePreviewValidation.payload.scopeOptions,
         spaceId: targetScope,
-        targetScope,
       })
         .then((res) => {
           if (!cancelled && seq === previewRequestSeqRef.current) {
@@ -383,8 +387,7 @@ export function useSavedSearchBuilder({
         : {}),
       sortBy,
       sortOrder,
-      targetScope,
-      scope: targetScope,
+      spaceId: targetScope,
     };
 
     try {

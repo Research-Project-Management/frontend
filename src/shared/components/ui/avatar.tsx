@@ -52,7 +52,7 @@ const AvatarImage = React.forwardRef<HTMLImageElement, AvatarImageProperties>(
         ref={forwardedReference}
         src={src}
         alt={alt}
-        onError={() => setFailedSrc(src)}
+        onError={() => setFailedSrc(typeof src === 'string' ? src : null)}
         data-slot='avatar-image'
         className={cn('aspect-square size-full object-cover', className)}
         {...remainingProperties}

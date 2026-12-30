@@ -219,7 +219,7 @@ export function LibrarySidebar() {
 
   const handleDuplicateSavedSearch = async (ss: SavedSearch) => {
     const isProjectSearch =
-      Boolean(ss.projectId) ||
+      Boolean((ss as SavedSearch & { projectId?: string }).projectId) ||
       (isInProjectContext && ss.spaceId === projectId);
     const targetCreate =
       isProjectSearch && projectId ? createProjectSavedSearch : createUserSavedSearch;
@@ -414,7 +414,7 @@ export function LibrarySidebar() {
 
   const allCollectionsByScope = useMemo(
     () => ({
-      user: userCollections,
+      personal: userCollections,
       project: projectCollections,
       projectId,
     }),

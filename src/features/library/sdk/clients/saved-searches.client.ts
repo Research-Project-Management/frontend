@@ -10,7 +10,6 @@ import type {
 import {
   libraryClient,
   resolveLibraryUrl,
-  isProjectSpace,
   mapBackendItem,
 } from './http.client';
 
@@ -28,22 +27,19 @@ export const SavedSearchesService = {
     ),
 
   create: (spaceId: string | undefined, data: CreateSavedSearchInput) => {
-    const effectiveSpaceId =
-      (data as { targetScope?: string; scope?: string })?.targetScope ||
-      (data as { scope?: string })?.scope ||
-      spaceId;
-    const { targetScope: _, scope: __, ...payload } = data;
+    const effectiveSpaceId = data.spaceId || spaceId;
+    const { spaceId: _, ...payload } = data;
     return libraryClient.post<SavedSearch>(
       resolveLibraryUrl('catalog', '/saved-searches', effectiveSpaceId),
       {
         ...payload,
-        ...(isProjectSpace(effectiveSpaceId) ? { spaceId: effectiveSpaceId } : {}),
+        spaceId: effectiveSpaceId,
       },
     );
   },
 
   update: (spaceId: string | undefined, id: string, data: UpdateSavedSearchInput) => {
-    const { targetScope: _, scope: __, ...payload } = data;
+    const { spaceId: _, ...payload } = data;
     return libraryClient.patch<SavedSearch>(
       resolveLibraryUrl('catalog', `/saved-searches/${encodeURIComponent(id)}`, spaceId),
       payload,
@@ -68,7 +64,7 @@ export const SavedSearchesService = {
           ...(options?.sortBy ? { sortBy: options.sortBy } : {}),
           ...(options?.sortOrder ? { sortOrder: options.sortOrder } : {}),
           ...(options?.scopeOptions || conditions.scopeOptions ? { scopeOptions: options?.scopeOptions || conditions.scopeOptions } : {}),
-          ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
+          ...(spaceId ? { spaceId } : {}),
         },
       )
       .then((res) => ({

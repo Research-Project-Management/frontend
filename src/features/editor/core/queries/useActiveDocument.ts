@@ -113,6 +113,7 @@ export function useActiveDocument() {
     ...editorBootstrapQuery(queryClient, bootstrapTargetId, {
       fileId: bootstrapFileId,
       isProjectRoute: isProjectOnlyRoute,
+      spaceId: projectId,
     }),
     enabled: Boolean(bootstrapTargetId) && hasBootstrapClient,
   });

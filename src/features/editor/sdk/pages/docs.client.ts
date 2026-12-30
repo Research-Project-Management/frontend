@@ -255,13 +255,14 @@ export const bootstrap = {
     options?: {
       fileId?: string | null;
       isProjectRoute?: boolean;
+      spaceId?: string | null;
       signal?: AbortSignal;
     },
   ): Promise<EditorBootstrapResponseDto> => {
     if (!id) {
       throw new Error('Workspace or page ID is required for editor bootstrap');
     }
-    const spaceSegment = options?.isProjectRoute ? id : 'personal';
+    const spaceSegment = options?.spaceId?.trim() || (options?.isProjectRoute ? id : 'personal');
     const params: Record<string, string> = {};
     if (!options?.isProjectRoute) {
       params.pageId = id;

@@ -113,6 +113,7 @@ export default function ClientEditor() {
         editorBootstrapQuery(queryClient, bootstrapTargetId, {
           fileId: anchoredFileId,
           isProjectRoute,
+          spaceId: projectId,
         }),
       );
     }

@@ -1,3 +1,5 @@
+import { getCanonicalActiveSpaceId } from '@/shared/lib/space-scope';
+
 export interface SdkPageScopeState {
   spaceId?: string | null;
   projectId?: string | null;
@@ -30,6 +32,7 @@ export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
     scope?.currentPage?.spaceId?.trim() ||
     scope?.projectId?.trim() ||
     scope?.currentPage?.projectId?.trim() ||
+    getCanonicalActiveSpaceId() ||
     'personal'
   );
 }

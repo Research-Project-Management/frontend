@@ -10,7 +10,7 @@
  */
 
 import React, { useEffect, useMemo, useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams, usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { RotateCcw, Loader2, ArrowLeft, Files, History } from 'lucide-react';
 
@@ -60,8 +60,12 @@ export function HistoryPage({
   initialVersion,
 }: HistoryPageProps) {
   const router = useRouter();
+  const routeParams = useParams<{ spaceId?: string }>();
+  const pathname = usePathname();
+  const routeProjectId =
+    routeParams?.spaceId || pathname?.match(/^\/spaces\/([^/]+)/)?.[1] || '';
   const editorScope = useEditorScope({
-    projectId: propProjectId,
+    projectId: propProjectId || routeProjectId,
     pageId: propPageId,
   });
 
@@ -69,7 +73,7 @@ export function HistoryPage({
   const currentPageTitle = usePageStore((s) => s.currentPage?.title ?? '');
   const storePermissions = usePageStore((s) => s.permissions);
 
-  const isPersonalSpace = editorScope.spaceKind === 'personal';
+  const isPersonalSpace = !routeProjectId && editorScope.spaceKind === 'personal';
   const pageId = editorScope.rootPageId || currentPageId || '';
   const scopeProjectId = editorScope.projectId ?? '';
   const bootstrapTargetId = pageId || scopeProjectId;
@@ -136,9 +140,9 @@ export function HistoryPage({
     staleTime: 5 * 60_000,
   });
 
-  const spaceId = isPersonalSpace
+  const spaceId = routeProjectId || (isPersonalSpace
     ? knownSpaceId || resolvedPage?.spaceId || (pageId ? PERSONAL_SPACE_PARAM : '')
-    : knownSpaceId || extractProjectId(resolvedPage) || resolvedPage?.spaceId || '';
+    : knownSpaceId || extractProjectId(resolvedPage) || resolvedPage?.spaceId || '');
   const effectiveTitle = currentPageTitle || resolvedPage?.title || '';
 
   const handleBackToEditor = useCallback(() => {

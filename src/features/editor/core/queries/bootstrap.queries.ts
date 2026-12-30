@@ -301,7 +301,7 @@ export function hydrateEditorBootstrap(
 export const editorBootstrapQuery = (
   _queryClient: QueryClient | undefined,
   targetId: string,
-  options?: { fileId?: string | null; isProjectRoute?: boolean },
+  options?: { fileId?: string | null; isProjectRoute?: boolean; spaceId?: string | null },
 ) => {
   const fileId = options?.fileId ?? null;
   const isProjectRoute = Boolean(options?.isProjectRoute);
@@ -320,6 +320,7 @@ export const editorBootstrapQuery = (
           const data = await pagesService.bootstrap.getEditorBootstrap(targetId, {
             fileId,
             isProjectRoute,
+            spaceId: options?.spaceId,
             signal,
           });
           if (data && data.workspace && data.activeDoc) {

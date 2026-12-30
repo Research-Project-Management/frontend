@@ -113,7 +113,7 @@ export function resolveLibraryUrl(
   const host = getLibraryServiceHost(domain);
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   const cleanSuffix = suffix ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : '';
-  const effectiveSpace = resolveCanonicalSpaceId(isProjectSpace(spaceId) ? spaceId : undefined);
+  const effectiveSpace = resolveCanonicalSpaceId(spaceId);
   const basePath = `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library${cleanResource}${cleanSuffix}`;
   return host ? `${host}${basePath}` : basePath;
 }

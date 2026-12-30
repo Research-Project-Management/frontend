@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Tag, User, Plus, FileText } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { Tag, User, FileText } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import {
   StatusIcon,
@@ -111,7 +110,6 @@ export function TableView({
   members = [],
   labels = [],
   labelMap,
-  onAddItem,
   onEditItem,
   onDeleteItem,
   onDuplicateItem,
@@ -126,13 +124,16 @@ export function TableView({
   const visibleProperties = useMemo<Record<TablePropertyKey, boolean>>(() => {
     const p = (displayOptions?.properties || {}) as Record<string, unknown>;
     const pick = (val: unknown, fallback: boolean) => (val !== undefined ? Boolean(val) : fallback);
+    const hasPriority = items.some((item) => Boolean(item.priority && item.priority !== 'none'));
+    const hasAssignees = items.some((item) => Boolean(item.assigneeId || item.assigneeIds?.length));
+    const hasLabels = items.some((item) => Boolean(item.labels?.length));
     return {
       state: pick(p.state, DEFAULT_VISIBLE_PROPERTIES.state),
-      priority: pick(p.priority, DEFAULT_VISIBLE_PROPERTIES.priority),
-      assignees: pick(p.assignee ?? p.assignees, DEFAULT_VISIBLE_PROPERTIES.assignees),
+      priority: pick(p.priority, DEFAULT_VISIBLE_PROPERTIES.priority) && hasPriority,
+      assignees: pick(p.assignee ?? p.assignees, DEFAULT_VISIBLE_PROPERTIES.assignees) && hasAssignees,
       startDate: pick(p.startDate ?? p.start_date, DEFAULT_VISIBLE_PROPERTIES.startDate),
       dueDate: pick(p.dueDate ?? p.due_date, DEFAULT_VISIBLE_PROPERTIES.dueDate),
-      labels: pick(p.labels, DEFAULT_VISIBLE_PROPERTIES.labels),
+      labels: pick(p.labels, DEFAULT_VISIBLE_PROPERTIES.labels) && hasLabels,
       subItemCount: pick(p.childWorkItemCount ?? p.subItemCount ?? p.sub_issue_count, DEFAULT_VISIBLE_PROPERTIES.subItemCount),
       attachment: pick(p.attachmentCount ?? p.attachment ?? p.attachment_count ?? p.attach, DEFAULT_VISIBLE_PROPERTIES.attachment),
       link: pick(p.link, DEFAULT_VISIBLE_PROPERTIES.link),
@@ -140,7 +141,7 @@ export function TableView({
       createdBy: pick(p.createdBy ?? p.created_by, DEFAULT_VISIBLE_PROPERTIES.createdBy),
       updatedOn: pick(p.updatedOn ?? p.updated_on, DEFAULT_VISIBLE_PROPERTIES.updatedOn),
     };
-  }, [displayOptions?.properties]);
+  }, [displayOptions?.properties, items]);
 
   const handleToggleProperty = useCallback(
     (key: TablePropertyKey) => {
@@ -469,11 +470,6 @@ export function TableView({
     [buildTreeRows, flatSortedItems]
   );
 
-  const defaultColId = useMemo(() => {
-    const defaultCol = columns.find((c) => c.isDefault) || columns[0];
-    return defaultCol ? resolveColumnId(defaultCol) : 'backlog';
-  }, [columns]);
-
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
   const sharedRowListProps = {
@@ -523,17 +519,6 @@ export function TableView({
               <p className="text-13 text-muted-foreground mb-4">
                 There are no items matching the current view filters.
               </p>
-              {!isReadOnly && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onAddItem(defaultColId)}
-                  className="gap-1.5 text-xs rounded-md focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Create work item</span>
-                </Button>
-              )}
             </div>
           )}
 

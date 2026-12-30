@@ -32,27 +32,27 @@ export function ColumnPropertiesPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        {compact ? (
-          <Button
-            type="button"
-            aria-label="Display properties"
-            title="Display properties"
-            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-          >
-            <SlidersHorizontal className="size-3.5 shrink-0" />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <SlidersHorizontal className="size-3.5 shrink-0" />
-            <span>Display</span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-11 font-mono font-medium text-foreground tabular-nums">
-              {activeCount}
-            </span>
-          </Button>
-        )}
+            {compact ? (
+              <Button
+                type="button"
+                aria-label="Display properties"
+                title="Display properties"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+              >
+                <SlidersHorizontal className="size-3.5 shrink-0" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <SlidersHorizontal className="size-3.5 shrink-0" />
+                <span>Display</span>
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-11 font-mono font-medium text-foreground tabular-nums">
+                  {activeCount}
+                </span>
+              </Button>
+            )}
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -128,9 +128,9 @@ export function GroupHeader({
     <div
       role="row"
       onClick={onToggle}
-      className="sticky top-9 z-20 flex items-center h-9 px-2.5 border-b border-border bg-muted/50 hover:bg-muted/70 backdrop-blur-xs transition-colors cursor-pointer select-none gap-2 text-xs font-medium text-foreground w-full"
+      className="sticky top-9 z-20 flex items-center h-9 pl-[3px] pr-2.5 border-b border-border bg-muted/50 hover:bg-muted/70 backdrop-blur-xs transition-colors cursor-pointer select-none gap-2 text-xs font-medium text-foreground w-full"
     >
-      <div className="sticky left-2.5 flex items-center gap-2 shrink-0">
+      <div className="sticky left-0 flex items-center gap-1 shrink-0">
         {icon ? (
           icon
         ) : (
@@ -199,10 +199,10 @@ export function HeaderRow({
         role="columnheader"
         style={{
           minWidth: `${titleWidth}px`,
-          flex: `2.4 1 ${titleWidth}px`,
+          flex: `1 1 ${titleWidth}px`,
           left: 0,
         }}
-        className="sticky left-0 z-30 flex items-center pl-1.5 pr-3 h-full border-r border-border group/header bg-background max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none"
+        className="sticky left-0 z-30 flex items-center pl-1.5 pr-3 h-full border-r border-border group/header bg-background hover:bg-muted/50 transition-colors max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none"
       >
         <div className="flex items-center w-full min-w-0">
           {onToggleSelectAll && (
@@ -263,12 +263,12 @@ export function HeaderRow({
             }}
             style={{
               minWidth: `${propWidth}px`,
-              flex: `1 1 ${propWidth}px`,
+              flex: `0 0 ${propWidth}px`,
             }}
             onClick={() => isSortable && onSort?.(p.key as TableSortField)}
             className={cn(
-              'relative flex items-center gap-1.5 px-3 h-full text-xs font-medium text-foreground select-none transition-colors outline-none group/col border-r border-border whitespace-nowrap',
-              isSortable && 'cursor-pointer hover:bg-muted/50 hover:text-foreground'
+              'relative flex items-center gap-1.5 px-3 h-full text-xs font-medium text-foreground select-none transition-colors outline-none group/col border-r border-border whitespace-nowrap hover:bg-muted/50',
+              isSortable && 'cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/50 hover:text-foreground'
             )}
           >
             <Icon className="size-3.5 shrink-0 text-foreground" />

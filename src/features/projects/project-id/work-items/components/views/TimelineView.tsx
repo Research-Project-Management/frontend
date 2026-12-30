@@ -134,7 +134,6 @@ export const TimelineView = memo(function TimelineView({
   items = [],
   columns = [],
   projectStates,
-  onAddItem,
   onEditItem,
   onUpdateItem,
   onReorderItem,
@@ -168,9 +167,8 @@ export const TimelineView = memo(function TimelineView({
     return map;
   }, [columns, projectStates]);
 
-  // Only items with at least a startDate or dueDate appear on the timeline
   const scheduledItems = useMemo(
-    () => items.filter((item) => Boolean(item.startDate || item.dueDate)),
+    () => items.filter((item) => Boolean(parseDate(item.startDate) || parseDate(item.dueDate))),
     [items],
   );
 
@@ -406,7 +404,7 @@ export const TimelineView = memo(function TimelineView({
         onScroll={syncScrollMetrics}
         className="flex-1 overflow-auto min-h-0 relative"
       >
-        <div style={{ width: SIDEBAR_W + timelineWidth, minHeight: '100%' }}>
+        <div className="flex h-full min-h-full flex-col" style={{ width: SIDEBAR_W + timelineWidth }}>
           {/* Sticky Header Row */}
           <div
             className={cn(
@@ -422,7 +420,7 @@ export const TimelineView = memo(function TimelineView({
               <span>Duration</span>
             </div>
 
-            <div className="relative flex-1 bg-background" style={{ width: timelineWidth }}>
+            <div className="relative flex-1 overflow-hidden bg-background" style={{ width: timelineWidth }}>
               {zoom === 'quarter' ? (
                 <>
                   {quarters.map((q) => {
@@ -431,10 +429,10 @@ export const TimelineView = memo(function TimelineView({
                       <div
                         key={q.label}
                         style={{ left: q.leftPx, width: q.widthPx }}
-                        className="absolute top-0 h-6 px-2.5 flex items-center justify-between gap-2 border-r border-border/60 text-11 truncate"
+                        className="absolute top-0 h-6 overflow-hidden px-2.5 flex items-center justify-between gap-2 border-r border-border/60 text-11"
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-medium text-foreground truncate">{q.rangeLabel}</span>
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <span className="min-w-0 truncate font-medium text-foreground">{q.rangeLabel}</span>
                           {isCurrentQuarter && (
                             <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-10 font-medium leading-none shrink-0">
                               Current
@@ -453,7 +451,7 @@ export const TimelineView = memo(function TimelineView({
                           key={m.label}
                           style={{ left: m.leftPx, width: m.widthPx }}
                           className={cn(
-                            'absolute top-0 bottom-0 px-2 flex items-center justify-center border-r border-border/40 text-11 truncate',
+                            'absolute top-0 bottom-0 px-2 flex items-center justify-center border-r border-border/40 text-[11px] leading-4 whitespace-nowrap truncate',
                             isCurrentMonth ? 'bg-primary/10' : 'text-muted-foreground/80',
                           )}
                         >
@@ -477,8 +475,8 @@ export const TimelineView = memo(function TimelineView({
                       <div
                         key={m.label}
                         style={{ left: m.leftPx, width: m.widthPx }}
-                        className={cn(
-                          'absolute top-0 px-2.5 flex items-center border-r border-border/60 text-11 font-medium truncate',
+                          className={cn(
+                            'absolute top-0 px-2.5 flex items-center border-r border-border/60 text-[11px] leading-4 whitespace-nowrap font-medium truncate',
                           isCurrentMonth ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground',
                           zoom === 'week' ? 'h-6' : 'bottom-0',
                         )}
@@ -520,10 +518,15 @@ export const TimelineView = memo(function TimelineView({
           </div>
 
           {/* Rows */}
-          <div className="relative">
+          <div className="relative min-h-full w-full flex-1">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 bottom-0 z-20 bg-background border-r border-border"
+              style={{ width: SIDEBAR_W }}
+            />
             {/* Vertical Gridlines + Today Highlight Band */}
             <div
-              className="pointer-events-none absolute top-0 bottom-0"
+              className="pointer-events-none absolute top-0 bottom-0 overflow-hidden"
               style={{
                 left: SIDEBAR_W,
                 width: timelineWidth,
@@ -599,7 +602,7 @@ export const TimelineView = memo(function TimelineView({
               return (
                 <div
                   key={item.id}
-                  style={{ height: ROW_H }}
+                  style={{ height: ROW_H, width: SIDEBAR_W + timelineWidth }}
                   onDragOver={(e) => {
                     if (!draggedRowId || draggedRowId === item.id) return;
                     e.preventDefault();
@@ -615,7 +618,7 @@ export const TimelineView = memo(function TimelineView({
                     setDragOverRowId(null);
                   }}
                   className={cn(
-                    'group/row flex transition-colors',
+                    'group/row flex w-full transition-colors',
                     isRowDragOver && 'border-t-2 border-t-primary',
                     draggedRowId === item.id && 'opacity-50',
                     isSelected
@@ -640,7 +643,7 @@ export const TimelineView = memo(function TimelineView({
                       setDragOverRowId(null);
                     }}
                     className={cn(
-                      'sticky left-0 z-30 shrink-0 pl-0.5 pr-3 flex items-center justify-between gap-0.5 border-r border-border transition-colors bg-background',
+                      'sticky left-0 z-30 shrink-0 pl-2 pr-3 flex items-center gap-2 border-r border-border transition-colors bg-background',
                       !isReadOnly && Boolean(onReorderItem) && 'cursor-grab active:cursor-grabbing',
                       isSelected
                         ? 'bg-accent'
@@ -653,7 +656,7 @@ export const TimelineView = memo(function TimelineView({
                       <div
                         onClick={(e) => e.stopPropagation()}
                         className={cn(
-                          'flex items-center shrink-0 transition-opacity',
+                          'flex size-4 items-center justify-center shrink-0 transition-opacity',
                           isSelected
                             ? 'opacity-100'
                             : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
@@ -669,14 +672,14 @@ export const TimelineView = memo(function TimelineView({
                     <Button
                       type="button"
                       onClick={() => onEditItem?.(item)}
-                      variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer outline-none group/title"
+                      variant="ghost" className="h-auto min-w-0 flex-1 justify-start px-0 py-0 text-left text-inherit hover:bg-transparent cursor-pointer outline-none group/title"
                     >
                       {item.identifier && (
-                        <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
+                        <span className="mr-2 shrink-0 font-mono text-11 text-muted-foreground tabular-nums">
                           {item.identifier}
                         </span>
                       )}
-                      <span className="text-12 font-medium text-foreground truncate">
+                      <span className="block min-w-0 truncate text-12 font-medium text-foreground">
                         {item.title}
                       </span>
                     </Button>
@@ -690,7 +693,7 @@ export const TimelineView = memo(function TimelineView({
                             scrollToX(barLeft);
                           }
                         }}
-                        variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent text-11 font-mono tabular-nums text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
+                        variant="ghost" className="ml-auto h-auto shrink-0 px-0 py-0 text-11 font-mono tabular-nums text-muted-foreground hover:bg-transparent hover:text-foreground cursor-pointer transition-colors"
                       >
                         {durationText}
                       </Button>
@@ -854,24 +857,6 @@ export const TimelineView = memo(function TimelineView({
             })}
             {virtualPadBottom > 0 && <div style={{ height: virtualPadBottom }} aria-hidden="true" />}
 
-            {/* Bottom Add Row */}
-            {!isReadOnly && onAddItem && (
-              <div className="flex h-9">
-                <div
-                  style={{ width: SIDEBAR_W }}
-                  className="sticky left-0 z-20 shrink-0 px-3.5 flex items-center border-r border-border bg-background"
-                >
-                  <Button
-                    type="button"
-                    onClick={() => onAddItem(columns[0]?.id ?? '')}
-                    variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent justify-start inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    <Plus className="size-3.5" />
-                    <span>New work item</span>
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

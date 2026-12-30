@@ -5,11 +5,12 @@ import {
   ChevronRight,
   CornerDownRight,
   Copy,
+  Link2,
+  Pencil,
   Trash2,
   MoreHorizontal,
   User,
   Paperclip,
-  Link2,
   Tag,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
@@ -34,9 +35,9 @@ import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-i
 import { RangeDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
+import { useCopyItemText } from '@/features/projects/project-id/work-items/hooks/use-work-item';
 import type { Item, Priority, SubItem } from '@/features/projects/project-id/work-items/types/item.types';
 import type { ItemRowProps } from '@/features/projects/project-id/work-items/types/item.types';
-
 export const ItemRow = memo(function ItemRow({
   item,
   columns,
@@ -63,7 +64,7 @@ export const ItemRow = memo(function ItemRow({
   const [assigneeOpen, setAssigneeOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
-
+  const copyItemText = useCopyItemText();
   // Property visibility flags from displayOptions
   const propsConfig = displayOptions?.properties;
   const showId = propsConfig?.id !== false;
@@ -77,7 +78,17 @@ export const ItemRow = memo(function ItemRow({
   const showSubIssues = Boolean(propsConfig?.childWorkItemCount ?? propsConfig?.subItemCount);
   const showLinks = Boolean(propsConfig?.link);
   const showChildWorkItems = displayOptions?.showChildWorkItems !== false;
-
+  const handleCopyLink = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    const targetProjectId = item.spaceId;
+    const url =
+      typeof window !== 'undefined'
+        ? targetProjectId
+          ? `${window.location.origin}/spaces/${targetProjectId}/work-items?itemId=${item.identifier || item.id}`
+          : window.location.href
+        : '';
+    if (url) copyItemText(url, 'Link copied to clipboard');
+  };
   const rawItem = item as Item & {
     linkCount?: number;
     links?: unknown[];
@@ -88,7 +99,6 @@ export const ItemRow = memo(function ItemRow({
       files?: Array<{ id: string; name?: string; title?: string }>;
     };
   };
-
   const itemMeta = useMemo(
     () =>
       ItemHelpers.resolveItemMeta(
@@ -99,7 +109,6 @@ export const ItemRow = memo(function ItemRow({
       ),
     [item, columns, projectStates, currentColumn, displayOptions?.groupBy]
   );
-
   const {
     linksCount,
     attachmentsCount,
@@ -112,7 +121,6 @@ export const ItemRow = memo(function ItemRow({
 
   const priorityKey = (item.priority || 'none').toLowerCase() as Priority;
   const statePool = projectStates && projectStates.length > 0 ? projectStates : columns;
-
   const resolvedAssignees = ItemHelpers.resolveAssignees(item, members);
   const assignee = ItemHelpers.resolveAssignee(item) || resolvedAssignees[0] || null;
   const assigneeId = ItemHelpers.resolveAssigneeId(item) || resolvedAssignees[0]?.id || null;
@@ -120,7 +128,6 @@ export const ItemRow = memo(function ItemRow({
 
   const formattedStart = formatDateDisplay(item.startDate);
   const formattedDue = formatDateDisplay(item.dueDate);
-
   // Overdue and Due Today Calculations (excluding Completed & Cancelled states)
   const isOverdue = useMemo(() => {
     if (!item.dueDate || isCompleted || isCancelled) return false;
@@ -168,14 +175,13 @@ export const ItemRow = memo(function ItemRow({
     () => ItemHelpers.resolveLabels(item, labelMap),
     [item, labelMap],
   );
-
   return (
     <div
       className={cn(
-        'group/row relative h-9 pl-9 pr-2 sm:pr-2.5 flex items-center justify-between border-b border-border bg-background hover:bg-muted/40 select-none text-13 transition-colors duration-0',
+        'group/row relative h-9 pl-9 pr-2 sm:pr-2.5 flex items-center border-b border-border bg-background hover:bg-muted/40 select-none text-13 transition-colors duration-0',
         !isReadOnly && 'cursor-grab active:cursor-grabbing',
         isDragging && 'opacity-50 bg-muted',
-        isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium',
+        isSelected && 'bg-muted ring-1 ring-inset ring-border font-medium',
         isCompleted && 'opacity-75',
       )}
     >
@@ -200,7 +206,7 @@ export const ItemRow = memo(function ItemRow({
       </div>
 
       {/* Left: Identifier & Title */}
-      <div className="flex items-center gap-2 min-w-0 flex-1 mr-3 sm:mr-4">
+      <div className="flex items-center gap-2 min-w-0 shrink-0 max-w-[45%] mr-3 sm:mr-4">
         {/* Child Items Expand/Collapse Toggle */}
         {(() => {
           const childList = (item.childWorkItems && item.childWorkItems.length > 0)
@@ -284,7 +290,7 @@ export const ItemRow = memo(function ItemRow({
 
       {/* Right: Responsively Sized & Colorized Property Pills */}
       <div
-        className="flex items-center gap-2 shrink-0"
+        className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. State */}
@@ -528,7 +534,8 @@ export const ItemRow = memo(function ItemRow({
 
         {/* 9. More Actions Dropdown (Touch & Hover Friendly) */}
         {!isReadOnly && (
-          <DropdownMenu>
+          <div className="ml-auto shrink-0">
+            <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
@@ -541,6 +548,22 @@ export const ItemRow = memo(function ItemRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44 p-1 text-xs z-100 rounded-md shadow-overlay">
+              <DropdownMenuItem
+                onClick={() => onEditItem(item)}
+                className="cursor-pointer gap-2 py-1.5 rounded-md"
+              >
+                <Pencil className="size-3.5 text-foreground shrink-0" />
+                <span>Open</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={handleCopyLink}
+                className="cursor-pointer gap-2 py-1.5 rounded-md"
+              >
+                <Link2 className="size-3.5 text-foreground shrink-0" />
+                <span>Copy link</span>
+              </DropdownMenuItem>
+
               <DropdownMenuItem
                 onClick={() => onDuplicateItem(item)}
                 className="cursor-pointer gap-2 py-1.5 rounded-md"
@@ -567,7 +590,8 @@ export const ItemRow = memo(function ItemRow({
                 <span>Delete</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
         )}
       </div>
     </div>

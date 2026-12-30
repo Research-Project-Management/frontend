@@ -544,11 +544,11 @@ export const TABLE_PROPERTIES: TablePropertyConfig[] = [
 
 export const DEFAULT_VISIBLE_PROPERTIES: Record<TablePropertyKey, boolean> = {
   state: true,
-  priority: true,
-  assignees: true,
+  priority: false,
+  assignees: false,
   startDate: false,
   dueDate: true,
-  labels: true,
+  labels: false,
   subItemCount: false,
   attachment: false,
   link: false,
@@ -559,11 +559,11 @@ export const DEFAULT_VISIBLE_PROPERTIES: Record<TablePropertyKey, boolean> = {
 
 export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   title: 380,
-  state: 140,
+  state: 112,
   priority: 110,
   assignees: 145,
   startDate: 135,
-  dueDate: 135,
+  dueDate: 112,
   labels: 150,
   subItemCount: 115,
   attachment: 115,

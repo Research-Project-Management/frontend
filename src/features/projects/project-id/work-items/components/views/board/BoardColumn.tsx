@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { StatusIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
@@ -196,21 +195,6 @@ export const Column = React.memo(function Column({
             <ExpandColumnIcon className="size-3.5 shrink-0" />
           </Button>
 
-          {!isReadOnly && onAddItem && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Add work item"
-              className="size-7 text-foreground cursor-pointer rounded-md hover:bg-background/80 transition-colors relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              onClick={() => {
-                setIsCollapsed(false);
-                setIsQuickAdding(true);
-              }}
-              title="Add work item"
-            >
-              <Plus className="size-3.5 shrink-0" />
-            </Button>
-          )}
         </div>
       </div>
     );
@@ -254,18 +238,6 @@ export const Column = React.memo(function Column({
             <CollapseColumnIcon className="size-3.5 shrink-0" />
           </Button>
 
-          {!isReadOnly && onAddItem && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Add work item"
-              className="size-6 text-foreground hover:bg-muted cursor-pointer transition-colors rounded-md relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              onClick={() => setIsQuickAdding(true)}
-              title="Add work item"
-            >
-              <Plus className="size-3.5 shrink-0" />
-            </Button>
-          )}
         </div>
       </div>
 
@@ -356,17 +328,7 @@ export const Column = React.memo(function Column({
             </div>
           </form>
         ) : (
-          !isReadOnly &&
-          onAddItem && (
-            <Button variant="ghost"
-              type="button"
-              onClick={() => setIsQuickAdding(true)}
-              className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-3 flex items-center gap-1.5 px-3 py-2 text-13 text-foreground hover:bg-muted/60 cursor-pointer rounded-md transition-colors w-full text-left font-normal"
-            >
-              <Plus className="size-3.5 shrink-0" />
-              <span>New work item</span>
-            </Button>
-          )
+          null
         )}
       </div>
     </div>

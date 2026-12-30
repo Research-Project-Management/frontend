@@ -76,8 +76,29 @@ export interface AnswerBlock {
 }
 
 export interface AIResponse {
-  kind: string;
+  kind:
+    | 'conversation_answer'
+    | 'research_answer'
+    | 'comparison'
+    | 'clarification'
+    | 'citation_report'
+    | 'document_patch'
+    | 'action_proposal'
+    | 'action_result'
+    | 'refusal'
+    | 'uncertainty'
+    | 'error'
+    | string;
   status: 'completed' | 'interrupted' | 'error';
+  stance?:
+    | 'supported'
+    | 'mixed'
+    | 'insufficient_evidence'
+    | 'refused'
+    | 'needs_clarification';
+  summary?: string;
+  route?: string;
+  outcome?: string;
   blocks: AnswerBlock[];
   claims?: Array<{ id: string; text: string; support: string; citation_ids?: string[] }>;
   citations?: SourceItem[];
@@ -85,6 +106,19 @@ export interface AIResponse {
   quality?: Record<string, unknown>;
   provenance?: Record<string, unknown>;
   error?: Record<string, unknown> | null;
+  uncertainty?: {
+    level: 'none' | 'low' | 'medium' | 'high';
+    reason: 'missing_evidence' | 'ambiguous_intent' | 'conflicting_sources' | 'stale_data' | 'model_limit';
+    user_action: 'clarify' | 'provide_source' | 'verify_externally' | 'none';
+  } | null;
+  follow_up?: {
+    kind: 'none' | 'clarification' | 'approval' | 'retry' | 'browse_more';
+    question?: string | null;
+    options?: string[];
+  } | null;
+  artifacts?: Record<string, unknown>;
+  usage?: Record<string, unknown>;
+  stateless?: boolean;
 }
 
 export type HitlInterruptKind = 'approval' | 'clarification';

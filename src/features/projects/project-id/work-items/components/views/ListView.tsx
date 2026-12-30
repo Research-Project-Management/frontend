@@ -1,10 +1,7 @@
 'use client';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import {
-  Plus,
-  LayoutGrid,
-} from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -36,8 +33,6 @@ export * from './list/GroupRow';
 import { SortableItemRow, GroupRow } from './list/GroupRow';
 import type { ListViewProps } from '@/features/projects/project-id/work-items/types/item.types';
 import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
-import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
 export const ListView = React.memo(function ListView({
   projectId,
   itemsByColumnId: propItemsByColumnId,
@@ -193,22 +188,6 @@ export const ListView = React.memo(function ListView({
     overscan: 10,
     enabled: isFlatVirtualized,
   });
-  const [flatQuickTitle, setFlatQuickTitle] = useState('');
-  const flatInputRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    if (quickAddKey === '__flat__') {
-      flatInputRef.current?.focus();
-    }
-  }, [quickAddKey]);
-  const handleFlatQuickAdd = () => {
-    const trimmed = flatQuickTitle.trim();
-    if (!trimmed) {
-      setQuickAddKey(null);
-      return;
-    }
-    setFlatQuickTitle('');
-    onAddItem(defaultUnstartedColumnId, trimmed);
-  };
   const handleUpdateChildItem = useCallback(
     async (_parentItem: Item, childItem: SubItem, _subIndex: number, data: Partial<SubItem>) => {
       if (childItem.id && !childItem.id.startsWith('sub_')) {
@@ -473,57 +452,6 @@ export const ListView = React.memo(function ListView({
                 ))
               )}
             </SortableContext>
-            {/* Quick Add at the bottom of the flat list */}
-            {!isReadOnly && (
-              <div>
-                {quickAddKey === '__flat__' ? (
-                  <div className="border-b border-border bg-background pl-6 pr-2 sm:pr-2.5 py-2">
-                    <div className="h-9 flex items-center gap-2.5">
-                      <Plus className="size-3.5 shrink-0 text-muted-foreground" />
-                      {projectPrefix && (
-                        <span className="font-mono text-12 font-medium text-muted-foreground shrink-0 select-none tracking-tight tabular-nums">
-                          {projectPrefix}
-                        </span>
-                      )}
-                      <Input
-                        ref={flatInputRef}
-                        type="text"
-                        value={flatQuickTitle}
-                        onChange={(e) => setFlatQuickTitle(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleFlatQuickAdd();
-                          } else if (e.key === 'Escape') {
-                            e.preventDefault();
-                            setQuickAddKey(null);
-                            setFlatQuickTitle('');
-                          }
-                        }}
-                        onBlur={() => {
-                          if (!flatQuickTitle.trim()) setQuickAddKey(null);
-                        }}
-                        placeholder="New work item"
-                        aria-label="New work item title"
-                        className="h-auto w-auto rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:ring-0 text-[length:inherit] w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal"
-                      />
-                    </div>
-                    <div className="pl-6 text-11 text-muted-foreground select-none">
-                      Press <kbd className="font-mono px-1 py-0.5 rounded-md bg-muted text-foreground text-10">Enter</kbd> to add another, <kbd className="font-mono px-1 py-0.5 rounded-md bg-muted text-foreground text-10">Esc</kbd> to cancel
-                    </div>
-                  </div>
-                ) : (
-                  <Button variant="ghost"
-                    type="button"
-                    onClick={() => setQuickAddKey('__flat__')}
-                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-6 has-[>svg]:pr-2 sm:has-[>svg]:pr-2.5 h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
-                  >
-                    <Plus className="size-3.5 shrink-0" />
-                    <span>New work item</span>
-                  </Button>
-                )}
-              </div>
-            )}
           </div>
         ) : (
           groups.map((group) => (

@@ -66,7 +66,7 @@ export function DetailModal(props: DetailModalProps) {
         />
 
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-border overflow-y-auto lg:overflow-hidden">
-          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 lg:overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5 bg-background">
+          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 lg:overflow-y-auto px-4 sm:px-6 pt-3 sm:pt-4 pb-4 sm:pb-5 space-y-4 bg-background">
             <Textarea
               ref={modal.titleTextareaRef}
               rows={1}
@@ -85,7 +85,7 @@ export function DetailModal(props: DetailModalProps) {
               placeholder="Work item title"
               aria-label="Work item title"
               disabled={modal.isContentReadOnly}
-              className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors disabled:opacity-100 disabled:cursor-default disabled:hover:border-transparent"
+              className="w-full min-h-0 resize-none overflow-hidden rounded-md !border-transparent hover:!border-transparent focus:!border-transparent focus-visible:!border-transparent bg-transparent px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none !outline-none focus:!outline-none focus-visible:!outline-none !ring-0 focus:!ring-0 focus-visible:!ring-0 tracking-tight transition-colors disabled:opacity-100 disabled:cursor-default disabled:hover:!border-transparent"
             />
 
             <DetailModalActionBar

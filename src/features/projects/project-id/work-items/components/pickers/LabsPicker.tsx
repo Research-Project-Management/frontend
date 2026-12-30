@@ -55,7 +55,7 @@ export function LabsPicker({
   projectId,
   actionBtnClass,
   isReadOnly = false,
-  defaultLabel = 'Labs',
+  defaultLabel = 'Experiments',
   children,
 }: LabsPickerProps) {
   const [internalOpen, setInternalOpen] = useState(false);

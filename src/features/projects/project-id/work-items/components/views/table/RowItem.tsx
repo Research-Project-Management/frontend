@@ -5,7 +5,6 @@ import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { useCopyItemText } from '@/features/projects/project-id/work-items/hooks/use-work-item';
@@ -15,8 +14,7 @@ import { SingleDatePicker } from '@/features/projects/project-id/work-items/comp
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
-import type { Item, Column, ProjectMember, Priority, ItemCardLabel } from '@/features/projects/project-id/work-items/types/item.types';
-import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/item.types';
+import type { Item, Column, ProjectMember, Priority, ItemCardLabel, TablePropertyKey } from '@/features/projects/project-id/work-items/types/item.types';
 import { Button } from "@/shared/components/ui/button";
 export interface RowItemProps {
   item: Item;
@@ -177,8 +175,8 @@ export const RowItem = React.memo(function RowItem({
       }}
       aria-label={`Work item: ${item.title}`}
       className={cn(
-        'group/row flex items-center h-9 border-b border-border hover:bg-muted/40 transition-colors duration-0 cursor-pointer text-13 select-none w-full relative outline-none focus-visible:ring-1 focus-visible:ring-ring',
-        isSelected && 'bg-primary/10 font-medium'
+        'group/row flex items-center h-9 border-b border-border bg-background hover:bg-muted transition-colors duration-0 cursor-pointer text-13 select-none w-full relative outline-none',
+        isSelected && 'bg-muted font-medium'
       )}
     >
       {/* 1. Identifier + Title Column (Frozen / Sticky Left, Expands Responsively) */}
@@ -186,12 +184,12 @@ export const RowItem = React.memo(function RowItem({
         role="cell"
         style={{
           minWidth: `${titleWidth}px`,
-          flex: `2.4 1 ${titleWidth}px`,
+          flex: `1 1 ${titleWidth}px`,
           left: 0,
         }}
         className={cn(
-          'sticky left-0 z-10 flex items-center pl-1.5 pr-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
-          isSelected && 'bg-primary/10 group-hover/row:bg-primary/15'
+          'sticky left-0 z-10 flex items-center pl-[3px] pr-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
+          isSelected && 'bg-muted group-hover/row:bg-muted'
         )}
         onClick={(e) => {
           if (e.detail === 2 && !isReadOnly) {
@@ -254,21 +252,15 @@ export const RowItem = React.memo(function RowItem({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span
+            <span
+              title={item.title}
                   className={cn(
                     'truncate font-normal text-xs',
                     isCancelled ? 'line-through text-muted-foreground' : isCompleted ? 'text-muted-foreground' : 'text-foreground'
                   )}
-                >
-                  {item.title}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" align="start" sideOffset={4} className="max-w-sm">
-                {item.title}
-              </TooltipContent>
-            </Tooltip>
+            >
+              {item.title}
+            </span>
           </div>
         )}
       </div>
@@ -281,9 +273,9 @@ export const RowItem = React.memo(function RowItem({
             role="cell"
             style={{
               minWidth: `${propWidth}px`,
-              flex: `1 1 ${propWidth}px`,
+              flex: `0 0 ${propWidth}px`,
             }}
-            className="flex items-center h-full px-2 overflow-hidden border-r border-border whitespace-nowrap"
+            className="flex items-center h-full px-2 overflow-hidden border-r border-border whitespace-nowrap transition-colors group-hover/row:bg-muted"
             onClick={(e) => e.stopPropagation()}
           >
               {/* STATE CELL */}
@@ -360,7 +352,7 @@ export const RowItem = React.memo(function RowItem({
                       <Button variant="ghost"
                         type="button"
                         disabled={isReadOnly}
-                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 flex items-center gap-2 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                        className="h-7 px-1 has-[>svg]:px-1 border-0 bg-transparent hover:bg-transparent shadow-none font-normal whitespace-normal justify-start flex items-center gap-2 rounded-md text-xs transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
                       >
                         <AvatarStack users={resolvedAssignees} size="sm" max={3} />
                         <span className="text-11 text-muted-foreground truncate tabular-nums">
@@ -371,7 +363,7 @@ export const RowItem = React.memo(function RowItem({
                       <Button variant="ghost"
                         type="button"
                         disabled={isReadOnly}
-                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                        className="h-7 px-1 has-[>svg]:px-1 border-0 bg-transparent hover:bg-transparent shadow-none font-normal whitespace-normal justify-start flex items-center gap-1.5 rounded-md text-xs transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
                       >
                         <Avatar className="size-4 shrink-0">
                           <AvatarImage src={assigneeAvatar} />
@@ -385,12 +377,9 @@ export const RowItem = React.memo(function RowItem({
                       <Button variant="ghost"
                         type="button"
                         disabled={isReadOnly}
-                        className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:px-2 flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors w-full text-left cursor-pointer group/assign focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                        className="h-7 px-1 border-0 bg-transparent hover:bg-transparent shadow-none rounded-md text-xs font-normal whitespace-normal justify-start flex items-center text-muted-foreground hover:text-foreground transition-colors w-full text-left cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
                       >
-                        <div className="size-4 rounded-md border border-border flex items-center justify-center group-hover/assign:border-foreground/60">
-                          <Plus className="size-2.5 text-foreground" />
-                        </div>
-                        <span className="text-11 transition-opacity">Assign</span>
+                        <span className="text-xs">Assign</span>
                       </Button>
                     )}
                   </MemberPicker>
@@ -409,7 +398,7 @@ export const RowItem = React.memo(function RowItem({
                     label={formattedDue || '—'}
                     isReadOnly={isReadOnly}
                     actionBtnClass={cn(
-                      'h-7 px-1 has-[>svg]:px-1 [&>svg]:hidden text-12 font-mono tabular-nums border-0 bg-transparent hover:bg-transparent shadow-none w-full cursor-pointer whitespace-nowrap',
+                      'h-7 px-0 has-[>svg]:px-0 [&>svg]:hidden text-12 font-mono tabular-nums border-0 bg-transparent hover:bg-transparent shadow-none w-full cursor-pointer whitespace-nowrap',
                       formattedDue
                         ? cn(
                             'justify-start',
@@ -456,7 +445,7 @@ export const RowItem = React.memo(function RowItem({
                     label={formattedStart || '—'}
                     isReadOnly={isReadOnly}
                     actionBtnClass={cn(
-                      'h-7 px-1 has-[>svg]:px-1 [&>svg]:hidden text-12 font-mono tabular-nums border-0 shadow-none w-full bg-transparent hover:bg-transparent cursor-pointer whitespace-nowrap',
+                      'h-7 px-0 has-[>svg]:px-0 [&>svg]:hidden text-12 font-mono tabular-nums border-0 shadow-none w-full bg-transparent hover:bg-transparent cursor-pointer whitespace-nowrap',
                       formattedStart
                         ? 'justify-start text-foreground'
                         : 'justify-center text-muted-foreground/60'
@@ -549,12 +538,12 @@ export const RowItem = React.memo(function RowItem({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              type="button"
-              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-              title="More actions"
-              aria-label="More actions"
-            >
-              <MoreHorizontal className="size-3.5" />
+                  type="button"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                  aria-label="More actions"
+                  title="More actions"
+                >
+                  <MoreHorizontal className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 p-1 text-xs z-100 rounded-md shadow-overlay">

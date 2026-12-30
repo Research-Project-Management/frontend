@@ -10,6 +10,7 @@ export function Toaster({ ...props }: ToasterProps) {
   return (
     <SonnerToaster
       position="bottom-right"
+      closeButton
       expand={false}
       visibleToasts={3}
       duration={2400}

@@ -2,7 +2,7 @@
 
 import { memo, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import { Calendar as CalendarIcon, FolderKanban, Plus } from 'lucide-react';
+import { Calendar as CalendarIcon, FolderKanban, MoreHorizontal, Plus } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { StatusIcon } from '@/shared/components/icons';
@@ -249,8 +249,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
       style={layoutMode === 'week' ? { minHeight: dayCellMinHeight } : undefined}
       className={cn(
         'group flex flex-col transition-colors [&:not(:nth-child(7n))]:border-r border-border p-1.5 min-h-0',
-        layoutMode === 'month' &&
-          (isQuickAdding ? 'min-h-[132px]' : 'aspect-[1.618/1] min-h-[92px]'),
+        layoutMode === 'month' && 'min-h-[120px]',
         !isCurrentMonth
           ? 'bg-muted/50 dark:bg-muted/20 text-muted-foreground'
           : 'bg-background text-foreground',
@@ -310,32 +309,25 @@ export const CalendarDayCell = memo(function CalendarDayCell({
                 aria-label={`Add work item on ${dateKey}`}
                 onClick={() => handleOpenAddItemMenu(dateKey)}
                 variant="ghost" className={cn(
-                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent justify-start", dayItems.length > 0 ? 'mt-1' : 'mt-0',
-                  'flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-11 font-medium text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-1.5 text-inherit hover:bg-transparent justify-center", dayItems.length > 0 ? 'mt-1' : 'mt-0',
+                  'flex h-6 w-6 self-end items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto',
                 )}
               >
-                <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
-                <span>Add work item</span>
+                <MoreHorizontal className="size-4 text-muted-foreground" strokeWidth={1.75} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
               sideOffset={4}
               onCloseAutoFocus={(e) => e.preventDefault()}
-              className="w-44 rounded-md border border-border bg-popover p-1 text-xs shadow-overlay"
+              className="w-44"
             >
-              <DropdownMenuItem
-                onSelect={() => onAddWorkItem(dateKey)}
-                className="rounded-md px-2.5 py-1.5 text-11 font-medium text-foreground flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring hover:bg-muted"
-              >
+              <DropdownMenuItem onSelect={() => onAddWorkItem(dateKey)}>
                 <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
                 <span>Add work item</span>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => onAddExistingWorkItem(dateKey)}
-                className="rounded-md px-2.5 py-1.5 text-11 font-medium text-foreground flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring hover:bg-muted"
-              >
+              <DropdownMenuItem onSelect={() => onAddExistingWorkItem(dateKey)}>
                 <FolderKanban className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
                 <span>Add existing</span>
               </DropdownMenuItem>

@@ -190,6 +190,15 @@ export function DetailModalActionBar({
                     <span>Milestone</span>
                   </DropdownMenuItem>
                 )}
+                {Boolean(currentProjectId && workItemId) && (
+                  <DropdownMenuItem
+                    onSelect={() => setIsExperimentPickerOpen(true)}
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                  >
+                    <FlaskConical className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Experiments</span>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -368,16 +377,6 @@ export function DetailModalActionBar({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {Boolean(currentProjectId && workItemId) && (
-            <Button
-              type="button"
-              onClick={() => setIsExperimentPickerOpen(true)}
-              variant="ghost" className={cn("h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", pillBtnClass)}
-            >
-              <FlaskConical className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>Labs</span>
-            </Button>
-          )}
         </div>
       )}
 

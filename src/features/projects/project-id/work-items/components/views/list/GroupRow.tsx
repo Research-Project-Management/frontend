@@ -1,14 +1,13 @@
 'use client';
 
-import React, { memo, useState, useEffect, useRef, useMemo } from 'react';
+import React, { memo, useRef, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus, Tag, User } from 'lucide-react';
+import { Tag, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
 import {
   StatusIcon,
@@ -27,7 +26,6 @@ import type {
 import { EMPTY_ARRAY, MemberHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import { ItemRow } from './ItemRow';
 import { ChildItemRow, ChildItemQuickAdd } from './ChildItemRow';
-import { Button } from "@/shared/components/ui/button";
 
 export interface GroupCheckboxProps {
   checked: boolean;
@@ -143,9 +141,6 @@ export const GroupRow = ({
   projectStates,
   isExpanded,
   onToggleExpand,
-  quickAddKey,
-  setQuickAddKey,
-  onAddItem,
   onEditItem,
   onDuplicateItem,
   onDeleteItem,
@@ -167,28 +162,6 @@ export const GroupRow = ({
   onAddChildItem,
 }: GroupRowProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: group.key });
-  const [quickTitle, setQuickTitle] = useState('');
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  const isAdding = quickAddKey === group.key;
-
-  useEffect(() => {
-    if (isAdding) {
-      inputRef.current?.focus();
-    }
-  }, [isAdding]);
-
-  const handleQuickAdd = () => {
-    const trimmed = quickTitle.trim();
-    if (!trimmed) {
-      setQuickAddKey(null);
-      return;
-    }
-    setQuickTitle('');
-    onAddItem(group.key, trimmed);
-    // Keep focus for rapid sequential creation
-  };
-
   const itemIds = useMemo(() => group.items.map((t) => t.id), [group.items]);
   const sortableIds = useMemo(
     () => group.items.map((t) => `${group.key}@@${t.id}`),
@@ -339,26 +312,6 @@ export const GroupRow = ({
           </span>
         </div>
 
-        {/* Quick Add Button on Header (+) */}
-        {!isReadOnly && (
-          <div
-            className="flex items-center"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-          >
-            <Button
-              type="button"
-              onClick={() => {
-                if (!isExpanded) onToggleExpand(group.key);
-                setQuickAddKey(group.key);
-              }}
-              variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
-              aria-label={`Add work item to ${group.label}`}
-            >
-              <Plus className="size-3.5 shrink-0" />
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* Group Items */}
@@ -402,59 +355,6 @@ export const GroupRow = ({
             </SortableContext>
           )}
 
-          {/* Quick Add Form or Trigger Row */}
-          {!isReadOnly && (
-            <div>
-              {isAdding ? (
-                <div className="border-b border-border bg-background pl-6 pr-2 sm:pr-2.5 py-2">
-                  <div className="h-9 flex items-center gap-2.5">
-                    <Plus className="size-3.5 shrink-0 text-muted-foreground" />
-                    {projectPrefix && (
-                      <span className="font-mono text-12 font-medium text-muted-foreground shrink-0 select-none tracking-tight tabular-nums">
-                        {projectPrefix}
-                      </span>
-                    )}
-                    <Input
-                      ref={inputRef}
-                      type="text"
-                      value={quickTitle}
-                      onChange={(e) => setQuickTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleQuickAdd();
-                        } else if (e.key === 'Escape') {
-                          e.preventDefault();
-                          setQuickAddKey(null);
-                          setQuickTitle('');
-                        }
-                      }}
-                      onBlur={() => {
-                        if (!quickTitle.trim()) {
-                          setQuickAddKey(null);
-                        }
-                      }}
-                      placeholder="New work item"
-                      aria-label="New work item title"
-                      className="h-7 w-full border-none bg-transparent px-1 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0 font-normal"
-                    />
-                  </div>
-                  <div className="pl-6 text-11 text-muted-foreground select-none">
-                    Press <kbd className="font-mono px-1 py-0.5 rounded-md bg-muted text-foreground text-10">Enter</kbd> to add another, <kbd className="font-mono px-1 py-0.5 rounded-md bg-muted text-foreground text-10">Esc</kbd> to cancel
-                  </div>
-                </div>
-              ) : (
-                <Button variant="ghost"
-                  type="button"
-                  onClick={() => setQuickAddKey(group.key)}
-                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit justify-start has-[>svg]:pl-6 has-[>svg]:pr-2 sm:has-[>svg]:pr-2.5 h-9 pl-6 pr-2 sm:pr-2.5 w-full flex items-center gap-2.5 text-13 text-muted-foreground hover:text-foreground hover:bg-muted/40 cursor-pointer border-b border-border text-left font-normal transition-colors duration-0 focus-visible:outline-none"
-                >
-                  <Plus className="size-3.5 shrink-0" />
-                  <span>New work item</span>
-                </Button>
-              )}
-            </div>
-          )}
         </div>
       )}
     </div>

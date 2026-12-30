@@ -8,9 +8,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Tag,
+  Minus,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import { PrioritySignalBarsIcon } from '@/shared/components/icons';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
@@ -57,19 +57,19 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   return (
     <>
       <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-[calc(50%+4.9px)] z-50 bg-background/95 backdrop-blur-md border border-border rounded-md px-3 py-1.5 h-11 flex items-center gap-1 w-max max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar shadow-overlay animate-in fade-in slide-in-from-bottom-3 duration-150 select-none">
-        {/* Selection count + indeterminate minus checkbox to clear */}
+        {/* Selection count + indeterminate indicator to clear */}
         <Button
           type="button"
           onClick={onClearSelection}
           aria-label="Clear selection"
           variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent justify-start flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <Checkbox
-            checked="indeterminate"
-            tabIndex={-1}
+          <span
             aria-hidden="true"
-            className="pointer-events-none data-[state=indeterminate]:bg-background data-[state=indeterminate]:text-foreground data-[state=indeterminate]:border-border"
-          />
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-foreground"
+          >
+            <Minus className="size-3" />
+          </span>
           <span className="font-mono text-11 tabular-nums">{count} selected</span>
         </Button>
 

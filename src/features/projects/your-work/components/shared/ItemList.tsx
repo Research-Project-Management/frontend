@@ -5,22 +5,20 @@ import {
   ChevronRight,
   Clock3,
   MessageSquare,
-  AlertCircle,
-  ArrowUp,
-  Minus,
-  ArrowDown,
   GitBranch,
   Search,
   X,
-  CheckCircle2,
-  Circle,
-  FolderGit2,
-  Layers,
   UserCheck,
   PlusSquare,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import { ProjectAvatar, StatusIcon } from "@/shared/components/icons";
+import {
+  HighPriorityBoxIcon,
+  LowPriorityBoxIcon,
+  MediumPriorityBoxIcon,
+  ProjectAvatar,
+  UrgentPriorityBoxIcon,
+} from '@/shared/components/icons';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from "@/shared/lib/utils";
 import { getWorkItemProject, type ProjectMap } from '../../utils/your-work.utils';
@@ -43,31 +41,23 @@ function parseLocalDueDate(value: string): Date {
 
 const PRIORITY_BADGES: Record<
   string,
-  { label: string; icon: React.ElementType; color: string; bg: string }
+  { label: string; icon: React.ElementType }
 > = {
   urgent: {
     label: 'Urgent',
-    icon: AlertCircle,
-    color: 'text-destructive',
-    bg: 'bg-destructive/10 text-destructive',
+    icon: UrgentPriorityBoxIcon,
   },
   high: {
     label: 'High',
-    icon: ArrowUp,
-    color: 'text-warning',
-    bg: 'bg-warning/10 text-warning',
+    icon: HighPriorityBoxIcon,
   },
   medium: {
     label: 'Medium',
-    icon: Minus,
-    color: 'text-warning',
-    bg: 'bg-warning/10 text-warning',
+    icon: MediumPriorityBoxIcon,
   },
   low: {
     label: 'Low',
-    icon: ArrowDown,
-    color: 'text-primary',
-    bg: 'bg-primary/10 text-primary',
+    icon: LowPriorityBoxIcon,
   },
 };
 
@@ -115,7 +105,6 @@ export function ItemList({
   const actualOnClick = onWorkItemClick ?? (() => {});
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupBy, setGroupBy] = useState<'state' | 'project'>('state');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const toggleExpand = useCallback((id: string) => {
@@ -170,45 +159,9 @@ export function ItemList({
       .map((groupKey) => ({
         key: groupKey,
         label: STATE_GROUP_CONFIG[groupKey]?.label || groupKey,
-        color: STATE_GROUP_CONFIG[groupKey]?.hex || '#64748b',
         items: map.get(groupKey) || [],
       }));
   }, [filteredWorkItems]);
-
-  // Grouping by Project
-  const projectGroups = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        id: string;
-        name: string;
-        identifier: string | null;
-        avatar?: string | null;
-        items: YourWorkItem[];
-      }
-    >();
-
-    filteredWorkItems.forEach((item) => {
-      const p = getWorkItemProject(item, workItemProjectMap);
-      const pId = p?.id || 'unassigned-project';
-      const pName = p?.name || 'No Project';
-      const pIdentifier = item.project?.identifier || null;
-      const pAvatar = item.project?.avatar || p?.avatar || null;
-
-      if (!map.has(pId)) {
-        map.set(pId, {
-          id: pId,
-          name: pName,
-          identifier: pIdentifier,
-          avatar: pAvatar,
-          items: [],
-        });
-      }
-      map.get(pId)!.items.push(item);
-    });
-
-    return Array.from(map.values()).sort((a, b) => b.items.length - a.items.length);
-  }, [filteredWorkItems, workItemProjectMap]);
 
   return (
     <div className={cn('space-y-4', className)}>
@@ -218,23 +171,20 @@ export function ItemList({
           <h2 className="text-foreground font-semibold text-13 tracking-tight">
             {title}
           </h2>
-          <span className="text-12 font-medium text-muted-foreground tabular-nums">
-            ({filteredWorkItems.length}
-            {filteredWorkItems.length !== workItems.length && ` of ${workItems.length}`})
-          </span>
         </div>
 
         {workItems.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* Quick Search */}
-            <div className="relative w-full sm:w-52">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none shrink-0" />
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none shrink-0" />
               <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Filter work items"
                 placeholder="Filter work items..."
-                className="h-8 pl-8 pr-7 text-13 rounded-md bg-muted/40 border-0 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-9 pl-9 pr-8 text-13 rounded-md bg-white border border-border shadow-none transition-colors placeholder:text-muted-foreground hover:bg-white focus-visible:bg-white focus-visible:border-border focus-visible:ring-0"
               />
               {searchQuery && (
                 <Button
@@ -248,37 +198,6 @@ export function ItemList({
               )}
             </div>
 
-            {/* Group By Segmented Toggle */}
-            <div className="flex items-center rounded-md p-0.5 bg-muted/40">
-              <Button
-                type="button"
-                onClick={() => setGroupBy('state')}
-                variant="ghost" className={cn(
-                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", 'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  groupBy === 'state'
-                    ? 'bg-background text-foreground shadow-none font-semibold'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                title="Group by State Group"
-              >
-                <Layers className="size-3 shrink-0" />
-                <span>State</span>
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setGroupBy('project')}
-                variant="ghost" className={cn(
-                  "h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-background justify-start", 'flex items-center gap-1 px-2.5 py-1 rounded-sm text-12 font-medium transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  groupBy === 'project'
-                    ? 'bg-background text-foreground shadow-none font-semibold'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                title="Group by Project"
-              >
-                <FolderGit2 className="size-3 shrink-0" />
-                <span>Project</span>
-              </Button>
-            </div>
           </div>
         )}
       </div>
@@ -304,7 +223,7 @@ export function ItemList({
               title={emptyMessage}
             />
           )
-        ) : groupBy === 'state' ? (
+        ) : (
           /* Render by State Groups */
           stateGroups.map((group) => {
             const isCollapsed = expandedIds.has(group.key);
@@ -334,10 +253,6 @@ export function ItemList({
                       !isCollapsed && 'rotate-90'
                     )}
                   />
-                  <span
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: group.color }}
-                  />
                   <span className="text-12 font-semibold text-foreground">
                     {group.label}
                   </span>
@@ -358,80 +273,8 @@ export function ItemList({
                       item={item}
                       onWorkItemClick={actualOnClick}
                       workItemProjectMap={workItemProjectMap}
-                      showProjectBadge={true}
-                      showStateBadge={false}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })
-        ) : (
-          /* Render by Projects */
-          projectGroups.map((group) => {
-            const isCollapsed = expandedIds.has(group.id);
-
-            return (
-              <div
-                key={group.id}
-                className="rounded-md overflow-hidden bg-muted/30 shadow-none"
-              >
-                {/* Project Group Header */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={!isCollapsed}
-                  className="flex items-center justify-between px-3 py-1.5 min-h-8 bg-muted/60 transition-colors group cursor-pointer hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
-                  onClick={() => toggleExpand(group.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleExpand(group.id);
-                    }
-                  }}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ChevronRight
-                      className={cn(
-                        'size-3.5 text-muted-foreground transition-transform duration-200 shrink-0',
-                        !isCollapsed && 'rotate-90'
-                      )}
-                    />
-                    <ProjectAvatar
-                      avatar={group.avatar}
-                      name={group.name}
-                      id={group.id}
-                      size="xs"
-                      className="size-4.5 rounded-sm"
-                    />
-                    <span className="text-12 font-semibold text-foreground truncate">
-                      {group.name}
-                    </span>
-                    {group.identifier && (
-                      <span className="text-10 font-mono font-medium px-1.5 py-0.2 rounded-sm bg-muted text-muted-foreground shrink-0">
-                        {group.identifier}
-                      </span>
-                    )}
-                    <span className="text-11 px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground font-medium tabular-nums">
-                      {group.items.length}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  className={cn(
-                    'divide-y divide-border/60',
-                    isCollapsed ? 'hidden' : 'block',
-                  )}
-                >
-                  {group.items.map((item) => (
-                    <ItemRow
-                      key={item.id}
-                      item={item}
-                      onWorkItemClick={actualOnClick}
-                      workItemProjectMap={workItemProjectMap}
                       showProjectBadge={false}
-                      showStateBadge={true}
+                      showStateBadge={false}
                     />
                   ))}
                 </div>
@@ -509,44 +352,32 @@ const ItemRow = React.memo(function ItemRow({
           onWorkItemClick(workItemId || '');
         }
       }}
-      className="w-full flex items-center gap-3 px-3.5 py-1.5 min-h-8 bg-card hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-left group cursor-pointer"
+      className="w-full flex items-center gap-3 px-3.5 h-9 bg-background hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-left group cursor-pointer"
     >
-      {/* State indicator */}
-      <div className="shrink-0 flex items-center justify-center">
-        {isDone ? (
-          <CheckCircle2 className="size-3.5 text-state-completed shrink-0" />
-        ) : isCancelled ? (
-          <StatusIcon group="cancelled" className="size-3.5 shrink-0" />
-        ) : stateGroup === 'started' ? (
-          <Clock3 className="size-3.5 text-state-started shrink-0" />
-        ) : stateGroup === 'backlog' ? (
-          <Circle className="size-3.5 text-state-backlog/70 shrink-0" />
-        ) : (
-          <Circle className="size-3.5 text-state-unstarted shrink-0" />
-        )}
-      </div>
-
-      {/* Identifier badge */}
+      {/* Identifier */}
       {resolvedIdentifier && (
-        <span className="text-11 font-medium font-mono text-muted-foreground px-1.5 py-0.5 rounded-md bg-muted/60 shrink-0">
+        <span className="text-12 font-mono text-muted-foreground tabular-nums shrink-0 min-w-[54px]">
           {resolvedIdentifier}
         </span>
       )}
 
-      {/* Title & optional badges */}
+      {/* Title */}
       <div className="flex-1 min-w-0 flex items-center gap-2">
         <span
           className={cn(
-            'text-13 truncate font-medium text-foreground transition-colors',
-            isCancelled && 'text-muted-foreground line-through font-normal',
-            isDone && !isCancelled && 'text-muted-foreground font-normal',
+            'text-13 truncate font-normal text-foreground transition-colors',
+            isCancelled && 'text-muted-foreground line-through',
+            isDone && !isCancelled && 'text-muted-foreground',
           )}
         >
           {item.title}
         </span>
+      </div>
 
+      {/* Metadata columns (aligned with ListView — no pill clutter) */}
+      <div className="flex items-center gap-3.5 shrink-0">
         {showProjectBadge && projectInfo && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-11 font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-12 text-muted-foreground shrink-0">
             <ProjectAvatar
               avatar={projectInfo.avatar}
               name={projectInfo.name}
@@ -554,12 +385,12 @@ const ItemRow = React.memo(function ItemRow({
               size="xs"
               className="size-3.5 text-10"
             />
-            {projectInfo.name}
+            <span className="truncate max-w-[120px]">{projectInfo.name}</span>
           </span>
         )}
 
         {showStateBadge && stateConfig && (
-          <span className="hidden sm:inline-flex items-center gap-1 text-11 font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.2 rounded-md shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-12 text-muted-foreground shrink-0">
             <span
               className="size-1.5 rounded-full shrink-0"
               style={{ backgroundColor: stateConfig.hex }}
@@ -567,25 +398,17 @@ const ItemRow = React.memo(function ItemRow({
             <span>{stateConfig.label}</span>
           </span>
         )}
-      </div>
 
-      {/* Metadata badges (Priority, Child Work Items, Comments, Due Date, Assignee) */}
-      <div className="flex items-center gap-2.5 shrink-0">
         {priorityConfig && PriorityIcon && (
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 text-11 font-medium px-1.5 py-0.5 rounded-md shrink-0',
-              priorityConfig.bg,
-            )}
-          >
-            <PriorityIcon className={cn('size-2.5', priorityConfig.color)} />
+          <span className="inline-flex items-center gap-1 text-12 text-muted-foreground shrink-0">
+            <PriorityIcon className="size-3.5" />
             <span className="hidden md:inline">{priorityConfig.label}</span>
           </span>
         )}
 
         {childCount > 0 && (
-          <span className="inline-flex items-center gap-1 text-11 text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md shrink-0">
-            <GitBranch className="size-2.5 shrink-0" />
+          <span className="inline-flex items-center gap-1 text-12 font-mono text-muted-foreground tabular-nums shrink-0">
+            <GitBranch className="size-3 shrink-0" />
             <span>
               {childDone}/{childCount}
             </span>
@@ -593,10 +416,7 @@ const ItemRow = React.memo(function ItemRow({
         )}
 
         {(item.commentCount ?? 0) > 0 && (
-          <div
-            className="flex items-center gap-1 text-11 text-muted-foreground"
-            title="Comments"
-          >
+          <div className="flex items-center gap-1 text-12 text-muted-foreground tabular-nums">
             <MessageSquare className="size-3 shrink-0" />
             <span>{item.commentCount}</span>
           </div>
@@ -605,10 +425,8 @@ const ItemRow = React.memo(function ItemRow({
         {item.dueDate && (
           <span
             className={cn(
-              'flex items-center gap-1 text-11 px-1.5 py-0.5 rounded-md font-medium',
-              isOverdue
-                ? 'bg-destructive/10 text-destructive'
-                : 'bg-muted/60 text-muted-foreground',
+              'flex items-center gap-1 text-12 tabular-nums shrink-0',
+              isOverdue ? 'text-destructive font-medium' : 'text-muted-foreground',
             )}
           >
             <Clock3 className="size-3 shrink-0" />

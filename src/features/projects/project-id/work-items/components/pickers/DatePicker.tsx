@@ -114,7 +114,6 @@ export function RangeDatePicker({
             className={cn(
               'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
               actionBtnClass,
-              open && 'bg-muted border-border'
             )}
           >
             <DateCalendarIcon />

@@ -84,11 +84,18 @@ export function useMergeDuplicates(spaceId?: string) {
       void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
-      const count = data.mergedCount ?? 1;
-      toast.success('Duplicates merged', {
-        description: `Consolidated ${count} duplicate record(s) into master. Notes and citations preserved.`,
-        id: 'library-merge',
-      });
+      const count = data.mergedCount ?? 0;
+      if (count === 0) {
+        toast.info('No duplicates were merged', {
+          description: 'The selected records did not produce a merge.',
+          id: 'library-merge',
+        });
+      } else {
+        toast.success('Duplicates merged', {
+          description: `Consolidated ${count} duplicate record${count === 1 ? '' : 's'} into master. Notes and citations preserved.`,
+          id: 'library-merge',
+        });
+      }
     },
     onError: (error: Error) => {
       toast.error('Merge failed', {
@@ -139,7 +146,7 @@ export function useBatchMergeDuplicates(spaceId?: string) {
       void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
-      const groupsCount = data?.mergedGroups ?? variables.length;
+      const groupsCount = data?.mergedGroups ?? data?.results?.length ?? 0;
       const failedCount = data?.failedGroups?.length ?? 0;
       if (failedCount > 0 && groupsCount > 0) {
         toast.warning('Partial duplicate merge completed', {
@@ -149,6 +156,11 @@ export function useBatchMergeDuplicates(spaceId?: string) {
       } else if (failedCount > 0 && groupsCount === 0) {
         toast.error('Batch merge failed', {
           description: data?.failedGroups?.[0]?.error || 'Unable to consolidate selected duplicate groups.',
+          id: 'library-merge',
+        });
+      } else if (groupsCount === 0) {
+        toast.info('No duplicate groups were merged', {
+          description: 'The selected groups did not produce a merge.',
           id: 'library-merge',
         });
       } else {

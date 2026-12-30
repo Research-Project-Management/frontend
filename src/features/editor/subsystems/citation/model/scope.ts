@@ -28,27 +28,21 @@ export interface CitationScope {
 
 export function resolveCitationScope(input: CitationScopeInput): CitationScope {
   const isExplicitPersonal = input.spaceType === 'personal';
+  const rawSpaceId = isExplicitPersonal
+    ? input.storeSpaceId || input.routeProjectId || input.propProjectId || ''
+    : input.storeSpaceId || input.routeProjectId || input.propProjectId || '';
   const rawProjectId = isExplicitPersonal
-    ? input.routeProjectId || ''
-    : input.propProjectId ||
-      input.routeProjectId ||
-      input.storeProjectId ||
-      input.pageProjectId ||
-      '';
+    ? ''
+    : input.storeProjectId || input.pageProjectId || '';
 
   const pageScope = resolvePageScope({
     spaceType: input.spaceType,
+    spaceId: rawSpaceId,
     projectId: rawProjectId,
-    spaceId: input.storeSpaceId || input.propProjectId || rawProjectId,
     pageId: input.pageId,
   });
 
-  const spaceId =
-    (pageScope.spaceKind === 'project'
-      ? pageScope.projectId
-      : input.storeSpaceId ||
-        input.propProjectId ||
-        (pageScope.pageId ? pageScope.spaceId : '')) || '';
+  const spaceId = pageScope.spaceId || '';
   const libraryScope =
     pageScope.spaceKind === 'personal' ? PERSONAL_LIBRARY_SCOPE : pageScope.libraryScope;
   const pageId = pageScope.pageId;

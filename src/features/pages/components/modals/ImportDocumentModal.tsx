@@ -154,7 +154,7 @@ export function ImportDocumentModal({
         router.push(
           buildPageEditorHref(newId, {
             spaceKind: isPersonal ? 'personal' : 'project',
-            projectId: isPersonal ? null : spaceId,
+            spaceId: isPersonal ? null : spaceId,
             ...(fileId ? { fileId } : {}),
           }),
         );

@@ -202,7 +202,7 @@ export function ImportGithubModal({
         router.push(
           buildPageEditorHref(targetPageId, {
             spaceKind: isPersonal ? 'personal' : 'project',
-            projectId: isPersonal ? null : resolvedSpaceId,
+            spaceId: isPersonal ? null : resolvedSpaceId,
             ...(fileId ? { fileId } : {}),
           }),
         );

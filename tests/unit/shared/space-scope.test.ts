@@ -3,6 +3,7 @@ import { STORAGE_KEYS } from '@/config/storage-keys';
 import {
   resolveCanonicalSpaceId,
   buildSpaceApiPath,
+  isProjectSpaceId,
 } from '@/shared/lib/space-scope';
 
 const mockGetAuthToken = vi.fn<() => string | null>(() => null);
@@ -46,6 +47,14 @@ describe('space-scope canonicalization', () => {
     expect(buildSpaceApiPath(projectId, '/library/items')).toBe(
       `/api/v1/spaces/${projectId}/library/items`,
     );
+  });
+
+  it('does not classify the canonical personal UUID as a project space', () => {
+    const userId = '0195a000-1234-7000-8000-000000000001';
+    mockGetAuthToken.mockReturnValue(makeJwt({ sub: userId }));
+
+    expect(isProjectSpaceId(userId)).toBe(false);
+    expect(isProjectSpaceId('0195a000-9999-7000-8000-000000000099')).toBe(true);
   });
 
   it('falls back to persisted ownerUserId when JWT is absent', () => {

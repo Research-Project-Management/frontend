@@ -103,10 +103,10 @@ export function WordCountModal({
   projectFiles = [],
 }: WordCountModalProps) {
   const effectiveSpaceId = usePageStore((s) => {
-    const scope = resolveEditorScopeFromState(s, { projectId });
+    const scope = resolveEditorScopeFromState(s, { spaceId: projectId });
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
   });
-  const storePageId = usePageStore((s) => resolveEditorScopeFromState(s, { projectId }).rootPageId);
+  const storePageId = usePageStore((s) => resolveEditorScopeFromState(s, { spaceId: projectId }).rootPageId);
   const hasSelection = Boolean(selectedText && selectedText.trim().length > 0);
 
   // Initialize scope based on active selection presence

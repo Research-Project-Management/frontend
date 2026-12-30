@@ -9,6 +9,7 @@ import {
   getStringField,
   isRecord,
 } from '@/features/library/domain/type-guards';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 
 export interface EpubOrSnapshotInfo {
   mode: 'epub' | 'snapshot';
@@ -198,11 +199,7 @@ export function buildReaderPaperUrl(
 ): string {
   const safeId = encodeURIComponent(itemId);
   const queryParts: string[] = [];
-  if (
-    options?.spaceId &&
-    options.spaceId !== 'user' &&
-    options.spaceId !== 'personal'
-  ) {
+  if (isProjectSpaceId(options?.spaceId)) {
     queryParts.push(`spaceId=${encodeURIComponent(options.spaceId)}`);
   }
   if (options?.query) {

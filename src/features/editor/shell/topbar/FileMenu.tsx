@@ -28,7 +28,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   const currentPage = usePageStore((s) => s.currentPage);
   const activeFilePage = usePageStore((s) => s.activeFilePage);
   const storeProjectId = usePageStore((s) =>
-    s.spaceType === 'personal' ? '' : s.projectId || s.spaceId,
+    s.spaceType === 'personal' ? '' : s.spaceId,
   );
 
   const effectiveProjectId =

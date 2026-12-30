@@ -484,9 +484,9 @@ export function useReResolveItemMetadataMutation(spaceId?: string) {
               : 'Open Access PDF was discovered and attached to this item.',
           id: 'item-re-resolve',
         });
-      } else if (updatedCount === 0 && res?.message) {
+      } else if (updatedCount === 0) {
         toast.info('Metadata is already up to date', {
-          description: res.message,
+          description: res?.message || 'No metadata fields needed to be changed.',
           id: 'item-re-resolve',
         });
       } else {

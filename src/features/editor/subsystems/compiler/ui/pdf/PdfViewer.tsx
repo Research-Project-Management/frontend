@@ -78,7 +78,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
   const routePageId = urlPageId ?? urlId ?? draftId ?? null;
   const projectId = usePageStore((s) => {
     const scope = resolveEditorScopeFromState(s, {
-      projectId: rawProjectId,
+      spaceId: rawProjectId,
       pageId: routePageId,
     });
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : undefined);

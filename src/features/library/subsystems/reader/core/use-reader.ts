@@ -367,8 +367,11 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       return;
     }
     setActiveTab('library');
-    router.push(isProject && rawProjectId ? `/spaces/${rawProjectId}/library` : '/library');
-  }, [onBackOverride, setActiveTab, router, isProject, rawProjectId]);
+    // Library is a single canonical route. The active space store/query scope
+    // determines whether it shows Personal or the current project; there is no
+    // `/spaces/:spaceId/library` page in the app router.
+    router.push('/library');
+  }, [onBackOverride, setActiveTab, router]);
 
   const state = useMemo(
     () => ({

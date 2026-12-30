@@ -97,9 +97,14 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-      toast.success(`Removed ${data?.count ?? 0} automatic tag(s)`, {
-        id: 'tag-mutation',
-      });
+      const count = data?.count ?? 0;
+      if (count === 0) {
+        toast.info('No automatic tags to remove', { id: 'tag-mutation' });
+      } else {
+        toast.success(`Removed ${count} automatic tag${count === 1 ? '' : 's'}`, {
+          id: 'tag-mutation',
+        });
+      }
     },
     onError: (err: Error) => {
       toast.error('Failed to delete automatic tags', {
@@ -115,9 +120,15 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-      toast.success(`Split into ${data?.count ?? 2} tags`, {
-        id: 'tag-mutation',
-      });
+      const count = data?.count ?? data?.tags?.length ?? 0;
+      if (count < 2) {
+        toast.info('Tag was not split', {
+          description: 'Choose at least two distinct tag names.',
+          id: 'tag-mutation',
+        });
+      } else {
+        toast.success(`Split into ${count} tags`, { id: 'tag-mutation' });
+      }
     },
     onError: (err: Error) => {
       toast.error('Failed to split tag', {

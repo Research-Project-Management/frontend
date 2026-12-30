@@ -104,7 +104,7 @@ import {
   createCompilationSnapshot,
 } from './coordinator/compiler.coordinator';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
-import { usePageStore } from '@/features/editor/core/store/page.store';
+import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { editorCommandBus, resolveEditorScope } from '@/features/editor/core';
 import type { ProjectCompilationSnapshot } from '@/features/editor/domain/document/compilation-snapshot';
 

@@ -159,7 +159,7 @@ export interface ReferenceData {
 // ── Scope & RBAC ─────────────────────────────────────────────────────────────
 export type ProjectRole = 'owner' | 'coordinator' | 'contributor' | 'reviewer';
 
-export type LibrarySpaceType = 'user' | 'project';
+export type LibrarySpaceType = 'personal' | 'project';
 
 export interface LibraryPermissions {
   readonly canRead: boolean;
@@ -174,7 +174,7 @@ export interface LibraryPermissions {
 }
 
 interface UserLibraryScope {
-  type: 'user';
+  type: 'personal';
   id?: string;
   spaceId?: string;
   name?: string;
@@ -257,7 +257,7 @@ export interface ItemTypesResponse {
 }
 
 export interface ReaderBootstrapResponse {
-  scope: 'user' | 'project';
+  scope: 'personal' | 'project';
   spaceId: string;
   degraded?: boolean;
   degradedBranches?: string[];

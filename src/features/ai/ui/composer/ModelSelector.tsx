@@ -1,33 +1,15 @@
 'use client';
 
 import { Button } from '@/shared/components/ui/button';
-import React, { useEffect, useMemo } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import React from 'react';
+import { ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
-import {
-  useAiByokStatus,
-  useAiModelsQuery,
-  useSelectedAiModel,
-  type AiModelInfo,
-} from '../../engine/queries';
-import { getUnavailableModelIds, markModelUnavailable } from '../../transport/preferences';
-
-const FALLBACK_MODELS: readonly AiModelInfo[] = [
-  {
-    id: 'auto',
-    label: 'Auto',
-    provider: 'Flux Gateway',
-    tier: 'auto',
-    context_window: 128_000,
-    is_default: true,
-  },
-];
+import { useAiByokStatus } from '../../engine/queries';
 
 export interface ModelSelectorProps {
   compact?: boolean;
@@ -39,35 +21,16 @@ export function ModelSelector({
   disabled = false,
 }: ModelSelectorProps) {
   const byok = useAiByokStatus();
-  const { data } = useAiModelsQuery();
-  const [selectedModelId, setSelectedModelId] = useSelectedAiModel();
-  const unavailable = useMemo(() => new Set(getUnavailableModelIds()), [data, selectedModelId]);
-
-  useEffect(() => {
-    if (selectedModelId !== 'auto' && unavailable.has(selectedModelId)) {
-      markModelUnavailable(selectedModelId);
-    }
-  }, [selectedModelId, unavailable]);
 
   if (byok.isActive) {
     return null;
   }
 
-  const catalogModels = (data ?? []).filter(
-    (model) => model.user_selectable !== false && !unavailable.has(model.id),
-  );
-  const models = catalogModels.length > 0 ? catalogModels : FALLBACK_MODELS;
-  const active =
-    models.find((m) => m.id === selectedModelId) ??
-    models.find((m) => m.is_default) ??
-    models[0];
-
-  const triggerLabel = active?.label || 'Auto';
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost"
+        <Button
+          variant="ghost"
           type="button"
           disabled={disabled}
           aria-label="Select AI model"
@@ -78,7 +41,7 @@ export function ModelSelector({
             disabled && 'opacity-40 cursor-not-allowed disabled:opacity-40',
           )}
         >
-          <span className="truncate font-medium">{triggerLabel}</span>
+          <span className="truncate font-medium">Auto</span>
           <ChevronDown className="size-3 shrink-0 opacity-70" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -89,28 +52,9 @@ export function ModelSelector({
         sideOffset={8}
         className="w-52 p-1 rounded-lg shadow-overlay border border-border bg-popover text-foreground select-none space-y-0.5"
       >
-        {models.map((item) => {
-          const isSelected = active?.id === item.id;
-          return (
-            <DropdownMenuItem
-              key={item.id}
-              onClick={() => setSelectedModelId(item.id)}
-              className="h-8 flex items-center justify-between gap-2 px-2.5 rounded-md cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
-            >
-              <span
-                className={cn(
-                  'truncate text-13',
-                  isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground/90',
-                )}
-              >
-                {item.label}
-              </span>
-              {isSelected && (
-                <Check className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
-              )}
-            </DropdownMenuItem>
-          );
-        })}
+        <div className="flex h-8 items-center justify-center px-2.5 text-center text-13 font-normal text-muted-foreground">
+          Coming soon
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

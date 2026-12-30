@@ -148,7 +148,7 @@ function resolveRoleMask(rawRole: string | null | undefined): { role: ProjectRol
 }
 
 function isLibrarySpaceObject(val: unknown): val is LibrarySpace {
-  return isRecord(val) && (val.type === 'user' || val.type === 'project');
+  return isRecord(val) && (val.type === 'personal' || val.type === 'project');
 }
 
 interface ServerPermissionPayload {
@@ -183,11 +183,11 @@ export function resolveEffectiveLibraryPermissions(
     ? scopeOrType.type
     : isPayloadObject && 'scopeType' in scopeOrType && typeof scopeOrType.scopeType === 'string' && scopeOrType.scopeType
       ? scopeOrType.scopeType.trim().toLowerCase()
-      : (typeof scopeOrType === 'string' ? scopeOrType : 'user')
+      : (typeof scopeOrType === 'string' ? scopeOrType : 'personal')
           .trim()
           .toLowerCase();
 
-  if (scopeType === 'user') {
+  if (scopeType === 'personal') {
     return maskToPermissions(CAP_BIT.ALL);
   }
 
@@ -288,11 +288,11 @@ export function getLibraryPermissions(
   const isScopeObject = typeof scopeOrType === 'object' && scopeOrType !== null;
   const scopeType = isScopeObject
     ? scopeOrType.type
-    : (scopeOrType || 'user')
+    : (scopeOrType || 'personal')
         .trim()
         .toLowerCase();
 
-  if (scopeType === 'user' || scopeType === 'personal') {
+  if (scopeType === 'personal') {
     return { ...USER_SOVEREIGN_PERMISSIONS };
   }
 

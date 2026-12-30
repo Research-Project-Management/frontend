@@ -110,7 +110,7 @@ export function mapFeedEntryToCreateItemPayload(
   entry: ParsedFeedEntry,
   options?: { spaceId?: string; collectionId?: string },
 ): CreateLibraryItemFromFeedPayload {
-  const spaceId = options?.spaceId || 'user';
+  const spaceId = options?.spaceId || '';
   const collectionId = options?.collectionId || undefined;
   const venueLower = (entry.publicationTitle || '').toLowerCase();
   const isPreprintVenue = /\b(biorxiv|medrxiv|chemrxiv|ssrn|preprint|arxiv)\b/i.test(venueLower);

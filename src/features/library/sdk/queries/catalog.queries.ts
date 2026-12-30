@@ -190,8 +190,8 @@ export function useLibraryBootstrapQuery(
           if (res.itemTypes && typeof res.itemTypes === 'object') {
             hydrateBibliographicSchema(res.itemTypes);
             client.setQueryData(itemKeys.types(targetScope), res.itemTypes);
-            if (targetScope !== 'user') {
-              client.setQueryData(itemKeys.types('user'), res.itemTypes);
+            if (targetScope) {
+              client.setQueryData(itemKeys.types(targetScope), res.itemTypes);
             }
           }
           if (res.syncVersion && typeof res.syncVersion === 'object') {
@@ -462,7 +462,7 @@ export function useItemTypes(
   const rawSid =
     typeof spaceIdOrOptions === 'string'
       ? spaceIdOrOptions
-      : (spaceIdOrOptions?.spaceId || 'user');
+      : (spaceIdOrOptions?.spaceId || '');
   const sid = normalizeSpaceId(rawSid);
   const enabled =
     typeof spaceIdOrOptions === 'object' ? (spaceIdOrOptions?.enabled ?? true) : true;

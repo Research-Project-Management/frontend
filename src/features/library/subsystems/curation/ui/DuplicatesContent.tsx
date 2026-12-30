@@ -59,7 +59,7 @@ interface DuplicatesContentProps {
 }
 
 export function DuplicatesContent({
-  spaceId = 'user',
+  spaceId = '',
   canEdit = true,
   onMergeGroup,
   onDismissGroup,

@@ -36,14 +36,14 @@ import {
 
 function useResolvedExplorerScope(
   pageIdOrProjectId?: string | null,
-  explicitProjectId?: string | null,
+  explicitSpaceId?: string | null,
 ): { effectiveProjectId: string; effectivePageId: string } {
   const effectiveProjectId = usePageStore((s) => {
     const scope = resolveEditorScopeFromState(s, {
       pageId: pageIdOrProjectId,
-      projectId: explicitProjectId,
+      spaceId: explicitSpaceId,
     });
-    const resolved = explicitProjectId || scope.spaceId;
+    const resolved = explicitSpaceId || scope.spaceId;
     if (resolved) return resolved;
     const storeProjectId = s.spaceId;
     return pageIdOrProjectId && pageIdOrProjectId === storeProjectId ? pageIdOrProjectId : '';
@@ -52,7 +52,7 @@ function useResolvedExplorerScope(
   const effectivePageId = usePageStore((s) => {
     const scope = resolveEditorScopeFromState(s, {
       pageId: pageIdOrProjectId,
-      projectId: explicitProjectId,
+      spaceId: explicitSpaceId,
     });
     return pageIdOrProjectId || scope.rootPageId || scope.spaceId || '';
   });
@@ -71,12 +71,12 @@ const EMPTY_FILE_NODES: EditorFileNode[] = [];
 function useExplorerFileQuery(
   pageIdOrProjectId?: string | null,
   parentId?: string | null,
-  explicitProjectId?: string | null,
+  explicitSpaceId?: string | null,
   options?: UseExplorerFilesOptions,
 ) {
   const { effectiveProjectId, effectivePageId } = useResolvedExplorerScope(
     pageIdOrProjectId,
-    explicitProjectId,
+    explicitSpaceId,
   );
 
   const isEnabled = Boolean(
@@ -154,19 +154,19 @@ function useExplorerFileQuery(
 
 function useExplorerFileMutations(
   pageIdOrProjectId?: string | null,
-  explicitProjectId?: string | null,
+  explicitSpaceId?: string | null,
   defaultParentId?: string | null,
 ) {
   const queryClient = useQueryClient();
   const { effectiveProjectId, effectivePageId } = useResolvedExplorerScope(
     pageIdOrProjectId,
-    explicitProjectId,
+    explicitSpaceId,
   );
 
   const invalidateExplorerState = (options?: { emitBusEvent?: boolean; includeRootDoc?: boolean }) => {
     const scope = resolveEditorScope({
       pageId: pageIdOrProjectId,
-      projectId: explicitProjectId,
+      spaceId: explicitSpaceId,
     });
     const parentPageId = pageIdOrProjectId || scope.rootPageId || effectivePageId;
     invalidateFileTreeQueries(queryClient, {
@@ -193,7 +193,7 @@ function useExplorerFileMutations(
       silent?: boolean;
     }): Promise<EditorFileNode> => {
       const scope = resolveEditorScope({
-        projectId: projectId || explicitProjectId,
+        spaceId: projectId || explicitSpaceId,
         pageId: targetPageId || pageIdOrProjectId,
       });
       const pid = projectId || scope.spaceId || effectiveProjectId;
@@ -276,11 +276,11 @@ function useExplorerFileMutations(
 export function useExplorerFiles(
   pageIdOrProjectId?: string | null,
   parentId?: string | null,
-  explicitProjectId?: string | null,
+  explicitSpaceId?: string | null,
   options?: UseExplorerFilesOptions,
 ) {
-  const filesState = useExplorerFileQuery(pageIdOrProjectId, parentId, explicitProjectId, options);
-  const mutations = useExplorerFileMutations(pageIdOrProjectId, explicitProjectId, parentId);
+  const filesState = useExplorerFileQuery(pageIdOrProjectId, parentId, explicitSpaceId, options);
+  const mutations = useExplorerFileMutations(pageIdOrProjectId, explicitSpaceId, parentId);
 
   return {
     items: filesState.items,

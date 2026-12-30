@@ -14,6 +14,7 @@ import type {
   RunFacetsResponse,
   RunListResponse,
 } from '@/features/experiments/types/run.types';
+import { normalizeCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export type { BffEnvelope, BffResponseMeta };
 
@@ -68,7 +69,7 @@ export interface WebExperimentsBootstrapData {
 export const webBffKeys = {
   spaceShell: () => ['bff', 'web', 'space-shell'] as const,
   spaceBootstrap: (spaceId: string) =>
-    ['bff', 'web', 'space-bootstrap', spaceId] as const,
+    ['bff', 'web', 'space-bootstrap', normalizeCanonicalSpaceId(spaceId)] as const,
   experimentsBootstrap: (
     spaceId: string,
     limit = DEFAULT_EXPERIMENTS_BOOTSTRAP_LIMIT,
@@ -77,7 +78,7 @@ export const webBffKeys = {
       'bff',
       'web',
       'experiments-bootstrap',
-      spaceId,
+      normalizeCanonicalSpaceId(spaceId),
       clampExperimentsBootstrapLimit(limit),
     ] as const,
 };
@@ -174,7 +175,9 @@ export function hydrateExperimentsBootstrapCache(
   if (!data) return;
 
   const scopeIds = new Set(
-    [requestedSpaceId, data.spaceId].filter((id): id is string => Boolean(id)),
+    [requestedSpaceId, data.spaceId]
+      .filter((id): id is string => Boolean(id))
+      .map((id) => normalizeCanonicalSpaceId(id)),
   );
   const degraded = new Set(envelope.meta?.degradedSections ?? []);
   const runsLimit = clampExperimentsBootstrapLimit(data.runsLimit);

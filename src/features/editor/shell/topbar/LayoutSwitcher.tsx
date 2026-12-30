@@ -94,10 +94,10 @@ export function detachPdfPreview(
   pageId?: string | null,
 ) {
   const scope = resolveEditorScope({
-    projectId: spaceId ?? undefined,
+    spaceId: spaceId ?? undefined,
     pageId: pageId ?? undefined,
   });
-  const detachScopeId = scope.projectId || scope.rootPageId || scope.spaceId;
+  const detachScopeId = scope.spaceId || scope.rootPageId || scope.projectId;
   const setIsViewerPoppedOut = useCompileStore.getState().setIsViewerPoppedOut;
   const setPdfDetached = useWorkspaceStore.getState().setPdfDetached;
   const effectivePdfUrl = pdfUrl ?? useCompileStore.getState().pdfUrl;

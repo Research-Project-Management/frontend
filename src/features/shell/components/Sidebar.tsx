@@ -103,7 +103,8 @@ export default function Sidebar() {
   const toggleOpen = useAiCompanionStore((s) => s.toggleOpen);
   const activeSpace = useSpaceStore((s) => s.activeSpace);
 
-  const activeProjectSpaceId = resolveNullableSpaceId(activeSpace);
+  const activeProjectSpaceId =
+    activeSpace.type === 'project' ? resolveNullableSpaceId(activeSpace) : null;
 
   const isNavItemActive = (id: NavItemId): boolean => {
     if (!pathname) return false;

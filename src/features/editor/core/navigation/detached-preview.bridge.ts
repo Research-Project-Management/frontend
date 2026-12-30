@@ -385,11 +385,11 @@ export class DetachedPreviewBridge {
             ? window.location.pathname.match(/\/(?:writing|pages)\/([^/]+)/)?.[1] ?? null
             : null;
         const scope = resolveEditorScopeFromState(pageStore, {
-          projectId: cmd.projectId || routeProjectMatch,
+          spaceId: cmd.projectId || routeProjectMatch,
           pageId: routePageMatch,
         });
         const pageId = pageStore.rootPageId || scope.rootPageId || routePageMatch || null;
-        const projectId = scope.projectId || null;
+        const projectId = scope.spaceId || null;
         const isPersonal = scope.spaceKind === 'personal';
         if (!this.isCustomChannel) {
           this.syncScopedChannel(true);

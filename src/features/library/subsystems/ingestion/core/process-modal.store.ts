@@ -280,7 +280,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
       const mergedItems = hasActiveBatch ? [...s.state.data!.items, ...items] : items;
       const baseData: IngestionProgressResponse = {
         runId: hasActiveBatch ? s.state.data!.runId : runId,
-        spaceId: opts.spaceId ?? s.state.data?.spaceId ?? 'user',
+        spaceId: opts.spaceId ?? s.state.data?.spaceId ?? '',
         status: 'PROCESSING',
         total: mergedItems.length,
         processed: 0,

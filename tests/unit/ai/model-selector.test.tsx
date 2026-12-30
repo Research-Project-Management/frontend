@@ -40,111 +40,17 @@ describe('ModelSelector', () => {
     cleanup();
   });
 
-  it('renders clean single-line options, persists chosen model, and sends canonical modelId on stream & resume', async () => {
-    const listSpy = vi.spyOn(fluxTransport, 'listModels').mockResolvedValueOnce([
-      {
-        id: 'auto',
-        label: 'Auto',
-        provider: 'Flux Gateway',
-        tier: 'auto',
-        context_window: 128_000,
-        is_default: true,
-      },
-      {
-        id: 'deepseek-v4-flash',
-        label: 'DeepSeek V4 Flash',
-        provider: 'DeepSeek',
-        tier: 'fast',
-        context_window: 128_000,
-        is_default: false,
-      },
-      {
-        id: 'claude-sonnet-4-6',
-        label: 'Claude Sonnet 4.6',
-        provider: 'Anthropic',
-        tier: 'pro',
-        context_window: 200_000,
-        is_default: false,
-      },
-    ]);
-
+  it('keeps Auto outside and shows only Coming soon inside the dropdown', () => {
     renderSelector();
-
-    await waitFor(() => {
-      expect(listSpy).toHaveBeenCalledTimes(1);
-    });
 
     const trigger = screen.getByRole('button', { name: 'Select AI model' });
     expect(trigger.textContent).toContain('Auto');
+    expect(trigger.textContent).not.toContain('Coming soon');
 
     fireEvent.pointerDown(trigger);
-    const option = await screen.findByText('DeepSeek V4 Flash');
-    fireEvent.click(option);
-
-    await waitFor(() => {
-      expect(trigger.textContent).toContain('DeepSeek V4 Flash');
-      expect(window.localStorage.getItem(AI_SELECTED_MODEL_KEY)).toBe(
-        'deepseek-v4-flash',
-      );
-    });
-
-    const makeStream = () =>
-      new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.close();
-        },
-      });
-    const fetchSpy = vi
-      .spyOn(sharedApi, 'apiRawFetch')
-      .mockImplementation(async () => new Response(makeStream(), { status: 200 }));
-
-    await fluxTransport.stream({
-      messages: [{ role: 'user', content: 'Hello' }],
-      context: { mode: 'chat', spaceId: 'sp-1' },
-    });
-
-    expect(fetchSpy).toHaveBeenCalledWith(
-      '/api/v1/ai/chat',
-      'POST',
-      expect.objectContaining({
-        modelId: 'deepseek-v4-flash',
-        context: undefined,
-      }),
-      expect.any(Object),
-    );
-
-    await fluxTransport.resume({
-      chatId: 'chat-1',
-      decision: { approved: true },
-      spaceId: 'sp-1',
-    });
-
-    expect(fetchSpy).toHaveBeenLastCalledWith(
-      '/api/v1/ai/chat/resume',
-      'POST',
-      expect.objectContaining({
-        chatId: 'chat-1',
-        modelId: 'deepseek-v4-flash',
-      }),
-      expect.any(Object),
-    );
-
-    // Switching back to auto omits modelId
-    setStoredModelId('auto');
-    await fluxTransport.stream({
-      messages: [{ role: 'user', content: 'Auto again' }],
-      context: { mode: 'chat', spaceId: 'sp-1' },
-    });
-
-    expect(fetchSpy).toHaveBeenLastCalledWith(
-      '/api/v1/ai/chat',
-      'POST',
-      expect.objectContaining({
-        modelId: undefined,
-        context: undefined,
-      }),
-      expect.any(Object),
-    );
+    const menu = screen.getByRole('menu');
+    expect(menu).toHaveTextContent('Coming soon');
+    expect(menu).not.toHaveTextContent('Auto');
   });
 
   it('resets unlisted localStorage model selection back to auto when catalog loads', async () => {

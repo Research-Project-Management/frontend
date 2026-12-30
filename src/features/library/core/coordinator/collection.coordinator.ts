@@ -77,7 +77,7 @@ export function useCollectionCoordinator({
     (collectionId: string): { collection?: Collection; spaceId: string } => {
       if (allCollectionsByScope) {
         const inUser = allCollectionsByScope.user.find((c) => c.id === collectionId);
-        if (inUser) return { collection: inUser, spaceId: 'user' };
+        if (inUser) return { collection: inUser, spaceId: effectiveSpaceId };
         const inProj = allCollectionsByScope.project.find((c) => c.id === collectionId);
         if (inProj) {
           return {

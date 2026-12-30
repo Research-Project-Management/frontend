@@ -56,7 +56,6 @@ function clearPersistedSessionContext(): void {
   safeRemoveLocalStorageKey(STORAGE_KEYS.ACCESS_TOKEN);
   safeRemoveLocalStorageKey(APP_STORAGE_KEYS.CACHED_USER);
   safeRemoveLocalStorageKey(APP_STORAGE_KEYS.ACTIVE_SPACE);
-  safeRemoveLocalStorageKey(APP_STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID);
   safeRemoveLocalStorageKey(APP_STORAGE_KEYS.AI_COMPANION);
   deleteCookieValue(STORAGE_KEYS.ACCESS_TOKEN);
 }

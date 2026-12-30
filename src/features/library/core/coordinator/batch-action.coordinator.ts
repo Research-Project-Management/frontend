@@ -145,7 +145,7 @@ export function useLibraryBatchCoordinator({
   canPurge = canEdit,
   enableKeydownListener = true,
 }: UseLibraryBatchCoordinatorOptions = {}) {
-  const effectiveSpaceId = spaceId || 'user';
+  const effectiveSpaceId = spaceId || '';
   const effectiveIsTrash = isTrash || view === 'trash';
   const isDuplicatesView = view === 'duplicates';
   const isUnfiledView = view === 'unfiled';

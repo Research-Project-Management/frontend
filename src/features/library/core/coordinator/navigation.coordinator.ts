@@ -20,8 +20,8 @@ export { useLibraryDeltaSync };
 export function useActiveLibrarySpace() {
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const rawSpaceId = activeSpace.spaceId;
-  const isProject = activeSpace.type === 'project' && Boolean(rawSpaceId);
-  const spaceId = isProject && rawSpaceId ? rawSpaceId : 'user';
+  const isProject = activeSpace.type === 'project';
+  const spaceId = rawSpaceId;
   return {
     isProject,
     spaceId,
@@ -40,8 +40,8 @@ export function useActiveLibrarySpace() {
 export function useLibraryPermissions(): LibraryPermissions {
   const activeSpace = useSpaceStore((state) => state.activeSpace);
   const rawSpaceId = activeSpace.spaceId;
-  const isProject = activeSpace.type === 'project' && Boolean(rawSpaceId);
-  const effectiveSpaceId = isProject && rawSpaceId ? rawSpaceId : 'user';
+  const isProject = activeSpace.type === 'project';
+  const effectiveSpaceId = rawSpaceId;
   const { data: countsData } = useLibraryCountsQuery(effectiveSpaceId);
 
   return useMemo(
@@ -49,7 +49,7 @@ export function useLibraryPermissions(): LibraryPermissions {
       resolveEffectiveLibraryPermissions(
         isProject && rawSpaceId
           ? { type: 'project', id: rawSpaceId, name: activeSpace.spaceName || 'Project Library' }
-          : { type: 'user', id: 'user', name: 'My Library' },
+          : { type: 'user', id: rawSpaceId, name: 'My Library' },
         countsData
           ? {
               role: countsData.role || countsData.yourRole,

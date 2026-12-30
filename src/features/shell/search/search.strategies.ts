@@ -6,7 +6,7 @@ import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { fetchUserProjects } from '@/features/projects/shell/services/project.service';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
-import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { BoundedSnapshotCache } from './search.cache';
 import {
   computeMatchScore,
@@ -91,7 +91,7 @@ const WorkItemSearchStrategy: SearchProviderStrategy = {
       return dedupeAndLimitResults(matched, ctx.limit);
     }
 
-    const indexed = await personalWorkItemSnapshotCache.getOrFetch('personal', async () => {
+    const indexed = await personalWorkItemSnapshotCache.getOrFetch(getCanonicalSpaceId() ?? '', async () => {
       const rawItems = await workItemApi.items.getItems();
       return rawItems.map((item) => {
         const title = item.title?.trim() || 'Untitled item';
@@ -133,7 +133,7 @@ const PageSearchStrategy: SearchProviderStrategy = {
   label: 'Writing',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const spaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : 'me';
+    const spaceId = ctx.space.spaceId;
     const indexed = await pageSnapshotCache.getOrFetch(spaceId, async () => {
       const pages = await PageService.list(spaceId);
       return pages.map((page) => {
@@ -167,7 +167,7 @@ const LibrarySearchStrategy: SearchProviderStrategy = {
   label: 'Library',
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
-    const scope = ctx.space.kind === 'project' ? ctx.space.spaceId : 'user';
+    const scope = ctx.space.spaceId;
     const res = await ItemsService.getAll(
       scope,
       { search: ctx.query, limit: ctx.limit },
@@ -279,7 +279,7 @@ const ExperimentsSearchStrategy: SearchProviderStrategy = {
   supportsSpace: () => true,
   async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
     const projectSpaceId = ctx.space.kind === 'project' ? ctx.space.spaceId : null;
-    const spaceId = projectSpaceId ?? getCanonicalPersonalSpaceId();
+    const spaceId = projectSpaceId ?? getCanonicalSpaceId();
     if (!spaceId) return [];
 
     const [groups, runsRes] = await Promise.all([

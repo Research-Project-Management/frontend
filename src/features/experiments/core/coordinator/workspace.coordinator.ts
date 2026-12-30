@@ -22,13 +22,13 @@ export {
 
 ensureExperimentsPortsRegistered();
 
-export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
+export function useExperimentsWorkspaceCoordinator(propSpaceId?: string) {
   const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
   const initialBootstrapLimit =
     typeof window !== 'undefined'
       ? (readPersistedExperimentsPreferences().runPageSize ?? runPageSize)
       : runPageSize;
-  const space = useActiveExperimentsSpaceAdapter(propProjectId, initialBootstrapLimit);
+  const space = useActiveExperimentsSpaceAdapter(propSpaceId, initialBootstrapLimit);
   const urlQuery = useExperimentsUrlQueryAdapter();
 
   const activeView = useExperimentsUIStore((s) => s.activeView);

@@ -69,7 +69,7 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
   const isPersonal =
     input.isPersonal === true ||
     explicitKind === 'personal' ||
-    !candidateProjectId && (explicitKind !== 'project' || isPersonalAlias(rawSpaceId));
+    !candidateProjectId && explicitKind !== 'project' && isPersonalAlias(rawSpaceId);
 
   if (isPersonal) {
     return {
@@ -112,14 +112,14 @@ export function buildPageScopeHref(
     if (scope.spaceKind === 'personal') {
       return `/writing/${encodeURIComponent(cleanPageId)}/preview`;
     }
-    const targetPageId = cleanPageId || scope.projectId;
-    return `/spaces/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(targetPageId)}/preview`;
+    const targetPageId = cleanPageId || scope.spaceId;
+    return `/spaces/${encodeURIComponent(scope.spaceId)}/writing/${encodeURIComponent(targetPageId)}/preview`;
   }
 
   const basePath =
     scope.spaceKind === 'personal'
       ? `/writing/${encodeURIComponent(cleanPageId)}`
-      : `/spaces/${encodeURIComponent(scope.projectId)}/writing/${encodeURIComponent(cleanPageId)}`;
+      : `/spaces/${encodeURIComponent(scope.spaceId)}/writing/${encodeURIComponent(cleanPageId)}`;
 
   if (options.subpath === 'history') {
     return `${basePath}/history`;

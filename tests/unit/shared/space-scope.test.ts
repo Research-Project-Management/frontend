@@ -5,6 +5,7 @@ import {
   buildSpaceApiPath,
   isProjectSpaceId,
 } from '@/shared/lib/space-scope';
+import { normalizeSpaceId } from '@/features/library/sdk/query-keys';
 
 const mockGetAuthToken = vi.fn<() => string | null>(() => null);
 
@@ -33,9 +34,8 @@ describe('space-scope canonicalization', () => {
 
     expect(resolveCanonicalSpaceId(undefined)).toBe(userId);
     expect(resolveCanonicalSpaceId()).toBe(userId);
-    expect(buildSpaceApiPath(undefined, '/library/items')).toBe(
-      `/api/v1/spaces/${userId}/library/items`,
-    );
+    expect(resolveCanonicalSpaceId(userId)).toBe(userId);
+    expect(buildSpaceApiPath(undefined, '/library/items')).toBe(`/api/v1/spaces/${userId}/library/items`);
   });
 
   it('preserves project space IDs untouched', () => {
@@ -55,6 +55,7 @@ describe('space-scope canonicalization', () => {
 
     expect(isProjectSpaceId(userId)).toBe(false);
     expect(isProjectSpaceId('0195a000-9999-7000-8000-000000000099')).toBe(true);
+    expect(normalizeSpaceId(userId)).toBe(userId);
   });
 
   it('falls back to persisted ownerUserId when JWT is absent', () => {

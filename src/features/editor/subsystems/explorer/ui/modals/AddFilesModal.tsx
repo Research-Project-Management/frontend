@@ -27,7 +27,7 @@ export function AddFilesModal({
   onPickItems,
 }: AddFilesModalProps) {
   const parentPageId = usePageStore(
-    (s) => resolveEditorScopeFromState(s, { pageId: propParentPageId, projectId }).rootPageId || null,
+    (s) => resolveEditorScopeFromState(s, { pageId: propParentPageId, spaceId: projectId }).rootPageId || null,
   );
 
   const isUrlMode = defaultTab === 'url';

@@ -31,7 +31,7 @@ const pdfBlobLruCache = new Map<string, CachedPdfBlobEntry>();
 export function buildPdfBlobCacheKey(url: string, spaceId?: string): string {
   const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
   const userNamespace = getBinaryCachePort().extractUserNamespace(token);
-  const normalizedScope = isProjectSpace(spaceId) && spaceId ? spaceId.trim() : 'user';
+  const normalizedScope = spaceId?.trim() ?? '';
   return `${userNamespace}:${normalizedScope}:${url.trim()}`;
 }
 

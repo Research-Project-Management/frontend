@@ -22,7 +22,7 @@ import {
 } from '@/features/editor/core';
 import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
 import { resolveAnchoredBootstrapFileId } from './bootstrap.queries';
 import { extractProjectId, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
@@ -110,7 +110,7 @@ export function useActiveDocument() {
     typeof pagesService.bootstrap?.getEditorBootstrap === 'function';
 
   const { user } = useAuth();
-  const resolvedSpaceId = projectId || user?.id || getCanonicalPersonalSpaceId() || undefined;
+  const resolvedSpaceId = projectId || user?.id || getCanonicalSpaceId() || undefined;
   const bootstrapFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   const bootstrapQuery = useQuery({

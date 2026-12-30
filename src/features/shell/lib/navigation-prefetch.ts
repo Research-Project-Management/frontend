@@ -33,6 +33,7 @@ import { prefetchWebExperimentsBootstrap } from '../services/web-bff.client';
 import { STORAGE_KEYS, safeGetStorage } from '@/config/storage-keys';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { resolveNullableSpaceId } from './space-id';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 /**
  * Centralized Navigation Intent & Prefetch Budget Controller (Deep Module).
@@ -65,13 +66,13 @@ function resolvePrefetchExperimentsSpaceId(): string {
     try {
       parsed = JSON.parse(cachedUserRaw) as { id?: unknown };
     } catch (_err) {
-      // Fallback to 'personal' alias when cached user JSON is absent
+      // Personal transport scope is always the canonical `user` alias.
     }
     if (typeof parsed?.id === 'string' && parsed.id) {
       return parsed.id;
     }
   }
-  return 'personal';
+  return getCanonicalSpaceId() ?? '';
 }
 
 interface NetworkInformationLike {
@@ -155,10 +156,11 @@ export function prefetchAppSection(
   queryClient: QueryClient,
   section: string,
 ): void {
+  const spaceId = getCanonicalSpaceId() ?? '';
   schedulePrefetchIntent(`app-section:${section}`, () => {
     if (section === 'Projects') {
       void queryClient.prefetchQuery({
-        queryKey: homeKeys.recent('me'),
+        queryKey: homeKeys.recent(spaceId),
         queryFn: ({ signal }) => getRecentItems(undefined, signal),
         staleTime: 60_000,
       });
@@ -172,19 +174,19 @@ export function prefetchAppSection(
 
     if (section === 'Library') {
       void queryClient.prefetchQuery({
-        queryKey: collectionKeys.all('user'),
-        queryFn: () => CollectionsService.getAll('user'),
+        queryKey: collectionKeys.all(spaceId),
+        queryFn: () => CollectionsService.getAll(spaceId),
         staleTime: 5 * 60_000,
       });
       void queryClient.prefetchQuery({
-        queryKey: libraryItemKeys.counts('user'),
-        queryFn: () => ItemsService.getCounts('user'),
+        queryKey: libraryItemKeys.counts(spaceId),
+        queryFn: () => ItemsService.getCounts(spaceId),
         staleTime: 30_000,
       });
       void queryClient.prefetchQuery({
-        queryKey: libraryKeys.items('user', { limit: 200 }),
+        queryKey: libraryKeys.items(spaceId, { limit: 200 }),
         queryFn: ({ signal }) =>
-          ItemsService.getAll('user', { limit: 200 }, { signal }),
+          ItemsService.getAll(spaceId, { limit: 200 }, { signal }),
         staleTime: 30_000,
       });
       return;
@@ -203,10 +205,11 @@ export function prefetchWorkspaceRoute(
   queryClient: QueryClient,
   routePath: string,
 ): void {
+  const spaceId = getCanonicalSpaceId() ?? '';
   schedulePrefetchIntent(`workspace-route:${routePath}`, () => {
     if (routePath === '/home') {
       void queryClient.prefetchQuery({
-        queryKey: homeKeys.recent('me'),
+        queryKey: homeKeys.recent(spaceId),
         queryFn: ({ signal }) => getRecentItems(undefined, signal),
         staleTime: 60_000,
       });
@@ -224,7 +227,7 @@ export function prefetchWorkspaceRoute(
 
     if (routePath === '/your-work') {
       void queryClient.prefetchQuery({
-        queryKey: ['your-work', 'me'],
+      queryKey: ['your-work', spaceId],
         queryFn: ({ signal }) => getYourWork(undefined, signal),
         staleTime: 30_000,
       });

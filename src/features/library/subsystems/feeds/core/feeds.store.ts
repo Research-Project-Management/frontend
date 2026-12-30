@@ -67,7 +67,7 @@ const resolveScopeFeeds = (
   state.feedsBySpace[scope] ?? (state.activeSpaceId === scope ? state.feeds : []);
 
 export const useFeedsStore = create<FeedsStore>((set, get) => ({
-  activeSpaceId: 'user',
+  activeSpaceId: '',
   feeds: [],
   feedsBySpace: {},
   activeFeedId: null,

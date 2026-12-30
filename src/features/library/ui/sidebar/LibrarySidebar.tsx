@@ -86,9 +86,9 @@ export function LibrarySidebar() {
   const toggleSidebar = useLibraryUIStore((s) => s.toggleSidebar);
   const openModal = useLibraryUIStore((s) => s.openModal);
   const rawSpaceId = activeSpace.spaceId;
-  const isInProjectContext = activeSpace.type === 'project' && Boolean(rawSpaceId);
-  const projectId = isInProjectContext && rawSpaceId ? rawSpaceId : '';
-  const effectiveSpaceId = isInProjectContext && rawSpaceId ? rawSpaceId : 'user';
+  const isInProjectContext = activeSpace.type === 'project';
+  const projectId = isInProjectContext ? rawSpaceId : '';
+  const effectiveSpaceId = rawSpaceId;
   const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
   const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const detachMutation = useBatchDetachItemsMutation(effectiveSpaceId);
@@ -98,7 +98,7 @@ export function LibrarySidebar() {
   const [renamingSavedSearchId, setRenamingSavedSearchId] = useState<string | null>(null);
   const [renameSavedSearchValue, setRenameSavedSearchValue] = useState('');
 
-  const userCollectionsQuery = useCollectionsQuery('user', {
+  const userCollectionsQuery = useCollectionsQuery(effectiveSpaceId, {
     enabled: !isInProjectContext || isLibraryExpanded,
   });
   const projectCollectionsQuery = useCollectionsQuery(projectId, {
@@ -150,7 +150,7 @@ export function LibrarySidebar() {
     createSavedSearch: createUserSavedSearch,
     updateSavedSearch: updateUserSavedSearch,
     deleteSavedSearch: deleteUserSavedSearch,
-  } = useSavedSearches('user', {
+  } = useSavedSearches(effectiveSpaceId, {
     enabled: !isInProjectContext || isLibraryExpanded,
   });
 
@@ -308,7 +308,7 @@ export function LibrarySidebar() {
         const isUserCol = userCollections.some((c) => c.id === targetCollectionId);
         const isProjCol = projectCollections.some((c) => c.id === targetCollectionId);
         if (isUserCol) {
-          targetSpaceId = 'user';
+          targetSpaceId = effectiveSpaceId;
         } else if (isProjCol && projectId) {
           targetSpaceId = projectId;
         }
@@ -602,7 +602,7 @@ export function LibrarySidebar() {
                             key={format}
                             onClick={() =>
                               void executeExportScopeFormat(
-                                effectiveSpaceId || 'user',
+                                effectiveSpaceId,
                                 format,
                               )
                             }

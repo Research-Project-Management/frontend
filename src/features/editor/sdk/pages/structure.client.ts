@@ -116,9 +116,7 @@ function resolveStructureRoute(
   const explicitPage = explicitPageId?.trim() || undefined;
   const scope = getSdkPageScopeState();
   const storeSpaceId =
-    scope?.projectId?.trim() ||
     scope?.spaceId?.trim() ||
-    scope?.currentPage?.projectId?.trim() ||
     scope?.currentPage?.spaceId?.trim() ||
     '';
   const storePageId =

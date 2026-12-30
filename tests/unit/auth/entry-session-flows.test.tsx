@@ -226,12 +226,10 @@ describe('System Entry & Session Edge-Case Flows (E1–E5)', () => {
       spaceId: 'proj-user-a',
       name: 'User A Lab',
     });
-    expect(localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SPACE)).toContain('proj-user-a');
     localStorage.setItem(STORAGE_KEYS.AI_COMPANION, JSON.stringify({ state: { activeChatBySpace: { __personal__: 'chat-1' } } }));
 
     removeAuthToken();
-    expect(localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SPACE)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.AI_COMPANION)).toBeNull();
   });

@@ -1,6 +1,6 @@
 import {
   getCanonicalActiveSpaceId,
-  getCanonicalPersonalSpaceId,
+  getCanonicalSpaceId,
   isPersonalSpaceId,
 } from '@/shared/lib/space-scope';
 
@@ -34,7 +34,7 @@ export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
 
   if (explicit && isPersonalSpaceId(explicit)) {
     return (
-      getCanonicalPersonalSpaceId() ||
+      getCanonicalSpaceId() ||
       (scope?.spaceId?.trim() && !isPersonalSpaceId(scope.spaceId) ? scope.spaceId.trim() : '') ||
       explicit
     );
@@ -57,11 +57,11 @@ export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
     (!isExplicitKnownPageId ? explicit : '') ||
     knownScopeSpaceId ||
     getCanonicalActiveSpaceId() ||
-    getCanonicalPersonalSpaceId() ||
+    getCanonicalSpaceId() ||
     'personal';
 
   if (isPersonalSpaceId(candidate)) {
-    return getCanonicalPersonalSpaceId() || candidate;
+    return getCanonicalSpaceId() || candidate;
   }
   return candidate;
 }

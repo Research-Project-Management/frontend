@@ -245,7 +245,7 @@ const handleItemChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext)
   );
   const rawHasExplicitState = hasExplicitUserStateInPayload(rawData);
   const shouldPreserveExistingUserState = Boolean(
-    existingCached && (!rawHasExplicitState || ctx.effectiveSpaceId !== 'user'),
+    existingCached && (!rawHasExplicitState || Boolean(ctx.effectiveSpaceId)),
   );
   const hasExplicitCollections =
     'collections' in rawData || 'collectionIds' in rawData || 'collectionItems' in rawData;

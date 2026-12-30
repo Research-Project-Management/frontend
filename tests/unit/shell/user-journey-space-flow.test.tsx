@@ -227,16 +227,18 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
 
   it('standardizes canonical spaceId helpers, user-scoped quicklinks keys, AI logout reset, and eliminates dual-write (P2, S2, S3)', () => {
     expect(isPersonalSpaceId(null)).toBe(true);
-    expect(isPersonalSpaceId('user')).toBe(true);
-    expect(isPersonalSpaceId('me')).toBe(true);
-    expect(isPersonalSpaceId('personal')).toBe(true);
+    expect(isPersonalSpaceId('user')).toBe(false);
+    expect(isPersonalSpaceId('me')).toBe(false);
+    expect(isPersonalSpaceId('personal')).toBe(false);
     expect(isProjectSpaceId('proj-1')).toBe(true);
 
-    const personalSpace = { type: 'personal' as const, spaceId: null };
+    const personalSpace = {
+      type: 'personal' as const,
+      spaceId: '0195a000-1234-7000-8000-000000000001',
+    };
     const projectSpace = { type: 'project' as const, spaceId: 'proj-9' };
-    expect(resolveSpaceId(personalSpace, 'user-uuid-1')).toBe('user-uuid-1');
-    expect(resolveSpaceId(personalSpace)).toBe('');
-    expect(resolveSpaceId(projectSpace, 'user-uuid-1')).toBe('proj-9');
+    expect(resolveSpaceId(personalSpace)).toBe(personalSpace.spaceId);
+    expect(resolveSpaceId(projectSpace)).toBe('proj-9');
 
     expect(getQuicklinksStorageKey('user-1', 'personal')).not.toBe(
       getQuicklinksStorageKey('user-2', 'personal'),
@@ -244,7 +246,6 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
 
     localStorage.clear();
     useSpaceStore.getState().setProjectSpace({ spaceId: 'space-9', name: 'Lab Nine' });
-    expect(localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SPACE)).toContain('space-9');
 
     useAiCompanionStore.getState().setActiveChatIdForSpace('space-9', 'chat-secret-1');

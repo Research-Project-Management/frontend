@@ -22,7 +22,7 @@ export function useRelations(
   const spaceId =
     typeof spaceIdOrOptions === 'string'
       ? spaceIdOrOptions
-      : (spaceIdOrOptions?.spaceId || 'user');
+      : (spaceIdOrOptions?.spaceId || '');
   const explicitEnabled =
     (typeof spaceIdOrOptions === 'object' ? spaceIdOrOptions?.enabled : undefined) ??
     options?.enabled ??
@@ -40,7 +40,7 @@ export function useRelations(
       if (seeded !== undefined) return seeded;
       return RelationsService.getRelated(spaceId || '', effectiveItemId);
     },
-    enabled: explicitEnabled && Boolean(effectiveItemId && effectiveItemId !== 'user'),
+    enabled: explicitEnabled && Boolean(effectiveItemId),
     staleTime: 30_000,
     select: (data) => ({
       items: data.relatedItems || [],

@@ -80,7 +80,7 @@ async function runChunkedBulkItemMutation(
 }
 
 export function useTrash(
-  spaceId: string = 'user',
+  spaceId: string = '',
   options?: { enabled?: boolean },
 ) {
   const queryClient = useQueryClient();

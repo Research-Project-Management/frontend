@@ -8,7 +8,7 @@ export type SearchTabId = 'all' | SearchCategory;
 
 export type SearchSpace =
   | { kind: 'project'; spaceId: string; label: string }
-  | { kind: 'personal'; spaceId: null; label: string };
+  | { kind: 'personal'; spaceId: string; label: string };
 
 export interface SearchResultItem {
   readonly id: string;

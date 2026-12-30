@@ -30,7 +30,6 @@ export const STORAGE_KEYS = {
 
   // Space & Navigation
   ACTIVE_SPACE: 'flux_workspace_space_v1',
-  LEGACY_ACTIVE_PROJECT_ID: 'flux_active_project_id',
   SIDEBAR_FAVORITES: 'sidebar_favorites',
   HOME_SECTIONS: 'flux-dashboard-sections-v2',
   QUICKLINKS_PREFIX: 'flux-quicklinks-',

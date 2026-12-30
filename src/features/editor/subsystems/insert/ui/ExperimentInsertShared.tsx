@@ -38,13 +38,12 @@ export function useExperimentInsertData({
   const qc = useQueryClient();
   const editorScope = useEditorScope({
     pageId: pageId || undefined,
-    projectId: spaceId && spaceId !== 'personal' ? spaceId : undefined,
     spaceId: spaceId || undefined,
   });
   const effectivePageId = pageId || editorScope.rootPageId;
   const targetSpaceId =
-    editorScope.spaceKind === 'project' && editorScope.projectId
-      ? editorScope.projectId
+    editorScope.spaceKind === 'project' && editorScope.spaceId
+      ? editorScope.spaceId
       : 'personal';
 
   const [groupId, setGroupId] = useState<string>(ALL_EXPERIMENT_GROUPS);

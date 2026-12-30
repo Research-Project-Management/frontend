@@ -1,14 +1,15 @@
 import type { CslStyle } from "@/features/library/types/core.types";
 import { isRecord } from "@/features/library/domain/type-guards";
+import { normalizeCanonicalSpaceId } from "@/shared/lib/space-scope";
 
 /**
  * Centralized TanStack Query Keys for features/library
  * Enforces strict query-key isolation and a single source of truth.
  */
-const DEFAULT_SCOPE = "user";
+const DEFAULT_SCOPE = "";
 
 export function normalizeSpaceId(spaceId?: string | null): string {
-  return !spaceId || spaceId === "me" || spaceId === "personal" ? DEFAULT_SCOPE : spaceId;
+  return normalizeCanonicalSpaceId(spaceId) || DEFAULT_SCOPE;
 }
 
 function normalizeKeyParams(params?: unknown): Record<string, unknown> {

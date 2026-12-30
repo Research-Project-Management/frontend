@@ -45,7 +45,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
     canEdit = true,
   } = props;
 
-  const activeSpaceId = spaceId || 'user';
+  const activeSpaceId = spaceId || '';
 
   const [internalAddOpen, setInternalAddOpen] = useState(false);
   const isModalOpen = isAddOpen !== undefined ? isAddOpen : internalAddOpen;

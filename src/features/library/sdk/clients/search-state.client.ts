@@ -197,7 +197,7 @@ export const SearchService = {
 
 export const SyncService = {
   getVersion: (spaceId?: string) =>
-    libraryClient.get<{ version: string; scope: 'user' | 'project'; spaceId: string }>(getSyncUrl(spaceId, 'version')),
+    libraryClient.get<{ version: string; scope: 'personal' | 'project'; spaceId: string }>(getSyncUrl(spaceId, 'version')),
 
   getChanges: (spaceId?: string, params?: { since?: string; limit?: number; compact?: boolean }) =>
     libraryClient.get<{

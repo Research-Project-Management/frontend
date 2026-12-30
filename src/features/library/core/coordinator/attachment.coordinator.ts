@@ -63,7 +63,7 @@ export function useAttachmentCoordinator({
   onRegisterAdd,
 }: UseAttachmentCoordinatorParams) {
   const searchParams = useSearchParams();
-  const rawSpaceId = spaceId || 'user';
+  const rawSpaceId = spaceId || '';
 
   const {
     setPrimary,

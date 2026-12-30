@@ -50,8 +50,6 @@ const ProjectInvitesModal = dynamic(
   { ssr: false }
 );
 
-const SERVER_PERSONAL_SPACE = { type: 'personal' as const, spaceId: null };
-
 function SpaceSquareIcon({
   name,
   avatar,
@@ -224,7 +222,7 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
 
   const displayActiveSpace = isHydrated
     ? activeSpace
-    : SERVER_PERSONAL_SPACE;
+    : { type: 'personal' as const, spaceId: user?.id ?? '' };
 
   const currentProject: Project | null = useMemo(() => {
     if (displayActiveSpace.type !== 'project') return null;

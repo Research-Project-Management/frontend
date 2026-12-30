@@ -36,7 +36,7 @@ export function UrlTabPane({
 }: UrlTabPaneProps) {
   const queryClient = useQueryClient();
   const resolvedSpaceId = usePageStore(
-    (s) => resolveEditorScopeFromState(s, { pageId: parentPageId, projectId }).effectiveScopeId,
+    (s) => resolveEditorScopeFromState(s, { pageId: parentPageId, spaceId: projectId }).effectiveScopeId,
   );
   const [url, setUrl] = useState('');
   const [filename, setFilename] = useState('');

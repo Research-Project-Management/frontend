@@ -209,7 +209,7 @@ export const useLibraryCommandStore = create<LibraryCommandState & LibraryComman
   },
 
   setSpaceId: (spaceId?: string | null) => {
-    const normalized = spaceId || 'user';
+    const normalized = spaceId || '';
     if (get().currentSpaceId && get().currentSpaceId !== normalized) {
       get().clearHistory();
     }

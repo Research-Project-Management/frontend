@@ -191,7 +191,7 @@ export function notifyServerFeedsHydrated(
 ): void {
   const observer = getEffectiveFeedObserver();
   if (!Array.isArray(feeds)) return;
-  const scopePrefix = spaceId ?? 'user';
+  const scopePrefix = spaceId ?? '';
   const nextSignature = buildFeedSnapshotSignature(feeds);
   const currentScopedFeeds = observer.getFeeds?.(spaceId) ?? [];
   if (

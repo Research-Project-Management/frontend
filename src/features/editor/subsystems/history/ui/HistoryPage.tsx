@@ -65,7 +65,7 @@ export function HistoryPage({
   const routeProjectId =
     routeParams?.spaceId || pathname?.match(/^\/spaces\/([^/]+)/)?.[1] || '';
   const editorScope = useEditorScope({
-    projectId: propProjectId || routeProjectId,
+    spaceId: propProjectId || routeProjectId,
     pageId: propPageId,
   });
 
@@ -75,12 +75,12 @@ export function HistoryPage({
 
   const isPersonalSpace = !routeProjectId && editorScope.spaceKind === 'personal';
   const pageId = editorScope.rootPageId || currentPageId || '';
-  const scopeProjectId = editorScope.projectId ?? '';
-  const bootstrapTargetId = pageId || scopeProjectId;
-  const isProjectRoute = !pageId && Boolean(scopeProjectId);
+  const scopeSpaceId = editorScope.spaceId ?? '';
+  const bootstrapTargetId = pageId || scopeSpaceId;
+  const isProjectRoute = !pageId && Boolean(scopeSpaceId);
 
   const { data: hydratedPermissions } = useQuery({
-    queryKey: ['history-page-permissions', bootstrapTargetId, pageId, scopeProjectId, isProjectRoute],
+    queryKey: ['history-page-permissions', bootstrapTargetId, pageId, scopeSpaceId, isProjectRoute],
     queryFn: async () => {
       if (typeof pagesService.bootstrap?.getEditorBootstrap !== 'function') return null;
       const data = await pagesService.bootstrap.getEditorBootstrap(bootstrapTargetId, {
@@ -89,11 +89,11 @@ export function HistoryPage({
       if (data?.workspace) {
         usePageStore.getState().setWorkspaceContext({
           spaceId: data.workspace.spaceId,
-          spaceType: data.workspace.spaceType ?? (scopeProjectId ? 'project' : 'personal'),
+          spaceType: data.workspace.spaceType ?? (scopeSpaceId ? 'project' : 'personal'),
           projectId:
             data.workspace.spaceType === 'project'
               ? data.workspace.spaceId
-              : scopeProjectId,
+              : scopeSpaceId,
           projectName: data.workspace.projectName ?? null,
           workspaceTitle: data.workspace.title,
           permissions: data.workspace.permissions,

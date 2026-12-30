@@ -209,7 +209,7 @@ export function EditorArea() {
   }, [pageId, selectFile]);
 
   const editorScope = useEditorScope({ pageId });
-  const effectiveProjectId = editorScope.projectId || pageId;
+  const effectiveProjectId = editorScope.spaceId || pageId;
 
   // Single source of truth: subscribe directly to SessionCoordinator's conflict registry for the active file.
   const activeFileId = displayPage?.id ?? null;

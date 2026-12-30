@@ -28,7 +28,7 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
 
     const personalTabs = defaultSearchRegistry.getTabsForSpace({
       kind: 'personal',
-      spaceId: null,
+      spaceId: '0195a000-1234-7000-8000-000000000001',
       label: 'Personal',
     });
     expect(personalTabs.map((t) => t.id)).toEqual([
@@ -142,11 +142,11 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
     const personalResults = await strategy!.search({
       query: 'attention',
       queryLower: 'attention',
-      space: { kind: 'personal', spaceId: null, label: 'Personal' },
+      space: { kind: 'personal', spaceId: '0195a000-1234-7000-8000-000000000001', label: 'Personal' },
       limit: 5,
     });
     expect(getAllSpy).toHaveBeenCalledWith(
-      'user',
+      '0195a000-1234-7000-8000-000000000001',
       { search: 'attention', limit: 5 },
       { signal: undefined },
     );

@@ -153,7 +153,7 @@ async function executeBatchUpload(
   store: ProcessModalStoreApi,
 ): Promise<void> {
   if (!files || files.length === 0) return;
-  const { spaceId = 'user', collectionId, queryClient, onSuccess } = options;
+  const { spaceId = '', collectionId, queryClient, onSuccess } = options;
 
   const batchRunId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

@@ -113,7 +113,7 @@ export function useItemActionHandlers(
   } = options;
 
   const router = useRouter();
-  const effectiveSpaceId = spaceId || 'user';
+  const effectiveSpaceId = spaceId || '';
 
   const assignCollectionItemsMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const reResolveMutation = useReResolveItemMetadataMutation(effectiveSpaceId);
@@ -302,7 +302,7 @@ export function useItemActionHandlers(
  * Hook to handle dragging and dropping items directly into the "My Publications" system collection.
  * Conforms to SC-009 by abstracting queryClient/ItemsService lookup into a coordinator hook.
  */
-export function useDropToMyPublications(effectiveSpaceId: string = 'user') {
+export function useDropToMyPublications(effectiveSpaceId: string = '') {
   const queryClient = useQueryClient();
   const openModal = useLibraryUIStore((s) => s.openModal);
 

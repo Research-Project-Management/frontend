@@ -23,6 +23,7 @@ import { getDefaultSortDirection } from '@/features/library/types/ingestion.type
 import type { Item } from '@/features/library/types/items.types';
 import type { ConditionRow } from '@/features/library/domain/saved-search-ast';
 import { SavedSearchAstEngine } from '@/features/library/domain/saved-search-ast';
+import { getCanonicalSpaceId, isProjectSpaceId } from '@/shared/lib/space-scope';
 
 export type SavedSearchBuilderSortBy =
   | 'dateAdded'
@@ -45,35 +46,34 @@ function resolveSavedSearchScope(
   search?: SavedSearch | null,
   rawSpaceId?: string,
 ): string {
+  const isVirtualView = (value?: string | null) =>
+    !value || ['all', 'trash', 'duplicates', 'unfiled'].includes(value);
+
   if (search) {
-    if (search.projectId) {
+    if (isProjectSpaceId(search.projectId)) {
       return search.projectId;
     }
-    if (search.scope === 'user' || search.scope === 'personal') {
-      return 'user';
+    if (search.spaceType === 'personal') {
+      return getCanonicalSpaceId() ?? '';
     }
     const creatorId =
       (search as { createdById?: string }).createdById || search.userId;
-    if (
-      search.spaceId &&
-      search.spaceId !== creatorId &&
-      !['all', 'trash', 'duplicates', 'unfiled', 'user', 'personal'].includes(search.spaceId)
-    ) {
+    if (isProjectSpaceId(search.spaceId) && search.spaceId !== creatorId) {
       return search.spaceId;
     }
     if (search.spaceId && creatorId && search.spaceId === creatorId) {
-      return 'user';
+      return getCanonicalSpaceId() ?? '';
     }
   }
-  return rawSpaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(rawSpaceId)
+  return !isVirtualView(rawSpaceId) && isProjectSpaceId(rawSpaceId)
     ? rawSpaceId
-    : 'user';
+    : getCanonicalSpaceId() ?? '';
 }
 
 export function useSavedSearchBuilder({
   open,
   savedSearch,
-  spaceId = 'user',
+  spaceId = getCanonicalSpaceId() ?? '',
   onSubmit,
   onOpenChange,
 }: UseSavedSearchBuilderParams) {

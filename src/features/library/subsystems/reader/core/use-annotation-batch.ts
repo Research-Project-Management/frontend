@@ -63,7 +63,7 @@ export function useAnnotationBatch({
   extractNotes,
 }: UseAnnotationBatchOptions) {
   const qc = useQueryClient();
-  const attKey = effectiveAttachmentId ? `${spaceId || 'user'}:${effectiveAttachmentId}` : null;
+  const attKey = effectiveAttachmentId ? `${spaceId || ''}:${effectiveAttachmentId}` : null;
   const [selectedAnnotationIds, setSelectedAnnotationIds] = useState<Set<string>>(new Set());
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
   const [undoStack, setUndoStackState] = useState<UndoAction[]>([]);

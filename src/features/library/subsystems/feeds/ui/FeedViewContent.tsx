@@ -49,7 +49,7 @@ interface FeedViewContentProps {
 
 export function FeedViewContent({
   feedId,
-  spaceId = 'user',
+  spaceId = '',
   canEdit = true,
 }: FeedViewContentProps) {
   const searchParams = useSearchParams();

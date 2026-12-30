@@ -4,7 +4,11 @@ import { getTokenSubject } from '@/shared/utils/auth-token.util';
 
 export function isPersonalSpaceId(value?: string | null): boolean {
   const normalized = value?.trim().toLowerCase();
-  return !normalized || normalized === 'user' || normalized === 'me' || normalized === 'personal';
+  const canonicalSpaceId = getCanonicalSpaceId()?.trim().toLowerCase();
+  return (
+    !normalized ||
+    (Boolean(canonicalSpaceId) && normalized === canonicalSpaceId)
+  );
 }
 
 export function isProjectSpaceId(value?: string | null): value is string {
@@ -13,8 +17,11 @@ export function isProjectSpaceId(value?: string | null): value is string {
   // The canonical personal API scope is the authenticated user's UUID. Treat it
   // as personal here as well; otherwise attachment/file helpers can accidentally
   // classify personal data as project data when they receive a mapped item.
-  const canonicalPersonalId = getCanonicalPersonalSpaceId();
-  return !canonicalPersonalId || value?.trim() !== canonicalPersonalId;
+  const canonicalPersonalId = getCanonicalSpaceId();
+  return (
+    !canonicalPersonalId ||
+    value?.trim().toLowerCase() !== canonicalPersonalId.trim().toLowerCase()
+  );
 }
 
 function readPersistedSpaceRaw(): string | null {
@@ -41,19 +48,19 @@ function parsePersistedSpace(
   }
 }
 
-let hydratedPersonalSpaceId: string | null = null;
+let hydratedSpaceId: string | null = null;
 
-export function setCanonicalPersonalSpaceId(userId: string | null | undefined): void {
-  const trimmed = typeof userId === 'string' ? userId.trim() : '';
-  hydratedPersonalSpaceId = trimmed || null;
+export function setCanonicalSpaceId(spaceId: string | null | undefined): void {
+  const trimmed = typeof spaceId === 'string' ? spaceId.trim() : '';
+  hydratedSpaceId = trimmed || null;
 }
 
 /**
  * Resolves the canonical personal space ID (= authenticated userId)
  * without depending on feature-level stores.
  */
-export function getCanonicalPersonalSpaceId(): string | null {
-  if (hydratedPersonalSpaceId) return hydratedPersonalSpaceId;
+export function getCanonicalSpaceId(): string | null {
+  if (hydratedSpaceId) return hydratedSpaceId;
 
   const tokenSub = getTokenSubject(getAuthToken());
   if (tokenSub) return tokenSub;
@@ -82,25 +89,26 @@ export function getCanonicalActiveSpaceId(): string | null {
       return activeSpace.spaceId.trim();
     }
   }
-  return getCanonicalPersonalSpaceId();
+  return getCanonicalSpaceId();
 }
 
 /**
- * Resolves a spaceId to its canonical backend identifier:
- * - A supplied Space ID is returned as-is (trimmed).
- * - Personal scope is resolved from the authenticated user identity.
+ * Resolves a spaceId to the canonical transport identifier:
+ * - Project Space IDs are returned as-is (trimmed).
+ * - Personal scope uses the authenticated Space ID; `spaceType: 'personal'`
+ *   carries the semantic distinction and is never encoded in the ID.
  */
 export function resolveCanonicalSpaceId(spaceId?: string | null): string {
-  if (spaceId?.trim() && !isPersonalSpaceId(spaceId)) {
-    return spaceId.trim();
-  }
-  const personalSpaceId = getCanonicalPersonalSpaceId();
-  if (!personalSpaceId) {
-    // Keep unauthenticated SDK/unit-test calls deterministic. Authenticated
-    // application requests always resolve the personal scope to the JWT user ID.
-    return spaceId?.trim() || 'user';
-  }
-  return personalSpaceId;
+  const resolved = typeof spaceId === 'string' ? spaceId.trim() : '';
+  return resolved || getCanonicalSpaceId() || '';
+}
+
+/**
+ * Canonical cache scope. Query/cache layers must use the same key for the
+ * canonical Space ID.
+ */
+export function normalizeCanonicalSpaceId(spaceId?: string | null): string {
+  return resolveCanonicalSpaceId(spaceId);
 }
 
 /**

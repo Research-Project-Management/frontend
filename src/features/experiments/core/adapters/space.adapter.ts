@@ -23,32 +23,30 @@ export interface ActiveExperimentsSpace {
 
 /**
  * Anti-Corruption Layer (ACL) for Workspace Space, Project RBAC, Web BFF Bootstrap, and Auth Session.
- * Resolves `user.id` for Personal Space and `projectId` for Project Space, and keeps the global
- * `SpaceSwitcher` synchronized when navigating directly to `/spaces/[projectId]/experiments`
+ * Resolves the canonical `user` scope for Personal Space and `spaceId` for Project Space, and keeps the global
+ * `SpaceSwitcher` synchronized when navigating directly to `/spaces/[spaceId]/experiments`
  * or `/experiments`.
  */
 export function useActiveExperimentsSpaceAdapter(
-  propProjectId?: string,
+  propSpaceId?: string,
   initialRunsLimit?: number,
 ): ActiveExperimentsSpace {
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { isLoading: isAuthLoading } = useAuth();
   const { projects, isLoading: isProjectsLoading } = useProjectsQuery();
 
-  const projectSpaceId = propProjectId ?? null;
+  const routeSpaceId = propSpaceId ?? null;
 
-  useWebSpaceBootstrap(propProjectId);
+  useWebSpaceBootstrap(propSpaceId);
 
-  const resolvedSpaceId = projectSpaceId
-    ? projectSpaceId
-    : user?.id
-      ? String(user.id)
-      : !isAuthLoading
-        ? resolveSpaceId(activeSpace) || null
-        : null;
+  const resolvedSpaceId = routeSpaceId
+    ? routeSpaceId
+    : !isAuthLoading
+      ? resolveSpaceId(activeSpace)
+      : null;
 
   const expBootstrap = useWebExperimentsBootstrap(resolvedSpaceId, {
     limit: initialRunsLimit,
@@ -60,17 +58,17 @@ export function useActiveExperimentsSpaceAdapter(
     !expBootstrap.isFetched;
 
   const matchedProject = useMemo(
-    () => (projectSpaceId ? projects.find((p) => p.id === projectSpaceId) : undefined),
-    [projects, projectSpaceId],
+    () => (routeSpaceId ? projects.find((p) => p.id === routeSpaceId) : undefined),
+    [projects, routeSpaceId],
   );
 
   const activeSpaceType = activeSpace.type;
   const activeProjectSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
   const activeProjectSpaceName = activeSpace.type === 'project' ? activeSpace.spaceName : null;
 
-  // Keep `/spaces/[projectId]/experiments` and `/experiments` synchronized with SpaceSwitcher
+  // Keep `/spaces/[spaceId]/experiments` and `/experiments` synchronized with SpaceSwitcher
   useEffect(() => {
-    if (!propProjectId) {
+    if (!propSpaceId) {
       if (activeSpaceType === 'project') {
         setPersonalSpace();
       }
@@ -89,7 +87,7 @@ export function useActiveExperimentsSpaceAdapter(
       });
     }
   }, [
-    propProjectId,
+    propSpaceId,
     activeSpaceType,
     activeProjectSpaceId,
     activeProjectSpaceName,
@@ -102,13 +100,13 @@ export function useActiveExperimentsSpaceAdapter(
 
   const switchToPersonalSpace = useCallback(() => {
     setPersonalSpace();
-    if (projectSpaceId) {
+    if (routeSpaceId) {
       router.replace('/experiments');
     }
-  }, [setPersonalSpace, projectSpaceId, router]);
+  }, [setPersonalSpace, routeSpaceId, router]);
 
   return useMemo(() => {
-    const isProject = Boolean(projectSpaceId);
+    const isProject = Boolean(routeSpaceId);
     const rawRole = typeof matchedProject?.role === 'string' ? matchedProject.role.toLowerCase() : '';
     const canEdit = isProject
       ? Boolean(matchedProject) &&
@@ -119,7 +117,7 @@ export function useActiveExperimentsSpaceAdapter(
 
     const spaceName = isProject
       ? matchedProject?.name ||
-        (activeSpace.type === 'project' && activeSpace.spaceId === projectSpaceId
+        (activeSpace.type === 'project' && activeSpace.spaceId === routeSpaceId
           ? activeSpace.spaceName
           : undefined) ||
         'Project'
@@ -135,7 +133,7 @@ export function useActiveExperimentsSpaceAdapter(
       switchToPersonalSpace,
     };
   }, [
-    projectSpaceId,
+    routeSpaceId,
     resolvedSpaceId,
     activeSpace,
     matchedProject,

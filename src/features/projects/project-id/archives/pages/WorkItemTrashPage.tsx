@@ -9,11 +9,11 @@ import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ProjectArchiveService } from '../services/archive.service';
-import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}) {
   const { spaceId: routeSpaceId = '' } = useParams<{ spaceId: string }>();
-  const resolvedSpaceId = spaceId || routeSpaceId || getCanonicalPersonalSpaceId() || '';
+  const resolvedSpaceId = spaceId || routeSpaceId || getCanonicalSpaceId() || '';
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const query = useQuery({

@@ -23,8 +23,8 @@ import type {
 } from '@/shared/lib/typed-api';
 
 /**
- * Single seam for `{spaceId}` canonicalization: route aliases ('personal', 'user', 'me')
- * always resolve to the authenticated user's canonical Personal Space UUID.
+ * Single seam for `{spaceId}` canonicalization: Personal always uses the
+ * `user` route alias; userId is identity data and never a project scope.
  */
 function canonicalizePathParam(key: string, value: unknown): string {
   const raw = String(value);

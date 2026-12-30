@@ -582,7 +582,6 @@ export function LibraryTopbar({
                 : "cursor-pointer border-border text-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30",
             )}
           >
-            <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />
             <span>Empty Trash</span>
           </Button>
         ) : isFeed ? (

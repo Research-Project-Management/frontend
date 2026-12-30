@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@/config/storage-keys';
-import { isPersonalSpaceId } from '../lib/space-id';
+import { isProjectSpaceId } from '../lib/space-id';
 import type { SpaceContext } from '@/shared/types/space.types';
 
 export type SpaceType = SpaceContext['spaceType'];
@@ -11,7 +11,7 @@ export type SpaceType = SpaceContext['spaceType'];
 export type ActiveSpace =
   | {
       type: 'personal';
-      spaceId: null;
+      spaceId: string;
     }
   | {
       type: 'project';
@@ -33,54 +33,45 @@ interface SpaceState {
   validateOrHealSpace: (validSpaces: Array<{ spaceId: string }>) => void;
 }
 
-const DEFAULT_PERSONAL_SPACE: ActiveSpace = {
+const createPersonalSpace = (spaceId: string): ActiveSpace => ({
   type: 'personal',
-  spaceId: null,
-};
-
-function removeLegacyActiveProjectKey(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID);
-  } catch (_err) {
-    // Ignore restricted/private-mode storage removal errors.
-  }
-}
+  spaceId,
+});
 
 export const useSpaceStore = create<SpaceState>()(
   persist(
     (set) => ({
       ownerUserId: null,
-      activeSpace: DEFAULT_PERSONAL_SPACE,
+      activeSpace: createPersonalSpace(''),
 
       syncOwnerUser: (userId) => {
         set((state) => {
-          if (state.ownerUserId === userId) return state;
-          removeLegacyActiveProjectKey();
+          const personalSpaceIsCurrent =
+            state.activeSpace.type === 'personal' && state.activeSpace.spaceId === (userId ?? '');
+          if (state.ownerUserId === userId && (state.activeSpace.type === 'project' || personalSpaceIsCurrent)) {
+            return state;
+          }
           return {
             ownerUserId: userId,
-            activeSpace: DEFAULT_PERSONAL_SPACE,
+            activeSpace: createPersonalSpace(userId ?? ''),
           };
         });
       },
 
       setPersonalSpace: () => {
-        removeLegacyActiveProjectKey();
-        set({
-          activeSpace: DEFAULT_PERSONAL_SPACE,
-        });
+        set((state) => ({
+          activeSpace: createPersonalSpace(state.ownerUserId ?? ''),
+        }));
       },
 
       setProjectSpace: (space) => {
         const resolvedSpaceId = space.spaceId;
-        if (!resolvedSpaceId || isPersonalSpaceId(resolvedSpaceId)) {
-          removeLegacyActiveProjectKey();
-          set({
-            activeSpace: DEFAULT_PERSONAL_SPACE,
-          });
+        if (!resolvedSpaceId || !isProjectSpaceId(resolvedSpaceId)) {
+          set((state) => ({
+            activeSpace: createPersonalSpace(state.ownerUserId ?? ''),
+          }));
           return;
         }
-        removeLegacyActiveProjectKey();
         set({
           activeSpace: {
             type: 'project',
@@ -99,9 +90,8 @@ export const useSpaceStore = create<SpaceState>()(
           const currentSpaceId = state.activeSpace.spaceId;
           const exists = validSpaces.some((s) => s.spaceId === currentSpaceId);
           if (!exists) {
-            removeLegacyActiveProjectKey();
             return {
-              activeSpace: DEFAULT_PERSONAL_SPACE,
+              activeSpace: createPersonalSpace(state.ownerUserId ?? ''),
             };
           }
           return state;
@@ -134,7 +124,10 @@ export const useSpaceStore = create<SpaceState>()(
                 spaceAvatar:
                   typeof rawSpace.spaceAvatar === 'string' ? rawSpace.spaceAvatar : null,
               }
-            : currentState.activeSpace;
+            : persisted.activeSpace?.type === 'personal' &&
+                typeof persisted.activeSpace.spaceId === 'string'
+              ? createPersonalSpace(persisted.activeSpace.spaceId)
+              : currentState.activeSpace;
 
         return {
           ...currentState,

@@ -96,7 +96,6 @@ function resolveAiContextIds(options?: AiLatexGenerationOptions): {
   const spaceId =
     options?.spaceId?.trim() ||
     pageState?.spaceId?.trim() ||
-    pageState?.projectId?.trim() ||
     'personal';
   const pageId =
     options?.pageId?.trim() ||

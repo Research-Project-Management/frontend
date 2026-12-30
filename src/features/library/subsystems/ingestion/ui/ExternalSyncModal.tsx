@@ -39,14 +39,14 @@ export default function ExternalSyncModal({
   open,
   onOpenChange,
   defaultProvider = 'zotero',
-  spaceId = 'user',
+  spaceId = '',
   collections = [],
   defaultCollectionId = null,
 }: ExternalSyncModalProps) {
   const [activeProvider, setActiveProvider] = useState<'zotero' | 'mendeley'>(defaultProvider);
   const providerLabel = activeProvider === 'mendeley' ? 'Mendeley' : 'Zotero';
   const ProviderIcon = activeProvider === 'mendeley' ? MendeleyIcon : ZoteroIcon;
-  const rootDestinationName = spaceId !== 'user' ? 'Project Library' : 'My Library';
+  const rootDestinationName = spaceId ? 'Project Library' : 'My Library';
   const syncExternalBibtexMutation = useSyncExternalBibtexMutation(spaceId);
   const [selectedRemoteCollections, setSelectedRemoteCollections] = useState<string[]>([]);
   const [targetCollectionIds, setTargetCollectionIds] = useState<string[]>(

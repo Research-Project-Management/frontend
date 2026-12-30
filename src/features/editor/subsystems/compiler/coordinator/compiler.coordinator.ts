@@ -336,7 +336,7 @@ export class CompilerCoordinator {
       if (hasCycleWarning) logger.warn('[CompilerCoordinator] Circular include dependency detected in LaTeX project DAG');
 
       const effectiveProjectId =
-        this.options.getProjectId?.() || extractProjectId(activeDoc) || scope.projectId || scope.spaceId || rootPageId || '';
+        this.options.getProjectId?.() || scope.spaceId || extractProjectId(activeDoc) || scope.projectId || rootPageId || '';
       const isBibFile = activeTitle.toLowerCase().endsWith('.bib');
       const safeRootFileId = rootFileId || scope.rootPageId || (!isBibFile ? activeDoc?.id : undefined) || scope.projectId;
       const snapshot = createCompilationSnapshot({
@@ -526,7 +526,7 @@ export class CompilerCoordinator {
   public async forceSync(projectId?: string): Promise<{ synced: string[] }> {
     if (!resolveCurrentSessionCapability().canCompile) return { synced: [] };
     const scope = resolveEditorScopeFromState(usePageStore.getState());
-    const targetId = projectId || this.options.getProjectId?.() || scope.projectId || scope.spaceId || scope.rootPageId;
+    const targetId = projectId || this.options.getProjectId?.() || scope.spaceId || scope.projectId || scope.rootPageId;
     if (!targetId) return { synced: [] };
 
     const compileStore = useCompileStore.getState();

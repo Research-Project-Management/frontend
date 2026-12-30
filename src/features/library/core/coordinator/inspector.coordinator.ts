@@ -75,7 +75,7 @@ export function useInspectorItemResolver({
   needsFullDetail = false,
 }: UseInspectorItemResolverParams = {}): UseInspectorItemResolverResult {
   const activeItemId = useLibraryUIStore((s) => s.activeItemId);
-  const targetScope = spaceId || 'user';
+  const targetScope = spaceId || '';
   const incomingItem = propItem || null;
 
   const targetItemId = incomingItem?.id || activeItemId || undefined;

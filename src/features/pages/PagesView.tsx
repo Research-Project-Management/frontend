@@ -15,7 +15,7 @@ import {
   usePageActions,
 } from './hooks/use-page';
 import { usePagesSpace } from './hooks/use-pages-space';
-import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { Topbar } from './components/layout/Topbar';
 import { TemplatesTopbar } from './components/layout/TemplatesTopbar';
 import { PagesSidebar, type PagesFilterTab } from './components/layout/PagesSidebar';
@@ -102,7 +102,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const isTrashTab = activeFilter === 'trash';
-  const effectiveSpaceId = spaceId || getCanonicalPersonalSpaceId() || '';
+  const effectiveSpaceId = spaceId || getCanonicalSpaceId() || '';
 
   const {
     data: pages = [],

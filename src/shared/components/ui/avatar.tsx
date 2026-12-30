@@ -25,15 +25,25 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProperties>(
 );
 Avatar.displayName = 'Avatar';
 
+const subscribeToHydration = (_onStoreChange: () => void) => () => undefined;
+
 interface AvatarImageProperties extends React.ImgHTMLAttributes<HTMLImageElement> {
   onLoadingStatusChange?: (status: 'loading' | 'loaded' | 'error') => void;
 }
 
 const AvatarImage = React.forwardRef<HTMLImageElement, AvatarImageProperties>(
   ({ className, src, alt, ...remainingProperties }, forwardedReference) => {
-    const [hasLoadingError, setHasLoadingError] = React.useState(false);
+    // Avatar URLs can arrive from the client auth/bootstrap request. Waiting
+    // for the first client render keeps the SSR tree on the fallback branch,
+    // avoiding an image/fallback mismatch during hydration.
+    const isMounted = React.useSyncExternalStore(
+      subscribeToHydration,
+      () => true,
+      () => false,
+    );
+    const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
 
-    if (!src || hasLoadingError) {
+    if (!isMounted || !src || failedSrc === src) {
       return null;
     }
 
@@ -42,7 +52,7 @@ const AvatarImage = React.forwardRef<HTMLImageElement, AvatarImageProperties>(
         ref={forwardedReference}
         src={src}
         alt={alt}
-        onError={() => setHasLoadingError(true)}
+        onError={() => setFailedSrc(src)}
         data-slot='avatar-image'
         className={cn('aspect-square size-full object-cover', className)}
         {...remainingProperties}

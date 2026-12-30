@@ -1,5 +1,6 @@
 import { cleanDoi } from '@/features/library/domain/identifiers';
 import type { ParsedFeedEntry } from '@/features/library/subsystems/feeds/domain/feed-parser';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 
 /**
  * Dependency Inversion Port for Feeds transport.
@@ -63,7 +64,7 @@ export function registerFeedsGateway(gateway: FeedsGatewayPort): () => void {
 }
 
 export function normalizeStoreSpaceId(spaceId?: string | null): string {
-  return !spaceId || spaceId === 'personal' ? 'user' : spaceId;
+  return isProjectSpaceId(spaceId) ? spaceId : (spaceId?.trim() ?? '');
 }
 
 export function isFeedEntryInLibrary(

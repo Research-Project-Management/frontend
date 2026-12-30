@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
 import { getYourWork } from '../services/your-work.service';
 import {
@@ -38,7 +39,7 @@ export function useYourWork(spaceId?: string) {
     isError: isYourWorkError,
     error: yourWorkError,
   } = useQuery({
-    queryKey: ['your-work', spaceId || 'me'],
+    queryKey: ['your-work', spaceId || getCanonicalSpaceId() || ''],
     queryFn: async ({ signal }): Promise<YourWorkSummaryResponse> => {
       const res = await getYourWork(spaceId, signal);
       const resObj = res as Record<string, unknown>;

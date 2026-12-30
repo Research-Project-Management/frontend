@@ -2,7 +2,7 @@
  * useCitationModal.ts
  *
  * Deep cockpit hook for CitationModal:
- * - Resolves Personal Space ('user' library, 'personal' / userId space) vs Project Space via useEditorScope.
+ * - Resolves Personal Space (`user` transport scope) vs Project Space via useEditorScope.
  * - Delegates `.bib` mutations to `useBibMutationActions` for Yjs-safe, cache-miss-safe reconciliation.
  */
 
@@ -77,7 +77,7 @@ export function useCitationPickerState({
   citedKeys: propsCitedKeys,
   targetBibFile,
 }: UseCitationPickerStateOptions) {
-  const editorScope = useEditorScope({ projectId: propsProjectId });
+  const editorScope = useEditorScope({ spaceId: propsProjectId });
   const rootId = editorScope.rootPageId;
 
   const { spaceId: effectiveProjectId, libraryScope } = useMemo(

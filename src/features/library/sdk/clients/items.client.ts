@@ -28,6 +28,7 @@ import {
   mapBackendItem,
 } from './http.client';
 import { fetchPdfBlob } from '@/features/library/subsystems/reader/sdk/pdf-blob.client';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 
 // 7. RelationsService
 export const RelationsService = {
@@ -71,7 +72,7 @@ export const RelationsService = {
 export type { ItemTypesResponse, ReaderBootstrapResponse };
 
 interface LibraryBootstrapResponse {
-  scope: 'user' | 'project';
+  scope: 'personal' | 'project';
   spaceId: string;
   counts?: {
     total: number;
@@ -93,7 +94,7 @@ interface LibraryBootstrapResponse {
   degradedBranches?: string[];
   syncVersion?: {
     version: string;
-    scope: 'user' | 'project';
+    scope: 'personal' | 'project';
     spaceId: string;
   };
   itemTypes?: Record<string, unknown>;
@@ -171,7 +172,7 @@ export const ItemsService = {
   ) =>
     libraryClient
       .get<ReaderBootstrapResponse>(
-        getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/reader-bootstrap`),
+        getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/reader-bootstrap`),
         {
           ...(attachmentId ? { params: { attachmentId } } : {}),
           signal: options?.signal,
@@ -222,15 +223,18 @@ export const ItemsService = {
       });
   },
 
-  importFromUser: async (projectId: string, itemIds: string[]) => {
-    if (!projectId || projectId === 'user') {
-      throw new Error('Valid target projectId is required for user library import');
+  importFromUser: async (targetSpaceId: string, itemIds: string[]) => {
+    // Legacy callers may still provide the personal UUID, but importing from
+    // Personal into Personal is invalid. Validate semantic scope instead of
+    // comparing only with the `user` route alias.
+    if (!isProjectSpaceId(targetSpaceId)) {
+      throw new Error('A project space is required for importing from Personal Library');
     }
     const uniqueIds = Array.from(new Set(itemIds.filter(Boolean)));
     if (uniqueIds.length === 0) {
       return { success: true, importedCount: 0 };
     }
-    const url = resolveLibraryUrl('catalog', '/items/import', projectId);
+    const url = resolveLibraryUrl('catalog', '/items/import', targetSpaceId);
     const BATCH_LIMIT = 100;
     if (uniqueIds.length <= BATCH_LIMIT) {
       return libraryClient.post<{ success: boolean; importedCount: number }>(url, {
@@ -310,12 +314,12 @@ export const ItemsService = {
 
   getById: (spaceId: string | undefined, itemId: string) =>
     libraryClient.get<Item | { item?: Item }>(
-      getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId)),
+      getCatalogUrl(spaceId, encodeURIComponent(itemId)),
     ).then(unwrapItemResponse),
 
   getByCollection: (spaceId: string | undefined, collectionId: string, search?: string) =>
     libraryClient.get<Record<string, unknown> | Item[]>(
-      getCatalogUrl(spaceId || 'user'),
+      getCatalogUrl(spaceId),
       { params: { collectionId, ...(search ? { search } : {}) } },
     ).then((res) => {
       const rawList = Array.isArray(res)
@@ -338,7 +342,7 @@ export const ItemsService = {
       payload.collectionId = collectionId;
     }
     return libraryClient.post<Record<string, unknown>>(
-      getCatalogUrl(spaceId || 'user'),
+      getCatalogUrl(spaceId),
       payload,
     ).then(unwrapItemResponse);
   },
@@ -357,14 +361,14 @@ export const ItemsService = {
     if (resolvedVersion !== undefined) {
       payload.expectedVersion = resolvedVersion;
     }
-    const url = getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId));
+    const url = getCatalogUrl(spaceId, encodeURIComponent(itemId));
     const res = await libraryClient.patch<Record<string, unknown>>(url, payload);
     return unwrapItemResponse(res);
   },
 
   delete: (spaceId: string | undefined, itemId: string) =>
     libraryClient.delete(
-      getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId)),
+      getCatalogUrl(spaceId, encodeURIComponent(itemId)),
     ),
 
   restore: (spaceId: string | undefined, itemId: string, expectedVersion?: number) => {
@@ -372,7 +376,7 @@ export const ItemsService = {
       ? `?expectedVersion=${encodeURIComponent(String(expectedVersion))}`
       : '';
     return libraryClient.post<Record<string, unknown>>(
-      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/restore${versionQuery}`),
+      getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/restore${versionQuery}`),
       {},
     ).then((res) => {
       const item = unwrapItemResponse(res);
@@ -388,7 +392,7 @@ export const ItemsService = {
         purgedCount?: number;
         succeededIds?: string[];
         failedIds?: string[];
-      }>(getCatalogUrl(spaceId || 'user', 'trash'))
+      }>(getCatalogUrl(spaceId, 'trash'))
       .then((res) => {
         const succeededIds = res?.succeededIds ?? [];
         const count = res?.purgedCount ?? res?.count ?? succeededIds.length;
@@ -410,7 +414,7 @@ export const ItemsService = {
         purgedIds?: string[];
         succeededIds?: string[];
         failedIds?: string[];
-      }>(getCatalogUrl(spaceId || 'user', 'bulk-purge'), { itemIds })
+      }>(getCatalogUrl(spaceId, 'bulk-purge'), { itemIds })
       .then((res) => {
         const succeededIds = res?.succeededIds ?? res?.purgedIds ?? [];
         const failedIds = res?.failedIds ?? [];
@@ -434,7 +438,7 @@ export const ItemsService = {
         trashedIds?: string[];
         succeededIds?: string[];
         failedIds?: string[];
-      }>(getCatalogUrl(spaceId || 'user', 'bulk-trash'), { itemIds })
+      }>(getCatalogUrl(spaceId, 'bulk-trash'), { itemIds })
       .then((res) => {
         const succeededIds = res?.succeededIds ?? res?.trashedIds ?? [];
         const failedIds = res?.failedIds ?? [];
@@ -458,7 +462,7 @@ export const ItemsService = {
         restoredIds?: string[];
         succeededIds?: string[];
         failedIds?: string[];
-      }>(getCatalogUrl(spaceId || 'user', 'bulk-restore'), { itemIds })
+      }>(getCatalogUrl(spaceId, 'bulk-restore'), { itemIds })
       .then((res) => {
         const succeededIds = res?.succeededIds ?? res?.restoredIds ?? [];
         const failedIds = res?.failedIds ?? [];
@@ -488,7 +492,7 @@ export const ItemsService = {
         item?: Item;
         data?: Item;
       }>(
-        getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/re-resolve`),
+        getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/re-resolve`),
         { attachOaPdf: true, ...options },
       )
       .then((res) => ({
@@ -516,7 +520,7 @@ export const ItemsService = {
       | { success?: boolean; preview?: TypeConversionPreview; data?: TypeConversionPreview }
       | TypeConversionPreview
     >(
-      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/convert-type/preview`),
+      getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/convert-type/preview`),
       { targetType, retainUnmappedInExtra },
     ),
 
@@ -528,7 +532,7 @@ export const ItemsService = {
     retainUnmappedInExtra: boolean = true,
   ) =>
     libraryClient.post<{ success: boolean; item?: Item; conversionReport: unknown }>(
-      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/convert-type`),
+      getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/convert-type`),
       { targetType, expectedVersion, retainUnmappedInExtra },
     ).then((res) => ({
       success: res?.success ?? true,
@@ -567,21 +571,21 @@ export const ItemsService = {
   ) =>
     isMyPublication
       ? libraryClient.post<{ success: boolean; data: Item; item: Item }>(
-          getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/my-publication`),
+          getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/my-publication`),
           options || {},
         ).then((res) => unwrapItemResponse(res?.item || res?.data || res))
       : libraryClient.delete<{ success: boolean; data: Item; item: Item }>(
-          getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/my-publication`),
+          getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/my-publication`),
         ).then((res) => unwrapItemResponse(res?.item || res?.data || res)),
 
   getMetadataSources: (spaceId: string | undefined, itemId: string) =>
     libraryClient.get<Record<string, unknown>>(
-      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/metadata-sources`),
+      getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/metadata-sources`),
     ),
 
   reindex: (spaceId: string | undefined, itemId: string) =>
     libraryClient.post<{ success: boolean; queued?: boolean }>(
-      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/reindex`),
+      getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/reindex`),
       {},
     ),
 };

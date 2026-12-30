@@ -20,6 +20,7 @@ import type {
   ProjectPermissions,
 } from '../types/project.types';
 import type { ApiSchema } from '@/shared/lib/typed-api';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export type {
   Project,
@@ -36,11 +37,11 @@ export type {
 // ── Query Keys Factory ────────────────────────────────────────────────────────
 
 export const projectKeys = {
-  all: () => ['projects', 'me'] as const,
+  all: () => ['projects', getCanonicalSpaceId() ?? ''] as const,
   byId: (projectId: string) => ['project', projectId] as const,
   overview: (projectId: string) => ['project-overview', projectId] as const,
   header: (projectId: string) => ['project-header', projectId] as const,
-  projectsHeader: () => ['projects-header', 'me'] as const,
+  projectsHeader: () => ['projects-header', getCanonicalSpaceId() ?? ''] as const,
   members: (projectId: string) => ['project-members', projectId] as const,
   projectLabels: (projectId: string) => ['project-assigned-labels', projectId] as const,
   states: (projectId: string) => ['project-states', projectId] as const,

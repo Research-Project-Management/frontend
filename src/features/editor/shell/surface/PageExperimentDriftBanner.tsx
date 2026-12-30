@@ -6,7 +6,7 @@ import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
-import { getCanonicalPersonalSpaceId, isPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId, isPersonalSpaceId } from '@/shared/lib/space-scope';
 import { compareClient } from '@/features/experiments/subsystems/comparison/sdk/compare.client';
 import type { PageSyncItem } from '@/features/experiments/subsystems/comparison/types/compare.types';
 import { Button } from '@/shared/components/ui/button';
@@ -58,13 +58,13 @@ export function PageExperimentDriftBanner({
   const { user } = useAuth();
   const editorScope = useEditorScope({
     pageId: rootPageId || undefined,
-    projectId: projectId || undefined,
+    spaceId: projectId || undefined,
   });
   const effectiveRootPageId = rootPageId || editorScope.rootPageId;
   const targetSpaceId =
     editorScope.spaceKind === 'project' && editorScope.spaceId && !isPersonalSpaceId(editorScope.spaceId)
       ? editorScope.spaceId
-      : user?.id || getCanonicalPersonalSpaceId() || '';
+      : user?.id || getCanonicalSpaceId() || '';
 
   const syncsQuery = useQuery({
     queryKey: ['editor-exp-page-syncs', targetSpaceId, effectiveRootPageId],

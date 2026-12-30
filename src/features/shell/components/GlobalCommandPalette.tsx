@@ -49,6 +49,7 @@ import type {
 } from '../search/search.types';
 import { ChordBadge, PaletteSubViewList } from './PaletteSubViews';
 import { Button } from '@/shared/components/ui/button';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 const CATEGORY_ICON: Record<SearchCategory, React.ComponentType<{ className?: string }>> = {
   'work-items': WorkItemsIcon,
@@ -88,7 +89,7 @@ export function GlobalCommandPalette() {
         label: activeSpace.spaceName || 'Project',
       };
     }
-    return { kind: 'personal', spaceId: null, label: 'Personal' };
+    return { kind: 'personal', spaceId: getCanonicalSpaceId() ?? '', label: 'Personal' };
   }, [activeSpace]);
 
   const {

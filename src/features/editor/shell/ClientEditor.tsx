@@ -11,7 +11,7 @@ import dynamic from 'next/dynamic';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { editorBootstrapQuery } from '@/features/editor/core/queries/document.queries';
 import { resolveAnchoredBootstrapFileId } from '@/features/editor/core/queries/bootstrap.queries';
@@ -108,7 +108,7 @@ export default function ClientEditor() {
   }, [bootstrapTargetId]);
 
   const { user } = useAuth();
-  const resolvedSpaceId = projectId || user?.id || getCanonicalPersonalSpaceId() || undefined;
+  const resolvedSpaceId = projectId || user?.id || getCanonicalSpaceId() || undefined;
   const anchoredFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   useEffect(() => {

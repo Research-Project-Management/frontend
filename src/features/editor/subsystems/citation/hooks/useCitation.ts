@@ -33,7 +33,7 @@ export function useEditorCitations({
   enabled = true,
 }: UseEditorCitationsOptions): UseEditorCitationsResult {
   const editorScope = useEditorScope({
-    projectId,
+    spaceId: projectId,
     pageId: propPageId,
   });
   const { spaceId: targetSpaceId, libraryScope, pageId: activePageId } = useMemo(

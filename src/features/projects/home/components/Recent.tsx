@@ -46,7 +46,12 @@ export default function Recent() {
         users: (Array.isArray(item.users) && item.users.length > 0)
           ? item.users
           : (item.updatedBy ? [item.updatedBy] : [currentUserObj]),
-        project: item.project || (item.type === 'project' ? { id: item.id, identifier: 'PRJ', name: item.title || 'Project' } : null),
+        project: item.project || (item.type === 'project' ? {
+          id: item.id,
+          spaceId: item.spaceId || item.id,
+          identifier: 'PRJ',
+          name: item.title || 'Project',
+        } : null),
       }));
 
     const combined: RecentItem[] = normalizedReal;

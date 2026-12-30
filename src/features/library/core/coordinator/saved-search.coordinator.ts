@@ -50,25 +50,10 @@ function resolveSavedSearchScope(
     !value || ['all', 'trash', 'duplicates', 'unfiled'].includes(value);
 
   if (search) {
-    const legacySearch = search as SavedSearch & {
-      projectId?: string;
-      spaceType?: string;
-      userId?: string;
-      createdById?: string;
-    };
-    if (isProjectSpaceId(legacySearch.projectId)) {
-      return legacySearch.projectId;
-    }
-    if (legacySearch.spaceType === 'personal') {
-      return getCanonicalSpaceId() ?? '';
-    }
-    const creatorId = legacySearch.createdById || legacySearch.userId;
-    if (isProjectSpaceId(search.spaceId) && search.spaceId !== creatorId) {
+    if (isProjectSpaceId(search.spaceId)) {
       return search.spaceId;
     }
-    if (search.spaceId && creatorId && search.spaceId === creatorId) {
-      return getCanonicalSpaceId() ?? '';
-    }
+    return getCanonicalSpaceId() ?? '';
   }
   return !isVirtualView(rawSpaceId) && isProjectSpaceId(rawSpaceId)
     ? rawSpaceId

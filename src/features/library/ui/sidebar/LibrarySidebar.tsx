@@ -218,9 +218,7 @@ export function LibrarySidebar() {
   };
 
   const handleDuplicateSavedSearch = async (ss: SavedSearch) => {
-    const isProjectSearch =
-      Boolean((ss as SavedSearch & { projectId?: string }).projectId) ||
-      (isInProjectContext && ss.spaceId === projectId);
+    const isProjectSearch = isInProjectContext && ss.spaceId === projectId;
     const targetCreate =
       isProjectSearch && projectId ? createProjectSavedSearch : createUserSavedSearch;
     try {

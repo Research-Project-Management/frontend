@@ -216,16 +216,10 @@ export const structure = {
   moveNode: async (
     pageId: string,
     nodeId: string,
-    dto: { parentId?: string | null; destParentId?: string | null; destPath?: string; sortOrder?: number; [key: string]: unknown },
+    dto: { destParentId?: string | null; destPath?: string; sortOrder?: number; [key: string]: unknown },
   ) => {
     const { spaceId } = resolveStructureRoute(pageId);
-    const payload = {
-      ...dto,
-      ...(dto.destParentId === undefined && dto.parentId !== undefined
-        ? { destParentId: dto.parentId }
-        : {}),
-    };
-    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/move', { spaceId, nodeId } as never, payload as never);
+    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/move', { spaceId, nodeId } as never, dto as never);
   },
 
   renameNode: async (pageId: string, nodeId: string, dto: { name: string; [key: string]: unknown }) => {

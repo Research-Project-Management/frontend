@@ -59,11 +59,11 @@ export function resolvePersonalSwitchPath(
 
 export function resolveProjectSwitchPath(
   pathname: string | null | undefined,
-  targetProjectId: string,
+  targetSpaceId: string,
   currentProjectId?: string,
   search?: string | null,
 ): string | null {
-  if (!pathname) return `/spaces/${targetProjectId}/overview`;
+  if (!pathname) return `/spaces/${targetSpaceId}/overview`;
   if (pathname.startsWith('/library/')) return '/library';
   if (pathname === '/library') {
     return hasLibrarySpaceQuery(search) ? '/library' : null;
@@ -71,33 +71,33 @@ export function resolveProjectSwitchPath(
   if (pathname.startsWith('/ai')) return null;
 
   if (pathname === '/work-items' || pathname.startsWith('/work-items/')) {
-    return `/spaces/${targetProjectId}/work-items`;
+    return `/spaces/${targetSpaceId}/work-items`;
   }
   if (pathname === '/milestones' || pathname.startsWith('/milestones/')) {
-    return `/spaces/${targetProjectId}/milestones`;
+    return `/spaces/${targetSpaceId}/milestones`;
   }
   if (pathname === '/chat' || pathname.startsWith('/chat/')) {
-    return `/spaces/${targetProjectId}/chat`;
+    return `/spaces/${targetSpaceId}/chat`;
   }
   if (pathname === '/your-work/activity' || pathname.startsWith('/your-work/activity/')) {
-    return `/spaces/${targetProjectId}/activity`;
+    return `/spaces/${targetSpaceId}/activity`;
   }
   if (pathname === '/your-work' || pathname.startsWith('/your-work/')) {
-    return `/spaces/${targetProjectId}/analytics`;
+    return `/spaces/${targetSpaceId}/analytics`;
   }
   if (pathname.startsWith('/settings') || pathname.includes('/settings')) {
-    return `/spaces/${targetProjectId}/settings`;
+    return `/spaces/${targetSpaceId}/settings`;
   }
   if (pathname.startsWith('/writing') || pathname.includes('/writing')) {
-    return `/spaces/${targetProjectId}/writing`;
+    return `/spaces/${targetSpaceId}/writing`;
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
-    return buildExperimentsHref({ spaceId: targetProjectId });
+    return buildExperimentsHref({ spaceId: targetSpaceId });
   }
   if (pathname.startsWith('/spaces/') && currentProjectId) {
-    return pathname.replace(`/spaces/${currentProjectId}`, `/spaces/${targetProjectId}`);
+    return pathname.replace(`/spaces/${currentProjectId}`, `/spaces/${targetSpaceId}`);
   }
-  return `/spaces/${targetProjectId}/overview`;
+  return `/spaces/${targetSpaceId}/overview`;
 }
 
 export function getProjectMemberCount(project: {

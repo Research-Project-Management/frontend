@@ -13,7 +13,10 @@ export const pageKeys = {
   pins: (spaceId: string) => [...pageKeys.all, 'pins', spaceId] as const,
   reviewOverview: (spaceId: string) =>
     [...pageKeys.all, 'review-overview', spaceId] as const,
-  detail: (pageId: string) => [...pageKeys.all, 'detail', pageId] as const,
+  // Detail queries are owned by the editor and are scoped as
+  // ['pages', 'detail', spaceId, pageId]. Keep this as a prefix so mutations
+  // from the Writing catalog invalidate every scoped detail cache reliably.
+  detail: () => [...pageKeys.all, 'detail'] as const,
 };
 
 export const pageStarsQueryOptions = (spaceId: string) =>
@@ -87,6 +90,7 @@ export const usePageActions = () => {
   const invalidatePageLists = () => {
     void queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'space'] });
     void queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'trash'] });
+    void queryClient.invalidateQueries({ queryKey: pageKeys.detail() });
   };
 
   const createPage = useMutation({
@@ -138,7 +142,7 @@ export const usePageActions = () => {
       PageService.update(pageId, { status }),
     onSuccess: (_data, variables) => {
       invalidatePageLists();
-      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail() });
       toast.success(variables.status === 'archived' ? 'Page archived' : 'Page restored', {
         id: 'page-action',
       });
@@ -170,7 +174,7 @@ export const usePageActions = () => {
     },
     onSettled: (_data, _error, variables) => {
       invalidatePageLists();
-      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail() });
     },
     onError: (error: Error) =>
       toast.error(error.message || 'Failed to update page', { id: 'page-action' }),

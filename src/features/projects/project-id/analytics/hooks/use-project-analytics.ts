@@ -41,8 +41,12 @@ export function useProjectAnalytics(
     isLoadingSummary: summaryQuery.isLoading,
     isLoadingThroughput: throughputQuery.isLoading,
     isLoadingBreakdown: breakdownQuery.isLoading,
-    isError: summaryQuery.isError,
-    error: summaryQuery.error as Error | null,
+    isError:
+      summaryQuery.isError || throughputQuery.isError || breakdownQuery.isError,
+    error:
+      (summaryQuery.error ?? throughputQuery.error ?? breakdownQuery.error) as
+        | Error
+        | null,
     refetchAll: () => {
       void summaryQuery.refetch();
       void throughputQuery.refetch();

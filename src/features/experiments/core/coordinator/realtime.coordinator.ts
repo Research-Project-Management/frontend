@@ -264,12 +264,8 @@ export function useExperimentsSpaceRealtimeCoordinator(options: {
       socket.on(evt, fn);
     }
 
-    const handleAccessRevoked = (payload?: { spaceId?: string; projectId?: string }) => {
-      if (
-        payload?.spaceId &&
-        payload.spaceId !== spaceId &&
-        payload?.projectId !== spaceId
-      ) {
+    const handleAccessRevoked = (payload?: { spaceId?: string }) => {
+      if (payload?.spaceId && payload.spaceId !== spaceId) {
         return;
       }
       if (socket.connected) {

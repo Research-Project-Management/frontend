@@ -1,7 +1,7 @@
 /**
  * doc-export.ts
  *
- * Single-document formatted export (`POST /api/v1/pages/docs/:pageId/export`)
+ * Single-document formatted export (`POST /api/v1/spaces/:spaceId/pages/docs/:pageId/export`)
  * with native zero-copy `Uint8Array.fromBase64` binary decoding when supported.
  */
 
@@ -11,6 +11,7 @@ import { sanitizeSlug, triggerFileDownload } from './download';
 
 export interface ExportDocOptions {
   docId: string;
+  spaceId?: string;
   title?: string;
   includeChildren?: boolean;
 }
@@ -65,14 +66,19 @@ function decodeBase64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
 
 async function exportDoc(
   format: DocumentExportFormat,
-  { docId, title, includeChildren = true }: ExportDocOptions,
+  { docId, spaceId, title, includeChildren = true }: ExportDocOptions,
 ): Promise<string> {
   const spec = DOC_FORMATS[format];
   if (!spec) {
     throw new Error(`Unsupported document export format: "${format}"`);
   }
 
-  const res = await exportDocs.exportDocument(docId, format, includeChildren);
+  const res = await exportDocs.exportDocument(
+    docId,
+    format,
+    includeChildren,
+    spaceId,
+  );
   const isBase64 = res.isBase64 ?? spec.binary;
   const payload = isBase64 ? decodeBase64ToBytes(res.content) : res.content;
   const blob = new Blob([payload], { type: res.mimeType || spec.mimeType });

@@ -82,7 +82,6 @@ export interface ExportFileResult {
 
 export interface ImportZipResult {
   pageId?: string;
-  projectId?: string;
   spaceId?: string;
   title?: string;
   totalEntries?: number;

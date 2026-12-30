@@ -19,7 +19,7 @@ export interface CompactCitationTokenEntry {
 
 /**
  * Normalizes a citation deep-link URL (`flux://open-pdf/...`, `/library/items/:id/reader?...`, or full origin URLs)
- * into a standard web path (`/library/papers/:id?...` or `/spaces/:projectId/library/papers/:id?...`)
+ * into a standard web path (`/library/papers/:id?...` or `/spaces/:spaceId/library/papers/:id?...`)
  * so citation links remain clickable both inside and outside the PDF Reader.
  */
 export function normalizeCitationLinkHref(rawUrl: string): string {

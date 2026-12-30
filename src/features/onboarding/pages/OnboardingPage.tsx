@@ -138,14 +138,19 @@ export default function OnboardingPage() {
 
   const completeMutation = useMutation({
     mutationFn: saveOnboardingSetup,
-    onSuccess: (data, variables) => {
+    onSuccess: async (data, variables) => {
       clearOnboardingDraft();
       markProductTourPending(user?.id);
       if (data?.settings) {
         queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
       }
-      void queryClient.invalidateQueries({ queryKey: authKeys.session() });
-      void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
+      // Commit the authoritative settings query before leaving onboarding.
+      // Otherwise the app shell can observe the pre-completion snapshot during
+      // navigation and redirect the new user back to /onboarding.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: authKeys.session() }),
+        queryClient.refetchQueries({ queryKey: USER_SETTINGS_QUERY_KEY, type: 'active' }),
+      ]);
       const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
       if (redirectTarget) {
         router.replace(redirectTarget);
@@ -164,13 +169,13 @@ export default function OnboardingPage() {
 
   const skipMutation = useMutation({
     mutationFn: skipOnboardingSetup,
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       clearOnboardingDraft();
       markProductTourCompleted(user?.id);
       if (data?.settings) {
         queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
       }
-      void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
+      await queryClient.refetchQueries({ queryKey: USER_SETTINGS_QUERY_KEY, type: 'active' });
       const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
       router.replace(redirectTarget || '/home');
     },

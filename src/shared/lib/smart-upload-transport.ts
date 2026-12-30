@@ -247,7 +247,12 @@ export function uploadDirectMultipartForm(
   mimeType: string,
   options: SmartUploadOptions,
 ): Promise<SmartUploadResult> {
-  const baseEndpoint = (options.baseEndpoint || '/api/v1/files').replace(/\/+$/, '');
+  const baseEndpoint =
+    options.baseEndpoint && options.baseEndpoint !== '/api/v1/files'
+      ? options.baseEndpoint.replace(/\/+$/, '')
+      : options.spaceId
+        ? `/api/v1/spaces/${encodeURIComponent(options.spaceId)}/files`
+        : '/api/v1/files';
   const effectiveSpaceId = options.spaceId;
 
   return new Promise((resolve, reject) => {

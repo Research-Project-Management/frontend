@@ -78,8 +78,10 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.getAll('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/personal-space-1/library/items',
-        expect.anything(),
+        '/api/v1/spaces/user/library/items',
+        expect.objectContaining({
+          headers: { 'X-Space-Id': 'personal-space-1' },
+        }),
       );
     });
 
@@ -119,8 +121,9 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       });
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/personal-space-1/library/items',
-        {
+        '/api/v1/spaces/user/library/items',
+        expect.objectContaining({
+          headers: { 'X-Space-Id': 'personal-space-1' },
           params: expect.objectContaining({
             orderBy: 'year',
             orderDirection: 'desc',
@@ -129,7 +132,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
             readStatus: 'unread',
             cursor: 'cursor-xyz',
           }),
-        },
+        }),
       );
       expect(res.total).toBe(150);
       expect(res.pagination?.hasNextPage).toBe(true);
@@ -147,11 +150,12 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.update('user', 'item-1', { title: 'Updated Paper' }, 4);
 
       expect(api.apiPatch).toHaveBeenCalledWith(
-        '/api/v1/spaces/personal-space-1/library/items/item-1',
+        '/api/v1/spaces/user/library/items/item-1',
         expect.objectContaining({
           title: 'Updated Paper',
           expectedVersion: 4,
         }),
+        expect.objectContaining({ headers: { 'X-Space-Id': 'personal-space-1' } }),
       );
     });
   });
@@ -174,6 +178,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
 
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/workspace-42/library/curation/duplicates',
+        { headers: { 'X-Space-Id': 'workspace-42' } },
       );
       expect(res.duplicateGroups).toHaveLength(1);
       expect(res.duplicateGroups[0].matchType).toBe('DOI');
@@ -188,6 +193,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
 
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/personal-space-1/library/curation/duplicates',
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
     });
   });
@@ -203,7 +209,8 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       const res = await SyncService.getVersion('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/personal-space-1/library/sync/version',
+        '/api/v1/spaces/user/library/sync/version',
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
       expect(res.version).toBe('42');
     });
@@ -219,6 +226,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
 
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/proj-42/library/sync/version',
+        { headers: { 'X-Space-Id': 'proj-42' } },
       );
     });
 
@@ -245,6 +253,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/proj-42/library/sync/changes',
         {
+          headers: { 'X-Space-Id': 'proj-42' },
           params: {
             since: '5',
             limit: 50,
@@ -262,6 +271,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await FeedsService.getSubscriptions();
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/personal-space-1/library/feeds/subscriptions',
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ data: { id: 'sub-1' } });
@@ -269,6 +279,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       expect(api.apiPost).toHaveBeenCalledWith(
         '/api/v1/spaces/personal-space-1/library/feeds/subscriptions',
         { url: 'https://arxiv.org/rss/cs.AI' },
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ success: true });
@@ -276,6 +287,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       expect(api.apiPost).toHaveBeenCalledWith(
         '/api/v1/spaces/personal-space-1/library/feeds/items/feed-item-1/read',
         { isRead: true },
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
     });
   });
@@ -394,11 +406,13 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
         1,
         '/api/v1/spaces/project-42/library/items/import',
         { itemIds: ids.slice(0, 100) },
+        { headers: { 'X-Space-Id': 'project-42' } },
       );
       expect(postMock).toHaveBeenNthCalledWith(
         2,
         '/api/v1/spaces/project-42/library/items/import',
         { itemIds: ids.slice(100, 150) },
+        { headers: { 'X-Space-Id': 'project-42' } },
       );
     });
   });

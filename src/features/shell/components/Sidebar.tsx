@@ -9,7 +9,6 @@ import {
   LibraryBig,
   PenLine,
   Search,
-  Settings,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AIIcon, ProjectsIcon } from '@/shared/components/icons';
@@ -26,7 +25,6 @@ import {
 } from '@/shared/lib/experiments-routes';
 import { cn } from '@/shared/lib/utils';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
-import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useSpaceStore } from '../store/space.store';
 import { resolveNullableSpaceId } from '../lib/space-id';
 import { prefetchAppSection } from '@/features/shell/lib/navigation-prefetch';
@@ -76,13 +74,6 @@ const AI_NAV_ITEM: ShellNavItem = {
   getHref: () => '/ai',
 };
 
-const SETTINGS_NAV_ITEM: ShellNavItem = {
-  id: 'settings',
-  label: 'Settings',
-  icon: Settings,
-  getHref: (spaceId) => (spaceId ? `/spaces/${spaceId}/settings` : '/settings'),
-};
-
 // Desktop order follows the work pipeline: hub → inputs → output → cross-cutting assistant.
 const CORE_PILLARS: ShellNavItem[] = [
   PROJECTS_NAV_ITEM,
@@ -92,15 +83,9 @@ const CORE_PILLARS: ShellNavItem[] = [
   AI_NAV_ITEM,
 ];
 
-// Mobile keeps AI as the elevated center button, so it is not part of either side.
-const MOBILE_LEFT_ITEMS = [PROJECTS_NAV_ITEM, LIBRARY_NAV_ITEM];
-const MOBILE_RIGHT_ITEMS = [EXPERIMENTS_NAV_ITEM, WRITING_NAV_ITEM, SETTINGS_NAV_ITEM];
-
 export default function Sidebar() {
   const queryClient = useQueryClient();
   const pathname = usePathname();
-  const isOpen = useAiCompanionStore((s) => s.isOpen);
-  const toggleOpen = useAiCompanionStore((s) => s.toggleOpen);
   const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   const activeProjectSpaceId =
@@ -228,33 +213,9 @@ export default function Sidebar() {
       {/* ── Mobile Navigation Bar Background ── */}
       <div className="md:hidden absolute inset-0 pointer-events-none -z-10 bg-muted border-t border-border" />
 
-      {/* ── Mobile Layout (< md): Left 2 items + Elevated Center AI Button + Right items ── */}
-      <div className="flex md:hidden items-center justify-around w-full">
-        {MOBILE_LEFT_ITEMS.map((item) => renderNavLink(item))}
-
-        {/* Center Floating AI Chat Button nested in Notch */}
-        <div className="flex items-center justify-center px-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            data-tour="nav-ai"
-            onClick={toggleOpen}
-            aria-label="Ask AI Assistant"
-            className={cn(
-              'relative flex size-10 shrink-0 -translate-y-4 items-center justify-center rounded-full bg-background border border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ai select-none overflow-hidden z-20 p-0',
-              isOpen && 'ring-1 ring-ai'
-            )}
-          >
-            <img
-              src="/Chat.svg"
-              alt="AI Assistant"
-              className="size-full object-cover rounded-full block"
-            />
-          </Button>
-        </div>
-
-        {MOBILE_RIGHT_ITEMS.map((item) => renderNavLink(item))}
+      {/* ── Mobile Layout (< md): 5 Core Pillars evenly spaced ── */}
+      <div className="grid grid-cols-5 md:hidden items-center w-full">
+        {CORE_PILLARS.map((item) => renderNavLink(item))}
       </div>
 
       {/* ── Desktop Layout (>= md): Flux Logo + 5 Core Pillars + Search at Top, Settings + SpaceSwitcher at Bottom ── */}
@@ -268,7 +229,6 @@ export default function Sidebar() {
             src="/Flux.svg"
             width={22}
             height={22}
-            priority
             className="size-5.5 shrink-0 object-contain"
             alt="Flux"
           />

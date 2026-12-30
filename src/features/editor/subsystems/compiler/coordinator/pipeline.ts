@@ -101,6 +101,7 @@ export interface CompilerPort {
     line: number,
     column?: number,
     pageId?: string,
+    mainFile?: string,
   ): Promise<ForwardSyncResult | null>;
   resolveReverseRemote?(
     projectId: string,
@@ -108,6 +109,7 @@ export interface CompilerPort {
     x: number,
     y: number,
     pageId?: string,
+    mainFile?: string,
   ): Promise<{ sourcePath: string | null; line: number } | null>;
 }
 
@@ -394,12 +396,14 @@ export const CompilePipeline = {
 
       const log = data?.logs || data?.error || 'Compilation finished without generating a PDF.';
       const outcome: CompileOutcome =
-        data?.outcome ||
+        (data?.success === true ? 'failure' : data?.outcome) ||
         (opts.stopOnFirstError ? 'stopped-on-first-error' : 'failure');
       const isNonCodeOutcome =
         outcome === 'rate-limited' ||
         outcome === 'clsi-unavailable' ||
-        outcome === 'validation-problems';
+        outcome === 'validation-problems' ||
+        outcome === 'offline-queued' ||
+        outcome === 'code-check-blocked';
       const parsedErrors = isNonCodeOutcome
         ? []
         : parseCompileErrors(log, data?.diagnostics);
@@ -408,7 +412,10 @@ export const CompilePipeline = {
         status: 'error',
         outcome,
         success: false,
-        error: data?.error || 'LaTeX compilation failed to produce a PDF.',
+        error:
+          data?.success === true
+            ? 'Compiler reported success but the PDF artifact could not be loaded.'
+            : data?.error || 'LaTeX compilation failed to produce a PDF.',
         errorCode: data?.errorCode,
         statusCode: data?.statusCode,
         logs: log,
@@ -479,6 +486,7 @@ export const CompilePipeline = {
     line: number,
     column: number = 0,
     pageId?: string,
+    mainFile?: string,
   ): Promise<ForwardSyncResult | null> {
     try {
       const res = await pagesService.synctex.forwardSync({
@@ -487,6 +495,7 @@ export const CompilePipeline = {
         file,
         line,
         column,
+        ...(mainFile ? { mainFile } : {}),
       });
       return res ?? null;
     } catch (err) {
@@ -504,6 +513,7 @@ export const CompilePipeline = {
     x: number,
     y: number,
     pageId?: string,
+    mainFile?: string,
   ): Promise<{ sourcePath: string | null; line: number } | null> {
     try {
       const res = await pagesService.synctex.reverseSync({
@@ -512,6 +522,7 @@ export const CompilePipeline = {
         page,
         x,
         y,
+        ...(mainFile ? { mainFile } : {}),
       });
       if (res && res.line) {
         return { sourcePath: res.file || null, line: res.line };

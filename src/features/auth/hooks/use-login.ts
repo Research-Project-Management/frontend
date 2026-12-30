@@ -47,6 +47,10 @@ export const useLogin = () => {
   const loginMutation = useMutation({
     mutationFn: loginUser,
     onSuccess: async (authenticatedUser) => {
+      // A session query started on the public login page can still be in flight
+      // when login succeeds. Cancel it before publishing the new session so a
+      // late 401 cannot overwrite the authenticated cache and redirect loop.
+      await queryClient.cancelQueries({ queryKey: authKeys.session() });
       queryClient.setQueryData(authKeys.session(), authenticatedUser);
 
       const explicitRedirect = redirectParam;

@@ -236,6 +236,13 @@ export const ItemTableRow = React.memo(function ItemTableRow({
               });
               return;
             }
+            if (!hasAttachment) {
+              toast.info('This reference has no readable document', {
+                description: 'Attach a PDF, EPUB, or web snapshot before opening Reader.',
+                id: 'reader-document-required',
+              });
+              return;
+            }
             if (onOpenItem) {
               onOpenItem(item.id);
             } else {

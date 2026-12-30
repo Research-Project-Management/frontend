@@ -6,13 +6,13 @@
  */
 
 import { extractProjectId, type Page } from '@/features/editor/domain/types/core.types';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { usePageStore } from '../store/editor.store';
 
 export type PageSpaceKind = 'personal' | 'project';
 export type PageEditorSubpath = 'history' | 'preview';
 
 export const PERSONAL_SPACE_PARAM = 'personal' as const;
-export const PERSONAL_LIBRARY_SCOPE_KEY = 'user' as const;
 
 const PERSONAL_ALIASES = new Set(['personal', 'user']);
 
@@ -72,12 +72,14 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
     !candidateProjectId && explicitKind !== 'project' && isPersonalAlias(rawSpaceId);
 
   if (isPersonal) {
+    const canonicalSpaceId =
+      (!isPersonalAlias(rawSpaceId) ? rawSpaceId : getCanonicalSpaceId()?.trim()) || '';
     return {
       spaceKind: 'personal',
-      spaceId: rawSpaceId && !isPersonalAlias(rawSpaceId) ? rawSpaceId : PERSONAL_SPACE_PARAM,
+      spaceId: canonicalSpaceId,
       projectId: '',
       routeSpaceParam: PERSONAL_SPACE_PARAM,
-      libraryScope: PERSONAL_LIBRARY_SCOPE_KEY,
+      libraryScope: canonicalSpaceId,
       pageId,
     };
   }
@@ -152,13 +154,13 @@ export interface EditorScopeOverrides {
 export interface ResolvedEditorScope {
   /** Whether the active workspace is Personal Space or Project Space. */
   spaceKind: PageSpaceKind;
-  /** Authoritative Space.id (empty string if personal page without space). */
+  /** Authoritative Space.id. Personal Space is the authenticated user's canonical Space.id. */
   spaceId: string;
   /** Canonical Project ID (empty string when in Personal Space). */
   projectId: string;
   /** URL/API route space parameter ('personal' vs canonical Space.id). */
   routeSpaceParam: string;
-  /** Library SDK scope ('user' iff personal, else projectId). */
+  /** Library scope, always the canonical Space.id. */
   libraryScope: string;
   /** Root Page Aggregate ID. */
   rootPageId: string;

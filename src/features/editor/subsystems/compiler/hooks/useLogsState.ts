@@ -76,6 +76,7 @@ export function useCompilerLogsState({
   });
   const compileStatus = useCompileStore((s) => s.compileStatus);
   const compileOutcome = useCompileStore((s) => s.compileOutcome);
+  const pdfUrl = useCompileStore((s) => s.pdfUrl);
   const compileReport = useCompileStore((s) => s.compileReport);
   const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
   const storeParsedLog = useCompileStore((s) => s.parsedLog);
@@ -563,6 +564,7 @@ export function useCompilerLogsState({
   return {
     compileStatus,
     compileOutcome,
+    pdfUrl,
     compileReport,
     parsed,
     activeTab,

@@ -148,10 +148,11 @@ export const compilerSubsystem: CompilerSubsystemPort = {
     });
     const durationMs = Math.round(performance.now() - startTime);
     const compileStatus = useCompileStore.getState().compileStatus;
+    const compileOutcome = useCompileStore.getState().compileOutcome;
     const status: 'success' | 'error' | 'aborted' =
       success
         ? 'success'
-        : compileStatus === 'idle' || compileStatus === 'aborted'
+        : compileOutcome === 'terminated' || compileStatus === 'aborted'
           ? 'aborted'
           : 'error';
 
@@ -179,7 +180,8 @@ export const compilerSubsystem: CompilerSubsystemPort = {
     const spaceId = scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
     const pageId = scope.rootPageId || undefined;
     if (spaceId) {
-      const res = await compilerCoordinator.resolveReverseRemote(spaceId, page, x, y, pageId);
+      const mainFile = usePageStore.getState().mainFilePath || 'main.tex';
+      const res = await compilerCoordinator.resolveReverseRemote(spaceId, page, x, y, pageId, mainFile);
       if (res && res.sourcePath) {
         return { file: res.sourcePath, line: res.line };
       }

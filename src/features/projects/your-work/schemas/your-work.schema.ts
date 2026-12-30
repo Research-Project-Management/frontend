@@ -9,6 +9,7 @@ export const yourWorkRecentItemSchema = z.object({
   title: z.string(),
   project: z.object({
     id: z.string().optional(),
+    spaceId: z.string().optional(),
     name: z.string().optional(),
     identifier: z.string().nullable().optional(),
   }).nullable().optional(),
@@ -71,6 +72,7 @@ export const yourWorkItemSchema = z.object({
   spaceId: z.string().nullable().optional(),
   project: z.object({
     id: z.string().optional(),
+    spaceId: z.string().optional(),
     name: z.string().optional(),
     identifier: z.string().nullable().optional(),
     avatar: z.string().nullable().optional(),
@@ -105,6 +107,7 @@ export const yourWorkActivityEventSchema = z.object({
       z.string(),
       z.object({
         id: z.string().optional(),
+        spaceId: z.string().optional(),
         name: z.string().optional(),
       }),
     ])

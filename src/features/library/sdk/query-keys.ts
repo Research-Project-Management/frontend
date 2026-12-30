@@ -176,6 +176,7 @@ export const libraryKeys = {
     itemId?: string,
     style?: string,
     index?: number,
+    revision?: string | number,
   ) =>
     [
       ...libraryKeys.all,
@@ -184,6 +185,7 @@ export const libraryKeys = {
       itemId || "none",
       style || "apa",
       index ?? 1,
+      revision ?? "current",
     ] as const,
   exports: () => [...libraryKeys.all, "exports"] as const,
 
@@ -359,7 +361,8 @@ export const citationKeys = {
     itemId?: string,
     style: CslStyle = "apa",
     index: number = 1,
-  ) => libraryKeys.citation(spaceId, itemId, style, index),
+    revision?: string | number,
+  ) => libraryKeys.citation(spaceId, itemId, style, index, revision),
   batch: (spaceId?: string, itemIds: string[] = [], style: CslStyle = "apa") =>
     [
       ...libraryKeys.all,
@@ -412,8 +415,8 @@ export const readerQueryKeys = {
   tags: (spaceId?: string) => libraryKeys.tags(spaceId),
   relations: (spaceId?: string, itemId?: string) =>
     libraryKeys.relations(spaceId, itemId),
-  citation: (spaceId?: string, itemId?: string, style?: string) =>
-    libraryKeys.citation(spaceId, itemId, style),
+  citation: (spaceId?: string, itemId?: string, style?: string, revision?: string | number) =>
+    libraryKeys.citation(spaceId, itemId, style, 1, revision),
 };
 
 export const annotationKeys = {

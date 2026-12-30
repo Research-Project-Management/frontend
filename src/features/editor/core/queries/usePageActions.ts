@@ -138,7 +138,13 @@ export function usePageActions() {
       return res;
     },
     onSuccess: (updated, variables) => {
-      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'detail'] });
+      // The Writing catalog renders title/preview metadata from its own
+      // scoped list queries. Content saves must invalidate that read model as
+      // well, otherwise returning to Pages shows the pre-edit snapshot.
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'space'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'stars'] });
+      void queryClient.invalidateQueries({ queryKey: ['pages', 'pins'] });
     },
     onError: (err: unknown, vars) => {
       const msg = err instanceof Error ? err.message : 'Failed to save document content';

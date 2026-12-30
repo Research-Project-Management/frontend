@@ -11,6 +11,7 @@ export interface RecentItemUser {
 
 export interface RecentItemProject {
   id: string;
+  spaceId: string;
   name?: string | null;
   identifier?: string | null;
 }
@@ -18,6 +19,7 @@ export interface RecentItemProject {
 export interface RecentItem {
   id: string;
   type: 'project' | 'page' | 'file' | 'work-item' | 'paper' | 'experiment' | string;
+  spaceId?: string | null;
   title?: string;
   name?: string;
   emoji?: string | null;

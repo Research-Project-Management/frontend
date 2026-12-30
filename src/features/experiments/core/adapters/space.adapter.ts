@@ -10,9 +10,11 @@ import {
 } from '@/features/shell/hooks/use-web-bff';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { resolveSpaceId } from '@/features/shell/lib/space-id';
+import type { SpaceContext } from '@/shared/types/space.types';
 
 export interface ActiveExperimentsSpace {
   spaceId: string | null;
+  spaceType: SpaceContext['spaceType'];
   isProject: boolean;
   spaceName: string;
   canEdit: boolean;
@@ -106,7 +108,12 @@ export function useActiveExperimentsSpaceAdapter(
   }, [setPersonalSpace, routeSpaceId, router]);
 
   return useMemo(() => {
-    const isProject = Boolean(routeSpaceId);
+    const isProject = Boolean(
+      routeSpaceId &&
+        (matchedProject ||
+          (activeSpace.type === 'project' &&
+            activeSpace.spaceId === resolvedSpaceId)),
+    );
     const rawRole = typeof matchedProject?.role === 'string' ? matchedProject.role.toLowerCase() : '';
     const canEdit = isProject
       ? Boolean(matchedProject) &&
@@ -125,6 +132,7 @@ export function useActiveExperimentsSpaceAdapter(
 
     return {
       spaceId: resolvedSpaceId,
+      spaceType: isProject ? 'project' : 'personal',
       isProject,
       spaceName,
       canEdit,

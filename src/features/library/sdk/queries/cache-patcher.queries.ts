@@ -507,11 +507,13 @@ export function removeItemsFromCacheData(
 
   if (Array.isArray(data.pages)) {
     let anyPageMutated = false;
+    let removedCount = 0;
     const nextPages = data.pages.map((page) => {
       if (!page || !Array.isArray(page.items)) return page;
       const nextItems = filterItemsArray(page.items);
       if (nextItems === page.items) return page;
       anyPageMutated = true;
+      removedCount += page.items.length - nextItems.length;
       return {
         ...page,
         items: nextItems,
@@ -521,6 +523,9 @@ export function removeItemsFromCacheData(
     return {
       ...data,
       pages: nextPages,
+      ...(typeof data.total === 'number'
+        ? { total: Math.max(0, data.total - removedCount) }
+        : {}),
     };
   }
 

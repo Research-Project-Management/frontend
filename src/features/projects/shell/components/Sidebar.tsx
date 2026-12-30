@@ -59,7 +59,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   const isExplicitPersonalRoute =
     Boolean(pathname) &&
-    (/^\/(home|work-items|milestones|your-work|stickies|drafts)(\/|$)/.test(pathname) ||
+    (/^\/(home|work-items|milestones|your-work|stickies|drafts|writing|experiments|settings|chat)(\/|$)/.test(pathname) ||
       /^\/spaces\/(archives|favorite|invites)(\/|$)/.test(pathname));
 
   const routeProjectId =
@@ -80,11 +80,11 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   const resolvedProjectId =
     resolvedSpaceId ||
-    (projects && projects.length > 0 ? projects[0]?.id : '') ||
+    (projects && projects.length > 0 ? projects[0]?.spaceId : '') ||
     '';
 
   const activeProject = useMemo(
-    () => (resolvedProjectId ? projects.find((p) => p.id === resolvedProjectId) : undefined),
+    () => (resolvedProjectId ? projects.find((p) => p.spaceId === resolvedProjectId) : undefined),
     [projects, resolvedProjectId],
   );
 

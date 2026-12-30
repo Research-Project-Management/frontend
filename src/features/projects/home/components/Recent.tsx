@@ -131,22 +131,24 @@ export default function Recent() {
           {items.map((item) => {
             const linkTo = (() => {
               if (item.type === 'project') {
-                return `/spaces/${item.id}/overview`;
+                return item.spaceId ? `/spaces/${item.spaceId}/overview` : '/home';
               }
               if (item.type === 'work-item') {
-                return item.project?.id
-                  ? `/spaces/${item.project.id}/work-items`
+                return item.project?.spaceId
+                  ? `/spaces/${item.project.spaceId}/work-items`
                   : '/your-work';
               }
               if (item.type === 'page') {
-                return item.project?.id
-                  ? `/spaces/${item.project.id}/writing/${item.id}`
+                return item.project?.spaceId
+                  ? `/spaces/${item.project.spaceId}/writing/${item.id}`
                   : `/writing/${item.id}`;
               }
               if (item.type === 'file' || item.type === 'experiment') {
-                return buildExperimentsHref({ spaceId: item.project?.id });
+                return buildExperimentsHref({ spaceId: item.project?.spaceId });
               }
-              return item.project?.id ? `/spaces/${item.project.id}/overview` : '/home';
+              return item.project?.spaceId
+                ? `/spaces/${item.project.spaceId}/overview`
+                : '/home';
             })();
 
             const Icon =

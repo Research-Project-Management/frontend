@@ -18,8 +18,10 @@ export function HealthKpiStrip({
   health,
   byStateGroup = [],
 }: HealthKpiStripProps) {
-  const getCount = (group: string) =>
-    byStateGroup.find((g) => g.group === group)?.count ?? 0;
+  const getCount = (group: string) => {
+    const row = byStateGroup.find((g) => g.group === group);
+    return row ? row.count : '—';
+  };
 
   const cells = [
     { label: 'Total Work items', value: health.totalItems },

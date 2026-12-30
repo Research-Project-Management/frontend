@@ -153,7 +153,7 @@ export function getWorkItemSpaceId(
     | YourWorkItem
     | {
         spaceId?: string | null;
-        project?: string | { id?: string } | null;
+        project?: string | { id?: string; spaceId?: string | null } | null;
       }
     | null
     | undefined,
@@ -167,7 +167,7 @@ export function getWorkItemSpaceId(
   }
   if (workItem.project) {
     if (typeof workItem.project === 'string') return workItem.project;
-    const spaceId = workItem.project.id;
+    const spaceId = workItem.project.spaceId;
     if (spaceId) return spaceId;
   }
   return null;

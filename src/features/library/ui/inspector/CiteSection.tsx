@@ -148,6 +148,8 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
     activeSpaceId,
     item?.id || "",
     currentCslStyle,
+    1,
+    item?.version ?? item?.updatedAt,
   );
 
   const citeKey = useMemo(() => {

@@ -7,7 +7,6 @@ import { Modals } from '@/features/projects/project-id/work-items/components/lay
 import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
 import { resolveStateId } from '@/features/projects/project-id/work-items/utils/item';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
-import { Button } from '@/shared/components/ui/button';
 import {
   WorkspaceRowListSkeleton,
   WorkspaceBoardSkeleton,
@@ -96,13 +95,6 @@ export function WorkItemPageView({
           <ErrorState
             title="Unable to load work items"
             error={error}
-            action={
-              onRetry ? (
-                <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                  Try again
-                </Button>
-              ) : undefined
-            }
           />
         ) : (
           <ViewContainer

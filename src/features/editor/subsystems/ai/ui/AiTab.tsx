@@ -74,7 +74,10 @@ export default function AiTab() {
   const activeFilename =
     activeFilePage?.title || currentPageTitle || 'document.tex';
 
-  const { spaceId: workspaceSpaceId } = useActiveAiSpace(currentProjectId);
+  const {
+    spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceType,
+  } = useActiveAiSpace(currentProjectId);
   const spaceKey = toCompanionSpaceKey(workspaceSpaceId);
 
   const activeChatId = useAiCompanionStore((s) => s.activeChatBySpace[spaceKey] ?? null);
@@ -96,6 +99,7 @@ export default function AiTab() {
     threadKey,
     chatId: activeChatId,
     spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceType,
     mode: 'editor',
     onChatIdAssigned: (newChatId) => {
       setActiveChatId(newChatId);
@@ -558,7 +562,7 @@ export default function AiTab() {
               suggestionsTitle="Suggestions"
               onSelectPrompt={(prompt) => void handleSend(prompt)}
               onResumeHitl={(decisions) =>
-                void thread.resume(decisions, effectiveSpaceId)
+                void thread.resume(decisions)
               }
               dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
               onRetry={() => void thread.retry()}
@@ -584,7 +588,7 @@ export default function AiTab() {
                   status={activeClarification.status}
                   compact
                   onResume={(decisions) =>
-                    void thread.resume(decisions, effectiveSpaceId)
+                    void thread.resume(decisions)
                   }
                 />
               </div>
@@ -596,7 +600,7 @@ export default function AiTab() {
                   part={activeHitlApproval}
                   compact
                   onResume={(decisions) =>
-                    void thread.resume(decisions, effectiveSpaceId)
+                    void thread.resume(decisions)
                   }
                 />
               </div>

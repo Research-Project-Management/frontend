@@ -305,18 +305,18 @@ export function CreateProjectModal({
   };
 
   const handleOpenProject = () => {
-    const targetProjId = createdProject?.id;
-    if (targetProjId && createdProject?.spaceId) {
+    const targetSpaceId = createdProject?.spaceId;
+    if (targetSpaceId) {
       useSpaceStore.getState().setProjectSpace({
-        spaceId: createdProject.spaceId,
+        spaceId: targetSpaceId,
         name: createdProject?.name || 'Project',
         avatar: createdProject?.avatar ?? null,
       });
     }
     handleClose();
     onSuccess?.(createdProject || undefined);
-    if (targetProjId) {
-      router.push(`/spaces/${encodeURIComponent(targetProjId)}/overview`);
+    if (targetSpaceId) {
+      router.push(`/spaces/${encodeURIComponent(targetSpaceId)}/overview`);
     }
   };
 

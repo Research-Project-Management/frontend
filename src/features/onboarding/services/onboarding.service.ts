@@ -77,7 +77,8 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
     completed: true,
     completedAt: new Date().toISOString(),
     skipped: true,
-    tourPending: true,
+    tourPending: false,
+    tourCompleted: true,
   };
 
   return contractPut<'/api/v1/users/settings', SaveOnboardingResponse>('/api/v1/users/settings', {

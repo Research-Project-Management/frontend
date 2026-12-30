@@ -121,11 +121,11 @@ export interface DiagnosticItemDto {
 }
 
 export interface CompilerDiagnostic {
-  file: string;
+  file?: string;
   line: number | null;
   column?: number;
   message: string;
-  context: string;
+  context?: string;
   severity: 'error' | 'warning' | 'info' | 'badbox';
   category?: 'error' | 'warning' | 'info' | 'badbox';
   warningSubtype?: 'font' | 'package' | 'citation' | 'reference' | 'badbox';

@@ -204,7 +204,7 @@ export function useBibMutationActions({
           }
         }
 
-        void queryClient.invalidateQueries({ queryKey: pageKeys.detail(targetDocId) });
+        void queryClient.invalidateQueries({ queryKey: ['pages', 'detail'] });
         void queryClient.invalidateQueries({ queryKey: ['page-document', targetDocId] });
       }
 

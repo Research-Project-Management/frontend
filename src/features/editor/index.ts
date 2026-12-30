@@ -19,7 +19,6 @@ export {
   resolvePageScope,
   buildPageScopeHref,
   PERSONAL_SPACE_PARAM,
-  PERSONAL_LIBRARY_SCOPE_KEY,
   type PageScope,
   type PageScopeInput,
   type PageSpaceKind,

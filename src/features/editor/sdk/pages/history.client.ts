@@ -26,7 +26,7 @@ export const history = {
     spaceId: string,
     options?: { pageId?: string },
   ): Promise<ProjectVersionListItem[]> => {
-    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions', { spaceId } as never, { params: { pageId: options?.pageId } }) as ProjectVersionListItem[];
+    const res = await contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions', { spaceId: resolveSdkSpaceId(spaceId) } as never, { params: { pageId: options?.pageId } }) as ProjectVersionListItem[];
     return Array.isArray(res) ? res : [];
   },
 
@@ -44,7 +44,7 @@ export const history = {
     targetVersion: number,
     options?: { pageId?: string },
   ): Promise<ProjectDiffResponse | null> => {
-    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/diff', { spaceId } as never, { params: { baseVersion, targetVersion, pageId: options?.pageId } }) as Promise<ProjectDiffResponse>;
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/diff', { spaceId: resolveSdkSpaceId(spaceId) } as never, { params: { baseVersion, targetVersion, pageId: options?.pageId } }) as Promise<ProjectDiffResponse>;
   },
 
   labelProjectVersion: async (
@@ -106,6 +106,6 @@ export const history = {
     spaceId: string,
     options?: { pageId?: string },
   ): Promise<{ flushed: boolean; snapshot: ProjectSnapshotDetail | null }> => {
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/flush', { spaceId } as never, { pageId: options?.pageId } as never);
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/flush', { spaceId: resolveSdkSpaceId(spaceId) } as never, { pageId: options?.pageId } as never, { params: { pageId: options?.pageId } });
   },
 };

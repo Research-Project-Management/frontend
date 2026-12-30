@@ -232,7 +232,7 @@ const ProjectSearchStrategy: SearchProviderStrategy = {
         category: 'projects',
         title: proj.name,
         badge: proj.identifier,
-        href: `/spaces/${proj.id}/overview`,
+        href: `/spaces/${proj.spaceId}/overview`,
         score: computeMatchScore(ctx.queryLower, proj.name, proj.identifier),
         spaceSwitch: {
           spaceId: proj.spaceId,

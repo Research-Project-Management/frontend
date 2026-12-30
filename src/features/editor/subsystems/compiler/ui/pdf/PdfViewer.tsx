@@ -271,7 +271,11 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
         compileOutcome === 'failure' ||
         compileOutcome === 'stopped-on-first-error' ||
         compileOutcome === 'timedout' ||
-        compileOutcome === 'validation-problems';
+        compileOutcome === 'validation-problems' ||
+        compileOutcome === 'clsi-unavailable' ||
+        compileOutcome === 'rate-limited' ||
+        compileOutcome === 'code-check-blocked' ||
+        compileOutcome === 'offline-queued';
       const shouldClose =
         compileOutcome === 'success' &&
         filteredDiagnostics.errors.length === 0 &&

@@ -226,6 +226,8 @@ export function TopbarSearch({
       )}
       <Input
         ref={inputRef}
+        id="library-reference-search"
+        name="libraryReferenceSearch"
         placeholder={placeholder}
         aria-label={placeholder}
         value={effectiveValue}

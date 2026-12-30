@@ -143,7 +143,9 @@ export function CompilerLogs({
                 outcome={effectiveOutcome}
                 errorCount={s.parsed.errors.length}
                 errorMessage={s.compileReport?.errorMessage}
-                hasPdf={s.compileStatus === 'success'}
+                // The FSM derives the terminal success status as `done`; it
+                // never needs to expose the legacy `success` status here.
+                hasPdf={Boolean(s.pdfUrl)}
                 hasRawLog={Boolean(log?.trim())}
                 validationIssues={s.compileReport?.validationIssues}
                 summary={s.compileReport?.summary}

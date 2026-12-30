@@ -37,14 +37,25 @@ function getClsiBaseUrl(): string {
   return `${getPagesBaseUrl().replace(/\/+$/, '')}/clsi`;
 }
 
-function resolveArtifactRequestUrl(artifactUrlOrPath: string): string {
+function resolveArtifactRequestUrl(
+  artifactUrlOrPath: string,
+  spaceId?: string,
+): string {
   const trimmed = artifactUrlOrPath.trim();
+  const normalizeLegacyPageArtifactPath = (value: string): string => {
+    if (!spaceId) return value;
+    return value.replace(
+      /\/api\/v1\/pages\/clsi\/pages\/([^/]+)\/artifacts(?=\/|\?|$)/,
+      `/api/v1/pages/clsi/spaces/${encodeURIComponent(spaceId)}/pages/$1/artifacts`,
+    );
+  };
+
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
+    return normalizeLegacyPageArtifactPath(trimmed);
   }
   const pagesBase = getPagesBaseUrl().replace(/\/+$/, '');
   if (trimmed.startsWith('/api/v1/pages')) {
-    return `${pagesBase}${trimmed.slice('/api/v1/pages'.length)}`;
+    return `${pagesBase}${normalizeLegacyPageArtifactPath(trimmed).slice('/api/v1/pages'.length)}`;
   }
   return `${pagesBase}/${trimmed.replace(/^\/+/, '')}`;
 }
@@ -173,7 +184,11 @@ export const compiler = {
 
     try {
       const res = await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/compile', { spaceId: resolveSdkSpaceId() } as never, {
-          spaceId: opts.sessionId || 'preview',
+          // The route scope is authoritative. A synthetic `preview` space makes
+          // the payload disagree with the authenticated route and is rejected by
+          // the backend scope guard. Inline preview source is already isolated by
+          // the request payload, so it must use the same canonical space as URL.
+          spaceId: resolveSdkSpaceId(),
           mainFile: 'preview.tex',
           engine,
           source,
@@ -236,7 +251,7 @@ export const compiler = {
         ? `${artifactUrlOrPath}${artifactUrlOrPath.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(options.spaceId)}`
         : artifactUrlOrPath;
       const res = await rawFetch(
-        resolveArtifactRequestUrl(scopedArtifactUrl),
+        resolveArtifactRequestUrl(scopedArtifactUrl, options?.spaceId),
         'GET',
         undefined,
         { silent: true, signal },

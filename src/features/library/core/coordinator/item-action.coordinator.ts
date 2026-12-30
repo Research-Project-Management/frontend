@@ -125,6 +125,13 @@ export function useItemActionHandlers(
     ? normalizeCitationStyleId(onboarding.citationStyle)
     : 'apa-7th';
 
+  const hasReadableDocument = Boolean(
+    item.hasFile ||
+      (item.attachmentCount ?? 0) > 0 ||
+      item.fileUrl ||
+      (Array.isArray(item.attachments) && item.attachments.length > 0),
+  );
+
   const availableStyles = useMemo<CitationStyleOption[]>(() => {
     const filteredServerStyles = serverStyles.filter(
       (s) => s.id !== 'bibtex' && s.id !== 'ris' && s.id !== 'auto' && s.id !== 'auto-numeric',
@@ -152,21 +159,35 @@ export function useItemActionHandlers(
 
   const handleOpen = useCallback(() => {
     onAfterAction?.();
+    if (!hasReadableDocument) {
+      toast.info('This reference has no readable document', {
+        description: 'Attach a PDF, EPUB, or web snapshot before opening Reader.',
+        id: 'reader-document-required',
+      });
+      return;
+    }
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
       router.push(buildReaderPaperUrl(item.id, { spaceId: effectiveSpaceId }));
     }
-  }, [item.id, effectiveSpaceId, onAfterAction, onOpenItem, router]);
+  }, [item.id, effectiveSpaceId, hasReadableDocument, onAfterAction, onOpenItem, router]);
 
   const handleOpenInNewTab = useCallback(() => {
     onAfterAction?.();
+    if (!hasReadableDocument) {
+      toast.info('This reference has no readable document', {
+        description: 'Attach a PDF, EPUB, or web snapshot before opening Reader.',
+        id: 'reader-document-required',
+      });
+      return;
+    }
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
       openInNewTab(buildReaderPaperUrl(item.id, { spaceId: effectiveSpaceId }));
     }
-  }, [item.id, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
+  }, [item.id, effectiveSpaceId, hasReadableDocument, onAfterAction, onOpenInNewTab]);
 
   const handleCopyBibliography = useCallback(
     async (style: CslStyle = preferredCslStyle) => {

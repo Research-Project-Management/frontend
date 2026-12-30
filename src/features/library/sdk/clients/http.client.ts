@@ -192,7 +192,13 @@ function withLibraryServiceOptions(
       extraHeaders['Authorization'] = `Bearer ${token}`;
     }
   }
-  const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
+  const pathSpaceMatch = url.match(/\/api\/v1\/spaces\/([^/]+)/i);
+  const pathSpaceId = pathSpaceMatch?.[1]
+    ? decodeURIComponent(pathSpaceMatch[1])
+    : undefined;
+  const effectiveSpaceId = resolveCanonicalSpaceId(
+    spaceId || (pathSpaceId && pathSpaceId !== 'user' ? pathSpaceId : undefined),
+  );
   if (effectiveSpaceId && !extraHeaders['X-Space-Id']) {
     extraHeaders['X-Space-Id'] = effectiveSpaceId;
   }

@@ -174,8 +174,15 @@ export const chatService = {
       throw new Error(`Tệp "${file.name}" vượt quá dung lượng tối đa 50MB.`);
     }
 
+    let presign: {
+      uploadUrl: string;
+      storageKey: string;
+      filename: string;
+      sizeBytes: number;
+      mimeType: string;
+    };
     try {
-      const presign = await this.presignAttachment(conversationId, {
+      presign = await this.presignAttachment(conversationId, {
         filename: file.name,
         sizeBytes: file.size,
         mimeType: file.type || 'application/octet-stream',
@@ -187,21 +194,22 @@ export const chatService = {
         presign.mimeType,
         onProgress,
       );
-
-      const completed = await this.completeAttachment(conversationId, {
-        storageKey: presign.storageKey,
-        filename: presign.filename,
-        sizeBytes: presign.sizeBytes,
-        mimeType: presign.mimeType,
-      });
-
-      return completed;
     } catch {
       // Fallback: direct multipart upload via backend
       const formData = new FormData();
       formData.append('file', file);
       return this.uploadAttachmentDirect(conversationId, formData);
     }
+
+    // Completion is deliberately outside the fallback boundary.  If the
+    // object is already in storage, retrying through multipart can create a
+    // second attachment and hide the real finalization error.
+    return this.completeAttachment(conversationId, {
+      storageKey: presign.storageKey,
+      filename: presign.filename,
+      sizeBytes: presign.sizeBytes,
+      mimeType: presign.mimeType,
+    });
   },
 
   // ─── Project Chat Channels ──────────────────────────────────────────────────

@@ -208,7 +208,6 @@ export const artifactClient = {
     // Fallback when local object storage does not expose external presigned URLs
     const scopedSpaceId = UUID_REGEX.test(spaceId) ? spaceId : undefined;
     const fallback = await smartUpload(file, {
-      baseEndpoint: '/api/v1/files',
       filename: file.name,
       mimeType,
       spaceId: scopedSpaceId,

@@ -35,7 +35,7 @@ export const ActivityFeedItem = React.memo<ActivityFeedItemProps>(function Activ
   if (activity.project) {
     if (typeof activity.project === 'object') {
       projectName = activity.project.name || null;
-      resolvedProjectId = activity.project.id || undefined;
+      resolvedProjectId = activity.project.spaceId || undefined;
     } else {
       projectName = activity.project;
     }

@@ -15,7 +15,6 @@ export interface BuildExperimentsHrefOptions {
   compareRunIds?: readonly string[] | null;
 }
 
-const PERSONAL_SCOPE_ALIASES = new Set(['personal', 'user']);
 const PROJECT_EXPERIMENTS_PATH_PATTERN = /^\/spaces\/[^/]+\/experiments(\/|$)/;
 
 export function isProjectExperimentsPathname(pathname: string | null | undefined): boolean {
@@ -53,8 +52,7 @@ export function normalizeCompareUrlRunIds(
 export function buildExperimentsHref(options?: BuildExperimentsHrefOptions): string {
   const rawScope = options?.spaceId;
   const trimmedScope = rawScope?.trim() || '';
-  const cleanSpaceId =
-    trimmedScope && !PERSONAL_SCOPE_ALIASES.has(trimmedScope.toLowerCase()) ? trimmedScope : '';
+  const cleanSpaceId = trimmedScope;
   const basePath = cleanSpaceId
     ? `/spaces/${encodeURIComponent(cleanSpaceId)}/experiments`
     : '/experiments';

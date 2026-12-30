@@ -10,7 +10,6 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { filesQuery, pageKeys } from '@/features/editor/core/queries/document.queries';
 import { pagesService } from '@/features/editor/core/sdk';
 import {
   getEditorEngineForFile,
@@ -184,11 +183,11 @@ export function useSearchActions({
           queryKey: ['project-document-search'],
         }),
         queryClient.invalidateQueries({
-          queryKey: filesQuery(rootPageId).queryKey,
+          queryKey: ['pages', 'detail'],
         }),
         ...res.affectedFileIds.map((affectedId) =>
           queryClient.invalidateQueries({
-            queryKey: pageKeys.detail(affectedId),
+            queryKey: ['pages', 'detail'],
           }),
         ),
       ]);

@@ -65,6 +65,7 @@ export function useViewerSyncTeX({
     }
     return af?.title || undefined;
   });
+  const mainFilePath = usePageStore((s) => s.mainFilePath || DEFAULT_MAIN_FILE);
   const widthPt =
     pageDimensions?.widthPt && pageDimensions.widthPt > 0
       ? pageDimensions.widthPt
@@ -220,7 +221,7 @@ export function useViewerSyncTeX({
           lastRemoteReverseAtRef.current = now;
           // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
           const remoteRes = await compilerCoordinator
-            .resolveReverseRemote(projectId || 'personal', pageNum, x, y, pageId || undefined)
+            .resolveReverseRemote(projectId || 'personal', pageNum, x, y, pageId || undefined, mainFilePath)
             .catch(() => null);
           remoteReverseCacheRef.current = { key: requestKey, at: Date.now(), result: remoteRes };
           if (remoteRes?.line) {
@@ -353,6 +354,7 @@ export function useViewerSyncTeX({
         targetLine,
         0,
         pageId || undefined,
+        mainFilePath,
       );
       if (remoteRes) {
         targetPage = remoteRes.page ?? null;
@@ -417,7 +419,7 @@ export function useViewerSyncTeX({
       unsubJump();
       unsubForward();
     };
-  }, [pageId, projectId, activeFilePath, scale, autoFit, containerWidth, widthPt, numPages, setPageNumber, pdfSurfaceRef, synctexMapRef]);
+  }, [pageId, projectId, activeFilePath, mainFilePath, scale, autoFit, containerWidth, widthPt, numPages, setPageNumber, pdfSurfaceRef, synctexMapRef]);
 
   // SyncTeX reverse search event listener
   useEffect(() => {
@@ -429,7 +431,7 @@ export function useViewerSyncTeX({
       if ((pageId || projectId) && customX !== undefined && customY !== undefined) {
         // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
         const remoteRes = await compilerCoordinator
-          .resolveReverseRemote(projectId || 'personal', p, customX, customY, pageId || undefined)
+          .resolveReverseRemote(projectId || 'personal', p, customX, customY, pageId || undefined, mainFilePath)
           .catch(() => null);
         if (remoteRes && remoteRes.line) {
           resolved = remoteRes;
@@ -461,7 +463,7 @@ export function useViewerSyncTeX({
     return () => {
       unsubCmd();
     };
-  }, [handleJumpToSource, synctexMapRef, pageId, projectId, pageNumber, heightPt]);
+  }, [handleJumpToSource, synctexMapRef, pageId, projectId, pageNumber, heightPt, mainFilePath]);
 
   return {
     handleJumpToSource,

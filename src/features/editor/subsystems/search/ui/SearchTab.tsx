@@ -46,7 +46,6 @@ export function SearchTab() {
     activeFileId,
     effectiveScopeId: rootProjectId,
   } = useEditorScope();
-  const explicitPageId = rootPageId || undefined;
 
   const {
     query,
@@ -165,25 +164,23 @@ export function SearchTab() {
       "project-document-search",
       rootProjectId,
       effectiveSpaceOrProjectId,
-      explicitPageId ?? null,
       effectiveQuery,
       caseSensitive,
       wholeWord,
       useRegex,
     ],
     queryFn: async () => {
-      if (!effectiveQuery.trim() || (!effectiveSpaceOrProjectId && !explicitPageId)) {
+      if (!effectiveQuery.trim() || !effectiveSpaceOrProjectId) {
         return null;
       }
-      await sessionCoordinator.syncBeforeServerRead(effectiveSpaceOrProjectId || explicitPageId);
+      await sessionCoordinator.syncBeforeServerRead(effectiveSpaceOrProjectId);
       return pagesService.search.search(effectiveSpaceOrProjectId, effectiveQuery, {
         caseSensitive,
         wholeWord,
         useRegex,
-        ...(explicitPageId ? { pageId: explicitPageId } : {}),
       });
     },
-    enabled: !!effectiveQuery.trim() && Boolean(effectiveSpaceOrProjectId || explicitPageId),
+    enabled: !!effectiveQuery.trim() && Boolean(effectiveSpaceOrProjectId),
     staleTime: 15_000,
     gcTime: 2 * 60_000,
   });

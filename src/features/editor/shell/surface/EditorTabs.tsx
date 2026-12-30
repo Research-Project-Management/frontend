@@ -317,6 +317,13 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
   const resolvedActiveTabId = useMemo(() => {
     if (tabs.length === 0) return null;
 
+    // The URL is the navigation contract. A stale store activeFileId must not
+    // make a newly selected `?file=` tab render as the root tab.
+    if (currentParam && currentParam !== rootPageId && currentParam !== `${rootPageId}-main`) {
+      const match = tabsById.get(currentParam) ?? tabs.find((t) => t.title === currentParam);
+      if (match) return match.id;
+    }
+
     if (activeFileId) {
       if (activeFileId === rootPageId || activeFileId === `${rootPageId}-main`) {
         const rootTab = tabs.find((t) => isRootTabEntry(t, rootPageId));
@@ -325,11 +332,6 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
         const match = tabsById.get(activeFileId) ?? tabs.find((t) => t.title === activeFileId);
         if (match) return match.id;
       }
-    }
-
-    if (currentParam && currentParam !== rootPageId && currentParam !== `${rootPageId}-main`) {
-      const match = tabsById.get(currentParam) ?? tabs.find((t) => t.title === currentParam);
-      if (match) return match.id;
     }
 
     const rootTab = tabs.find((t) => isRootTabEntry(t, rootPageId));

@@ -178,16 +178,16 @@ export const ItemRow = memo(function ItemRow({
   return (
     <div
       className={cn(
-        'group/row relative h-9 pl-9 pr-2 sm:pr-2.5 flex items-center border-b border-border bg-background hover:bg-muted/40 select-none text-13 transition-colors duration-0',
+        'group/row relative h-9 pl-7 pr-2 sm:pr-2.5 flex items-center border-b border-border bg-background hover:bg-muted/40 select-none text-13 transition-colors duration-0',
         !isReadOnly && 'cursor-grab active:cursor-grabbing',
         isDragging && 'opacity-50 bg-muted',
-        isSelected && 'bg-muted ring-1 ring-inset ring-border font-medium',
+        isSelected && 'bg-muted font-medium',
         isCompleted && 'opacity-75',
       )}
     >
       {/* Gutter: Selection Checkbox only (entire row is draggable) */}
       <div
-        className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center z-10"
+        className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center z-10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="size-4 flex items-center justify-center cursor-pointer before:absolute before:-inset-2.5 md:before:hidden">
@@ -206,7 +206,7 @@ export const ItemRow = memo(function ItemRow({
       </div>
 
       {/* Left: Identifier & Title */}
-      <div className="flex items-center gap-2 min-w-0 shrink-0 max-w-[45%] mr-3 sm:mr-4">
+      <div className="flex items-center gap-2 flex-1 min-w-0 mr-3 sm:mr-4">
         {/* Child Items Expand/Collapse Toggle */}
         {(() => {
           const childList = (item.childWorkItems && item.childWorkItems.length > 0)
@@ -290,7 +290,7 @@ export const ItemRow = memo(function ItemRow({
 
       {/* Right: Responsively Sized & Colorized Property Pills */}
       <div
-        className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden"
+        className="flex items-center justify-end gap-2 shrink-0 ml-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. State */}
@@ -329,7 +329,7 @@ export const ItemRow = memo(function ItemRow({
 
         {/* 2. Priority */}
         {showPriority && (
-          <div className="shrink-0 hidden xs:flex">
+          <div className="shrink-0 flex">
             <PriorityPicker
               open={priorityOpen}
               onOpenChange={setPriorityOpen}
@@ -369,7 +369,7 @@ export const ItemRow = memo(function ItemRow({
                         ? 'text-destructive border-destructive/40 [&_svg]:text-destructive'
                         : 'text-foreground',
                     )
-                  : 'size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity [&>span]:hidden shadow-none cursor-pointer',
+                  : 'size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors [&>span]:hidden shadow-none cursor-pointer',
               )}
             />
           </div>
@@ -443,7 +443,7 @@ export const ItemRow = memo(function ItemRow({
                 <Button
                   type="button"
                   disabled={isReadOnly}
-                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  variant="ghost" className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent relative size-6 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   aria-label="Assign member"
                   title="Assign member"
                 >
@@ -495,7 +495,7 @@ export const ItemRow = memo(function ItemRow({
               }}
               iconOnly
               isReadOnly={isReadOnly}
-              actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-none cursor-pointer"
+              actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors shadow-none cursor-pointer"
             >
               {labelsList.length > 0 ? (
                 <Button

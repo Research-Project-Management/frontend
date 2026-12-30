@@ -17,6 +17,7 @@ import {
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
 import { notifyServerFeedsHydrated } from '@/features/library/sdk/ports';
+import { isApiError } from '@/shared/types/api.types';
 import { mapServerFeedSubscriptions } from '@/features/library/subsystems/feeds/domain/feed-parser';
 import {
   resolveCachedItemVersion, useUpdateLibraryItemMutation, useToggleStarItemMutation,
@@ -513,6 +514,12 @@ interface LibraryItemsQueryResult {
   facets?: SearchFacets;
 }
 
+function shouldFallbackFromLibrarySearch(error: unknown): boolean {
+  if (!isApiError(error)) return false;
+  return error.statusCode === 0 || error.statusCode === 408 ||
+    error.statusCode === 502 || error.statusCode === 503 || error.statusCode === 504;
+}
+
 export function useLibrarySearchFacetsQuery(
   spaceId?: string,
   searchQuery?: string,
@@ -629,7 +636,8 @@ export function useLibraryItemsQuery(
           ) {
             throw err;
           }
-          // Graceful fallback to catalog ItemsService.getAll if /search endpoint is unreachable
+          if (!shouldFallbackFromLibrarySearch(err)) throw err;
+          // Graceful fallback to catalog ItemsService.getAll if /search is unavailable.
         }
       }
 

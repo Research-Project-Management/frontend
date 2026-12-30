@@ -97,10 +97,13 @@ export function invalidateFileTreeQueries(
     void queryClient.invalidateQueries({ queryKey: ['pages', 'bootstrap'] });
   }
   if (pageId) {
-    void queryClient.invalidateQueries({ queryKey: pageKeys.detail(pageId) });
+    // The detail key is scoped by Space ID. Invalidation without a scope must
+    // use the stable prefix; passing pageId as the scope silently misses every
+    // real cache entry.
+    void queryClient.invalidateQueries({ queryKey: ['pages', 'detail'] });
   }
   if (parentPageId) {
-    void queryClient.invalidateQueries({ queryKey: pageKeys.files(parentPageId) });
+    void queryClient.invalidateQueries({ queryKey: ['pages', 'detail'] });
   }
   if (!pageId && !parentPageId) {
     void queryClient.invalidateQueries({ queryKey: pageKeys.all });

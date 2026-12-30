@@ -526,17 +526,17 @@ export default function LabelsPage() {
                       key={label.id}
                       className="relative bg-background hover:bg-muted/40 px-4 py-2.5 min-h-10 flex items-center justify-between transition-colors group select-none"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1 mr-3">
                         <Tag
-                          className="size-3.5 shrink-0 fill-current"
+                          className="size-3.5 mt-0.5 shrink-0 fill-current"
                           style={{ color: label.color || '#0c66e4' }}
                         />
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0 flex-1">
-                          <span className="text-13 font-medium text-foreground truncate">
+                        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                          <span className="text-13 font-medium text-foreground truncate leading-snug">
                             {label.name}
                           </span>
                           {label.description && (
-                            <span className="text-12 text-muted-foreground truncate hidden md:inline-block max-w-md">
+                            <span className="text-12 text-muted-foreground truncate leading-snug">
                               {label.description}
                             </span>
                           )}

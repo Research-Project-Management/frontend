@@ -113,6 +113,8 @@ function BreadcrumbChevronSwitcher({
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
           <Input
             type="text"
+            id="library-collection-search"
+            name="libraryCollectionSearch"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
@@ -642,6 +644,8 @@ export function LibraryTopbar({
         {/* Hidden Direct Folder Input */}
         <input
           ref={directFolderInputRef}
+          id="library-folder-upload"
+          name="libraryFolderUpload"
           type="file"
           webkitdirectory=""
           directory=""

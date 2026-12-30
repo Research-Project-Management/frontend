@@ -1,7 +1,7 @@
 /**
  * export.client.ts
  *
- * Canonical 1:1 HTTP client for Backend `ExportImportController` (`api/v1/pages`).
+ * Canonical 1:1 HTTP client for Backend `ExportImportController` (space-scoped routes).
  */
 
 import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
@@ -81,6 +81,7 @@ export const exportDocs = {
     docId: string,
     format: DocumentExportFormat,
     includeChildren = true,
+    spaceId?: string,
   ): Promise<ExportFileResult> =>
-    contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/export', { spaceId: resolveSdkSpaceId(), pageId: docId } as never, { format, includeChildren } as never) as Promise<ExportFileResult>,
+    contractPostPath('/api/v1/spaces/{spaceId}/pages/docs/{pageId}/export', { spaceId: resolveSdkSpaceId(spaceId), pageId: docId } as never, { format, includeChildren } as never) as Promise<ExportFileResult>,
 };

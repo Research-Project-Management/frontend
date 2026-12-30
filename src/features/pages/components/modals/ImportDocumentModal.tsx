@@ -24,6 +24,7 @@ import { UPLOAD_LIMITS } from '@/config/limits';
 import { PageService } from '@/features/pages/services/page.service';
 import { pageKeys } from '@/features/pages/hooks/use-page';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
+import { isPersonalSpaceId } from '@/shared/lib/space-scope';
 
 type DetectedImportFormat = 'zip' | 'docx' | 'md';
 
@@ -149,7 +150,7 @@ export function ImportDocumentModal({
 
       const newId = result?.pageId || result?.rootDocId;
       if (newId) {
-        const isPersonal = !spaceId || spaceId === 'personal';
+        const isPersonal = isPersonalSpaceId(spaceId);
         const fileId = result?.rootDocId && result.rootDocId !== newId ? result.rootDocId : undefined;
         router.push(
           buildPageEditorHref(newId, {

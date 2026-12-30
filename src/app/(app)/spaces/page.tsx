@@ -41,7 +41,7 @@ export default function ProjectsRedirectRoute() {
         name: first.name,
         avatar: first.avatar ?? null,
       });
-      router.replace(`/spaces/${encodeURIComponent(first.id)}/overview`);
+      router.replace(`/spaces/${encodeURIComponent(first.spaceId)}/overview`);
       return;
     }
 

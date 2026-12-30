@@ -953,8 +953,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hydrate Web project screen (project overview + shaped chat channels) */
-        get: operations["BffController_getProjectBootstrap"];
+        /** Hydrate Web space screen (space overview + shaped chat channels) */
+        get: operations["BffController_getSpaceBootstrap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1453,6 +1453,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments/ingest/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IngestionController_checkConnection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments/ingest/runs": {
         parameters: {
             query?: never;
@@ -1648,91 +1664,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/multipart/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Complete a multipart upload session and finalize CAS blob */
-        post: operations["FilesController_completeMultipart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/multipart/initiate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Initiate a resumable multipart upload session for FilesModule */
-        post: operations["FilesController_initiateMultipart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/multipart/{sessionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Abort an active multipart upload session */
-        delete: operations["FilesController_abortMultipart"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/multipart/{sessionId}/part-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Generate presigned part URL via query parameter */
-        get: operations["FilesController_getMultipartPartUrl"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/multipart/{sessionId}/part-urls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch generate presigned upload URLs for multiple parts */
-        post: operations["FilesController_batchMultipartPartUrls"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/files/objects/{path}": {
         parameters: {
             query?: never;
@@ -1750,40 +1681,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/presign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Generate presigned upload URL for FilesModule */
-        post: operations["FilesController_presign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/presign/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Complete and finalize a presigned upload */
-        post: operations["FilesController_completePresigned"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/files/public/upload": {
         parameters: {
             query?: never;
@@ -1795,40 +1692,6 @@ export interface paths {
         put?: never;
         /** Upload a public image asset (avatar, cover, icon) */
         post: operations["FilesController_uploadPublicAsset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/quota": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get storage quota usage metrics for personal or project space */
-        get: operations["FilesController_getQuota"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload a platform binary asset directly via multipart/form-data */
-        post: operations["FilesController_uploadDirect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3778,6 +3641,159 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ExperimentsController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/multipart/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a multipart upload session and finalize CAS blob */
+        post: operations["FilesController_completeMultipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/multipart/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initiate a resumable multipart upload session for FilesModule */
+        post: operations["FilesController_initiateMultipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/multipart/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Abort an active multipart upload session */
+        delete: operations["FilesController_abortMultipart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/multipart/{sessionId}/part-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate presigned part URL via query parameter */
+        get: operations["FilesController_getMultipartPartUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/multipart/{sessionId}/part-urls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch generate presigned upload URLs for multiple parts */
+        post: operations["FilesController_batchMultipartPartUrls"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate presigned upload URL for FilesModule */
+        post: operations["FilesController_presign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/presign/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete and finalize a presigned upload */
+        post: operations["FilesController_completePresigned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get storage quota usage metrics for personal or project space */
+        get: operations["FilesController_getQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/files/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a platform binary asset directly via multipart/form-data */
+        post: operations["FilesController_uploadDirect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9381,8 +9397,6 @@ export interface components {
             labelIds?: string[];
         };
         AssignWorkItemDto: {
-            /** @description Alias for assigneeId */
-            assignee?: Record<string, never>;
             /**
              * @description User ID of the eligible project member, or null to unassign
              * @example d3b07384-d113-4678-831e-4eeea6608930
@@ -9838,8 +9852,6 @@ export interface components {
             workItemIds: string[];
         };
         BulkAssignWorkItemDto: {
-            /** @description Alias for assigneeId */
-            assignee?: Record<string, never>;
             /**
              * @description Target assignee user ID (or null to unassign in bulk)
              * @example d3b07384-d113-4678-831e-4eeea6608930
@@ -10849,7 +10861,6 @@ export interface components {
             content: string;
             line?: number;
             lineEnd?: number;
-            spaceId?: string;
         };
         CreateDirectConversationDto: Record<string, never>;
         CreateDraftDto: {
@@ -11269,7 +11280,6 @@ export interface components {
             fromLine?: number;
             groupId?: string;
             originalText?: string;
-            spaceId?: string;
             suggestedText?: string;
             toColumn?: number;
             toLine?: number;
@@ -13142,13 +13152,12 @@ export interface components {
             pagination?: {
                 [key: string]: unknown;
             };
-            projectId: string | null;
             savedSearches?: {
                 [key: string]: unknown;
             }[];
-            /** @enum {string} */
-            scope: "project" | "user";
             spaceId: string;
+            /** @enum {string} */
+            spaceType: "project" | "personal";
             syncVersion?: components["schemas"]["LibrarySyncVersionSnapshotDto"];
             tags?: {
                 [key: string]: unknown;
@@ -13388,12 +13397,12 @@ export interface components {
             /** @enum {string} */
             role: "owner" | "coordinator" | "contributor" | "reviewer";
             /** @enum {string} */
-            scope: "personal" | "project";
+            spaceType: "personal" | "project";
         };
         LibrarySyncVersionSnapshotDto: {
-            /** @enum {string} */
-            scope: "personal" | "project" | "user";
             spaceId: string;
+            /** @enum {string} */
+            spaceType: "personal" | "project";
             version: string;
         };
         LibraryTagResponseDto: {
@@ -13638,6 +13647,10 @@ export interface components {
         };
         MemberWorkloadItemDto: {
             avatarUrl: string | null;
+            /** @default 0 */
+            backlog: number;
+            /** @default 0 */
+            cancelled: number;
             completed: number;
             experimentRunsCount: number;
             fractionalCompleted: number;
@@ -13650,6 +13663,8 @@ export interface components {
             pagesCount: number;
             peerReviewCommentsCount: number;
             total: number;
+            /** @default 0 */
+            unstarted: number;
             userId: string;
         };
         MergeAuditTrailResponseDto: {
@@ -13824,8 +13839,6 @@ export interface components {
             destParentId?: Record<string, never>;
             /** @description Target destination virtual path (e.g. /archive/intro.tex) */
             destPath?: string;
-            /** @description Target destination parent folder UUID (alias for destParentId) */
-            parentId?: Record<string, never>;
         };
         MultipartPartUrlItemDto: {
             /** @example 1 */
@@ -15009,9 +15022,9 @@ export interface components {
                 [key: string]: unknown;
             }[];
             role?: string;
-            /** @enum {string} */
-            scope: "project" | "user";
             spaceId: string;
+            /** @enum {string} */
+            spaceType: "project" | "personal";
         };
         ReadingStateResponseDto: {
             currentPage: number;
@@ -15030,6 +15043,7 @@ export interface components {
             id: string;
             identifier?: string | null;
             name?: string | null;
+            spaceId: string;
         };
         RecentItemResponse: {
             entityId: string;
@@ -15619,6 +15633,8 @@ export interface components {
             chat_id: string;
             run_id: string;
             space_id: string;
+            /** @enum {string} */
+            space_type: "personal" | "project";
             status: string;
             trace_id: string;
         };
@@ -16501,13 +16517,13 @@ export interface components {
             tombstones: components["schemas"]["SyncTombstoneRecordDto"][];
         };
         SyncVersionResponseDto: {
+            /** Format: uuid */
+            spaceId: string;
             /**
-             * @example user
+             * @example personal
              * @enum {string}
              */
-            scope: "project" | "user";
-            /** @example user:123 */
-            spaceId: string;
+            spaceType: "project" | "personal";
             /** @example 1042 */
             version: string;
         };
@@ -19713,7 +19729,7 @@ export interface operations {
             };
         };
     };
-    BffController_getProjectBootstrap: {
+    BffController_getSpaceBootstrap: {
         parameters: {
             query?: {
                 refresh?: string;
@@ -19727,7 +19743,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Hydrated Web project bootstrap payload */
+            /** @description Hydrated Web space bootstrap payload */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -19771,7 +19787,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description Project/Space UUID or "personal" alias */
+                /** @description Canonical Space UUID */
                 spaceId: string;
             };
             cookie?: never;
@@ -20585,6 +20601,24 @@ export interface operations {
             };
         };
     };
+    IngestionController_checkConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Validate an experiment ingestion token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     IngestionController_startRun: {
         parameters: {
             query?: never;
@@ -20924,156 +20958,6 @@ export interface operations {
             };
         };
     };
-    FilesController_completeMultipart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesCompleteMultipartDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileCompleteResultResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_initiateMultipart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesInitiateMultipartDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileMultipartInitiateResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_abortMultipart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileMultipartAbortResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_getMultipartPartUrl: {
-        parameters: {
-            query: {
-                partNumber: string;
-            };
-            header?: never;
-            path: {
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileMultipartPartUrlResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_batchMultipartPartUrls: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesBatchPartUrlsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileMultipartPartUrlsResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
     FilesController_streamObjectByKey: {
         parameters: {
             query?: never;
@@ -21088,66 +20972,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    FilesController_presign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesPresignDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FilePresignResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_completePresigned: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesCompletePresignDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileCompleteResultResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
             };
         };
     };
@@ -21167,60 +20991,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PublicAssetUploadResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_getQuota: {
-        parameters: {
-            query: {
-                spaceId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileQuotaResponseDto"];
-                        requestId?: string;
-                        /** @enum {boolean} */
-                        success: true;
-                        /** Format: date-time */
-                        timestamp: string;
-                    };
-                };
-            };
-        };
-    };
-    FilesController_uploadDirect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FileUploadResultResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -22765,9 +22535,7 @@ export interface operations {
                 to?: string;
             };
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -22797,9 +22565,7 @@ export interface operations {
                 milestoneId?: string;
             };
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -22828,9 +22594,7 @@ export interface operations {
                 days?: number;
             };
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -22857,9 +22621,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -22889,9 +22651,7 @@ export interface operations {
                 granularity?: "day" | "week";
             };
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -25580,6 +25340,283 @@ export interface operations {
             };
         };
     };
+    FilesController_completeMultipart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesCompleteMultipartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileCompleteResultResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_initiateMultipart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesInitiateMultipartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileMultipartInitiateResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_abortMultipart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileMultipartAbortResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_getMultipartPartUrl: {
+        parameters: {
+            query: {
+                partNumber: string;
+            };
+            header?: never;
+            path: {
+                sessionId: string;
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileMultipartPartUrlResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_batchMultipartPartUrls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesBatchPartUrlsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileMultipartPartUrlsResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_presign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesPresignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FilePresignResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_completePresigned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesCompletePresignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileCompleteResultResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_getQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileQuotaResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    FilesController_uploadDirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileUploadResultResponseDto"];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
     InvitationController_getProjectInvitations: {
         parameters: {
             query?: never;
@@ -26636,9 +26673,7 @@ export interface operations {
     };
     LibraryWorkspaceController_getLibraryBootstrap: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -26959,9 +26994,7 @@ export interface operations {
     };
     CollectionsController_getCollections: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -26989,9 +27022,7 @@ export interface operations {
     };
     CollectionsController_createCollection: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -27023,9 +27054,7 @@ export interface operations {
     };
     CollectionsController_reorderCollections: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -27057,9 +27086,7 @@ export interface operations {
     };
     CollectionsController_getCollectionTree: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -27087,9 +27114,7 @@ export interface operations {
     };
     CollectionsController_getCollectionById: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27118,9 +27143,7 @@ export interface operations {
     };
     CollectionsController_updateCollection: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27155,7 +27178,6 @@ export interface operations {
         parameters: {
             query: {
                 strategy: string;
-                spaceId: string;
             };
             header?: never;
             path: {
@@ -27185,9 +27207,7 @@ export interface operations {
     };
     CollectionsController_copyCollection: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27220,9 +27240,7 @@ export interface operations {
     };
     CollectionsController_assignItemsToCollection: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27255,9 +27273,7 @@ export interface operations {
     };
     CollectionsController_bulkDetachItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27290,9 +27306,7 @@ export interface operations {
     };
     CollectionsController_detachItemFromCollection: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -27322,9 +27336,7 @@ export interface operations {
     };
     CollectionsController_moveItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 collectionId: string;
@@ -28435,9 +28447,7 @@ export interface operations {
     };
     ItemsController_listItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28508,9 +28518,7 @@ export interface operations {
     };
     ItemsController_bulkPurgeItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28542,9 +28550,7 @@ export interface operations {
     };
     ItemsController_bulkRestoreItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28576,9 +28582,7 @@ export interface operations {
     };
     ItemsController_bulkTrashItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28640,9 +28644,7 @@ export interface operations {
     };
     ItemsController_getCounts: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28670,9 +28672,7 @@ export interface operations {
     };
     ItemsController_importItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28704,9 +28704,7 @@ export interface operations {
     };
     ItemsController_emptyTrash: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -28734,9 +28732,7 @@ export interface operations {
     };
     ItemsController_getItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28765,9 +28761,7 @@ export interface operations {
     };
     ItemsController_deleteItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header: {
                 "if-match": string;
             };
@@ -28798,9 +28792,7 @@ export interface operations {
     };
     ItemsController_updateItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28829,9 +28821,7 @@ export interface operations {
     };
     ItemsController_getItemCollections: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28853,9 +28843,7 @@ export interface operations {
     };
     ItemCurationController_convertItemType: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header: {
                 "if-match": string;
             };
@@ -28883,9 +28871,7 @@ export interface operations {
     };
     ItemCurationController_previewTypeConversion: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28912,7 +28898,6 @@ export interface operations {
     ItemCurationController_getFulltext: {
         parameters: {
             query: {
-                spaceId: string;
                 attachmentId: string;
             };
             header?: never;
@@ -28936,9 +28921,7 @@ export interface operations {
     };
     ItemsController_getMetadataSources: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28967,9 +28950,7 @@ export interface operations {
     };
     ItemCurationController_markMyPublication: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -28995,9 +28976,7 @@ export interface operations {
     };
     ItemCurationController_unmarkMyPublication: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29019,9 +28998,7 @@ export interface operations {
     };
     ItemsController_purgeItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29050,9 +29027,7 @@ export interface operations {
     };
     ItemCurationController_reResolveMetadata: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29087,7 +29062,6 @@ export interface operations {
         parameters: {
             query: {
                 attachmentId: string;
-                spaceId: string;
             };
             header?: never;
             path: {
@@ -29117,9 +29091,7 @@ export interface operations {
     };
     ItemCurationController_reindexItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29148,9 +29120,7 @@ export interface operations {
     };
     ItemCurationController_getRelatedItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29179,9 +29149,7 @@ export interface operations {
     };
     ItemCurationController_linkItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29214,9 +29182,7 @@ export interface operations {
     };
     ItemCurationController_unlinkItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29248,7 +29214,6 @@ export interface operations {
         parameters: {
             query: {
                 expectedVersion: string;
-                spaceId: string;
             };
             header: {
                 "if-match": string;
@@ -29406,9 +29371,7 @@ export interface operations {
     };
     StateController_getState: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
@@ -29437,9 +29400,7 @@ export interface operations {
     };
     StateController_updateState: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
@@ -29472,9 +29433,7 @@ export interface operations {
     };
     StateController_patchState: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
@@ -29507,9 +29466,7 @@ export interface operations {
     };
     StateController_markAsRead: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
@@ -29540,7 +29497,6 @@ export interface operations {
         parameters: {
             query: {
                 itemId: string;
-                spaceId: string;
             };
             header?: never;
             path: {
@@ -29569,9 +29525,7 @@ export interface operations {
     };
     NoteController_createNote: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -29603,9 +29557,7 @@ export interface operations {
     };
     NoteController_extractNotes: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
@@ -29638,9 +29590,7 @@ export interface operations {
     };
     NoteController_getNote: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29669,9 +29619,7 @@ export interface operations {
     };
     NoteController_deleteNote: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29699,9 +29647,7 @@ export interface operations {
     };
     NoteController_updateNote: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -29734,9 +29680,7 @@ export interface operations {
     };
     LibraryWorkspaceController_getLibraryPermissions: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30041,9 +29985,7 @@ export interface operations {
     };
     SavedSearchesController_findAll: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30071,9 +30013,7 @@ export interface operations {
     };
     SavedSearchesController_create: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30105,9 +30045,7 @@ export interface operations {
     };
     SavedSearchesController_preview: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30139,9 +30077,7 @@ export interface operations {
     };
     SavedSearchesController_findById: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -30170,9 +30106,7 @@ export interface operations {
     };
     SavedSearchesController_update: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -30205,9 +30139,7 @@ export interface operations {
     };
     SavedSearchesController_delete: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -30236,9 +30168,7 @@ export interface operations {
     };
     SavedSearchesController_updatePatch: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -30271,9 +30201,7 @@ export interface operations {
     };
     SavedSearchesController_execute: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -30330,9 +30258,7 @@ export interface operations {
     };
     SearchController_searchAnchors: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 attachmentId: string;
@@ -30361,9 +30287,7 @@ export interface operations {
     };
     StateBatchController_getBatchStates: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30526,7 +30450,6 @@ export interface operations {
         parameters: {
             query: {
                 includeInactive: string;
-                spaceId: string;
             };
             header?: never;
             path: {
@@ -30555,9 +30478,7 @@ export interface operations {
     };
     TagController_createTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30589,9 +30510,7 @@ export interface operations {
     };
     TagController_deleteAutomaticTags: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 spaceId: string;
@@ -30619,9 +30538,7 @@ export interface operations {
     };
     TagController_updateTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;
@@ -30654,9 +30571,7 @@ export interface operations {
     };
     TagController_deleteTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;
@@ -30685,9 +30600,7 @@ export interface operations {
     };
     TagController_patchTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;
@@ -30720,9 +30633,7 @@ export interface operations {
     };
     TagController_assignTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;
@@ -30752,9 +30663,7 @@ export interface operations {
     };
     TagController_removeTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;
@@ -30784,9 +30693,7 @@ export interface operations {
     };
     TagController_splitTag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 tagId: string;

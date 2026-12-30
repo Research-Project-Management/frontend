@@ -102,7 +102,15 @@ function SpaceSquareIcon({
   );
 }
 
-export default function SpaceSwitcher({ compact = false }: { compact?: boolean } = {}) {
+export default function SpaceSwitcher({
+  compact = false,
+  popoverSide,
+  popoverAlign,
+}: {
+  compact?: boolean;
+  popoverSide?: 'top' | 'right' | 'bottom' | 'left';
+  popoverAlign?: 'start' | 'center' | 'end';
+} = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryProjectId = searchParams.get('project');
@@ -310,8 +318,8 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
         </PopoverTrigger>
 
         <PopoverContent
-          side={compact ? 'right' : 'bottom'}
-          align={compact ? 'end' : 'start'}
+          side={popoverSide ?? (compact ? 'right' : 'bottom')}
+          align={popoverAlign ?? (compact ? 'end' : 'start')}
           sideOffset={compact ? 8 : 6}
           className="w-64 p-0 border border-border bg-background text-foreground rounded-lg shadow-raised-200 select-none z-50 overflow-hidden"
         >
@@ -364,10 +372,10 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
                 const projectHref =
                   resolveProjectSwitchPath(
                     pathname,
-                    proj.id,
+                    proj.spaceId,
                     params?.spaceId,
                     searchParams.toString() ? `?${searchParams.toString()}` : undefined,
-                  ) || `/spaces/${proj.spaceId || proj.id}`;
+                  ) || `/spaces/${proj.spaceId}/overview`;
                 return (
                   <Link
                     key={proj.id}

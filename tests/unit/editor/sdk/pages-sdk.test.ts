@@ -10,7 +10,10 @@ import {
   pagesService,
 } from '@/features/editor/core';
 import { normalizeSpellCheckLanguage } from '@/features/editor/core/store/settings.store';
-import { hydrateEditorBootstrap } from '@/features/editor/core/queries/bootstrap.queries';
+import {
+  hydrateEditorBootstrap,
+  resolveAnchoredBootstrapFileId,
+} from '@/features/editor/core/queries/bootstrap.queries';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { resolveCitationScope } from '@/features/editor/subsystems/citation';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -170,7 +173,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
     const spaceUuid = '990e8400-e29b-41d4-a716-446655440999';
     const projectUuid = '880e8400-e29b-41d4-a716-446655440888';
 
-    it('resolves Personal Space to libraryScope="user" and /writing/:id even when spaceId is user.id UUID', () => {
+    it('resolves Personal Space to the canonical Space.id while keeping /writing/:id as the route', () => {
       expect(
         resolvePageScope({
           spaceType: 'personal',
@@ -182,7 +185,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         spaceId: userUuid,
         projectId: '',
         routeSpaceParam: 'personal',
-        libraryScope: 'user',
+        libraryScope: userUuid,
         pageId: 'page-personal-1',
       });
 
@@ -192,7 +195,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         storeSpaceId: userUuid,
         pageId: 'page-personal-1',
       });
-      expect(citationScope.libraryScope).toBe('user');
+      expect(citationScope.libraryScope).toBe(userUuid);
       expect(citationScope.spaceId).toBe(userUuid);
       expect(citationScope.pageId).toBe('page-personal-1');
 
@@ -279,8 +282,14 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         rootPageId: 'page-personal-1',
       });
       expect(editorScope.spaceKind).toBe('personal');
-      expect(editorScope.libraryScope).toBe('user');
+      expect(editorScope.libraryScope).toBe(userUuid);
       expect(editorScope.routeSpaceParam).toBe('personal');
+    });
+
+    it('follows a file change within the same page instead of keeping the bootstrap file pinned', () => {
+      expect(resolveAnchoredBootstrapFileId('page-editor-1', 'main-file-1')).toBe('main-file-1');
+      expect(resolveAnchoredBootstrapFileId('page-editor-1', 'notes-file-1')).toBe('notes-file-1');
+      expect(resolveAnchoredBootstrapFileId('page-editor-1', null)).toBe('notes-file-1');
     });
 
     it('forwards pageId and optional offset query parameters on citations.list', async () => {

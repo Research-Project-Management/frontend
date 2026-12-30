@@ -63,6 +63,7 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
       await CitationService.formatCitation('personal-space-1', 'item-1', 'apa');
       expect(api.apiGet).toHaveBeenCalledWith(
         '/api/v1/spaces/personal-space-1/library/citation/items/item-1/citation?style=apa-7th&index=1',
+        { headers: { 'X-Space-Id': 'personal-space-1' } },
       );
     });
 
@@ -127,13 +128,15 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
         '@/features/library/core/coordinator/citation.coordinator'
       );
 
-      expect(buildReaderPaperUrl('paper-1')).toBe('/library/papers/paper-1');
+      expect(buildReaderPaperUrl('paper-1')).toBe(
+        '/library/papers/paper-1?spaceId=personal-space-1',
+      );
       expect(
         buildReaderPaperUrl('paper-1', { spaceId: 'proj-42', query: 'transformer' }),
       ).toBe('/library/papers/paper-1?spaceId=proj-42&q=transformer');
       expect(
         buildReaderPaperUrl('paper-1', { spaceId: 'personal-space-1' }),
-      ).toBe('/library/papers/paper-1');
+      ).toBe('/library/papers/paper-1?spaceId=personal-space-1');
 
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
       openInNewTab('/library/papers/paper-1');
@@ -574,6 +577,29 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
   });
 
   describe('Silent Metadata Auto-save & Cache Patcher', () => {
+    it('updates paginated cache totals by the number of removed page items', async () => {
+      const { removeItemsFromCacheData } = await import('@/features/library/sdk/queries/cache-patcher.queries');
+      const unchangedMeta = { cursor: 'next-page', hasNextPage: true };
+      const oldData = {
+        pages: [
+          { items: [{ id: 'item-1' }, { id: 'item-2' }], ...unchangedMeta },
+          { items: [{ id: 'item-3' }, { id: 'item-4' }] },
+        ],
+        total: 4,
+        unrelated: 'preserved',
+      };
+
+      const nextData = removeItemsFromCacheData(oldData, new Set(['item-2', 'item-4'])) as typeof oldData;
+
+      expect(nextData.pages[0].items.map((item) => item.id)).toEqual(['item-1']);
+      expect(nextData.pages[1].items.map((item) => item.id)).toEqual(['item-3']);
+      expect(nextData.total).toBe(2);
+      expect(nextData.pages[0].cursor).toBe('next-page');
+      expect(nextData.pages[0].hasNextPage).toBe(true);
+      expect(nextData.unrelated).toBe('preserved');
+      expect(oldData.total).toBe(4);
+    });
+
     it('classifies metadata-only vs membership patches and patches cache in-place without list invalidation', async () => {
       const { QueryClient } = await import('@tanstack/react-query');
       const {

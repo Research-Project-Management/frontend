@@ -162,6 +162,14 @@ describe('Reader Chrome Controls (Toolbar, Thumbnails & Multi-Tab Topbar)', () =
       expect(useReaderStore.getState().readingPaperId).toBeNull();
     });
 
+    it('normalizes a stale keep id to Library instead of selecting a missing tab', () => {
+      useReaderStore.getState().closeOtherTabs('paper-missing');
+
+      expect(useReaderStore.getState().tabs.map((t) => t.id)).toEqual(['library']);
+      expect(useReaderStore.getState().activeTabId).toBe('library');
+      expect(useReaderStore.getState().readingPaperId).toBeNull();
+    });
+
     it('dispatches Close Tab, Close Other Tabs, and Move Tab to New Window from tab context menus', () => {
       const onCloseTab = vi.fn();
       const onCloseOtherTabs = vi.fn();

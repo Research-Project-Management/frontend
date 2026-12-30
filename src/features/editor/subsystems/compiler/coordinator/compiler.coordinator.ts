@@ -1,7 +1,6 @@
 /**
  * compiler.coordinator.ts — Headless Compiler & SyncTeX Lifecycle Coordinator (Deep Module).
  */
-
 import { synctexMapRegistry } from '@/features/editor/core/store/synctex-map.registry';
 import { logger } from '@/shared/lib/logger';
 import { CompilePipeline, type CompilerDiagnostic, type CompilerPort } from './pipeline';
@@ -38,7 +37,6 @@ import {
 } from './snapshot';
 
 export { createCompilationSnapshot, buildPageStoreFilePaths, type CreateSnapshotOptions };
-
 export interface CompileOptions {
   forceClean?: boolean;
   draft?: boolean;
@@ -444,6 +442,11 @@ export class CompilerCoordinator {
       if (res.pdfUrl) {
         compileStore.setPdfUrl(res.pdfUrl, resolvedMainFile);
         this.attachSynctex(res.synctexMap, res.synctexPromise, currentController.signal);
+      } else {
+        // Do not leave a previous build visible as if it belonged to the failed
+        // run. A failed run may still return a partial PDF; that case is handled
+        // by the branch above and replaces the active artifact.
+        compileStore.setPdfUrl(null, resolvedMainFile);
       }
 
       const failOutcome: CompileOutcome =
@@ -572,15 +575,15 @@ export class CompilerCoordinator {
   public resolveReverse(clickFraction: number, pageNum: number, ptX?: number, ptY?: number, synctexMapOverride?: SyncTeXMap | null, pageHeightPt?: number): SyncTeXReverseDetail | null {
     return resolveReverse(clickFraction, pageNum, synctexMapOverride !== undefined ? synctexMapOverride : this.synctexMap, ptX, ptY, pageHeightPt);
   }
-  public async resolveReverseRemote(projectId: string, pageNum: number, x: number, y: number, pageId?: string): Promise<{ sourcePath: string | null; line: number } | null> {
+  public async resolveReverseRemote(projectId: string, pageNum: number, x: number, y: number, pageId?: string, mainFile?: string): Promise<{ sourcePath: string | null; line: number } | null> {
     return this.compilerEngine.resolveReverseRemote
-      ? this.compilerEngine.resolveReverseRemote(projectId, pageNum, x, y, pageId)
-      : CompilePipeline.resolveReverseRemote(projectId, pageNum, x, y, pageId);
+      ? this.compilerEngine.resolveReverseRemote(projectId, pageNum, x, y, pageId, mainFile)
+      : CompilePipeline.resolveReverseRemote(projectId, pageNum, x, y, pageId, mainFile);
   }
-  public async resolveForwardRemote(projectId: string, file: string, line: number, column: number = 0, pageId?: string) {
+  public async resolveForwardRemote(projectId: string, file: string, line: number, column: number = 0, pageId?: string, mainFile?: string) {
     return this.compilerEngine.resolveForwardRemote
-      ? this.compilerEngine.resolveForwardRemote(projectId, file, line, column, pageId)
-      : CompilePipeline.resolveForwardRemote(projectId, file, line, column, pageId);
+      ? this.compilerEngine.resolveForwardRemote(projectId, file, line, column, pageId, mainFile)
+      : CompilePipeline.resolveForwardRemote(projectId, file, line, column, pageId, mainFile);
   }
   public dispose(): void {
     while (this.disposers.length > 0) {

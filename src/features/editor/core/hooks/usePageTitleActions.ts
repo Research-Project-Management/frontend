@@ -105,9 +105,10 @@ export function usePageTitleActions({
     }
     void exportWord({
       docId,
+      spaceId: effectiveProjectId,
       title: displayTitle,
     });
-  }, [resolveTargetDocId, displayTitle, exportWord]);
+  }, [resolveTargetDocId, effectiveProjectId, displayTitle, exportWord]);
 
   const handleExportMarkdown = useCallback(() => {
     const docId = resolveTargetDocId();
@@ -117,9 +118,10 @@ export function usePageTitleActions({
     }
     void exportMarkdown({
       docId,
+      spaceId: effectiveProjectId,
       title: displayTitle,
     });
-  }, [resolveTargetDocId, displayTitle, exportMarkdown]);
+  }, [resolveTargetDocId, effectiveProjectId, displayTitle, exportMarkdown]);
 
   const handleExportHtml = useCallback(() => {
     const docId = resolveTargetDocId();
@@ -129,9 +131,10 @@ export function usePageTitleActions({
     }
     void exportHtml({
       docId,
+      spaceId: effectiveProjectId,
       title: displayTitle,
     });
-  }, [resolveTargetDocId, displayTitle, exportHtml]);
+  }, [resolveTargetDocId, effectiveProjectId, displayTitle, exportHtml]);
 
   const handleApplyRename = useCallback(
     async (newName: string): Promise<boolean> => {

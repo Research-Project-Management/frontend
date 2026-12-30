@@ -38,6 +38,15 @@ import {
   xhrPutBinary,
 } from './smart-upload-transport';
 
+function resolveFilesEndpoint(options: SmartUploadOptions): string {
+  const explicit = options.baseEndpoint?.replace(/\/+$/, '');
+  if (explicit && explicit !== '/api/v1/files') return explicit;
+  if (options.spaceId) {
+    return `/api/v1/spaces/${encodeURIComponent(options.spaceId)}/files`;
+  }
+  return explicit || '/api/v1/files';
+}
+
 export {
   CHECKPOINT_TTL_MS,
   DEFAULT_MULTIPART_THRESHOLD_BYTES,
@@ -63,7 +72,7 @@ async function executePresignedSingleUpload(
   mimeType: string,
   options: SmartUploadOptions,
 ): Promise<SmartUploadResult> {
-  const baseEndpoint = (options.baseEndpoint || '/api/v1/files').replace(/\/+$/, '');
+  const baseEndpoint = resolveFilesEndpoint(options);
   const effectiveSpaceId = options.spaceId;
 
   if (options.signal?.aborted) {
@@ -172,7 +181,7 @@ async function runResumableMultipartAttempt(
   checkpointStore: MultipartCheckpointStore,
   allowStaleRecovery: boolean,
 ): Promise<SmartUploadResult> {
-  const baseEndpoint = (options.baseEndpoint || '/api/v1/files').replace(/\/+$/, '');
+  const baseEndpoint = resolveFilesEndpoint(options);
   const effectiveSpaceId = options.spaceId;
   const concurrency = Math.max(1, options.concurrency ?? DEFAULT_PART_CONCURRENCY);
   const maxPartRetries = Math.max(1, options.maxPartRetries ?? DEFAULT_PART_MAX_RETRIES);
@@ -435,7 +444,7 @@ async function executeResumableMultipartUpload(
   mimeType: string,
   options: SmartUploadOptions,
 ): Promise<SmartUploadResult> {
-  const baseEndpoint = (options.baseEndpoint || '/api/v1/files').replace(/\/+$/, '');
+  const baseEndpoint = resolveFilesEndpoint(options);
   const effectiveSpaceId = options.spaceId;
   const checkpointStore = options.checkpointStore ?? defaultCheckpointStore;
   const lastModified = blob instanceof File ? blob.lastModified : 0;

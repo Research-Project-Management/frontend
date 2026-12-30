@@ -64,9 +64,13 @@ export function HistoryPage({
   const pathname = usePathname();
   const routeProjectId =
     routeParams?.spaceId || pathname?.match(/^\/spaces\/([^/]+)/)?.[1] || '';
+  const routePageId = useMemo(() => {
+    const match = pathname?.match(/\/writing\/([^/]+)(?:\/history)?$/);
+    return match?.[1] ? decodeURIComponent(match[1]) : '';
+  }, [pathname]);
   const editorScope = useEditorScope({
     spaceId: propProjectId || routeProjectId,
-    pageId: propPageId,
+    pageId: propPageId || routePageId,
   });
 
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? '');

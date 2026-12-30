@@ -279,11 +279,10 @@ export async function uploadFileXhr(payload: FileUploadPayload): Promise<string>
 export async function uploadFileWithDetails(
   payload: FileUploadPayload,
 ): Promise<{ url: string; fileId: string }> {
-  const { file, prefix, signal, onProgress } = payload;
+  const { file, signal, onProgress } = payload;
   const { spaceId } = parseScopeFromPayload(payload);
 
   const result = await smartUpload(file, {
-    baseEndpoint: '/api/v1/files',
     filename: file.name,
     mimeType: file.type || 'application/octet-stream',
     spaceId,
@@ -305,6 +304,22 @@ export async function uploadGenericFile(
   file: File,
   _scopePrefix: string = 'flux',
 ): Promise<string> {
-  const uploaded = await uploadFileWithDetails({ file, prefix: _scopePrefix });
-  return uploaded.url;
+  void _scopePrefix;
+  const body = new FormData();
+  body.append('file', file);
+
+  const response = await fetchAuthorized('/api/v1/files/public/upload', {
+    method: 'POST',
+    body,
+  });
+  if (!response.ok) {
+    throw new Error(`Public file upload failed with status ${response.status}`);
+  }
+
+  const raw = (await response.json()) as { data?: { url?: string }; url?: string };
+  const url = raw.data?.url ?? raw.url;
+  if (!url) {
+    throw new Error('Public file upload response did not include a URL');
+  }
+  return url;
 }

@@ -46,6 +46,11 @@ export function resolveAnchoredBootstrapFileId(
 ): string | null {
   if (anchoredBootstrapTarget.targetId !== targetId) {
     anchoredBootstrapTarget = { targetId, fileId: currentFileId };
+  } else if (currentFileId !== null && currentFileId !== anchoredBootstrapTarget.fileId) {
+    // The URL file parameter is authoritative after the page bootstrap. Keeping
+    // the first file forever makes the file tree change the URL while the editor
+    // continues rendering the previously bootstrapped document.
+    anchoredBootstrapTarget = { targetId, fileId: currentFileId };
   }
   return anchoredBootstrapTarget.fileId;
 }

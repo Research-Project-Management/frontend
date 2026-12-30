@@ -5,8 +5,6 @@
 
 import { resolvePageScope } from '@/features/editor/core/coordinator/editor-scope';
 
-export const PERSONAL_LIBRARY_SCOPE = 'user' as const;
-
 export interface CitationScopeInput {
   spaceType?: 'personal' | 'project' | null;
   propProjectId?: string;
@@ -20,7 +18,7 @@ export interface CitationScopeInput {
 export interface CitationScope {
   /** Space ID for `/api/v1/spaces/:spaceId/pages/citations` (never falls back to pageId). */
   spaceId: string;
-  /** Scope for Library SDK (`projectId` for Project Library, or `'user'` for My Library). */
+  /** Scope for Library SDK, always the canonical Space.id. */
   libraryScope: string;
   /** Active page ID (for page-scoped files/documents). */
   pageId: string;
@@ -43,8 +41,7 @@ export function resolveCitationScope(input: CitationScopeInput): CitationScope {
   });
 
   const spaceId = pageScope.spaceId || '';
-  const libraryScope =
-    pageScope.spaceKind === 'personal' ? PERSONAL_LIBRARY_SCOPE : pageScope.libraryScope;
+  const libraryScope = pageScope.libraryScope;
   const pageId = pageScope.pageId;
 
   return { spaceId, libraryScope, pageId };

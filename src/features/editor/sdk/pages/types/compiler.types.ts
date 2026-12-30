@@ -42,22 +42,33 @@ export interface CompileLatexPayload {
 
 export interface CompileLatexResponse {
   success?: boolean;
+  status?: 'success' | 'failure';
   outcome?: CompileOutcome;
   aborted?: boolean;
   statusCode?: number;
   errorCode?: string;
-  pdf: string;
+  pdf?: string;
   pdfArtifactUrl?: string;
   synctexArtifactUrl?: string;
   synctexAvailable?: boolean;
   pdfSizeBytes?: number;
-  logs: string;
+  logs?: string;
   logMeta?: CompileLogMeta;
   synctex?: string;
   error?: string;
   diagnostics?: CompilerDiagnostic[];
   diagnosticsSummary?: DiagnosticsSummary;
   validationIssues?: CompileValidationIssue[];
+  outputFiles?: Array<{
+    path: string;
+    size: number;
+    mtime: string | Date;
+    isMainPdf: boolean;
+    isLog: boolean;
+    isSynctex: boolean;
+  }>;
+  durationMs?: number;
+  timedOut?: boolean;
 }
 
 interface WordCountSectionDto {
@@ -126,7 +137,7 @@ export interface ForwardSyncPayload {
   file: string;
   line: number;
   column?: number;
-  pdfPath?: string;
+  mainFile?: string;
 }
 
 export interface ForwardSyncResult {
@@ -143,7 +154,7 @@ export interface ReverseSyncPayload {
   page: number;
   x: number;
   y: number;
-  pdfPath?: string;
+  mainFile?: string;
 }
 
 export interface ReverseSyncResult {

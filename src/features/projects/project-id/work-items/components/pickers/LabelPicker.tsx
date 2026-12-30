@@ -67,7 +67,7 @@ export function LabelPicker({
   children,
 }: LabelPickerProps) {
   const params = useParams() as { spaceId?: string } | null;
-  const projectId = propProjectId || params?.spaceId;
+  const spaceId = propProjectId || params?.spaceId;
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;
@@ -79,8 +79,8 @@ export function LabelPicker({
       .filter(Boolean);
   }, [selectedLabelIds, labels]);
 
-  const { data: rawLabels } = useLabelsQuery(projectId, 'work_item', {
-    enabled: Boolean(projectId) && isOpen,
+  const { data: rawLabels } = useLabelsQuery(spaceId, 'work_item', {
+    enabled: Boolean(spaceId) && isOpen,
   });
 
   const labelList: Label[] = useMemo(() => {

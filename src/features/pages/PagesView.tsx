@@ -345,7 +345,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
         typeof document !== 'undefined' &&
         createPortal(
           <>
-            <button
+          <button
               type="button"
               aria-label="Close writing sidebar"
               className="fixed inset-0 z-40 bg-black/50 cursor-pointer animate-in fade-in duration-150"

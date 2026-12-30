@@ -155,7 +155,7 @@ export async function importZip({
   report('done', 'Imported archive successfully.', 2);
 
   return {
-    spaceId: summary.spaceId || summary.projectId || resolvedSpaceId,
+    spaceId: summary.spaceId || resolvedSpaceId,
     rootPageId,
     mainFileId: summary.rootDocId || undefined,
     summary,

@@ -53,12 +53,16 @@ export function useCslCitation(
   itemId?: string,
   style: CslStyle = 'apa',
   index: number = 1,
+  revision?: string | number,
 ) {
   return useQuery({
-    queryKey: citationKeys.item(spaceId, itemId, style, index),
+    queryKey: citationKeys.item(spaceId, itemId, style, index, revision),
     queryFn: () => CitationService.formatCitation(spaceId, itemId || '', style, index),
     enabled: Boolean(itemId),
-    staleTime: 1000 * 60 * 30,
+    // Citation output is a projection of mutable item metadata. The revision
+    // in the key gives every edit a fresh projection without serving a stale
+    // citation from a long-lived cache.
+    staleTime: 0,
   });
 }
 

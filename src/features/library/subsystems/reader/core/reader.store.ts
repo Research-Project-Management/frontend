@@ -205,16 +205,16 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
 
   closeOtherTabs: (keepId: string) => {
     const { tabs } = get();
-    if (keepId === 'library') {
+    const effectiveKeepId = tabs.some((tab) => tab.id === keepId) ? keepId : 'library';
+    if (effectiveKeepId === 'library') {
       const removedIds = tabs
         .filter((t) => t.id !== 'library' && t.type !== 'library')
         .map((t) => t.id);
-      if (removedIds.length === 0) return;
       const nextTabs = tabs.filter((t) => t.id === 'library' || t.type === 'library');
-      const mergedTabs = saveReaderTabsToStorage(nextTabs, 'library', undefined, {
-        removedIds,
-      });
-      multiTabBus.publish({ type: 'READER_TABS_SYNC' });
+      const mergedTabs = removedIds.length > 0
+        ? saveReaderTabsToStorage(nextTabs, 'library', undefined, { removedIds })
+        : nextTabs;
+      if (removedIds.length > 0) multiTabBus.publish({ type: 'READER_TABS_SYNC' });
       set({
         tabs: mergedTabs,
         activeTabId: 'library',
@@ -222,20 +222,19 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
       });
     } else {
       const removedIds = tabs
-        .filter((t) => t.id !== keepId && t.id !== 'library' && t.type !== 'library')
+        .filter((t) => t.id !== effectiveKeepId && t.id !== 'library' && t.type !== 'library')
         .map((t) => t.id);
-      if (removedIds.length === 0) return;
       const nextTabs = tabs.filter(
-        (t) => t.id === keepId || t.id === 'library' || t.type === 'library',
+        (t) => t.id === effectiveKeepId || t.id === 'library' || t.type === 'library',
       );
-      const mergedTabs = saveReaderTabsToStorage(nextTabs, keepId, undefined, {
-        removedIds,
-      });
-      multiTabBus.publish({ type: 'READER_TABS_SYNC' });
+      const mergedTabs = removedIds.length > 0
+        ? saveReaderTabsToStorage(nextTabs, effectiveKeepId, undefined, { removedIds })
+        : nextTabs;
+      if (removedIds.length > 0) multiTabBus.publish({ type: 'READER_TABS_SYNC' });
       set({
         tabs: mergedTabs,
-        activeTabId: keepId,
-        readingPaperId: keepId,
+        activeTabId: effectiveKeepId,
+        readingPaperId: effectiveKeepId,
       });
     }
   },

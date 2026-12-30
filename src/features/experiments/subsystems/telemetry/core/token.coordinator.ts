@@ -70,7 +70,7 @@ export function useTokensCoordinator(spaceId: string | null) {
     isIssuing: issueMutation.isPending,
     revokeToken: revokeMutation.mutateAsync,
     isRevoking: revokeMutation.isPending,
-    testConnection: tokenClient.testConnection,
+    testConnection: tokenClient.testConnection.bind(tokenClient),
     copyWithToast,
     downloadSdkBundle,
   };

@@ -64,11 +64,7 @@ export function registerFeedsGateway(gateway: FeedsGatewayPort): () => void {
 }
 
 export function normalizeStoreSpaceId(spaceId?: string | null): string {
-  return isProjectSpaceId(spaceId)
-    ? spaceId
-    : typeof spaceId === 'string'
-      ? spaceId.trim()
-      : '';
+  return isProjectSpaceId(spaceId) ? spaceId : String(spaceId ?? '').trim();
 }
 
 export function isFeedEntryInLibrary(

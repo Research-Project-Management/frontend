@@ -532,7 +532,7 @@ export const RowItem = React.memo(function RowItem({
       <div
         role="cell"
         style={{ width: '48px', minWidth: '48px' }}
-        className="flex items-center justify-center h-full shrink-0"
+        className="sticky right-0 z-20 flex items-center justify-center h-full shrink-0 border-l border-border/60 bg-background group-hover/row:bg-muted"
         onClick={(e) => e.stopPropagation()}
       >
         <DropdownMenu>

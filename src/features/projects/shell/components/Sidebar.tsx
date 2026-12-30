@@ -254,7 +254,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
                 ? activeProject?.name ||
                   (activeSpace.type === 'project' ? activeSpace.spaceName : undefined) ||
                   'Project'
-                : 'Personal'}
+                : 'Projects'}
             </span>
           )}
           <div className="flex items-center gap-0.5 shrink-0">

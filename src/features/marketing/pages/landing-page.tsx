@@ -50,7 +50,7 @@ export default function LandingPage() {
             <div className="mt-12 lg:mt-16 mx-auto max-w-5xl">
               <div className="overflow-hidden rounded-md border border-border bg-card shadow-none">
                 <Image
-                  src="/screenshot.png"
+                  src="/hero-preview.png"
                   alt="Flux project workspace showing Kanban board with research work items"
                   width={1440}
                   height={840}

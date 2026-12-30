@@ -286,8 +286,8 @@ export default function OnboardingPage() {
                       onClick={() => handleSelectRole(option.id)}
                       aria-pressed={isSelected}
                       className={cn(
-                        'h-auto px-0 py-0 text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0',
-                        'group relative flex items-start gap-3 rounded-md border p-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'h-auto text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-3.5',
+                        'group relative flex h-full items-start gap-3 rounded-md border p-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
                           ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
                           : 'border-border bg-card hover:bg-muted/50',
@@ -383,14 +383,13 @@ export default function OnboardingPage() {
                       onClick={() => toggleResearchField(field.code)}
                       aria-pressed={isSelected}
                       className={cn(
-                        'h-auto whitespace-normal has-[>svg]:px-3',
-                        'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
+                        'h-auto whitespace-normal',
+                        'inline-flex items-center rounded-md border px-3 py-1.5 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
                         isSelected
-                          ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
+                          ? 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
                           : 'border-border bg-card text-foreground hover:bg-muted/60',
                       )}
                     >
-                      {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
                       <span>{field.label}</span>
                     </Button>
                   );
@@ -412,14 +411,13 @@ export default function OnboardingPage() {
                         onClick={() => setCitationStyle(style.id)}
                         aria-pressed={isSelected}
                         className={cn(
-                          'py-0 whitespace-normal has-[>svg]:px-3',
-                          'inline-flex items-center gap-1.5 h-8 rounded-md border px-3 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          'py-0 whitespace-normal',
+                          'inline-flex items-center h-8 rounded-md border px-3 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
-                            ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
+                            ? 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
                             : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60',
                         )}
                       >
-                        {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
                         <span>{style.label}</span>
                       </Button>
                     );
@@ -451,8 +449,8 @@ export default function OnboardingPage() {
                       }}
                       aria-pressed={isSelected}
                       className={cn(
-                        'h-auto px-0 py-0 text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-0',
-                        'group relative flex items-start gap-3 rounded-md border p-4 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'h-auto text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-4',
+                        'group relative flex h-full items-start gap-3 rounded-md border p-4 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
                           ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
                           : 'border-border bg-card hover:bg-muted/50',

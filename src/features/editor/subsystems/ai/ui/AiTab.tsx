@@ -96,6 +96,7 @@ export default function AiTab() {
     threadKey,
     chatId: activeChatId,
     spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceId === 'personal' ? 'personal' : 'project',
     mode: 'editor',
     onChatIdAssigned: (newChatId) => {
       setActiveChatId(newChatId);
@@ -383,6 +384,7 @@ export default function AiTab() {
         mode: 'editor',
         chatId: activeChatId,
         spaceId: targetSpaceId,
+        spaceType: targetSpaceId && targetSpaceId !== 'personal' ? 'project' : 'personal',
         sources: extraSources,
         extraDocumentIds: overrides?.documentIds,
         webSearchEnabled: turnCtx.webSearchEnabled,
@@ -557,9 +559,7 @@ export default function AiTab() {
               suggestions={EDITOR_SUGGESTIONS}
               suggestionsTitle="Suggestions"
               onSelectPrompt={(prompt) => void handleSend(prompt)}
-              onResumeHitl={(decisions) =>
-                void thread.resume(decisions, effectiveSpaceId)
-              }
+              onResumeHitl={(decisions) => void thread.resume(decisions)}
               dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
               onRetry={() => void thread.retry()}
               onUndoMessage={handleUndoMessage}
@@ -583,9 +583,7 @@ export default function AiTab() {
                   questions={activeClarification.questions}
                   status={activeClarification.status}
                   compact
-                  onResume={(decisions) =>
-                    void thread.resume(decisions, effectiveSpaceId)
-                  }
+                  onResume={(decisions) => void thread.resume(decisions)}
                 />
               </div>
             )}
@@ -595,9 +593,7 @@ export default function AiTab() {
                 <HitlApprovalPart
                   part={activeHitlApproval}
                   compact
-                  onResume={(decisions) =>
-                    void thread.resume(decisions, effectiveSpaceId)
-                  }
+                  onResume={(decisions) => void thread.resume(decisions)}
                 />
               </div>
             )}

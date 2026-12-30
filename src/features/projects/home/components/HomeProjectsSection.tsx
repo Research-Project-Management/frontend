@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Plus, ArrowRight } from 'lucide-react';
 import { Section } from './layouts/section';
@@ -12,6 +12,10 @@ import { useSpaceStore } from '@/features/shell/store/space.store';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 
 export default function HomeProjectsSection() {
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
   const { projects = [], isLoading } = useProjectsQuery();
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
 
@@ -33,7 +37,7 @@ export default function HomeProjectsSection() {
 
   return (
     <Section title="Projects" action={actionButton}>
-      {isLoading ? (
+      {!hasMounted || isLoading ? (
         <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-3">
           {[1, 2].map((n) => (
             <div

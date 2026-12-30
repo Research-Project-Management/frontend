@@ -421,6 +421,10 @@ function UnifiedProfileForm({
 }
 
 export function ProfileTab() {
+  const [hasMounted, setHasMounted] = React.useState(false);
+  React.useEffect(() => {
+    setHasMounted(true);
+  }, []);
   const { user, isLoading: isAuthLoading, logout } = useAuth();
   const { data: settingsData, isLoading: isSettingsLoading } = useQuery({
     queryKey: ['user-settings'],
@@ -428,7 +432,7 @@ export function ProfileTab() {
     staleTime: 60_000,
   });
 
-  if (isAuthLoading || !user) return null;
+  if (!hasMounted || isAuthLoading || !user) return null;
 
   const onboarding = settingsData?.settings?.preferences?.onboarding;
 

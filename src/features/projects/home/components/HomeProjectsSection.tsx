@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Plus, ArrowRight } from 'lucide-react';
 import { Section } from './layouts/section';
@@ -11,11 +11,14 @@ import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
 import { useSpaceStore } from '@/features/shell/store/space.store';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 
+const emptySubscribe = () => () => {};
+
 export default function HomeProjectsSection() {
-  const [hasMounted, setHasMounted] = useState(false);
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
+  const hasMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { projects = [], isLoading } = useProjectsQuery();
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
 

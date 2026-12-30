@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -421,10 +421,11 @@ function UnifiedProfileForm({
 }
 
 export function ProfileTab() {
-  const [hasMounted, setHasMounted] = React.useState(false);
-  React.useEffect(() => {
-    setHasMounted(true);
-  }, []);
+  const hasMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { user, isLoading: isAuthLoading, logout } = useAuth();
   const { data: settingsData, isLoading: isSettingsLoading } = useQuery({
     queryKey: ['user-settings'],

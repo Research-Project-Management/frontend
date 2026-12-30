@@ -45,8 +45,8 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
     () =>
       resolveEditorScopeFromState(storeSlice, {
         spaceKind: isPersonalRoute ? 'personal' : overrides?.spaceKind,
-        spaceId: isPersonalRoute ? user?.id : overrides?.spaceId,
-        projectId: isPersonalRoute ? undefined : overrides?.projectId ?? params?.spaceId,
+        spaceId: isPersonalRoute ? user?.id : overrides?.spaceId ?? params?.spaceId,
+        projectId: isPersonalRoute ? undefined : overrides?.projectId,
         pageId: overrides?.pageId ?? params?.pageId,
         fileId: overrides?.fileId ?? fileParam,
       }),

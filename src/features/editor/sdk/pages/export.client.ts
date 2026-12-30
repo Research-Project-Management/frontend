@@ -15,36 +15,10 @@ import type {
   ImportZipResult,
 } from './types';
 
-function buildQuery(
-  entries: Record<string, string | number | boolean | undefined>,
-): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(entries)) {
-    if (value === undefined) continue;
-    const str = typeof value === 'boolean' ? String(value) : String(value).trim();
-    if (str) params.set(key, str);
-  }
-  const qs = params.toString();
-  return qs ? `?${qs}` : '';
-}
-
 function toFileFormData(file: File | Blob): FormData {
   const formData = new FormData();
   formData.append('file', file);
   return formData;
-}
-
-async function parseErrorMessage(res: Response, fallbackPrefix: string): Promise<string> {
-  const errBody: unknown = await res.json().catch(() => null);
-  if (errBody && typeof errBody === 'object' && 'message' in errBody) {
-    if (Array.isArray(errBody.message)) {
-      const joined = errBody.message.filter((m): m is string => typeof m === 'string').join(', ');
-      if (joined) return joined;
-    } else if (typeof errBody.message === 'string' && errBody.message) {
-      return errBody.message;
-    }
-  }
-  return `${fallbackPrefix}: ${res.statusText || `HTTP ${res.status}`}`;
 }
 
 export const exportDocs = {

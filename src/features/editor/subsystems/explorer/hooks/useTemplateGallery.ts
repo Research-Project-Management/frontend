@@ -182,7 +182,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
         router.push(
           buildPageScopeHref(res.pageId, {
             isPersonal: res.isPersonal,
-            projectId: res.spaceId,
+            spaceId: res.spaceId,
           }),
         );
       },

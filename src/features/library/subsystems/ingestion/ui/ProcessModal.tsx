@@ -247,7 +247,10 @@ export default function ProcessModal({
                 </div>
 
                 {/* Rows wrapped in scrollable container with clean subtle dividers */}
-                <ScrollArea type="always" className="max-h-[300px]">
+                <ScrollArea
+                  type="always"
+                  className="max-h-[300px] [&>[data-slot=scroll-area-viewport]]:max-h-[300px]"
+                >
                   <div className="divide-y divide-border-subtle">
                     {items.map((item, idx) => {
                       const itemStage = classifyProcessItemStage(

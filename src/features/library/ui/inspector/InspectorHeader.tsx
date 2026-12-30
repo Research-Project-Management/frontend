@@ -100,7 +100,7 @@ export function InspectorSection({
           }}
           aria-expanded={isExpanded}
           aria-controls={`section-content-${id}`}
-          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex-1 flex items-center gap-1.5 min-w-0 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs py-0.5 cursor-pointer"
+          className="h-auto px-0 py-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex-1 flex items-center justify-start gap-1.5 min-w-0 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs py-0.5 cursor-pointer"
         >
           <span className="text-12 font-medium text-foreground tracking-tight">
             {title}

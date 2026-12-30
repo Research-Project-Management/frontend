@@ -7,7 +7,7 @@
  * Shows what changed and lets the user choose: Use latest or Keep mine.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -31,27 +31,23 @@ export interface DocumentConflictDialogProps {
   onClose?: () => void;
 }
 
-export function DocumentConflictDialog({
+type DocumentConflictDialogContentProps = Omit<DocumentConflictDialogProps, 'conflict'> & {
+  conflict: DocumentConflict;
+};
+
+function DocumentConflictDialogContent({
   open,
   conflict,
   fileName = 'document',
   onResolve,
   onClose,
-}: DocumentConflictDialogProps) {
+}: DocumentConflictDialogContentProps) {
   const diffSummary: UnsyncedEditDiffSummary | null = useMemo(() => {
     if (!conflict) return null;
     return computeUnsyncedEditDiffSummary(conflict.localContent, conflict.remoteContent, 30);
   }, [conflict]);
   const [activeTab, setActiveTab] = useState<'diff' | 'merge'>('diff');
-  const [mergedContent, setMergedContent] = useState('');
-
-  useEffect(() => {
-    if (!conflict) return;
-    setActiveTab('diff');
-    setMergedContent(conflict.localContent);
-  }, [conflict]);
-
-  if (!conflict) return null;
+  const [mergedContent, setMergedContent] = useState(() => conflict.localContent);
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose?.()}>
@@ -174,6 +170,12 @@ export function DocumentConflictDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+export function DocumentConflictDialog(props: DocumentConflictDialogProps) {
+  if (!props.conflict) return null;
+  const conflictKey = `${props.conflict.fileId}:${props.conflict.detectedAt}:${props.conflict.currentRev ?? ''}`;
+  return <DocumentConflictDialogContent key={conflictKey} {...props} conflict={props.conflict} />;
 }
 
 export default DocumentConflictDialog;

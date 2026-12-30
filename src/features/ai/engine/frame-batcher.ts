@@ -1,4 +1,5 @@
 import { AiHttpError } from '../transport/flux';
+import { getStoredModelId, markModelUnavailable } from '../transport/preferences';
 
 export interface FrameScheduler {
   request(cb: () => void): number;
@@ -79,6 +80,11 @@ export function normalizeStreamError(err: unknown): Error {
   }
   const base = err instanceof Error ? err : new Error(String(err));
   const msg = base.message || '';
+  if (/(?:model|模型|指定模型).*(?:unavailable|not available|not found|unsupported|不可用|不存在)/i.test(msg)) {
+    const selectedModel = getStoredModelId();
+    markModelUnavailable(selectedModel);
+    return new Error('Selected AI model is unavailable. Switched to Auto; please retry.');
+  }
   if (/\b409\b|thread_busy|already in progress/i.test(msg)) {
     return new Error(
       'Another response is already running in this chat. Wait for it to finish and try again.',

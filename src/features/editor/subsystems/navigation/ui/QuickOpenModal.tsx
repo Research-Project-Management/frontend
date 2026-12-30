@@ -107,7 +107,7 @@ export function QuickOpenModal({ open, onOpenChange }: QuickOpenModalProps) {
     (s) =>
       resolveEditorScopeFromState(s, {
         pageId: params?.pageId,
-        projectId: params?.spaceId,
+        spaceId: params?.spaceId,
       }).rootPageId,
   );
   const activeFileId = usePageStore((s) => s.activeFilePage?.id);

@@ -5,6 +5,7 @@ import type { AiStreamEvent } from '../types/event';
 import {
   AI_SELECTED_MODEL_KEY,
   getStoredModelId,
+  markModelUnavailable,
   setStoredModelId,
   subscribeStoredModelId,
 } from './preferences';
@@ -47,6 +48,7 @@ export interface AiModelInfo {
   tier: 'auto' | 'fast' | 'balanced' | 'pro';
   context_window: number;
   is_default: boolean;
+  user_selectable?: boolean;
 }
 
 export interface UserAiByokConfig {
@@ -165,6 +167,15 @@ export class AiHttpError extends Error {
     this.code = options.code ?? null;
     this.detail = options.detail ?? null;
   }
+}
+
+function isUnavailableModelDetail(detail: string | null | undefined): boolean {
+  return Boolean(
+    detail &&
+      /(?:model|模型|指定模型).*(?:unavailable|not available|not found|unsupported|不可用|不存在)/i.test(
+        detail,
+      ),
+  );
 }
 
 async function extractErrorPayload(
@@ -324,6 +335,9 @@ export class FluxHttpTransport implements AiTransportPort {
 
     if (!response.ok) {
       const { code, detail } = await extractErrorPayload(response);
+      if (resolvedModelId && (response.status >= 500 || response.status === 404) && isUnavailableModelDetail(detail)) {
+        markModelUnavailable(resolvedModelId);
+      }
       throw new AiHttpError(
         detail
           ? `AI request failed: ${response.status} — ${detail}`
@@ -374,6 +388,9 @@ export class FluxHttpTransport implements AiTransportPort {
 
     if (!response.ok) {
       const { code, detail } = await extractErrorPayload(response);
+      if (resolvedModelId && (response.status >= 500 || response.status === 404) && isUnavailableModelDetail(detail)) {
+        markModelUnavailable(resolvedModelId);
+      }
       throw new AiHttpError(
         detail
           ? `AI resume failed: ${response.status} — ${detail}`

@@ -167,7 +167,8 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
   describe('2. PageScope & Personal vs Project URL / Library Scope Resolution', () => {
     const userUuid = '550e8400-e29b-41d4-a716-446655440000';
-    const projectUuid = '990e8400-e29b-41d4-a716-446655440999';
+    const spaceUuid = '990e8400-e29b-41d4-a716-446655440999';
+    const projectUuid = '880e8400-e29b-41d4-a716-446655440888';
 
     it('resolves Personal Space to libraryScope="user" and /writing/:id even when spaceId is user.id UUID', () => {
       expect(
@@ -221,35 +222,55 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(
         resolvePageScope({
           spaceKind: 'project',
+          spaceId: spaceUuid,
           projectId: projectUuid,
           pageId: 'page-proj-1',
         }),
       ).toEqual({
         spaceKind: 'project',
-        spaceId: projectUuid,
+        spaceId: spaceUuid,
         projectId: projectUuid,
-        routeSpaceParam: projectUuid,
+        routeSpaceParam: spaceUuid,
         libraryScope: projectUuid,
         pageId: 'page-proj-1',
       });
 
       expect(
-        buildPageScopeHref('page-proj-1', { spaceKind: 'project', projectId: projectUuid }),
-      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1`);
+        buildPageScopeHref('page-proj-1', { spaceKind: 'project', spaceId: spaceUuid }),
+      ).toBe(`/spaces/${spaceUuid}/writing/page-proj-1`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
-          projectId: projectUuid,
+          spaceId: spaceUuid,
           subpath: 'history',
         }),
-      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1/history`);
+      ).toBe(`/spaces/${spaceUuid}/writing/page-proj-1/history`);
       expect(
         buildPageScopeHref('page-proj-1', {
           spaceKind: 'project',
-          projectId: projectUuid,
+          spaceId: spaceUuid,
           subpath: 'preview',
         }),
-      ).toBe(`/spaces/${projectUuid}/writing/page-proj-1/preview`);
+      ).toBe(`/spaces/${spaceUuid}/writing/page-proj-1/preview`);
+
+      expect(
+        resolvePageScope({
+          spaceKind: 'project',
+          spaceId: spaceUuid,
+          projectId: projectUuid,
+          pageId: 'page-proj-1',
+        }),
+      ).toMatchObject({ spaceId: spaceUuid, projectId: projectUuid, routeSpaceParam: spaceUuid });
+
+      const separatedScope = resolveEditorScopeFromState({
+        spaceType: 'project',
+        spaceId: spaceUuid,
+        projectId: projectUuid,
+        rootPageId: 'page-proj-1',
+      });
+      expect(separatedScope.spaceId).toBe(spaceUuid);
+      expect(separatedScope.projectId).toBe(projectUuid);
+      expect(separatedScope.routeSpaceParam).toBe(spaceUuid);
 
       const editorScope = resolveEditorScopeFromState({
         spaceType: 'personal',

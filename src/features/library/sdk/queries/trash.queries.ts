@@ -164,7 +164,7 @@ export function useTrash(
           const atomicPurgedIds =
             readStringArrayProp(atomicRes, 'purgedIds') ??
             readStringArrayProp(atomicRes, 'succeededIds') ??
-            initialIds;
+            [];
           const failedIds = Array.isArray(atomicRes.failedIds)
             ? atomicRes.failedIds.filter(Boolean)
             : [];
@@ -177,7 +177,9 @@ export function useTrash(
           }
           if (typeof atomicRes.purgedCount === 'number') {
             return {
-              count: purgedCount || initialIds.length,
+              // A zero is an authoritative result. Never infer a purge from the
+              // request size when the server explicitly reports no changes.
+              count: purgedCount,
               purgedIds: atomicPurgedIds,
             };
           }
@@ -215,10 +217,17 @@ export function useTrash(
       if (purgedIds.length > 0) {
         removeItemsFromScopeCaches(queryClient, effectiveSpaceId, purgedIds, { permanent: true });
       }
-      toast.success('Trash emptied', {
-        description: `Permanently removed ${count} item(s).`,
-        id: 'trash-mutation-toast',
-      });
+      if (count === 0) {
+        toast.info('Trash is already empty', {
+          description: 'No items were permanently removed.',
+          id: 'trash-mutation-toast',
+        });
+      } else {
+        toast.success('Trash emptied', {
+          description: `Permanently removed ${count} item${count === 1 ? '' : 's'}.`,
+          id: 'trash-mutation-toast',
+        });
+      }
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
@@ -267,6 +276,8 @@ export function useDeleteLibraryItemsMutation(spaceId?: string) {
           `Moved ${succeededIds.length} item(s) to trash; ${failedIds.length} could not be moved`,
           { id: 'item-delete' },
         );
+      } else if (succeededIds.length === 0) {
+        toast.info('No items moved to trash', { id: 'item-delete' });
       } else {
         toast.success(
           succeededIds.length === 1
@@ -316,6 +327,8 @@ export function useBatchRestoreItemsMutation(spaceId?: string) {
           `Restored ${succeededIds.length} item(s); ${failedIds.length} could not be restored`,
           { id: 'item-restore' },
         );
+      } else if (succeededIds.length === 0) {
+        toast.info('No items restored', { id: 'item-restore' });
       } else {
         toast.success(
           `Restored ${succeededIds.length} ${succeededIds.length === 1 ? 'item' : 'items'}`,
@@ -381,6 +394,8 @@ export function useBatchPurgeItemsMutation(spaceId?: string) {
           `Permanently deleted ${succeededIds.length} item(s); ${failedIds.length} failed`,
           { id: 'item-purge' },
         );
+      } else if (succeededIds.length === 0) {
+        toast.info('No items permanently deleted', { id: 'item-purge' });
       } else {
         toast.success(
           `Permanently deleted ${succeededIds.length} ${succeededIds.length === 1 ? 'item' : 'items'}`,

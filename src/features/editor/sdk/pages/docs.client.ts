@@ -262,7 +262,7 @@ export const bootstrap = {
     if (!id) {
       throw new Error('Workspace or page ID is required for editor bootstrap');
     }
-    const spaceSegment = options?.spaceId?.trim() || (options?.isProjectRoute ? id : 'personal');
+    const spaceSegment = resolveSdkSpaceId(options?.spaceId?.trim() || (options?.isProjectRoute ? id : undefined));
     const params: Record<string, string> = {};
     if (!options?.isProjectRoute) {
       params.pageId = id;
@@ -270,7 +270,7 @@ export const bootstrap = {
     if (options?.fileId) {
       params.fileId = options.fileId;
     }
-    const envelope = await contractGetPath('/api/v1/bff/web/spaces/{spaceId}/editor-bootstrap', { spaceId: resolveSdkSpaceId(spaceSegment) } as never, {
+    const envelope = await contractGetPath('/api/v1/bff/web/spaces/{spaceId}/editor-bootstrap', { spaceId: spaceSegment } as never, {
       params,
       signal: options?.signal,
     }) as BffEnvelope<EditorBootstrapResponseDto>;

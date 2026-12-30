@@ -15,6 +15,7 @@ import {
   getStoredModelId,
   setStoredModelId,
 } from '@/features/ai/transport/flux';
+import { markModelUnavailable } from '@/features/ai/transport/preferences';
 import { ModelSelector } from '@/features/ai/ui/composer/ModelSelector';
 
 function renderSelector() {
@@ -198,5 +199,28 @@ describe('ModelSelector', () => {
 
     expect(container.firstChild).toBeNull();
     expect(screen.queryByRole('button', { name: 'Select AI model' })).toBeNull();
+  });
+
+  it('does not render a model previously marked unavailable and resets it to Auto', async () => {
+    setStoredModelId('deepseek-v4-pro');
+    markModelUnavailable('deepseek-v4-pro');
+    vi.spyOn(fluxTransport, 'listModels').mockResolvedValueOnce([
+      {
+        id: 'auto', label: 'Auto', provider: 'Flux Gateway', tier: 'auto',
+        context_window: 128_000, is_default: true,
+      },
+      {
+        id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', provider: 'DeepSeek', tier: 'balanced',
+        context_window: 128_000, is_default: false,
+      },
+    ]);
+
+    renderSelector();
+    const trigger = screen.getByRole('button', { name: 'Select AI model' });
+    await waitFor(() => expect(trigger.textContent).toContain('Auto'));
+    fireEvent.pointerDown(trigger);
+
+    expect(screen.queryByText('DeepSeek V4 Pro')).toBeNull();
+    expect(getStoredModelId()).toBe('auto');
   });
 });

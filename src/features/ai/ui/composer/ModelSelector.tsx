@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/shared/components/ui/button';
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import {
   useSelectedAiModel,
   type AiModelInfo,
 } from '../../engine/queries';
+import { getUnavailableModelIds, markModelUnavailable } from '../../transport/preferences';
 
 const FALLBACK_MODELS: readonly AiModelInfo[] = [
   {
@@ -40,12 +41,22 @@ export function ModelSelector({
   const byok = useAiByokStatus();
   const { data } = useAiModelsQuery();
   const [selectedModelId, setSelectedModelId] = useSelectedAiModel();
+  const unavailable = useMemo(() => new Set(getUnavailableModelIds()), [data, selectedModelId]);
+
+  useEffect(() => {
+    if (selectedModelId !== 'auto' && unavailable.has(selectedModelId)) {
+      markModelUnavailable(selectedModelId);
+    }
+  }, [selectedModelId, unavailable]);
 
   if (byok.isActive) {
     return null;
   }
 
-  const models = data && data.length > 0 ? data : FALLBACK_MODELS;
+  const catalogModels = (data ?? []).filter(
+    (model) => model.user_selectable !== false && !unavailable.has(model.id),
+  );
+  const models = catalogModels.length > 0 ? catalogModels : FALLBACK_MODELS;
   const active =
     models.find((m) => m.id === selectedModelId) ??
     models.find((m) => m.is_default) ??

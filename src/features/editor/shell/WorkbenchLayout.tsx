@@ -311,7 +311,7 @@ export function WorkbenchLayout() {
       if (!targetPageId) return;
       router.push(
         buildPageScopeHref(targetPageId, {
-          projectId: routeProjectId,
+          spaceId: routeProjectId,
           subpath: 'history',
         }),
       );

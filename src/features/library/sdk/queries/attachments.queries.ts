@@ -291,9 +291,18 @@ export function useBatchRenameAttachmentsMutation(spaceId?: string) {
         queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
       });
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-      toast.success("Attachments renamed", {
-        description: `Renamed ${res.renamedCount ?? 0} attachment(s) from parent metadata.`,
-        id: "attachment-batch-rename",
+      const renamedCount = res.renamedCount ?? 0;
+      if (renamedCount === 0) {
+        toast.info('Attachments are already up to date', {
+          description: 'No attachment filenames needed to be changed.',
+          id: 'attachment-batch-rename',
+        });
+        return;
+      }
+
+      toast.success('Attachments renamed', {
+        description: `Renamed ${renamedCount} attachment${renamedCount === 1 ? '' : 's'} from parent metadata.`,
+        id: 'attachment-batch-rename',
       });
     },
     onError: (err: Error) => {

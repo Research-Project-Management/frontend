@@ -44,10 +44,6 @@ export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
     (scope?.spaceId?.trim() && !isPersonalSpaceId(scope.spaceId) ? scope.spaceId.trim() : '') ||
     (scope?.currentPage?.spaceId?.trim() && !isPersonalSpaceId(scope.currentPage.spaceId)
       ? scope.currentPage.spaceId.trim()
-      : '') ||
-    (scope?.projectId?.trim() && !isPersonalSpaceId(scope.projectId) ? scope.projectId.trim() : '') ||
-    (scope?.currentPage?.projectId?.trim() && !isPersonalSpaceId(scope.currentPage.projectId)
-      ? scope.currentPage.projectId.trim()
       : '');
 
   const isExplicitKnownPageId =

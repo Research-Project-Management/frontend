@@ -131,7 +131,7 @@ export function HistoryPage({
 
   const knownSpaceId = isPersonalSpace
     ? editorScope.spaceId
-    : editorScope.projectId || editorScope.spaceId;
+    : editorScope.spaceId;
 
   const { data: resolvedPage } = useQuery({
     queryKey: ['history-page-meta', pageId],
@@ -150,17 +150,17 @@ export function HistoryPage({
       router.push(
         buildPageScopeHref(pageId, {
           spaceKind: editorScope.spaceKind,
-          projectId: editorScope.projectId,
+          spaceId: editorScope.spaceId,
         }),
       );
       return;
     }
     router.push(
-      !isPersonalSpace && editorScope.projectId
-        ? `/spaces/${encodeURIComponent(editorScope.projectId)}`
+      !isPersonalSpace && editorScope.spaceId
+        ? `/spaces/${encodeURIComponent(editorScope.spaceId)}`
         : '/writing',
     );
-  }, [editorScope.spaceKind, editorScope.projectId, isPersonalSpace, pageId, router]);
+  }, [editorScope.spaceId, editorScope.spaceKind, isPersonalSpace, pageId, router]);
 
   const state = useHistoryState(initialVersion);
   const [mobileDrawer, setMobileDrawer] = useState<'files' | 'versions' | null>(null);

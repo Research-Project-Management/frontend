@@ -74,7 +74,6 @@ export const gitApi = {
   ): Promise<GitRepoInfo> => {
     const sid = spaceId.trim();
     const pid = opts?.pageId?.trim();
-    const qs = pid && pid !== sid ? `?pageId=${encodeURIComponent(pid)}` : '';
     return coalesce(`repo:${sid}:${pid ?? ''}`, () =>
       contractGetPath('/api/v1/spaces/{spaceId}/pages/git', { spaceId: sid } as never, { params: pid && pid !== sid ? { pageId: pid } : undefined }) as Promise<GitRepoInfo>,
     );

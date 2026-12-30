@@ -405,7 +405,7 @@ export class DetachedPreviewBridge {
             popup = window.open(
               buildPageScopeHref(pageId || projectId, {
                 spaceKind: 'project',
-                projectId,
+                spaceId: projectId,
                 subpath: 'preview',
               }),
               '_blank',

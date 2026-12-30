@@ -182,7 +182,8 @@ export function extractProjectId(doc?: unknown): string | undefined {
 }
 
 /**
- * Canonical Space extractor: prefers `spaceId` and falls back to `projectId`.
+ * Canonical Space extractor: prefers the authoritative `spaceId` and only
+ * falls back to `projectId` for legacy payloads that have no `spaceId`.
  */
 export function extractSpaceId(
   doc?:

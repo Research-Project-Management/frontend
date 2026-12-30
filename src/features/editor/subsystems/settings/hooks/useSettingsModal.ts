@@ -26,8 +26,7 @@ export function useSettingsModal() {
   const isPersonalRoute = isPersonalSpaceRoute(pathname) || !params?.spaceId;
   const scopeOverrides = {
     spaceKind: isPersonalRoute ? ('personal' as const) : undefined,
-    spaceId: isPersonalRoute ? user?.id : undefined,
-    projectId: isPersonalRoute ? undefined : params?.spaceId,
+    spaceId: isPersonalRoute ? user?.id : params?.spaceId,
   };
   const currentPage = usePageStore((s) => s.currentPage);
   const pageId = usePageStore(
@@ -86,8 +85,8 @@ export function useSettingsModal() {
   }, [setSettingsActiveTab, setOpen]);
 
   const { data: projectFiles } = useQuery({
-    ...filesQuery(pageId ?? projectId),
-    enabled: Boolean((pageId || projectId) && open),
+    ...filesQuery(pageId ?? spaceId),
+    enabled: Boolean((pageId || spaceId) && open),
   });
 
   const { data: parentPage } = useQuery({
@@ -131,26 +130,26 @@ export function useSettingsModal() {
         mainFilePath: prevMainFilePath,
       });
     };
-    if (targetFile && (pageId || projectId)) {
+    if (targetFile && (pageId || spaceId)) {
       setMainFileMutation.mutate(
         {
-          pageId: pageId || projectId,
+          pageId: pageId || spaceId,
           fileId: targetFile.docId || targetFile.id,
-          spaceId: projectId || undefined,
+          spaceId: spaceId || undefined,
         },
         { onError },
       );
     } else if (
-      (pageId || projectId) &&
+      (pageId || spaceId) &&
       parentPage &&
       (normalizeVirtualPath(parentPage.path || parentPage.title || '') === normalizedNewMain ||
         normalizedNewMain === 'main.tex')
     ) {
       setMainFileMutation.mutate(
         {
-          pageId: pageId || projectId,
+          pageId: pageId || spaceId,
           fileId: parentPage.id,
-          spaceId: projectId || undefined,
+          spaceId: spaceId || undefined,
         },
         { onError },
       );
@@ -194,7 +193,7 @@ export function useSettingsModal() {
   }, [storeMainFilePath, parentPage, projectFiles]);
 
   return {
-    pageId: pageId || projectId,
+    pageId: pageId || spaceId,
     projectId,
     spaceId,
     pageTitle: projectTitle,

@@ -96,10 +96,19 @@ export function useInspectorItemResolver({
     !incomingItem && targetItemId && (needsFullDetail || !hasCachedCoreMetadata),
   );
 
+  // Settle on the selected row before fetching full detail so rapid row
+  // switching does not fire a request (and re-render burst) per click.
+  const [settledItemId, setSettledItemId] = useState<string | undefined>(targetItemId);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledItemId(targetItemId), 200);
+    return () => clearTimeout(timer);
+  }, [targetItemId]);
+  const detailReady = settledItemId === targetItemId || !cachedListItem;
+
   const { data: queriedItem, isLoading } = useLibraryItemDetailQuery(
     targetScope,
     targetItemId,
-    { enabled: shouldFetchFullDetail },
+    { enabled: shouldFetchFullDetail && detailReady },
   );
 
   const [lastKnownActiveItem, setLastKnownActiveItem] = useState<Item | null>(null);

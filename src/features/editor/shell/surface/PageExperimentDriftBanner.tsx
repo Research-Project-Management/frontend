@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@/features/auth';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 import { getCanonicalPersonalSpaceId, isPersonalSpaceId } from '@/shared/lib/space-scope';
 import { compareClient } from '@/features/experiments/subsystems/comparison/sdk/compare.client';

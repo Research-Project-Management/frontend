@@ -1,5 +1,6 @@
 import { apiFetch } from '@/shared/lib/api';
 import type { RequestOptions } from '@/shared/types/api.types';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 /** Centralized adapter for dynamic URL construction; prefer *Path helpers when possible. */
 export const contractGetDynamic = <Result>(path: string, options?: RequestOptions) =>
@@ -21,10 +22,19 @@ import type {
   PathsWithMethod,
 } from '@/shared/lib/typed-api';
 
+/**
+ * Single seam for `{spaceId}` canonicalization: route aliases ('personal', 'user', 'me')
+ * always resolve to the authenticated user's canonical Personal Space UUID.
+ */
+function canonicalizePathParam(key: string, value: unknown): string {
+  const raw = String(value);
+  return key === 'spaceId' ? resolveCanonicalSpaceId(raw) : raw;
+}
+
 function interpolatePath<Path extends string>(path: Path, params: PathParameters<Path>): string {
   return Object.entries(params).reduce(
     (resolvedPath: string, [key, value]) =>
-      resolvedPath.replace(`{${key}}`, encodeURIComponent(String(value))),
+      resolvedPath.replace(`{${key}}`, encodeURIComponent(canonicalizePathParam(key, value))),
     path as string,
   );
 }

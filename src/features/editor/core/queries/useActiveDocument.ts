@@ -21,7 +21,7 @@ import {
   syncShallowFileUrlParam,
 } from '@/features/editor/core';
 import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
-import { useAuth } from '@/features/auth';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
 import { resolveAnchoredBootstrapFileId } from './bootstrap.queries';
@@ -396,11 +396,11 @@ export function useActiveDocument() {
   const hydratedPageScopeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const resolvedSpaceId = bootstrapData?.workspace?.spaceId || '';
+    const hierarchySpaceId = bootstrapData?.workspace?.spaceId || '';
     const canonicalPageId = bootstrapData?.workspace?.pageId || pageId;
-    if (resolvedSpaceId || effectiveProjectId || canonicalPageId) {
+    if (hierarchySpaceId || effectiveProjectId || canonicalPageId) {
       setHierarchy({
-        ...(resolvedSpaceId ? { spaceId: resolvedSpaceId } : {}),
+        ...(hierarchySpaceId ? { spaceId: hierarchySpaceId } : {}),
         ...(effectiveProjectId ? { projectId: effectiveProjectId } : {}),
         ...(canonicalPageId ? { rootPageId: canonicalPageId } : {}),
       });

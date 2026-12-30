@@ -8,7 +8,13 @@ export function isPersonalSpaceId(value?: string | null): boolean {
 }
 
 export function isProjectSpaceId(value?: string | null): value is string {
-  return !isPersonalSpaceId(value);
+  if (isPersonalSpaceId(value)) return false;
+
+  // The canonical personal API scope is the authenticated user's UUID. Treat it
+  // as personal here as well; otherwise attachment/file helpers can accidentally
+  // classify personal data as project data when they receive a mapped item.
+  const canonicalPersonalId = getCanonicalPersonalSpaceId();
+  return !canonicalPersonalId || value?.trim() !== canonicalPersonalId;
 }
 
 function readPersistedSpaceRaw(): string | null {

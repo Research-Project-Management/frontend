@@ -58,14 +58,14 @@ export default function AiTab() {
   const currentProjectId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
-        projectId: params?.spaceId,
+        spaceId: params?.spaceId,
         pageId: params?.pageId ?? params?.draftId,
       }).spaceId || null,
   );
   const activePageId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, {
-        projectId: params?.spaceId,
+        spaceId: params?.spaceId,
         pageId: params?.pageId ?? params?.draftId,
       }).rootPageId || null,
   );

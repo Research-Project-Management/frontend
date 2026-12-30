@@ -5,7 +5,7 @@
  */
 
 import { contractGetPath, contractPostPath, contractPatchPath, contractDeletePath } from '@/shared/lib/contract-api';
-import { getSdkPageScopeState, resolveSdkSpaceId } from './scope-port';
+import { resolveSdkSpaceId } from './scope-port';
 import type {
   ReviewStatus,
   ReviewRoundInfo,
@@ -27,10 +27,7 @@ export type {
 };
 
 function resolveReviewScope(explicitScopeId?: string | null): string {
-  const explicit = explicitScopeId?.trim();
-  if (explicit) return explicit;
-  const scope = getSdkPageScopeState();
-  return scope?.projectId?.trim() || scope?.spaceId?.trim() || 'personal';
+  return resolveSdkSpaceId(explicitScopeId);
 }
 
 export const comments = {
@@ -250,12 +247,7 @@ export const review = {
     options?: { isPageScope?: boolean; pageId?: string },
   ): Promise<ProjectReviewOverviewResponseDto | null> => {
     if (!targetId) return null;
-    const scope = getSdkPageScopeState();
-    const storeSpaceId =
-      scope?.projectId?.trim() ||
-      scope?.spaceId?.trim() ||
-      'personal';
-    const spaceId = options?.isPageScope ? storeSpaceId : targetId;
+    const spaceId = resolveSdkSpaceId(options?.isPageScope ? undefined : targetId);
     const pageId = options?.isPageScope
       ? (options.pageId?.trim() || targetId)
       : options?.pageId?.trim();

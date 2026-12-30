@@ -186,7 +186,7 @@ export function usePageTitleActions({
           router.push(
             buildPageScopeHref(newPageId, {
               spaceKind: isPersonal ? 'personal' : 'project',
-              projectId: isPersonal ? null : effectiveProjectId,
+              spaceId: isPersonal ? null : effectiveProjectId,
             }),
           );
         }

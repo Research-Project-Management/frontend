@@ -33,11 +33,11 @@ export interface PageScopeInput {
 export interface PageScope {
   /** Whether the space is Personal Space ('personal') or a Project Space ('project'). */
   spaceKind: PageSpaceKind;
-  /** Authoritative backend spaceId (projectId for project, userId or 'personal' for personal). */
+  /** Authoritative backend Space.id (userId or 'personal' for personal). */
   spaceId: string;
-  /** Project ID when spaceKind === 'project', else empty string. */
+  /** Separate Project.id when spaceKind === 'project', else empty string. */
   projectId: string;
-  /** URL/API route space parameter ('personal' vs projectId). */
+  /** URL/API route space parameter ('personal' vs canonical Space.id). */
   routeSpaceParam: string;
   /** Library SDK scope ('user' iff personal, else projectId). */
   libraryScope: string;
@@ -49,7 +49,6 @@ export interface BuildPageEditorHrefOptions {
   spaceKind?: PageSpaceKind | null;
   isPersonal?: boolean;
   spaceId?: string | null;
-  projectId?: string | null;
   subpath?: PageEditorSubpath;
   fileId?: string | null;
 }
@@ -65,16 +64,12 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
 
   const explicitKind = input.spaceKind ?? input.spaceType ?? null;
   const candidateProjectId =
-    !isPersonalAlias(rawProjectId) && rawProjectId !== pageId
-      ? rawProjectId
-      : explicitKind === 'project' && !isPersonalAlias(rawSpaceId) && rawSpaceId !== pageId
-        ? rawSpaceId
-        : '';
+    !isPersonalAlias(rawProjectId) && rawProjectId !== pageId ? rawProjectId : '';
 
   const isPersonal =
     input.isPersonal === true ||
     explicitKind === 'personal' ||
-    !candidateProjectId;
+    !candidateProjectId && (explicitKind !== 'project' || isPersonalAlias(rawSpaceId));
 
   if (isPersonal) {
     return {
@@ -89,9 +84,9 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
 
   return {
     spaceKind: 'project',
-    spaceId: candidateProjectId,
+    spaceId: !isPersonalAlias(rawSpaceId) ? rawSpaceId : '',
     projectId: candidateProjectId,
-    routeSpaceParam: candidateProjectId,
+    routeSpaceParam: !isPersonalAlias(rawSpaceId) ? rawSpaceId : '',
     libraryScope: candidateProjectId,
     pageId,
   };
@@ -99,7 +94,7 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
 
 /**
  * Builds the canonical URL for a Page in Personal Space (`/writing/:pageId`) or
- * Project Space (`/spaces/:projectId/writing/:pageId`), supporting `history` & `preview` subpaths.
+ * Project Space (`/spaces/:spaceId/writing/:pageId`), supporting `history` & `preview` subpaths.
  */
 export function buildPageScopeHref(
   pageId: string,
@@ -110,7 +105,6 @@ export function buildPageScopeHref(
     spaceKind: options.spaceKind,
     isPersonal: options.isPersonal,
     spaceId: options.spaceId,
-    projectId: options.projectId,
     pageId: cleanPageId,
   });
 
@@ -158,11 +152,11 @@ export interface EditorScopeOverrides {
 export interface ResolvedEditorScope {
   /** Whether the active workspace is Personal Space or Project Space. */
   spaceKind: PageSpaceKind;
-  /** Authoritative space/project ID (empty string if personal page without space). */
+  /** Authoritative Space.id (empty string if personal page without space). */
   spaceId: string;
   /** Canonical Project ID (empty string when in Personal Space). */
   projectId: string;
-  /** URL/API route space parameter ('personal' vs projectId). */
+  /** URL/API route space parameter ('personal' vs canonical Space.id). */
   routeSpaceParam: string;
   /** Library SDK scope ('user' iff personal, else projectId). */
   libraryScope: string;

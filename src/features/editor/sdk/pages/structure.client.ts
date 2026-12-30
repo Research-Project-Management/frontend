@@ -111,7 +111,7 @@ export function mapStructureNodesToPageFiles(
 function resolveStructureRoute(
   spaceOrPageId: string,
   explicitPageId?: string,
-): { pageId?: string } {
+): { spaceId: string; pageId?: string } {
   const argId = spaceOrPageId?.trim() || '';
   const explicitPage = explicitPageId?.trim() || undefined;
   const scope = getSdkPageScopeState();

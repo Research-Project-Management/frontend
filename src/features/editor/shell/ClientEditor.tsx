@@ -10,7 +10,7 @@
 import dynamic from 'next/dynamic';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useAuth } from '@/features/auth';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { editorBootstrapQuery } from '@/features/editor/core/queries/document.queries';

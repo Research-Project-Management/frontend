@@ -67,10 +67,10 @@ export function useFilesTabController() {
   const storeCurrentPage = usePageStore((s) => s.currentPage);
   const currentPageTitle = usePageStore((s) => s.currentPage?.title);
   const storeRootPageId = usePageStore(
-    (s) => resolveEditorScopeFromState(s, { pageId, projectId: routeProjectId }).rootPageId,
+    (s) => resolveEditorScopeFromState(s, { pageId, spaceId: routeProjectId }).rootPageId,
   );
   const storeProjectId = usePageStore(
-    (s) => resolveEditorScopeFromState(s, { pageId, projectId: routeProjectId }).projectId,
+    (s) => resolveEditorScopeFromState(s, { pageId, spaceId: routeProjectId }).projectId,
   );
   const activeFileId = usePageStore((s) => s.activeFilePage?.id);
   const activeFileTitle = usePageStore((s) => s.activeFilePage?.title);

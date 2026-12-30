@@ -23,16 +23,6 @@ import {
   ThinkTagSplitter,
 } from './sse';
 
-const PERSONAL_SCOPE_SENTINELS = new Set([
-  'all',
-  'me',
-  'user',
-  'personal',
-  'flux',
-  'null',
-  'undefined',
-]);
-
 export interface TurnRevertItemResult {
   tool: string;
   entity_id: string;
@@ -77,7 +67,7 @@ export {
 export function normalizeSpaceId(value?: string | null): string | undefined {
   if (!value || typeof value !== 'string') return undefined;
   const trimmed = value.trim();
-  if (!trimmed || PERSONAL_SCOPE_SENTINELS.has(trimmed.toLowerCase())) {
+  if (!trimmed) {
     return undefined;
   }
   return trimmed;
@@ -269,6 +259,7 @@ export class FluxHttpTransport implements AiTransportPort {
     const body: Record<string, unknown> = {
       messages: wireMessages,
       spaceId: spaceId ?? undefined,
+      ...(context.spaceType ? { spaceType: context.spaceType } : {}),
       chatId: context.chatId ?? undefined,
       modelId: resolvedModelId,
       documentIds:
@@ -372,6 +363,7 @@ export class FluxHttpTransport implements AiTransportPort {
         chatId: request.chatId,
         decision: request.decision,
         spaceId: spaceId ?? undefined,
+        spaceType: request.spaceType,
         modelId: resolvedModelId,
         documentIds:
           request.documentIds && request.documentIds.length > 0

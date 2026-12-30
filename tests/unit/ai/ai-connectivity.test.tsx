@@ -23,6 +23,7 @@ describe('AI Cross-Repo Connectivity Extensions', () => {
     const turn = buildTurnPayload({
       mode: 'chat',
       spaceId: 'sp-1',
+      spaceType: 'project',
     });
 
     expect(turn.mode).toBe('chat');

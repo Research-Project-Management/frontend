@@ -302,9 +302,13 @@ export async function uploadFileWithDetails(
  */
 export async function uploadGenericFile(
   file: File,
-  _scopePrefix: string = 'flux',
+  scopePrefix: string = 'flux',
 ): Promise<string> {
-  void _scopePrefix;
+  if (scopePrefix !== 'flux') {
+    const result = await uploadFileWithDetails({ file, prefix: scopePrefix });
+    return result.url;
+  }
+
   const body = new FormData();
   body.append('file', file);
 

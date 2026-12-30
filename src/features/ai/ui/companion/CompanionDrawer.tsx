@@ -59,7 +59,7 @@ function CompanionDrawerInner() {
     return active ?? openReaderPapers[0] ?? null;
   }, [openReaderPapers, readerActiveTabId]);
 
-  const { spaceId: activeSpaceId } = useActiveAiSpace();
+  const { spaceId: activeSpaceId, spaceType: activeSpaceType } = useActiveAiSpace();
   const spaceKey = toCompanionSpaceKey(activeSpaceId);
 
   const {
@@ -117,6 +117,7 @@ function CompanionDrawerInner() {
     threadKey,
     chatId: activeChatId,
     spaceId: activeSpaceId,
+    spaceType: activeSpaceType,
     mode: 'chat',
     onChatIdAssigned: (newChatId) => {
       setActiveChatId(newChatId);
@@ -186,6 +187,7 @@ function CompanionDrawerInner() {
     isStreaming: thread.isStreaming,
     send: thread.send,
     activeSpaceId,
+    activeSpaceType,
     activeChatId,
     isPaperReader,
     readerPaper,
@@ -217,9 +219,9 @@ function CompanionDrawerInner() {
 
   const handleResumeHitl = useCallback(
     (decisions: HitlDecision[]) => {
-      void resumeThread(decisions, activeSpaceId);
+      void resumeThread(decisions);
     },
-    [resumeThread, activeSpaceId],
+    [resumeThread],
   );
 
   const handleRetry = useCallback(() => {

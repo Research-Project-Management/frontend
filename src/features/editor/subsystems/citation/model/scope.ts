@@ -41,7 +41,7 @@ export function resolveCitationScope(input: CitationScopeInput): CitationScope {
   });
 
   const spaceId = pageScope.spaceId || '';
-  const libraryScope = pageScope.libraryScope;
+  const libraryScope = pageScope.libraryScope || '';
   const pageId = pageScope.pageId;
 
   return { spaceId, libraryScope, pageId };

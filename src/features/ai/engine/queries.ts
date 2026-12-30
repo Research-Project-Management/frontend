@@ -41,10 +41,8 @@ import type {
   KnowledgeQuotaSummary,
 } from '../types/session';
 
-const DEFAULT_SCOPE = 'personal';
-
 function keyScope(spaceId?: string | null): string {
-  return normalizeSpaceId(spaceId) ?? DEFAULT_SCOPE;
+  return normalizeSpaceId(spaceId) ?? '';
 }
 
 export const aiKeys = {

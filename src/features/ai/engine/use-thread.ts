@@ -12,6 +12,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { getSession } from '../transport/sessions';
 import type { TurnContext, TurnMode } from '../types/context';
 import type { HitlDecision } from '../types/message';
+import type { SpaceType } from '@/shared/types/space.types';
 import type { ThreadEngine, ThreadEngineCallbacks } from './engine.port';
 import { mapStoredMessagesToFlux } from './history';
 import { aiNotify } from './notify';
@@ -22,6 +23,7 @@ export interface UseAiThreadOptions {
   threadKey: string;
   chatId?: string | null;
   spaceId?: string | null;
+  spaceType: SpaceType;
   mode?: TurnMode;
   onChatIdAssigned?: (chatId: string, title?: string) => void;
   onSessionNotFound?: () => void;
@@ -31,6 +33,7 @@ export function useAiThread({
   threadKey,
   chatId = null,
   spaceId = null,
+  spaceType,
   mode = 'chat',
   onChatIdAssigned,
   onSessionNotFound,
@@ -40,6 +43,7 @@ export function useAiThread({
   const latestRef = useRef({
     threadKey,
     spaceId,
+    spaceType,
     queryClient,
     onChatIdAssigned,
     onSessionNotFound,
@@ -48,6 +52,7 @@ export function useAiThread({
     latestRef.current = {
       threadKey,
       spaceId,
+      spaceType,
       queryClient,
       onChatIdAssigned,
       onSessionNotFound,
@@ -82,6 +87,7 @@ export function useAiThread({
   const engine = threadPool.getOrCreate(threadKey, {
     chatId,
     spaceId,
+    spaceType,
     mode,
     callbacks: engineCallbacks,
   });
@@ -100,10 +106,11 @@ export function useAiThread({
     engine.setMeta({
       chatId,
       mode,
+      spaceType,
       callbacks: engineCallbacks,
       ...(isWarmSwitch || hasPersistedChatSpace ? {} : { spaceId }),
     });
-  }, [engine, chatId, spaceId, mode, engineCallbacks]);
+  }, [engine, chatId, spaceId, spaceType, mode, engineCallbacks]);
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => engine.subscribe(onStoreChange),
@@ -181,8 +188,8 @@ export function useAiThread({
   );
 
   const resume = useCallback(
-    async (decision: HitlDecision | HitlDecision[], overrideSpaceId?: string | null) => {
-      await engine.resume(decision, overrideSpaceId);
+    async (decision: HitlDecision | HitlDecision[]) => {
+      await engine.resume(decision);
     },
     [engine],
   );

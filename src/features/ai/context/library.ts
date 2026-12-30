@@ -5,7 +5,7 @@ import {
   buildCollectionTree,
   type TreeNode,
 } from '@/features/library/domain/collection-tree';
-import { isProjectSpace } from '@/features/library/domain/identifiers';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { ItemsService } from '@/features/library/sdk/clients/items.client';
 import { useItems } from '@/features/library/sdk/queries/catalog.queries';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
@@ -235,11 +235,11 @@ export function useLibraryContextItems({
   filter = 'all',
   enabled = true,
 }: UseLibraryContextItemsOptions) {
-  const libraryScope = spaceId && isProjectSpace(spaceId) ? spaceId : 'user';
+  const libraryScope = resolveCanonicalSpaceId(spaceId);
 
   const { collections } = useCollections({
     spaceId: libraryScope,
-    enabled,
+    enabled: enabled && Boolean(libraryScope),
   });
 
   const {
@@ -250,7 +250,7 @@ export function useLibraryContextItems({
   } = useItems({
     spaceId: libraryScope,
     collectionId,
-    enabled: enabled ? undefined : false,
+    enabled: enabled && Boolean(libraryScope),
   });
 
   const tree = useMemo(
@@ -372,7 +372,8 @@ export async function loadCollectionSources(
   options?: { maxItems?: number },
 ): Promise<SourceEntry[]> {
   const maxItems = Math.max(1, options?.maxItems ?? 20);
-  const targetScope = normalizeSpaceId(spaceId) ?? 'user';
+  const targetScope = resolveCanonicalSpaceId(normalizeSpaceId(spaceId));
+  if (!targetScope) return [];
   const res = await ItemsService.getByCollection(targetScope, collectionId);
   const papers = extractCollectionItems(res);
 

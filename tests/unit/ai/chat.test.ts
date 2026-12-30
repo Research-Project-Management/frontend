@@ -179,6 +179,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       const resumed = await transport.resume({
         chatId: 'c-1',
         spaceId: 'sp-1',
+        spaceType: 'project',
         decision: { decisions: [{ type: 'approve' }] },
       });
       const resumedEvents: AiStreamEvent[] = [];
@@ -273,7 +274,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       expect(snap.status).toBe('waiting_approval');
       expect(snap.pendingInterrupts).toHaveLength(1);
 
-      await engine.resume([{ decision: 'approve', interruptId: 'int-1' }], 'sp-1');
+      await engine.resume([{ decision: 'approve', interruptId: 'int-1' }], 'sp-1', 'project');
       snap = engine.getSnapshot();
       expect(snap.status).toBe('idle');
       expect(snap.pendingInterrupts).toHaveLength(0);

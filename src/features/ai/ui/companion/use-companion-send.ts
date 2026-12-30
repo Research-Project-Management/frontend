@@ -7,6 +7,7 @@ import type { SourceEntry, SourceType } from '../../context/source.port';
 import { buildTurnPayload } from '../../context/turn-payload';
 import type { PendingPromptData, QuotedPassageData } from '../../engine/shell';
 import type { TurnContext } from '../../types/context';
+import type { SpaceType } from '@/shared/types/space.types';
 import { MAX_READER_SCOPE_DOCS } from '../composer/ReaderScopePopover';
 
 export interface CompanionSendOverrides {
@@ -30,6 +31,7 @@ export interface UseCompanionSendParams {
   isStreaming: boolean;
   send: (text: string, context?: TurnContext) => Promise<void>;
   activeSpaceId: string | null;
+  activeSpaceType: SpaceType;
   activeChatId: string | null;
   isPaperReader: boolean;
   readerPaper: { id: string; title: string } | null;
@@ -52,6 +54,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
     isStreaming,
     send,
     activeSpaceId,
+    activeSpaceType,
     activeChatId,
     isPaperReader,
     readerPaper,
@@ -163,6 +166,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       const sendOptions = buildTurnPayload({
         mode: usePaperEndpoint ? 'paper' : 'chat',
         spaceId: effectiveSpaceId,
+        spaceType: activeSpaceType,
         chatId: activeChatId,
         sources: cappedSources,
         attachmentSources: explicitTurnSources,
@@ -201,6 +205,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       isStreaming,
       send,
       activeSpaceId,
+      activeSpaceType,
       activeChatId,
       isPaperReader,
       readerPaper,

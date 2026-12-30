@@ -1,4 +1,5 @@
 import type { MessageAttachment } from './message';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export interface AttachedSourcePayload {
   kind: 'library' | 'upload' | 'paper';
@@ -94,6 +95,7 @@ export interface ReaderTurnContext {
 export interface TurnContext {
   mode?: TurnMode;
   spaceId?: string | null;
+  spaceType: SpaceType;
   chatId?: string | null;
   documentIds?: string[];
   attachedSources?: AttachedSourcePayload[];

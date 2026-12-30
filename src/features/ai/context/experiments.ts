@@ -4,6 +4,7 @@ import {
   isProjectExperimentsPathname,
 } from '@/shared/lib/experiments-routes';
 import type { ExperimentsTurnContext } from '../types/context';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 
 export interface ExperimentsSuggestionItem {
   id: string;
@@ -63,8 +64,7 @@ export function readActiveExperimentsTurnContext(
   const selectedIds = rawIds.slice(0, 20);
   const isProjectRoute = isProjectExperimentsPathname(pathname);
   const cleanSpaceId = spaceId?.trim();
-  const isProjectScope =
-    isProjectRoute || (Boolean(cleanSpaceId) && cleanSpaceId !== 'personal');
+  const isProjectScope = isProjectRoute || isProjectSpaceId(cleanSpaceId);
   return {
     scope: isProjectScope ? 'project' : 'personal',
     active_view: ui.activeView,

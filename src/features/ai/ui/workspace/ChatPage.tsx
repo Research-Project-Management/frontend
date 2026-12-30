@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
@@ -80,7 +81,10 @@ export function ChatPage() {
   );
   const { projects = [] } = useProjects();
   const initialSpaceId = projects.find((project) => project.id === initialProject)?.spaceId;
-  const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialSpaceId);
+  const {
+    spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceType,
+  } = useActiveAiSpace(initialSpaceId);
   const workspaceSpaceKey = toCompanionSpaceKey(workspaceSpaceId);
   const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
@@ -97,6 +101,7 @@ export function ChatPage() {
     threadKey: effectiveChatId || `draft:workspace:${workspaceSpaceKey}`,
     chatId: effectiveChatId,
     spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceType,
     mode: 'chat',
     onChatIdAssigned: (newId) => {
       setAssignedChatId(newId);
@@ -180,9 +185,9 @@ export function ChatPage() {
 
   const handleResumeHitl = useCallback(
     (decisions: HitlDecision[]) => {
-      void resumeThread(decisions, effectiveSpaceId);
+      void resumeThread(decisions);
     },
-    [resumeThread, effectiveSpaceId],
+    [resumeThread],
   );
 
   const handleRetry = useCallback(() => {
@@ -222,6 +227,7 @@ export function ChatPage() {
       const sendOptions = buildTurnPayload({
         mode: 'chat',
         spaceId: effectiveSpaceId,
+        spaceType: workspaceSpaceType,
         chatId: effectiveChatId,
         sources: effectiveSources,
         attachmentSources: turnCtx.sources,
@@ -232,7 +238,7 @@ export function ChatPage() {
       turnCtx.clearSources();
       await thread.send(trimmed, sendOptions);
     },
-    [thread, turnCtx, effectiveSpaceId, effectiveChatId],
+    [thread, turnCtx, effectiveSpaceId, effectiveChatId, workspaceSpaceType],
   );
 
   // Consume handoff prompt from Home AI Assistant (full-screen navigation)
@@ -262,6 +268,7 @@ export function ChatPage() {
     const sendOptions = buildTurnPayload({
       mode: 'chat',
       spaceId: targetSpaceId,
+      spaceType: isProjectSpaceId(targetSpaceId) ? 'project' : 'personal',
       chatId: null,
       sources: attachedSources,
       attachmentSources: attachedSources,
@@ -278,6 +285,7 @@ export function ChatPage() {
     setPendingWorkspacePrompt,
     thread,
     workspaceSpaceId,
+    workspaceSpaceType,
   ]);
 
   // Auto-send ?q= on initial entry (use ref so timer isn't dropped on callback churn)

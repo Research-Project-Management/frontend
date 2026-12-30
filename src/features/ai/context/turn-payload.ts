@@ -7,6 +7,7 @@ import type {
   TurnContext,
   TurnMode,
 } from '../types/context';
+import type { SpaceType } from '@/shared/types/space.types';
 import {
   getRagDocumentId,
   sourceEntryToAttachedPayload,
@@ -17,6 +18,7 @@ import {
 export interface BuildTurnPayloadInput {
   mode: TurnMode;
   spaceId?: string | null;
+  spaceType: SpaceType;
   chatId?: string | null;
   /** Sources in scope for RAG documentIds and attachedSources metadata (filtered to enabled). */
   sources?: readonly SourceEntry[];
@@ -151,6 +153,7 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
   return {
     mode: input.mode,
     spaceId: input.spaceId,
+    spaceType: input.spaceType,
     chatId: input.chatId,
     documentIds: documentIds.length > 0 ? documentIds : undefined,
     attachedSources: attachedSources.length > 0 ? attachedSources : undefined,

@@ -4,6 +4,7 @@ import type { TurnContext, TurnMode } from '../types/context';
 import type { AiStreamEvent } from '../types/event';
 import type { FluxMessage, HitlDecision } from '../types/message';
 import type { ThreadStatus } from '../types/session';
+import type { SpaceType } from '@/shared/types/space.types';
 import type {
   ThreadEngine,
   ThreadEngineCallbacks,
@@ -52,6 +53,7 @@ export class FluxThreadEngine implements ThreadEngine {
   private error: Error | null = null;
   private mode: TurnMode;
   private spaceId: string | null;
+  private spaceType: SpaceType;
   private documentIds: string[];
   private callbacks?: ThreadEngineCallbacks;
 
@@ -74,6 +76,7 @@ export class FluxThreadEngine implements ThreadEngine {
     this.threadKey = init.threadKey;
     this.chatId = init.chatId ?? null;
     this.spaceId = init.spaceId ?? null;
+    this.spaceType = init.spaceType;
     this.mode = init.mode ?? 'chat';
     this.documentIds = init.documentIds ? [...init.documentIds] : [];
     this.callbacks = init.callbacks;
@@ -97,6 +100,7 @@ export class FluxThreadEngine implements ThreadEngine {
     if (!trimmed && !attachments?.length) return;
 
     if (context?.spaceId !== undefined) this.spaceId = context.spaceId ?? null;
+    if (context?.spaceType) this.spaceType = context.spaceType;
     if (context?.chatId !== undefined) this.chatId = context.chatId ?? null;
     if (context?.mode) this.mode = context.mode;
     if (context?.documentIds) this.documentIds = [...context.documentIds];
@@ -123,6 +127,7 @@ export class FluxThreadEngine implements ThreadEngine {
     const ctx = context ?? {
       mode: this.mode,
       spaceId: this.spaceId,
+      spaceType: this.spaceType,
       chatId: this.chatId,
       documentIds: this.documentIds,
     };
@@ -142,7 +147,9 @@ export class FluxThreadEngine implements ThreadEngine {
     );
   }
 
-  async resume(decision: HitlDecision | HitlDecision[], spaceId?: string | null): Promise<void> {
+  async resume(
+    decision: HitlDecision | HitlDecision[],
+  ): Promise<void> {
     if (!this.chatId) throw new Error('Cannot resume HITL run without chatId');
 
     const list = Array.isArray(decision) ? decision : [decision];
@@ -164,7 +171,8 @@ export class FluxThreadEngine implements ThreadEngine {
       this.transport.resume({
         chatId,
         decision: wireDecision,
-        spaceId: spaceId !== undefined ? spaceId : this.spaceId,
+        spaceId: this.spaceId,
+        spaceType: this.spaceType,
         documentIds: this.documentIds.length > 0 ? this.documentIds : undefined,
         signal,
       }),
@@ -270,6 +278,7 @@ export class FluxThreadEngine implements ThreadEngine {
     chatId?: string | null;
     title?: string;
     spaceId?: string | null;
+    spaceType?: SpaceType;
     mode?: TurnMode;
     documentIds?: string[];
     callbacks?: ThreadEngineCallbacks;
@@ -278,6 +287,7 @@ export class FluxThreadEngine implements ThreadEngine {
     if (meta.chatId !== undefined && meta.chatId !== this.chatId) { this.chatId = meta.chatId; changed = true; }
     if (meta.title !== undefined && meta.title !== this.title) { this.title = meta.title; changed = true; }
     if (meta.spaceId !== undefined && meta.spaceId !== this.spaceId) { this.spaceId = meta.spaceId; changed = true; }
+    if (meta.spaceType !== undefined && meta.spaceType !== this.spaceType) { this.spaceType = meta.spaceType; changed = true; }
     if (meta.mode !== undefined && meta.mode !== this.mode) { this.mode = meta.mode; changed = true; }
     if (meta.documentIds !== undefined) {
       const docsChanged =
@@ -509,6 +519,7 @@ export class FluxThreadEngine implements ThreadEngine {
       error: this.error,
       mode: this.mode,
       spaceId: this.spaceId,
+      spaceType: this.spaceType,
       documentIds: this.documentIds,
     };
   }

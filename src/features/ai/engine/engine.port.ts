@@ -1,6 +1,7 @@
 import type { TurnContext, TurnMode } from '../types/context';
 import type { FluxMessage, HitlDecision, HitlInterrupt } from '../types/message';
 import type { ThreadStatus } from '../types/session';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export interface ThreadSnapshot {
   readonly threadKey: string;
@@ -15,6 +16,7 @@ export interface ThreadSnapshot {
   readonly error: Error | null;
   readonly mode: TurnMode;
   readonly spaceId: string | null;
+  readonly spaceType: SpaceType;
   readonly documentIds: readonly string[];
 }
 
@@ -27,6 +29,7 @@ export interface ThreadEngineInit {
   threadKey: string;
   chatId?: string | null;
   spaceId?: string | null;
+  spaceType: SpaceType;
   mode?: TurnMode;
   documentIds?: string[];
   callbacks?: ThreadEngineCallbacks;
@@ -36,7 +39,7 @@ export interface ThreadEngine {
   getSnapshot(): ThreadSnapshot;
   subscribe(listener: () => void): () => void;
   send(text: string, context?: TurnContext): Promise<void>;
-  resume(decision: HitlDecision | HitlDecision[], spaceId?: string | null): Promise<void>;
+  resume(decision: HitlDecision | HitlDecision[]): Promise<void>;
   attach(chatId: string, opts?: { spaceId?: string | null; afterSeq?: number }): Promise<void>;
   reattachIfRunning(chatId: string, spaceId?: string | null): Promise<boolean>;
   stop(): Promise<void>;
@@ -48,6 +51,7 @@ export interface ThreadEngine {
     chatId?: string | null;
     title?: string;
     spaceId?: string | null;
+    spaceType?: SpaceType;
     mode?: TurnMode;
     documentIds?: string[];
     callbacks?: ThreadEngineCallbacks;

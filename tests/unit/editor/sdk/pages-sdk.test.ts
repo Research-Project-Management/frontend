@@ -205,8 +205,8 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
           pageId: 'page-personal-1',
         }),
       ).toEqual({
-        spaceId: 'personal',
-        libraryScope: 'user',
+        spaceId: '',
+        libraryScope: '',
         pageId: 'page-personal-1',
       });
 

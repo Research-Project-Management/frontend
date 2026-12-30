@@ -1,9 +1,11 @@
 import { contractPostPath } from '@/shared/lib/contract-api';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export interface RunAccepted {
   runId: string;
   chatId: string;
   spaceId: string;
+  spaceType: SpaceType;
   traceId: string;
   status: string;
 }
@@ -18,6 +20,7 @@ function mapRunAccepted(res: {
   run_id: string;
   chat_id: string;
   space_id: string;
+  space_type: SpaceType;
   trace_id: string;
   status: string;
 }): RunAccepted {
@@ -25,6 +28,7 @@ function mapRunAccepted(res: {
     runId: res.run_id,
     chatId: res.chat_id,
     spaceId: res.space_id,
+    spaceType: res.space_type,
     traceId: res.trace_id,
     status: res.status,
   };
@@ -42,7 +46,14 @@ async function postThreadRunEndpoint(
     { chatId } as never,
     body as never,
     { headers: { 'Idempotency-Key': key }, signal: opts?.signal },
-  ) as { run_id: string; chat_id: string; space_id: string; trace_id: string; status: string };
+  ) as {
+    run_id: string;
+    chat_id: string;
+    space_id: string;
+    space_type: SpaceType;
+    trace_id: string;
+    status: string;
+  };
   return mapRunAccepted(res);
 }
 

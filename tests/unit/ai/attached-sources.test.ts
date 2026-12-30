@@ -353,6 +353,7 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       const chatPayload = buildTurnPayload({
         mode: 'chat',
         spaceId: 'sp-1',
+        spaceType: 'project',
         chatId: 'chat-1',
         sources: [enabledUpload, disabledUpload, enabledLibraryPaper],
         webSearchEnabled: true,
@@ -366,6 +367,7 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       const emptyPayload = buildTurnPayload({
         mode: 'chat',
         spaceId: null,
+        spaceType: 'personal',
         chatId: null,
         sources: [disabledUpload],
         webSearchEnabled: false,
@@ -373,6 +375,7 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       expect(emptyPayload).toEqual({
         mode: 'chat',
         spaceId: null,
+        spaceType: 'personal',
         chatId: null,
         documentIds: undefined,
         attachedSources: undefined,
@@ -390,6 +393,7 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       const paperPayload = buildTurnPayload({
         mode: 'paper',
         spaceId: 'sp-2',
+        spaceType: 'project',
         chatId: 'chat-2',
         sources: [readerPaperSource, enabledUpload],
         attachmentSources: [enabledUpload],

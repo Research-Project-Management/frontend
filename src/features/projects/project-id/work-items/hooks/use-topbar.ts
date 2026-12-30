@@ -383,8 +383,9 @@ export function useTopbar({
 
   const selectProject = useCallback(
     (project: Project) => {
-      if (project.spaceId === projectId) return;
-      router.push(`/spaces/${project.spaceId}/work-items`);
+      const targetSpaceId = typeof project.spaceId === 'string' ? project.spaceId : project.id;
+      if (targetSpaceId === projectId) return;
+      router.push(`/spaces/${targetSpaceId}/work-items`);
     },
     [projectId, router],
   );

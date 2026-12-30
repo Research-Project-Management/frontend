@@ -73,7 +73,7 @@ export default function HomeProjectsSection() {
                     avatar: proj.avatar ?? null,
                   })
                 }
-                className="group flex items-center gap-3 rounded-md border border-border bg-card p-3.5 transition-colors hover:bg-muted/50 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="group flex items-center gap-3 rounded-md border border-border bg-background p-3.5 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <ProjectAvatar
                   avatar={proj.avatar}
@@ -91,7 +91,9 @@ export default function HomeProjectsSection() {
                     {memberCount} member{memberCount > 1 ? 's' : ''}
                   </div>
                 </div>
-                <ArrowRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:text-foreground transition-all shrink-0" />
+                <span className="size-7 rounded-md flex items-center justify-center shrink-0 text-muted-foreground group-hover:bg-muted group-hover:text-foreground transition-colors">
+                  <ArrowRight className="size-3.5 shrink-0" />
+                </span>
               </Link>
             );
           })}

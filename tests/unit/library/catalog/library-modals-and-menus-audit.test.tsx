@@ -265,8 +265,8 @@ describe('Library Modals, Dropdowns, Popovers & Overlays Connectivity', () => {
     expect(onSelectScope).toHaveBeenCalledWith('c1');
   });
 
-  it('wires Export citation (BibTeX / RIS) button on ReaderTopbar when document is active', () => {
-    const onOpenBibtex = vi.fn();
+  it('wires Export PDF with annotations button on ReaderTopbar when document is active', () => {
+    const onExportAnnotatedPdf = vi.fn();
     renderWithProviders(
       <ReaderTopbar
         tabs={[
@@ -274,13 +274,13 @@ describe('Library Modals, Dropdowns, Popovers & Overlays Connectivity', () => {
           { id: 'paper-1', title: 'Paper One', type: 'paper' },
         ]}
         activeTabId="paper-1"
-        onOpenBibtex={onOpenBibtex}
+        onExportAnnotatedPdf={onExportAnnotatedPdf}
       />,
     );
 
-    const btn = screen.getByRole('button', { name: 'Export citation (BibTeX / RIS)' });
+    const btn = screen.getByRole('button', { name: 'Export PDF with annotations' });
     fireEvent.click(btn);
-    expect(onOpenBibtex).toHaveBeenCalledTimes(1);
+    expect(onExportAnnotatedPdf).toHaveBeenCalledTimes(1);
   });
 
   it('wires Copy In-Text Citation, Refresh Metadata, My Publications, and Flag as Retracted in ItemRowActions & ItemContextMenu', async () => {

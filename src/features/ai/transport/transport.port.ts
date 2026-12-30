@@ -1,6 +1,7 @@
 import type { TurnContext } from '../types/context';
 import type { AiStreamEvent } from '../types/event';
 import type { FluxMessage } from '../types/message';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export interface StreamRequest {
   messages: Pick<FluxMessage, 'role' | 'content' | 'attachments'>[];
@@ -11,7 +12,8 @@ export interface StreamRequest {
 export interface ResumeRequest {
   chatId: string;
   decision: unknown;
-  spaceId?: string | null;
+  spaceId: string | null;
+  spaceType: SpaceType;
   documentIds?: string[];
   modelId?: string;
   signal?: AbortSignal;

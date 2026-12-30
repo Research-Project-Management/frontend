@@ -201,6 +201,7 @@ describe('Adaptive AI OfflineDB & Active Reader Context', () => {
     const payload = buildTurnPayload({
       mode: 'chat',
       spaceId: 'sp-r',
+      spaceType: 'project',
       sources: [
         {
           id: 'tab-1',

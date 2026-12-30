@@ -312,12 +312,8 @@ export const ReaderTopbar = memo(function ReaderTopbar({
         ];
   }, [isMounted, tabs, libraryTitle, paper]);
 
-  const currentTabId = isMounted
-    ? activeTabId || (paper ? paper.id : "library")
-    : paper
-      ? paper.id
-      : "library";
-  const isDocumentActive = currentTabId !== "library";
+  const currentTabId = activeTabId || (paper ? paper.id : "library");
+  const isDocumentActive = Boolean(activeTabId || paper) && currentTabId !== "library";
 
   const sensors = useSensors(
     useSensor(PointerSensor, {

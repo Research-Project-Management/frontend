@@ -257,7 +257,7 @@ export interface ItemTypesResponse {
 }
 
 export interface ReaderBootstrapResponse {
-  scope: 'personal' | 'project';
+  spaceType: 'personal' | 'project';
   spaceId: string;
   degraded?: boolean;
   degradedBranches?: string[];

@@ -197,7 +197,7 @@ interface ItemContextMenuProps {
   onDetachFromCollection?: () => void;
   onOpenItem?: (id: string) => void;
   onOpenInNewTab?: (id: string) => void;
-  /** spaceId needed to call setMyPublication (project id or 'user') */
+  /** Canonical spaceId needed to call setMyPublication. */
   spaceId?: string;
 }
 

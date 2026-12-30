@@ -57,7 +57,7 @@ export function BatchBar({
   const { isProject: isProjectSpace, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
   const effectiveSpaceId =
     propsSpaceId ||
-    (isProjectSpace && activeSpaceId ? activeSpaceId : "user");
+    activeSpaceId || "";
 
   const coordinator = useLibraryBatchCoordinator({
     items,

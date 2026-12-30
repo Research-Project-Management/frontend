@@ -424,7 +424,7 @@ export function LibraryFilterPopover({
   items,
   className,
 }: LibraryFilterPopoverProps) {
-  const spaceId = propSpaceId || "user";
+  const spaceId = propSpaceId || "";
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);

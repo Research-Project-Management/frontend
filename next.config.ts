@@ -100,7 +100,10 @@ const nextConfig: NextConfig = {
     ...(process.argv.includes('--turbopack')
       ? { turbopackRustReactCompiler: true }
       : {}),
-    turbopackFileSystemCacheForDev: false,
+    // Keep the dev graph between restarts. Without this, the first route after
+    // every frontend restart recompiles the full app and can look hung for a
+    // minute on the workspace filesystem.
+    turbopackFileSystemCacheForDev: true,
     turbopackFileSystemCacheForBuild: false,
     proxyClientMaxBodySize: '100mb',
     optimizePackageImports: [

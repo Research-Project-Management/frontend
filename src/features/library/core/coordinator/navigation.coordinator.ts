@@ -49,7 +49,7 @@ export function useLibraryPermissions(): LibraryPermissions {
       resolveEffectiveLibraryPermissions(
         isProject && rawSpaceId
           ? { type: 'project', id: rawSpaceId, name: activeSpace.spaceName || 'Project Library' }
-          : { type: 'user', id: rawSpaceId, name: 'My Library' },
+          : { type: 'personal', id: rawSpaceId, name: 'My Library' },
         countsData
           ? {
               role: countsData.role || countsData.yourRole,

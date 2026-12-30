@@ -22,6 +22,7 @@ import {
   warmViewerPool,
 } from '@/features/library/subsystems/reader/domain/tab-pool';
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
+import { getCanonicalSpaceId, isProjectSpaceId } from '@/shared/lib/space-scope';
 
 export function useReaderClipboard(resetDelay = 2000) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -308,8 +309,8 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
     if (direct) {
       return { key: loadKey, blobUrl: direct.objectUrl, isLoading: false, error: null };
     }
-    if (spaceId && spaceId !== 'user') {
-      const userHit = warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, 'user'))?.objectUrl ?? null;
+    if (spaceId && isProjectSpaceId(spaceId)) {
+      const userHit = warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, getCanonicalSpaceId() || ''))?.objectUrl ?? null;
       if (userHit) {
         return { key: loadKey, blobUrl: userHit, isLoading: false, error: null };
       }
@@ -342,8 +343,8 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
     if (retryCount === 0) {
       const warmHit =
         warmObjectUrlPool.get(poolKey) ||
-        (spaceId && spaceId !== 'user'
-          ? warmObjectUrlPool.get(buildWarmObjectUrlKey(activeUrl, 'user'))
+        (spaceId && isProjectSpaceId(spaceId)
+          ? warmObjectUrlPool.get(buildWarmObjectUrlKey(activeUrl, getCanonicalSpaceId() || ''))
           : undefined);
       if (warmHit) {
         warmObjectUrlPool.put(poolKey, warmHit);
@@ -426,8 +427,8 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
   if (retryCount === 0) {
     const warmUrl =
       warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, spaceId))?.objectUrl ??
-      (spaceId && spaceId !== 'user'
-        ? warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, 'user'))?.objectUrl
+      (spaceId && isProjectSpaceId(spaceId)
+        ? warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, getCanonicalSpaceId() || ''))?.objectUrl
         : undefined);
     if (warmUrl) {
       return { blobUrl: warmUrl, isLoading: false, error: null, retry };

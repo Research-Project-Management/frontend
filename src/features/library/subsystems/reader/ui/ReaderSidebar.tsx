@@ -358,7 +358,7 @@ export function ReaderSidebar({
           ) : activeTab === "annotations" ? (
             paper ? (
               <AnnotationsPanel
-                paper={paper} spaceId={spaceId || "user"} attachmentId={attachmentId}
+                paper={paper} spaceId={spaceId || ""} attachmentId={attachmentId}
                 annotations={annotations} searchQuery={annotationsSearchQuery}
                 onSearchQueryChange={setAnnotationsSearchQuery} typeFilter={annotationsTypeFilter}
                 onTypeFilterChange={setAnnotationsTypeFilter} authorFilter={effectiveAuthorFilter}

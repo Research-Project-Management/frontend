@@ -220,7 +220,7 @@ export const ItemTable = React.memo(function ItemTable({
   ]);
 
   // Reset scroll position to top when active scope, collection, trash mode, or sort order changes
-  const scrollContextKey = `${isProjectSpace ? 'project' : 'user'}:${activeSpaceId}::${collectionId || ''}::${isTrash ? 'trash' : 'normal'}::${sortColumn}::${sortDirection}`;
+  const scrollContextKey = `${isProjectSpace ? 'project' : 'personal'}:${activeSpaceId}::${collectionId || ''}::${isTrash ? 'trash' : 'normal'}::${sortColumn}::${sortDirection}`;
   const prevScrollContextRef = useRef(scrollContextKey);
   React.useEffect(() => {
     if (prevScrollContextRef.current !== scrollContextKey) {

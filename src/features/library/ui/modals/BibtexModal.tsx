@@ -15,6 +15,7 @@ import { cn } from '@/shared/lib/utils';
 import type { ReaderDocument } from '@/features/library/subsystems/reader/types/reader.types';
 import { useReaderClipboard, useReaderFileDownload } from '@/features/library/subsystems/reader/core/use-reader';
 import { useExportItemCitationQuery } from '@/features/library/core/coordinator/citation.coordinator';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 interface PaperBibtexDialogProps {
   paper: ReaderDocument;
@@ -32,7 +33,7 @@ export function PaperBibtexDialog({
   const { download } = useReaderFileDownload();
 
   const { data: exportRes, isLoading } = useExportItemCitationQuery(
-    'user',
+    getCanonicalSpaceId() || '',
     paper?.id,
     format,
     { enabled: open && Boolean(paper?.id) },

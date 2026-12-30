@@ -660,10 +660,7 @@ const savedSearchSchema = z.object({
   isPinned: z.boolean().optional().default(false),
   cachedCount: z.number().nullable().optional().default(0),
   lastEvaluatedAt: z.string().datetime().nullable().optional(),
-  scope: z.string().optional(),
   spaceId: z.string().optional(),
-  projectId: z.string().nullable().optional(),
-  userId: z.string(),
   creator: z
     .object({
       id: z.string(),
@@ -686,8 +683,7 @@ const createSavedSearchSchema = z.object({
   sortBy: savedSearchSortBySchema.optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
   isPinned: z.boolean().optional(),
-  targetScope: z.string().optional(),
-  scope: z.string().optional(),
+  spaceId: z.string().optional(),
 });
 
 const updateSavedSearchSchema = createSavedSearchSchema.partial();

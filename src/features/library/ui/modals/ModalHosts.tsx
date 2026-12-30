@@ -40,6 +40,7 @@ import type {
   SavedSearch,
   SavedFeedSubscription,
 } from '@/features/library/types/ingestion.types';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export {
   buildPreConversionSnapshot,
@@ -72,7 +73,7 @@ export interface LibraryModalPayload {
   parentCollectionId?: string | null;
   collections?: Collection[];
   rootLabel?: string;
-  rootType?: 'user' | 'project';
+  rootType?: 'personal' | 'project';
   onSubmit?: (data: CollectionFormValues) => void | Promise<void>;
   title?: string;
   description?: string;
@@ -257,7 +258,7 @@ export function CollectionModalsHost(props: ModalHostProps) {
           (isProjectSpace ? (activeSpaceName || 'Project') : 'My Library')
         }
         rootType={
-          payload?.rootType || (isProjectSpace ? 'project' : 'user')
+          payload?.rootType || (isProjectSpace ? 'project' : 'personal')
         }
       />
     );
@@ -421,13 +422,7 @@ export function SavedSearchModalHost({
       onSubmit={async (data: CreateSavedSearchInput) => {
         if (payload?.savedSearch?.id) {
           const editing = payload.savedSearch;
-          const creatorId =
-            (editing as { createdById?: string }).createdById || editing.userId;
-          const existingSourceSpaceId = editing.projectId
-            ? editing.projectId
-            : editing.spaceId && editing.spaceId !== creatorId
-              ? editing.spaceId
-              : 'user';
+          const existingSourceSpaceId = editing.spaceId || getCanonicalSpaceId() || '';
           await updateSavedSearch({
             id: editing.id,
             sourceSpaceId: existingSourceSpaceId,
@@ -437,8 +432,7 @@ export function SavedSearchModalHost({
               conditions: data.conditions,
               sortBy: data.sortBy,
               sortOrder: data.sortOrder,
-              targetScope: data.targetScope,
-              scope: data.scope,
+              spaceId: data.spaceId || effectiveSpaceId,
               scopeOptions: data.scopeOptions,
             },
           });

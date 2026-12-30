@@ -82,7 +82,7 @@ function CollectionPickerContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreatingQuick, setIsCreatingQuick] = useState(false);
 
-  const effectiveSpaceId = spaceId || "user";
+  const effectiveSpaceId = spaceId || "";
   const internalManager = useItemCollectionsManager(
     item,
     effectiveSpaceId,
@@ -367,7 +367,7 @@ interface CollectionsSectionProps {
 
 export default function CollectionsSection(props: CollectionsSectionProps) {
   const { item, spaceId, hideHeader = false, canEdit = true, onUpdateItem } = props;
-  const effectiveSpaceId = spaceId || "user";
+  const effectiveSpaceId = spaceId || "";
   const manager = useItemCollectionsManager(
     item,
     effectiveSpaceId,

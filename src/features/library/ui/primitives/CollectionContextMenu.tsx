@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import {
   type TreeNode,
   getCollectionAncestorPath,
@@ -381,7 +382,7 @@ export function CollectionContextMenu({
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
   const nodeSpaceId: string =
-    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
+    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : getCanonicalSpaceId() || '');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
 
   const validMoveTargets = useMemo(() => {
@@ -452,7 +453,7 @@ export function CollectionRightClickMenu({
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
   const nodeSpaceId: string =
-    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
+    node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : getCanonicalSpaceId() || '');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
 
   const validMoveTargets = useMemo(() => {

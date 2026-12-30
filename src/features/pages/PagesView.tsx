@@ -483,7 +483,7 @@ function PagesViewContent({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                   selectedCategories={selectedTemplateCategories}
                 />
               </WorkspaceViewTransition>
-            ) : isLoading ? (
+            ) : !mounted || isLoading ? (
               <WorkspaceRowListSkeleton variant="pages" rows={8} />
             ) : isError && !(isRateLimited && hasCachedPages) ? (
               <ErrorState

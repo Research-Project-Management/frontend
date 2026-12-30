@@ -34,6 +34,7 @@ import { useProcessModalStore } from '@/features/library/subsystems/ingestion/co
 import { createProvisionalUploadItem } from '@/features/library/core/view-models/library.view-model';
 import { useQuickCopyCoordinator } from '@/features/library/core/coordinator/citation.coordinator';
 import { useLibraryNavigation } from '@/features/library/core/coordinator/navigation.coordinator';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 import {
   type Item,
   type DuplicateGroup,
@@ -372,7 +373,7 @@ export function LibraryContent({
 
   // If a project library query returns 403 Forbidden, self-heal back to personal library
   React.useEffect(() => {
-    if (isError && isAccessDenied && spaceId && spaceId !== 'user') {
+    if (isError && isAccessDenied && spaceId && isProjectSpaceId(spaceId)) {
       toast.error('Project library access denied. Reverting to Personal Library.', {
         id: 'library-access-denied-fallback',
       });

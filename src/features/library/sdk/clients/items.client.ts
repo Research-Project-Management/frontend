@@ -72,7 +72,7 @@ export const RelationsService = {
 export type { ItemTypesResponse, ReaderBootstrapResponse };
 
 interface LibraryBootstrapResponse {
-  scope: 'personal' | 'project';
+  spaceType: 'personal' | 'project';
   spaceId: string;
   counts?: {
     total: number;
@@ -94,7 +94,7 @@ interface LibraryBootstrapResponse {
   degradedBranches?: string[];
   syncVersion?: {
     version: string;
-    scope: 'personal' | 'project';
+    spaceType: 'personal' | 'project';
     spaceId: string;
   };
   itemTypes?: Record<string, unknown>;

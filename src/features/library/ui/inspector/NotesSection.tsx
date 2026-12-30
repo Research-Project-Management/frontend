@@ -76,7 +76,7 @@ const NOTE_DRAFTS_BY_PAPER = new Map<
 export default function NotesSection(props: NotesSectionProps) {
   const { item } = props;
   if (!item) return null;
-  const activeSpaceId = props.spaceId || "user";
+  const activeSpaceId = props.spaceId || "";
   return <NotesSectionContent key={`${activeSpaceId}:${item.id}`} {...props} item={item} />;
 }
 
@@ -94,7 +94,7 @@ function NotesSectionContent({
   onRegisterExtract,
 }: NotesSectionProps & { item: Item }) {
   const paperId = paper.id;
-  const activeSpaceId = spaceId || "user";
+  const activeSpaceId = spaceId || "";
   const draftKey = `${activeSpaceId}:${paperId}`;
   const initialDraft = NOTE_DRAFTS_BY_PAPER.get(draftKey);
 

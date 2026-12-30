@@ -41,7 +41,7 @@ export function InfoSection({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const currentItemType = normalizeCanonicalItemType(item?.itemType);
-  const spaceId = propSpaceId || "user";
+  const spaceId = propSpaceId || "";
 
   const { types: registryItemTypes } = useItemTypes(spaceId || undefined);
 

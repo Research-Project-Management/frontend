@@ -14,6 +14,7 @@ import {
   subscribeMediaQuery,
   useIsTablet,
 } from '@/shared/hooks/use-media-query';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 import type { PagesFilterTab } from '../components/layout/PagesSidebar';
@@ -58,7 +59,7 @@ export function usePagesSpace(
   }, [options?.onOpenCreate]);
 
   const routeOrPropSpaceId = propSpaceId || params?.spaceId || '';
-  const isProjectMode = Boolean(routeOrPropSpaceId);
+  const isProjectMode = Boolean(routeOrPropSpaceId) && isProjectSpaceId(routeOrPropSpaceId);
 
   const rawView = searchParams.get('view');
   const parsedFilter: PagesFilterTab = isPagesFilterTab(rawView) ? rawView : 'all';
@@ -90,10 +91,15 @@ export function usePagesSpace(
   );
 
   const spaceId = useMemo(() => {
-    if (propSpaceId) return propSpaceId;
-    if (params?.spaceId) return params.spaceId;
+    if (propSpaceId && isProjectSpaceId(propSpaceId)) return propSpaceId;
+    if (params?.spaceId && isProjectSpaceId(params.spaceId)) return params.spaceId;
     return '';
   }, [propSpaceId, params?.spaceId]);
+
+  useEffect(() => {
+    if (!params?.spaceId || isProjectMode) return;
+    router.replace('/writing', { scroll: false });
+  }, [isProjectMode, params?.spaceId, router]);
 
   useEffect(() => {
     return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {

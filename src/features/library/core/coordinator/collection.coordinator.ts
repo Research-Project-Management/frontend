@@ -22,6 +22,7 @@ import { triggerBrowserTextDownload } from '@/features/library/core/coordinator/
 import { canMoveCollection, getDescendantCollectionIds } from '@/features/library/domain/collection-tree';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
+import { isProjectSpaceId } from '@/shared/lib/space-scope';
 import type {
   Collection,
   CollectionInput,
@@ -34,7 +35,7 @@ interface UseCollectionCoordinatorParams {
   effectiveSpaceId: string;
   collections: Collection[];
   allCollectionsByScope?: {
-    user: Collection[];
+    personal: Collection[];
     project: Collection[];
     spaceId?: string;
   };
@@ -76,8 +77,8 @@ export function useCollectionCoordinator({
   const findCollectionAndScope = useCallback(
     (collectionId: string): { collection?: Collection; spaceId: string } => {
       if (allCollectionsByScope) {
-        const inUser = allCollectionsByScope.user.find((c) => c.id === collectionId);
-        if (inUser) return { collection: inUser, spaceId: effectiveSpaceId };
+        const inPersonal = allCollectionsByScope.personal.find((c) => c.id === collectionId);
+        if (inPersonal) return { collection: inPersonal, spaceId: effectiveSpaceId };
         const inProj = allCollectionsByScope.project.find((c) => c.id === collectionId);
         if (inProj) {
           return {
@@ -102,23 +103,23 @@ export function useCollectionCoordinator({
   const openCreateModalForScope = useCallback(
     (targetSpaceId: string, defaultParentId: string | null) => {
       const scopedCollections =
-        targetSpaceId === 'user'
-          ? (allCollectionsByScope?.user ?? collections)
-          : targetSpaceId && targetSpaceId !== 'user'
+        !isProjectSpaceId(targetSpaceId)
+          ? (allCollectionsByScope?.personal ?? collections)
+          : targetSpaceId
             ? (allCollectionsByScope?.project ?? collections)
             : collections;
       const rootLabel =
-        targetSpaceId === 'user'
+        !isProjectSpaceId(targetSpaceId)
           ? 'My Library'
           : isInProjectContext
             ? (activeSpace.spaceName || 'Project')
             : 'My Library';
-      const rootType: 'user' | 'project' =
-        targetSpaceId === 'user'
-          ? 'user'
+      const rootType: 'personal' | 'project' =
+        !isProjectSpaceId(targetSpaceId)
+          ? 'personal'
           : isInProjectContext
             ? 'project'
-            : 'user';
+            : 'personal';
 
       openModal('CREATE_COLLECTION', {
         parentId: defaultParentId,
@@ -219,8 +220,8 @@ export function useCollectionCoordinator({
             spaceId: targetScope,
           });
           const scopedCols =
-            targetScope === 'user'
-              ? (allCollectionsByScope?.user ?? collections)
+            !isProjectSpaceId(targetScope)
+              ? (allCollectionsByScope?.personal ?? collections)
               : (allCollectionsByScope?.project ?? collections);
           const removedIds = withItems
             ? new Set(getDescendantCollectionIds(scopedCols, collectionId))
@@ -267,7 +268,7 @@ export function useCollectionCoordinator({
   const handleMove = useCallback(
     (collectionId: string, newParentId: string | null) => {
       const allCols = allCollectionsByScope
-        ? [...allCollectionsByScope.user, ...allCollectionsByScope.project]
+        ? [...allCollectionsByScope.personal, ...allCollectionsByScope.project]
         : collections;
       const targetList = allCols.length > 0 ? allCols : collections;
       if (!canMoveCollection(targetList, collectionId, newParentId)) {

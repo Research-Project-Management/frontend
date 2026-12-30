@@ -29,6 +29,7 @@ import {
   type IndexedPersonalItemMeta,
 } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalListPane';
 import { ImportPersonalSidebar } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalSidebar';
+import { getCanonicalSpaceId, isProjectSpaceId } from '@/shared/lib/space-scope';
 
 interface ImportPersonalModalProps {
   open: boolean;
@@ -102,8 +103,9 @@ export default function ImportPersonalModal({
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const { collections: personalCollections } = useCollections('user');
-  const { data: userLibraryCounts } = useLibraryCountsQuery('user');
+  const personalSpaceId = getCanonicalSpaceId() || '';
+  const { collections: personalCollections } = useCollections(personalSpaceId);
+  const { data: userLibraryCounts } = useLibraryCountsQuery(personalSpaceId);
 
   const activeView = selectedScope === 'unfiled' ? 'unfiled' : 'all';
   const activeCollectionId =
@@ -114,12 +116,12 @@ export default function ImportPersonalModal({
   const isAwaitingInitialDebounce = Boolean(trimmedSearch) && !debouncedSearch.trim();
   const effectiveSearch = trimmedSearch ? debouncedSearch.trim() || undefined : undefined;
 
-  const { data, isLoading, isFetching } = useViewItems('user', activeView, {
+  const { data, isLoading, isFetching } = useViewItems(personalSpaceId, activeView, {
     enabled: open && !isAwaitingInitialDebounce,
     limit: pageLimit,
     search: effectiveSearch,
     collectionId: activeCollectionId,
-    checkInProjectId: spaceId !== 'user' ? spaceId : undefined,
+    checkInProjectId: isProjectSpaceId(spaceId) ? spaceId : undefined,
   });
 
   const rawItems: Item[] = useMemo(() => data?.items ?? [], [data?.items]);

@@ -366,7 +366,7 @@ export function TopbarNewItemDropdown({
                 key={format}
                 onClick={() =>
                   void executeExportScopeFormat(
-                    spaceId || "user",
+                    spaceId || "",
                     format,
                     activeCollectionId,
                   )

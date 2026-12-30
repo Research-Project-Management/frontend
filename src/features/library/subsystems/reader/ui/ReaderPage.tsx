@@ -350,7 +350,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     [handleAnnotate, isToolLocked, activeTool, setActiveTool],
   );
 
-  const { exportAnnotatedPdf } = useExportAnnotatedPdf(spaceId || "user");
+  const { exportAnnotatedPdf } = useExportAnnotatedPdf(spaceId || "");
 
   const handleExportAnnotatedPdf = useCallback(async () => {
     const currentPaperId = paper?.id || activeTabId;

@@ -13,10 +13,12 @@ import Footer from '../components/footer';
 import { HeroCta } from '../components/hero-cta';
 import { SectionCta } from '../components/section-cta';
 import { MotionReveal } from '../components/motion-reveal';
+import { AuthenticatedHomeRedirect } from '../components/authenticated-home-redirect';
 
 export default function LandingPage() {
   return (
     <div className="min-h-dvh flex flex-col bg-background text-foreground transition-colors duration-150">
+      <AuthenticatedHomeRedirect />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-foreground focus:border focus:border-border focus:shadow-overlay"

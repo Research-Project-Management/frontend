@@ -261,7 +261,7 @@ export function CreateSavedSearchModal({
   onOpenChange,
   onSubmit,
   savedSearch,
-  spaceId = "user",
+  spaceId = "",
   isPending = false,
 }: CreateSavedSearchModalProps) {
   const builder = useSavedSearchBuilder({

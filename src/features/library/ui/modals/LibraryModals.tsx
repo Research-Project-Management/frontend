@@ -46,6 +46,7 @@ import type { AddFeedFormValues } from '@/features/library/types/core.types';
 import { parseBatchIdentifiersInput } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
 import { ALL_ITEM_TYPES_FLAT } from '@/features/library/core/view-models/library.view-model';
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 import {
   type LibraryModalPayload,
   type ModalHostProps,
@@ -513,7 +514,7 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
   const closeModal = useLibraryUIStore((s) => s.closeModal);
   const { isProject, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const effectiveSpaceId =
-    spaceId || (isProject ? activeSpaceId : 'user');
+    spaceId || (isProject ? activeSpaceId : getCanonicalSpaceId() || '');
 
   // Standalone Process / Metadata Retrieval Modal State & Handlers
   const processModalState = useProcessModalStore((s) => s.state);

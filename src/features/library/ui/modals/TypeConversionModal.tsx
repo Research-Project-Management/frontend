@@ -19,6 +19,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
 import type { Item } from "@/features/library/types/core.types";
+import { getCanonicalSpaceId } from "@/shared/lib/space-scope";
 import {
   ALL_ITEM_TYPES_FLAT,
   FIELD_LABELS,
@@ -90,7 +91,7 @@ export function TypeConversionModal({
   const sourceType = currentItem?.itemType || "journalArticle";
   const currentType = sourceType;
   const isOpen = open;
-  const spaceId = propSpaceId || "user";
+  const spaceId = propSpaceId || getCanonicalSpaceId() || "";
 
   // ── State & Preview Query ──────────────────────────────────────────────────
   const [retainUnmapped, setRetainUnmapped] = useState(true);
@@ -175,7 +176,7 @@ export function TypeConversionModal({
       }
     } catch (err: unknown) {
       // Invalidate item query cache immediately on error so UI synchronizes latest version
-      const targetScope = spaceId || "user";
+      const targetScope = spaceId || getCanonicalSpaceId() || "";
       void invalidateItemById(itemId, targetScope);
 
       const errMsg = getErrorMessage(err, "");

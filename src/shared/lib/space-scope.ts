@@ -100,7 +100,8 @@ export function getCanonicalActiveSpaceId(): string | null {
  */
 export function resolveCanonicalSpaceId(spaceId?: string | null): string {
   const resolved = typeof spaceId === 'string' ? spaceId.trim() : '';
-  return resolved || getCanonicalSpaceId() || '';
+  const isPersonalAlias = resolved === '' || resolved.toLowerCase() === 'user' || resolved.toLowerCase() === 'personal';
+  return (isPersonalAlias ? getCanonicalSpaceId() : resolved) || '';
 }
 
 /**

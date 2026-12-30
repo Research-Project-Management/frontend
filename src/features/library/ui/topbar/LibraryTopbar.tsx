@@ -325,7 +325,7 @@ export function LibraryTopbar({
   const activeCollectionId = params?.collectionId;
 
   const effectiveSpaceId = propSpaceId || activeSpaceId;
-  const isServerProject = Boolean(propSpaceId && propSpaceId !== "user");
+  const isServerProject = Boolean(propSpaceId && propSpaceId.length > 0);
   const effectiveIsProject = isMounted ? isProject : isServerProject;
   const serverFallbackTitle = isServerProject ? (title || "Project Library") : "My Library";
   const hydratedTitle = title || (isProject ? (spaceName || "Project Library") : "My Library");

@@ -24,7 +24,7 @@ interface CreateCollectionModalProps {
   collections?: Collection[];
   defaultParentId?: string | null;
   rootLabel?: string;
-  rootType?: "user" | "project";
+  rootType?: "personal" | "project";
   mode?: "create" | "rename";
   editingCollectionId?: string;
   initialName?: string;
@@ -40,7 +40,7 @@ export default function CreateCollectionModal({
   collections = [],
   defaultParentId = null,
   rootLabel = "My Library",
-  rootType = "user",
+  rootType = "personal",
   mode = "create",
   editingCollectionId,
   initialName = "",

@@ -21,6 +21,8 @@ import {
   syncShallowFileUrlParam,
 } from '@/features/editor/core';
 import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
+import { useAuth } from '@/features/auth';
+import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
 import { resolveAnchoredBootstrapFileId } from './bootstrap.queries';
 import { extractProjectId, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
@@ -107,15 +109,17 @@ export function useActiveDocument() {
   const hasBootstrapClient =
     typeof pagesService.bootstrap?.getEditorBootstrap === 'function';
 
+  const { user } = useAuth();
+  const resolvedSpaceId = projectId || user?.id || getCanonicalPersonalSpaceId() || undefined;
   const bootstrapFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   const bootstrapQuery = useQuery({
     ...editorBootstrapQuery(queryClient, bootstrapTargetId, {
       fileId: bootstrapFileId,
       isProjectRoute: isProjectOnlyRoute,
-      spaceId: projectId,
+      spaceId: resolvedSpaceId,
     }),
-    enabled: Boolean(bootstrapTargetId) && hasBootstrapClient,
+    enabled: Boolean(bootstrapTargetId) && hasBootstrapClient && Boolean(resolvedSpaceId),
   });
   const bootstrapData = bootstrapQuery.data ?? null;
   const bootstrapPending = Boolean(

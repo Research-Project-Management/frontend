@@ -10,6 +10,7 @@ import { memoryGovernor } from '@/shared/lib/memory-governor';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { setCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { getCachedUser, getUser, logoutUser, setCachedUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import type { AuthState, AuthUser } from '../types/auth.types';
@@ -188,6 +189,14 @@ export const useAuth = (): UseAuthReturn => {
       error: error instanceof Error ? error.message : null,
     };
   }
+
+  const resolvedUserId = state.user?.id ?? null;
+  useEffect(() => {
+    setCanonicalPersonalSpaceId(resolvedUserId);
+    if (resolvedUserId) {
+      useSpaceStore.getState().syncOwnerUser(resolvedUserId);
+    }
+  }, [resolvedUserId]);
 
   return {
     state,

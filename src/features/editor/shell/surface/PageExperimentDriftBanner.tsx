@@ -4,7 +4,9 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/features/auth';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
+import { getCanonicalPersonalSpaceId, isPersonalSpaceId } from '@/shared/lib/space-scope';
 import { compareClient } from '@/features/experiments/subsystems/comparison/sdk/compare.client';
 import type { PageSyncItem } from '@/features/experiments/subsystems/comparison/types/compare.types';
 import { Button } from '@/shared/components/ui/button';
@@ -53,15 +55,16 @@ export function PageExperimentDriftBanner({
   const isTexOrSyncedFile =
     filePath.endsWith('.tex') || filePath.endsWith('.svg');
 
+  const { user } = useAuth();
   const editorScope = useEditorScope({
     pageId: rootPageId || undefined,
     projectId: projectId || undefined,
   });
   const effectiveRootPageId = rootPageId || editorScope.rootPageId;
   const targetSpaceId =
-    editorScope.spaceKind === 'project' && editorScope.spaceId
+    editorScope.spaceKind === 'project' && editorScope.spaceId && !isPersonalSpaceId(editorScope.spaceId)
       ? editorScope.spaceId
-      : 'personal';
+      : user?.id || getCanonicalPersonalSpaceId() || '';
 
   const syncsQuery = useQuery({
     queryKey: ['editor-exp-page-syncs', targetSpaceId, effectiveRootPageId],
@@ -69,7 +72,7 @@ export function PageExperimentDriftBanner({
       compareClient.listPageSyncs(targetSpaceId, {
         pageId: effectiveRootPageId,
       }),
-    enabled: Boolean(effectiveRootPageId) && isTexOrSyncedFile,
+    enabled: Boolean(targetSpaceId && !isPersonalSpaceId(targetSpaceId) && effectiveRootPageId) && isTexOrSyncedFile,
     staleTime: 30_000,
   });
 

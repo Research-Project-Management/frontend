@@ -129,18 +129,21 @@ function resolveStructureRoute(
 
   if (explicitPage && argId && argId !== explicitPage) {
     return {
+      spaceId: resolveSdkSpaceId(argId),
       pageId: explicitPage,
     };
   }
 
   if (storeSpaceId && storeSpaceId !== argId) {
     return {
+      spaceId: resolveSdkSpaceId(storeSpaceId),
       pageId: explicitPage || argId || storePageId || undefined,
     };
   }
 
   if (storeSpaceId && storeSpaceId === argId) {
     return {
+      spaceId: resolveSdkSpaceId(storeSpaceId),
       pageId:
         explicitPage ||
         (storePageId && storePageId !== storeSpaceId ? storePageId : undefined),
@@ -148,6 +151,7 @@ function resolveStructureRoute(
   }
 
   return {
+    spaceId: resolveSdkSpaceId(undefined),
     pageId: explicitPage || argId || undefined,
   };
 }
@@ -155,9 +159,9 @@ function resolveStructureRoute(
 export const structure = {
   getSymbols: async (pageId: string): Promise<ProjectSymbolsResponseDto | null> => {
     if (!pageId) return null;
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
-      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/symbols', { spaceId: resolveSdkSpaceId(pageId) } as never, { params: { pageId: resolvedPageId }, silent: true }) as ProjectSymbolsResponseDto;
+      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/symbols', { spaceId } as never, { params: { pageId: resolvedPageId }, silent: true }) as ProjectSymbolsResponseDto;
     } catch {
       return null;
     }
@@ -194,17 +198,17 @@ export const structure = {
 
   getNodeById: async (pageId: string, nodeId: string): Promise<StructureNodeDto | null> => {
     if (!pageId || !nodeId) return null;
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
-      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}', { spaceId: resolveSdkSpaceId(pageId), nodeId } as never, { params: { pageId: resolvedPageId }, silent: true }) as StructureNodeDto;
+      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}', { spaceId, nodeId } as never, { params: { pageId: resolvedPageId }, silent: true }) as StructureNodeDto;
     } catch {
       return null;
     }
   },
 
   createNode: async (pageId: string, dto: Partial<StructureNodeDto> & { name: string; content?: string }) => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId: resolveSdkSpaceId(pageId) } as never, {
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId } as never, {
       ...dto,
       ...(resolvedPageId ? { pageId: resolvedPageId } : {}),
       type: typeof dto?.type === 'string' ? dto.type.toUpperCase() : (dto?.type || 'DOC'),
@@ -216,36 +220,36 @@ export const structure = {
     nodeId: string,
     dto: { parentId?: string | null; destParentId?: string | null; destPath?: string; sortOrder?: number; [key: string]: unknown },
   ) => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    const { spaceId } = resolveStructureRoute(pageId);
     const payload = {
       ...dto,
       ...(dto.destParentId === undefined && dto.parentId !== undefined
         ? { destParentId: dto.parentId }
         : {}),
     };
-    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/move', { spaceId: resolveSdkSpaceId(pageId), nodeId } as never, payload as never);
+    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/move', { spaceId, nodeId } as never, payload as never);
   },
 
   renameNode: async (pageId: string, nodeId: string, dto: { name: string; [key: string]: unknown }) => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
-    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/rename', { spaceId: resolveSdkSpaceId(pageId), nodeId } as never, dto as never);
+    const { spaceId } = resolveStructureRoute(pageId);
+    return await contractPatchPath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}/rename', { spaceId, nodeId } as never, dto as never);
   },
 
   deleteNode: async (pageId: string, nodeId: string) => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
-    return await contractDeletePath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}', { spaceId: resolveSdkSpaceId(pageId), nodeId } as never, undefined, { params: { pageId: resolvedPageId } });
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await contractDeletePath('/api/v1/spaces/{spaceId}/pages/structure/nodes/{nodeId}', { spaceId, nodeId } as never, undefined, { params: { pageId: resolvedPageId } });
   },
 
   setRootDoc: async (pageId: string, nodeId: string): Promise<StructureNodeDto> => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/root-doc/{nodeId}', { spaceId: resolveSdkSpaceId(pageId), nodeId } as never, undefined, { params: { pageId: resolvedPageId } }) as StructureNodeDto;
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/root-doc/{nodeId}', { spaceId, nodeId } as never, undefined, { params: { pageId: resolvedPageId } }) as StructureNodeDto;
   },
 
   getProjectFiles: async (pageId: string, parentId?: string | null): Promise<EditorFileNode[]> => {
     if (!pageId) return [];
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
-      const nodes = await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId: resolveSdkSpaceId(pageId) } as never, { params: { parentId: parentId ?? undefined, pageId: resolvedPageId }, silent: true }) as StructureNodeDto[];
+      const nodes = await contractGetPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId } as never, { params: { parentId: parentId ?? undefined, pageId: resolvedPageId }, silent: true }) as StructureNodeDto[];
       if (Array.isArray(nodes)) {
         return mapStructureNodesToFileNodes(nodes, pageId);
       }
@@ -260,8 +264,8 @@ export const structure = {
   },
 
   createFolder: async (pageId: string, name: string, parentId?: string | null) => {
-    const { pageId: resolvedPageId } = resolveStructureRoute(pageId);
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId: resolveSdkSpaceId(pageId) } as never, {
+    const { spaceId, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/structure/nodes', { spaceId } as never, {
       name,
       type: 'FOLDER',
       parentId: parentId ?? null,

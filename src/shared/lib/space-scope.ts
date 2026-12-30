@@ -35,11 +35,20 @@ function parsePersistedSpace(
   }
 }
 
+let hydratedPersonalSpaceId: string | null = null;
+
+export function setCanonicalPersonalSpaceId(userId: string | null | undefined): void {
+  const trimmed = typeof userId === 'string' ? userId.trim() : '';
+  hydratedPersonalSpaceId = trimmed || null;
+}
+
 /**
  * Resolves the canonical personal space ID (= authenticated userId)
  * without depending on feature-level stores.
  */
 export function getCanonicalPersonalSpaceId(): string | null {
+  if (hydratedPersonalSpaceId) return hydratedPersonalSpaceId;
+
   const tokenSub = getTokenSubject(getAuthToken());
   if (tokenSub) return tokenSub;
 

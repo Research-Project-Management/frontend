@@ -10,6 +10,8 @@
 import dynamic from 'next/dynamic';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
+import { useAuth } from '@/features/auth';
+import { getCanonicalPersonalSpaceId } from '@/shared/lib/space-scope';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { editorBootstrapQuery } from '@/features/editor/core/queries/document.queries';
 import { resolveAnchoredBootstrapFileId } from '@/features/editor/core/queries/bootstrap.queries';
@@ -105,19 +107,21 @@ export default function ClientEditor() {
     };
   }, [bootstrapTargetId]);
 
+  const { user } = useAuth();
+  const resolvedSpaceId = projectId || user?.id || getCanonicalPersonalSpaceId() || undefined;
   const anchoredFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   useEffect(() => {
-    if (bootstrapTargetId && readyTargetId === bootstrapTargetId) {
+    if (bootstrapTargetId && readyTargetId === bootstrapTargetId && resolvedSpaceId) {
       void queryClient.prefetchQuery(
         editorBootstrapQuery(queryClient, bootstrapTargetId, {
           fileId: anchoredFileId,
           isProjectRoute,
-          spaceId: projectId,
+          spaceId: resolvedSpaceId,
         }),
       );
     }
-  }, [queryClient, bootstrapTargetId, readyTargetId, isProjectRoute, anchoredFileId]);
+  }, [queryClient, bootstrapTargetId, readyTargetId, isProjectRoute, anchoredFileId, resolvedSpaceId]);
 
   useEffect(() => {
     const unsubBeforeUnload = sessionCoordinator.initBeforeUnloadProtection();

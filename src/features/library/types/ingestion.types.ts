@@ -22,7 +22,6 @@ export interface IngestionProgressItem {
 export interface IngestionProgressResponse {
   runId: string;
   spaceId?: string;
-  projectId?: string;
   userId?: string;
   status: string;
   total: number;
@@ -387,7 +386,6 @@ const IngestionRunSnapshotDataSchema = z
     id: z.string().nullable().optional(),
     runId: z.string().nullable().optional(),
     spaceId: z.string().nullable().optional(),
-    projectId: z.string().nullable().optional(),
     userId: z.string().nullable().optional(),
     sourceType: z.string().nullable().optional().default('unknown'),
     status: z.string(),

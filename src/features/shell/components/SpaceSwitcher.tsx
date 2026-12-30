@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import {
   ChevronDown,
   PlusCircle,
@@ -102,7 +103,6 @@ function SpaceSquareIcon({
 }
 
 export default function SpaceSwitcher({ compact = false }: { compact?: boolean } = {}) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryProjectId = searchParams.get('project');
@@ -232,31 +232,6 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
   const isPersonal = displayActiveSpace.type === 'personal';
   const activeSpaceId = displayActiveSpace.type === 'project' ? displayActiveSpace.spaceId : null;
 
-  const handleSelectPersonal = () => {
-    setOpen(false);
-    setPersonalSpace();
-    const search = typeof window !== 'undefined' ? window.location.search : undefined;
-    const nextPath = resolvePersonalSwitchPath(pathname, search);
-    if (nextPath) router.push(nextPath);
-  };
-
-  const handleSelectProject = (proj: {
-    id: string;
-    spaceId: string;
-    name: string;
-    avatar?: string | null;
-  }) => {
-    setOpen(false);
-    setProjectSpace({
-      spaceId: proj.spaceId,
-      name: proj.name,
-      avatar: proj.avatar,
-    });
-    const search = typeof window !== 'undefined' ? window.location.search : undefined;
-    const nextPath = resolveProjectSwitchPath(pathname, proj.id, params?.spaceId, search);
-    if (nextPath) router.push(nextPath);
-  };
-
   const activeTitle =
     displayActiveSpace.type === 'personal'
       ? 'Personal'
@@ -342,11 +317,20 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
         >
           {/* ── 1. Personal Space (always pinned at top) ── */}
           <div className="p-1.5 pb-0.5">
-            <Button variant="ghost"
-              type="button"
-              onClick={handleSelectPersonal}
+            <Link
+              href={
+                resolvePersonalSwitchPath(
+                  pathname,
+                  searchParams.toString() ? `?${searchParams.toString()}` : undefined,
+                ) || '/home'
+              }
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                setOpen(false);
+                setPersonalSpace();
+              }}
               className={cn(
-                'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5',
+                'text-[length:inherit] font-normal whitespace-normal text-inherit',
                 'flex h-11 w-full items-center gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
                 isPersonal ? 'bg-muted/70' : 'hover:bg-muted/60',
               )}
@@ -366,7 +350,7 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
                   {user?.email || 'Personal space'}
                 </span>
               </div>
-            </Button>
+            </Link>
           </div>
 
           {/* ── 2. Project Spaces List ── */}
@@ -377,20 +361,28 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
               {activeProjects.map((proj) => {
                 const memberCount = getProjectMemberCount(proj);
                 const isSelectedProject = !isPersonal && proj.spaceId === activeSpaceId;
+                const projectHref =
+                  resolveProjectSwitchPath(
+                    pathname,
+                    proj.id,
+                    params?.spaceId,
+                    searchParams.toString() ? `?${searchParams.toString()}` : undefined,
+                  ) || `/spaces/${proj.spaceId || proj.id}`;
                 return (
-                  <Button variant="ghost"
+                  <Link
                     key={proj.id}
-                    type="button"
-                    onClick={() =>
-                      handleSelectProject({
-                        id: proj.id,
+                    href={projectHref}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      setOpen(false);
+                      setProjectSpace({
                         spaceId: proj.spaceId,
                         name: proj.name,
                         avatar: proj.avatar,
-                      })
-                    }
+                      });
+                    }}
                     className={cn(
-                      'text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2.5',
+                      'text-[length:inherit] font-normal whitespace-normal text-inherit',
                       'flex h-11 w-full items-center gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none transition-colors cursor-pointer text-left outline-none',
                       isSelectedProject ? 'bg-muted/70' : 'hover:bg-muted/60',
                     )}
@@ -409,7 +401,7 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
                         {memberCount} member{memberCount > 1 ? 's' : ''}
                       </span>
                     </div>
-                  </Button>
+                  </Link>
                 );
               })}
               </div>
@@ -447,17 +439,14 @@ export default function SpaceSwitcher({ compact = false }: { compact?: boolean }
               )}
             </Button>
 
-            <Button variant="ghost"
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                router.push(activeSpaceId ? `/spaces/${activeSpaceId}/settings` : '/settings');
-              }}
-              className="whitespace-normal has-[>svg]:px-2.5 flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left outline-none"
+            <Link
+              href={activeSpaceId ? `/spaces/${activeSpaceId}/settings` : '/settings'}
+              onClick={() => setOpen(false)}
+              className="whitespace-normal flex h-8.5 w-full items-center justify-start gap-2.5 px-2.5 py-0 rounded-md border-0 shadow-none text-13 font-normal text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left outline-none"
             >
               <Settings className="size-4 text-muted-foreground shrink-0" />
               <span>{isPersonal ? 'Settings' : 'Project settings'}</span>
-            </Button>
+            </Link>
 
             <Button variant="ghost"
               type="button"

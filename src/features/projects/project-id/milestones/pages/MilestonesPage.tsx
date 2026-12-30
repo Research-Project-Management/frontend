@@ -16,6 +16,7 @@ import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { cn } from '@/shared/lib/utils';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import {
   useCreateMilestone,
   useDeleteMilestone,
@@ -46,7 +47,7 @@ export interface MilestonesPageProps {
 
 export function MilestonesPage({ spaceId: propSpaceId }: MilestonesPageProps = {}) {
   const params = useParams<{ spaceId?: string }>();
-  const projectId = propSpaceId || params?.spaceId || '';
+  const projectId = resolveCanonicalSpaceId(propSpaceId || params?.spaceId);
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [searchOpen, setSearchOpen] = useState(false);

@@ -94,7 +94,7 @@ export function HistoryPage({
             data.workspace.spaceType === 'project'
               ? data.workspace.spaceId
               : scopeSpaceId,
-          projectName: data.workspace.projectName ?? null,
+          projectName: data.workspace.spaceName ?? null,
           workspaceTitle: data.workspace.title,
           permissions: data.workspace.permissions,
           githubLink: data.workspace.githubLink ?? null,

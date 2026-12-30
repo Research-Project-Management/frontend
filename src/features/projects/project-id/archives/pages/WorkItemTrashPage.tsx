@@ -1,11 +1,9 @@
 'use client';
 
-import { RotateCcw, Search, Trash2 } from 'lucide-react';
+import { RotateCcw, Trash2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { ProjectArchiveService } from '../services/archive.service';
@@ -15,10 +13,9 @@ export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}
   const { spaceId: routeSpaceId = '' } = useParams<{ spaceId: string }>();
   const resolvedSpaceId = spaceId || routeSpaceId || getCanonicalSpaceId() || '';
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
   const query = useQuery({
-    queryKey: ['work-item-trash', resolvedSpaceId, search],
-    queryFn: () => ProjectArchiveService.getTrash(resolvedSpaceId, search),
+    queryKey: ['work-item-trash', resolvedSpaceId],
+    queryFn: () => ProjectArchiveService.getTrash(resolvedSpaceId, ''),
     enabled: Boolean(resolvedSpaceId),
   });
   const restore = useMutation({
@@ -37,12 +34,18 @@ export default function WorkItemTrashPage({ spaceId }: { spaceId?: string } = {}
       <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
         <div className="flex items-center gap-2 text-13 font-semibold">
           <Trash2 className="size-4" />
-          Work item trash
+          Trash
         </div>
-        <div className="relative w-56">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search work items" className="h-8 pl-8 text-12" />
-        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={workItems.length === 0}
+          onClick={() => toast.info('Empty trash is not available yet')}
+          className="h-8 px-3 rounded-md font-medium text-13"
+        >
+          Empty Trash
+        </Button>
       </header>
       <div className="flex-1 overflow-y-auto p-4">
         {workItems.length === 0 ? (

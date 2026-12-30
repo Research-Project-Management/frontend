@@ -570,6 +570,8 @@ export function useViewerSearch({
     return pages;
   }, [searchMatches]);
 
+  const isSearchPending = Boolean(hasActiveSearchQuery && searchMatches.length === 0 && !extractedPageList && domFallbackPages.length === 0 && !indexedSections);
+
   return {
     searchQuery,
     setSearchQuery,
@@ -580,6 +582,7 @@ export function useViewerSearch({
     currentMatchIdx,
     searchMatches,
     pagesWithMatches,
+    isSearchPending,
     searchInputRef,
     handleNextMatch,
     handlePrevMatch,

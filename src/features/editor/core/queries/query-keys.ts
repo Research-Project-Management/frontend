@@ -5,15 +5,29 @@
  */
 
 import type { QueryClient } from '@tanstack/react-query';
+import { usePageStore } from '@/features/editor/core/store/editor.store';
+
+function resolveQueryScope(spaceId?: string | null): string {
+  const explicit = spaceId?.trim();
+  if (explicit) return explicit;
+  return usePageStore.getState().spaceId.trim() || 'unscoped';
+}
 
 export const pageKeys = {
   all: ['pages'] as const,
-  bootstrap: (targetId: string, fileId?: string | null, isProjectRoute?: boolean) =>
+  bootstrap: (
+    targetId: string,
+    fileId?: string | null,
+    isProjectRoute?: boolean,
+    spaceId?: string | null,
+  ) =>
     isProjectRoute
-      ? (['pages', 'bootstrap', 'project', targetId, fileId || 'root'] as const)
-      : (['pages', 'bootstrap', targetId, fileId || 'root'] as const),
-  detail: (pageId: string) => ['pages', 'detail', pageId] as const,
-  files: (pageId: string) => ['pages', 'detail', pageId, 'files'] as const,
+      ? (['pages', 'bootstrap', 'project', resolveQueryScope(spaceId), targetId, fileId || 'root'] as const)
+      : (['pages', 'bootstrap', resolveQueryScope(spaceId), targetId, fileId || 'root'] as const),
+  detail: (pageId: string, spaceId?: string | null) =>
+    ['pages', 'detail', resolveQueryScope(spaceId), pageId] as const,
+  files: (pageId: string, spaceId?: string | null) =>
+    ['pages', 'detail', resolveQueryScope(spaceId), pageId, 'files'] as const,
 };
 
 export const fileTreeKeys = {

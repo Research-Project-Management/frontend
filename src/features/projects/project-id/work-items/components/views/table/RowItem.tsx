@@ -5,10 +5,11 @@ import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { StatusIcon } from '@/shared/components/icons';
 import { useCopyItemText } from '@/features/projects/project-id/work-items/hooks/use-work-item';
-import { ItemHelpers, MemberHelpers, formatTableDate } from '@/features/projects/project-id/work-items/utils/item';
+import { ItemHelpers, MemberHelpers, formatTableDate, TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
@@ -16,7 +17,6 @@ import { LabelPicker } from '@/features/projects/project-id/work-items/component
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
 import type { Item, Column, ProjectMember, Priority, ItemCardLabel } from '@/features/projects/project-id/work-items/types/item.types';
 import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/item.types';
-import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
 import { Button } from "@/shared/components/ui/button";
 export interface RowItemProps {
   item: Item;
@@ -254,15 +254,21 @@ export const RowItem = React.memo(function RowItem({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
-            <span
-              className={cn(
-                'truncate font-normal text-xs',
-                isCancelled ? 'line-through text-muted-foreground' : isCompleted ? 'text-muted-foreground' : 'text-foreground'
-              )}
-              title={item.title}
-            >
-              {item.title}
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className={cn(
+                    'truncate font-normal text-xs',
+                    isCancelled ? 'line-through text-muted-foreground' : isCompleted ? 'text-muted-foreground' : 'text-foreground'
+                  )}
+                >
+                  {item.title}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" sideOffset={4} className="max-w-sm">
+                {item.title}
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
       </div>

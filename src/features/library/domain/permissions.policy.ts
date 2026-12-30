@@ -320,15 +320,15 @@ export function getLibraryPermissions(
 
 export function getScopeTarget(scope: LibrarySpace): {
   isProject: boolean;
-  projectId?: string;
+  spaceId?: string;
   itemsApiUrl: string;
 } {
   if (scope.type === 'project') {
-    const projectId = scope.projectId || scope.id;
+    const spaceId = scope.spaceId || scope.id;
     return {
       isProject: true,
-      projectId,
-      itemsApiUrl: `/api/v1/spaces/${encodeURIComponent(projectId)}/library/items`,
+      spaceId,
+      itemsApiUrl: `/api/v1/spaces/${encodeURIComponent(spaceId)}/library/items`,
     };
   }
   if (!scope.spaceId?.trim()) {
@@ -336,7 +336,7 @@ export function getScopeTarget(scope: LibrarySpace): {
   }
   return {
     isProject: false,
-    projectId: undefined,
+    spaceId: scope.spaceId,
     itemsApiUrl: buildSpaceApiPath(scope.spaceId, '/library/items'),
   };
 }

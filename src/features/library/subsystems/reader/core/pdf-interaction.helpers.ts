@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { libraryKeys } from '@/features/library/sdk/query-keys';
 import type { ReaderAnnotation, AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   calculatePointsBoundingBox,
@@ -34,40 +35,20 @@ export function useViewerSearchAnchors(
   spaceId?: string,
 ): ViewerSearchAnchor[] {
   const trimmed = debouncedQuery.trim();
-  const activeKey = attachmentId && trimmed.length >= 2 ? `${spaceId ?? ''}::${attachmentId}::${trimmed}` : null;
-  const [resultState, setResultState] = useState<{ key: string | null; items: ViewerSearchAnchor[] }>({
-    key: null,
-    items: EMPTY_SEARCH_ANCHORS,
+  const enabled = Boolean(attachmentId && trimmed.length >= 2);
+
+  const { data } = useQuery<ViewerSearchAnchor[]>({
+    queryKey: libraryKeys.searchAnchors(spaceId, attachmentId, trimmed),
+    queryFn: ({ signal }) =>
+      searchReaderAttachmentAnchors(attachmentId!, trimmed, undefined, spaceId, {
+        signal,
+      }),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
   });
 
-  useEffect(() => {
-    if (!attachmentId || !activeKey || trimmed.length < 2) {
-      return undefined;
-    }
-    const controller = new AbortController();
-    searchReaderAttachmentAnchors(attachmentId, trimmed, undefined, spaceId, {
-      signal: controller.signal,
-    })
-      .then((anchors: ViewerSearchAnchor[]) => {
-        if (!controller.signal.aborted) {
-          setResultState({
-            key: activeKey,
-            items: Array.isArray(anchors) ? anchors : EMPTY_SEARCH_ANCHORS,
-          });
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setResultState({ key: activeKey, items: EMPTY_SEARCH_ANCHORS });
-        }
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [attachmentId, spaceId, trimmed, activeKey]);
-
-  return activeKey && resultState.key === activeKey ? resultState.items : EMPTY_SEARCH_ANCHORS;
+  return enabled && Array.isArray(data) ? data : EMPTY_SEARCH_ANCHORS;
 }
 
 export function buildInkAnnotationRect(

@@ -76,8 +76,7 @@ export type ItemAttachment = z.input<typeof attachmentSchema> & {
 // ── Notes ────────────────────────────────────────────────────────────────────
 const noteSchema = z.object({
   id: z.string().optional().default(''),
-  spaceId: z.string().optional(),
-  projectId: z.string().nullable().optional(),
+  spaceId: z.string().nullable().optional(),
   userId: z.string().nullable().optional(),
   itemId: z.string().nullable().optional(),
   title: z.string().optional().default('Untitled Note'),
@@ -93,7 +92,7 @@ const noteSchema = z.object({
 });
 
 export const createNoteSchema = z.object({
-  projectId: z.string().nullable().optional(),
+  spaceId: z.string().nullable().optional(),
   itemId: z.string().nullable().optional(),
   title: z.string().optional().default('Untitled Note'),
   contentJson: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -123,8 +122,7 @@ const tagSchema = z.object({
   color: z.string().optional().default('#3b82f6'),
   shortcut: z.number().int().min(1).max(9).nullable().optional(),
   type: tagTypeSchema.or(z.string()).optional().default('manual'),
-  spaceId: z.string().optional(),
-  projectId: z.string().nullable().optional(),
+  spaceId: z.string().nullable().optional(),
   userId: z.string().nullable().optional(),
   _count: z.object({
     itemTags: z.number(),
@@ -296,7 +294,7 @@ const collectionRelationSchema = z.object({
   description: z.string().nullable().optional(),
   color: z.string().optional(),
   icon: z.string().optional(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
   userId: z.string().optional(),
 });
 
@@ -430,7 +428,6 @@ const baseItemSchema = z.object({
   uploadedBy: userSchema.optional(),
   user: userSchema.optional(),
   userId: z.string().nullish(),
-  projectId: z.string().nullish(),
   spaceId: z.string().nullish(),
   createdAt: z.string().datetime().optional(),
   updatedAt: z.string().datetime().optional(),
@@ -613,8 +610,8 @@ export interface ItemQueryParams {
   unfiled?: boolean;
   smartFilter?: 'unfiled' | 'missing-doi' | 'missing-pdf' | 'with-notes';
   view?: string;
-  projectId?: string;
-  checkInProjectId?: string;
+  spaceId?: string;
+  checkInSpaceId?: string;
   fields?: readonly string[] | string[];
 }
 
@@ -733,7 +730,7 @@ export interface OpenAccessLicenseBadge {
 export interface ExtractNotesOptions {
   protocol?: 'flux' | 'web' | 'zotero';
   webBaseUrl?: string;
-  projectId?: string;
+  spaceId?: string;
   noteId?: string;
   targetNoteId?: string;
   title?: string;

@@ -45,7 +45,7 @@ export { attachmentKeys, citationKeys, exportKeys };
 
 
 export function useAttachments(
-  spaceIdOrOptions?: string | { spaceId?: string; projectId?: string },
+  spaceIdOrOptions?: string | { spaceId?: string },
   itemId?: string,
 ) {
   const spaceId = normalizeSpaceId(
@@ -197,7 +197,7 @@ export function useAttachments(
         });
       }
       void queryClient.invalidateQueries({
-        queryKey: libraryKeys.readerBootstrap(spaceId),
+        queryKey: libraryKeys.readerBootstrapScope(spaceId, itemId),
       });
       void invalidateLibraryCatalogDependencies(queryClient, spaceId, {
         itemId,
@@ -352,7 +352,7 @@ export function useDownloadAnnotatedPdfMutation(spaceId?: string) {
   const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
-    mutationFn: (
+    mutationFn: async (
       itemIdOrInput:
         | string
         | {
@@ -363,25 +363,38 @@ export function useDownloadAnnotatedPdfMutation(spaceId?: string) {
             spaceId?: string;
           },
     ) => {
-      if (typeof itemIdOrInput === "string") {
-        return ExportsService.downloadAnnotatedPdf(
-          effectiveSpaceId,
-          itemIdOrInput,
-        );
+      const res =
+        typeof itemIdOrInput === "string"
+          ? await ExportsService.downloadAnnotatedPdf(
+              effectiveSpaceId,
+              itemIdOrInput,
+            )
+          : await ExportsService.downloadAnnotatedPdf(
+              itemIdOrInput.spaceId
+                ? normalizeSpaceId(itemIdOrInput.spaceId)
+                : effectiveSpaceId,
+              itemIdOrInput.itemId,
+              itemIdOrInput.filename ||
+                itemIdOrInput.fallbackFilename ||
+                `annotated_${itemIdOrInput.itemId}.pdf`,
+              itemIdOrInput.attachmentId,
+            );
+
+      if (typeof window !== "undefined" && typeof document !== "undefined") {
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = res.filename;
+        document.body.appendChild(a);
+        try {
+          a.click();
+        } finally {
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        }
       }
-      const targetScope = itemIdOrInput.spaceId
-        ? normalizeSpaceId(itemIdOrInput.spaceId)
-        : effectiveSpaceId;
-      const fallbackFilename =
-        itemIdOrInput.filename ||
-        itemIdOrInput.fallbackFilename ||
-        `annotated_${itemIdOrInput.itemId}.pdf`;
-      return ExportsService.downloadAnnotatedPdf(
-        targetScope,
-        itemIdOrInput.itemId,
-        fallbackFilename,
-        itemIdOrInput.attachmentId,
-      );
+
+      return { filename: res.filename, mimeType: res.mimeType };
     },
   });
 }

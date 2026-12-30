@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PersonalMilestonesRoute() {
-  return <MilestonesPage spaceId="personal" />;
+  return <MilestonesPage />;
 }

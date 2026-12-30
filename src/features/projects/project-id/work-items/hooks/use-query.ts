@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { isPersonalSpaceId } from '@/shared/lib/space-scope';
 import {
   clearOfflineWorkItemCache,
   readCachedProjectItems,
@@ -281,7 +282,7 @@ function findCachedProject(queryClient: ReturnType<typeof useQueryClient>, proje
 
 export const useProjectDetails = (projectId: string) => {
   const queryClient = useQueryClient();
-  const isPersonalSpace = projectId === 'personal';
+  const isPersonalSpace = isPersonalSpaceId(projectId);
   return useQuery({
     queryKey: projectKeys.byId(projectId),
     queryFn: () => fetchProject(projectId),
@@ -315,11 +316,13 @@ export function prefetchProjectWorkspace(
   projectId?: string,
 ) {
   if (!projectId) return;
-  void queryClient.prefetchQuery({
-    queryKey: projectKeys.byId(projectId),
-    queryFn: () => fetchProject(projectId),
-    staleTime: 2 * 60_000,
-  });
+  if (!isPersonalSpaceId(projectId)) {
+    void queryClient.prefetchQuery({
+      queryKey: projectKeys.byId(projectId),
+      queryFn: () => fetchProject(projectId),
+      staleTime: 2 * 60_000,
+    });
+  }
   void queryClient.prefetchInfiniteQuery({
     queryKey: [...itemKeys.project(projectId), 'infinite', DEFAULT_WORK_ITEM_PAGE_SIZE] as const,
     initialPageParam: 1,

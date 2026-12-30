@@ -27,7 +27,6 @@ import {
   Minimize2,
   ShieldAlert,
   ExternalLink,
-  Quote,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { logger } from "@/shared/lib/logger";
@@ -117,7 +116,6 @@ interface ReaderTopbarProps {
   onPrefetchTab?: (id: string) => void;
   onBack?: () => void;
   onExportAnnotatedPdf?: () => void;
-  onOpenBibtex?: () => void;
 }
 
 interface SortableTabItemProps {
@@ -262,7 +260,6 @@ export const ReaderTopbar = memo(function ReaderTopbar({
   onPrefetchTab,
   onBack,
   onExportAnnotatedPdf,
-  onOpenBibtex,
 }: ReaderTopbarProps) {
   const libraryTitle = spaceTitle || "My Library";
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -446,26 +443,8 @@ export const ReaderTopbar = memo(function ReaderTopbar({
         </DndContext>
       </div>
 
-      {/* Right side document actions: Citation Export, Export PDF, Fullscreen */}
+      {/* Right side document actions: Export PDF, Fullscreen */}
       <div className="flex items-center gap-1 px-1.5 shrink-0">
-
-        {onOpenBibtex && isDocumentActive && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost"
-                type="button"
-                onClick={onOpenBibtex}
-                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                aria-label="Export citation (BibTeX / RIS)"
-              >
-                <Quote className="size-3.5 shrink-0" strokeWidth={1.5} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="text-11">
-              Export Citation (BibTeX / RIS)
-            </TooltipContent>
-          </Tooltip>
-        )}
 
         {onExportAnnotatedPdf && isDocumentActive && (
           <Tooltip>

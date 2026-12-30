@@ -191,6 +191,11 @@ export const experimentKeys = {
   sweepAnalysis: (spaceId: string, sweepId: string) =>
     ['experiments', spaceId, 'sweeps', sweepId, 'analysis'] as const,
   capsules: (spaceId: string) => ['experiments', spaceId, 'capsules'] as const,
+  capsuleBundle: (spaceId: string, capsuleId: string) =>
+    ['experiments', spaceId, 'capsules', capsuleId, 'bundle'] as const,
+  auditLogsPrefix: (spaceId: string) => ['experiments', spaceId, 'audit-logs'] as const,
+  auditLogs: (spaceId: string, entityId = 'all') =>
+    ['experiments', spaceId, 'audit-logs', entityId] as const,
   tokens: (spaceId: string) => ['experiments', spaceId, 'tokens'] as const,
   libraryPapers: (spaceId: string, search = '') =>
     ['experiments', spaceId, 'library-papers', search] as const,

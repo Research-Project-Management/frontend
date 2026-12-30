@@ -9,7 +9,7 @@ import {
   getStringField,
   isRecord,
 } from '@/features/library/domain/type-guards';
-import { isProjectSpaceId } from '@/shared/lib/space-scope';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export interface EpubOrSnapshotInfo {
   mode: 'epub' | 'snapshot';
@@ -199,9 +199,8 @@ export function buildReaderPaperUrl(
 ): string {
   const safeId = encodeURIComponent(itemId);
   const queryParts: string[] = [];
-  if (isProjectSpaceId(options?.spaceId)) {
-    queryParts.push(`spaceId=${encodeURIComponent(options.spaceId)}`);
-  }
+  const spaceId = resolveCanonicalSpaceId(options?.spaceId);
+  if (spaceId) queryParts.push(`spaceId=${encodeURIComponent(spaceId)}`);
   if (options?.query) {
     queryParts.push(`q=${encodeURIComponent(options.query)}`);
   }

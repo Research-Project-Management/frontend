@@ -76,7 +76,7 @@ export function useReadingProgress({
   const isInitialStateLoadedRef = useRef<boolean>(false);
   const lastSavedPageRef = useRef<number | null>(null);
   const pageSyncSeqRef = useRef<number>(0);
-  const pendingPageUpdateRef = useRef<{ scope: string; paperId: string; page: number } | null>(null);
+  const pendingPageUpdateRef = useRef<{ spaceId: string; paperId: string; page: number } | null>(null);
   const latestScrollPositionRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
@@ -173,7 +173,7 @@ export function useReadingProgress({
     }
 
     const paperId = paper.id;
-    pendingPageUpdateRef.current = { scope: effectiveSpaceId, paperId, page: visiblePage };
+    pendingPageUpdateRef.current = { spaceId: effectiveSpaceId, paperId, page: visiblePage };
 
     const timeout = setTimeout(() => {
       const pending = pendingPageUpdateRef.current;
@@ -241,13 +241,13 @@ export function useReadingProgress({
       if (pending && pending.page !== lastSavedPageRef.current) {
         pendingPageUpdateRef.current = null;
         lastSavedPageRef.current = pending.page;
-        syncPaperStateQueryCache(queryClient, pending.scope, pending.paperId, { currentPage: pending.page });
-        void updateReaderItemState(pending.scope, pending.paperId, {
+        syncPaperStateQueryCache(queryClient, pending.spaceId, pending.paperId, { currentPage: pending.page });
+        void updateReaderItemState(pending.spaceId, pending.paperId, {
           currentPage: pending.page,
           scrollPosition: latestScrollPositionRef.current,
         })
           .then((updatedState) => {
-            syncPaperStateQueryCache(queryClient, pending.scope, pending.paperId, {
+            syncPaperStateQueryCache(queryClient, pending.spaceId, pending.paperId, {
               ...(updatedState ?? {}),
               currentPage: updatedState?.currentPage ?? pending.page,
             });

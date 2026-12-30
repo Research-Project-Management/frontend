@@ -5,6 +5,7 @@
  */
 
 import { contractDeletePath, contractGetPath, contractPatchPath, contractPostPath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 
 export type TemplateCategory =
   | 'journal'
@@ -132,7 +133,7 @@ export const templatesApi = {
     const params: Record<string, string> = {};
     if (query?.category) params.category = query.category;
     if (query?.search) params.search = query.search;
-    if (query?.spaceId) params.spaceId = query.spaceId;
+    if (query?.spaceId) params.spaceId = resolveSdkSpaceId(query.spaceId);
     if (query?.limit !== undefined) params.limit = String(query.limit);
     if (query?.offset !== undefined) params.offset = String(query.offset);
 
@@ -170,6 +171,6 @@ export const templatesApi = {
     opts?: { title?: string },
   ): Promise<InstantiateTemplateResult> => {
     const cleanTitle = opts?.title?.trim();
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/templates/{templateId}/instantiate', { spaceId, templateId } as never, (cleanTitle ? { title: cleanTitle } : {}) as never) as Promise<InstantiateTemplateResult>;
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/templates/{templateId}/instantiate', { spaceId: resolveSdkSpaceId(spaceId), templateId } as never, (cleanTitle ? { title: cleanTitle } : {}) as never) as Promise<InstantiateTemplateResult>;
   },
 };

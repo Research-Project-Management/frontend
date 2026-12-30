@@ -58,6 +58,7 @@ const QuickCreateWorkItemHost = dynamic(
 
 const PROJECT_SHELL_PREFIXES = [
   '/home',
+  '/spaces',
   '/drafts',
   '/stickies',
   '/your-work',

@@ -33,7 +33,6 @@ import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from "@/shared/hooks/use-medi
 import { asRecord, getStringField } from "@/features/library/subsystems/reader/core/reader.view-model";
 
 const Sidebar = dynamic(() => import("@/features/library/subsystems/reader/ui/ReaderSidebar"), { ssr: false });
-const BibtexModal = dynamic(() => import("@/features/library/ui/modals/BibtexModal").then((m) => m.PaperBibtexDialog), { ssr: false });
 
 interface ReaderPageProps { paperId?: string | null; onBack?: () => void; }
 
@@ -45,15 +44,15 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const { canEditItem: canEdit, canAnnotate = false } = useLibraryPermissions();
   const { state, actions } = useReader(paperId, onBack);
   const {
-    spaceId, isProject, rawProjectId, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
-    pdfLoading, pdfError, pendingNoteText, bibtexOpen, fulltext, targetPage,
+    spaceId, isProject, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
+    pdfLoading, pdfError, pendingNoteText, fulltext, targetPage,
     isSidebarOpen, visiblePage, numPages, zoom, selectedAnnotationIds,
     annotations, isLoadingAnnotations, isAnnotationsError, isUpdatingAnnotation,
     isExtractingNotes, isImportingAnnotations, effectiveAttachmentId,
   } = state;
 
   const {
-    setBibtexOpen, handleAddToNote, handleAnnotate, handleNavigateToPage,
+    handleAddToNote, handleAnnotate, handleNavigateToPage,
     handleNavigateToAnnotation, setPendingNoteText, goBack,
     setIsSidebarOpen, setZoom, setSelectedAnnotationIds, handleToggleSelectAnnotation,
     handleBatchChangeColor, handleBatchDelete, handleBatchAddToNote,
@@ -122,8 +121,6 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     pdfBlobUrl,
     spaceId,
     effectiveAttachmentId,
-    isProject,
-    rawProjectId,
     openReader,
     closeTab,
     closeOtherTabs,
@@ -490,7 +487,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
           onCloseTab={handleCloseTab} onCloseOtherTabs={handleCloseOtherTabs}
           onMoveTabToNewWindow={handleMoveTabToNewWindow} onReorderTabs={reorderTabs}
           onPrefetchTab={handlePrefetchTab} onBack={goBack}
-          onExportAnnotatedPdf={handleExportAnnotatedPdf} onOpenBibtex={() => setBibtexOpen(true)}
+          onExportAnnotatedPdf={handleExportAnnotatedPdf}
         />
       )}
       {(paperUrl || epubOrSnapshotInfo) && (
@@ -576,10 +573,6 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
         </ErrorBoundary>
       </div>
 
-      {/* BibTeX / RIS Export Modal */}
-      {paper && bibtexOpen && (
-        <BibtexModal paper={paper} open={bibtexOpen} onOpenChange={setBibtexOpen} />
-      )}
     </div>
   );
 }

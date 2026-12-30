@@ -390,17 +390,17 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
   const isProject = Boolean(
     (typeof effectiveSpaceId === "string" &&
       effectiveSpaceId.startsWith("project:")) ||
-    item?.projectId,
+    item?.spaceId,
   );
 
   const matchedProject = useMemo(() => {
     if (!isProject) return null;
     const cleanId = effectiveSpaceId.replace(/^project:/, "");
     return (
-      projects.find((p) => p.id === cleanId || p.id === item?.projectId) ||
+      projects.find((p) => p.id === cleanId || p.id === item?.spaceId) ||
       null
     );
-  }, [isProject, effectiveSpaceId, item?.projectId, projects]);
+  }, [isProject, effectiveSpaceId, item?.spaceId, projects]);
 
   const libraryTitle = isProject
     ? matchedProject?.name || "Project Library"
@@ -476,18 +476,13 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
               strokeWidth={1.5}
             />
           </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                href={libraryRootHref}
-                onClick={handleLibraryScopeNavigation}
-                className="font-medium text-12 text-foreground tracking-tight truncate hover:underline select-none"
-              >
-                {libraryTitle}
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="top">{`Navigate to ${libraryTitle}`}</TooltipContent>
-          </Tooltip>
+          <Link
+            href={libraryRootHref}
+            onClick={handleLibraryScopeNavigation}
+            className="font-medium text-12 text-foreground tracking-tight truncate hover:underline select-none"
+          >
+            {libraryTitle}
+          </Link>
         </div>
       </div>
 
@@ -513,20 +508,13 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
                     {col.path}
                   </span>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={href}
-                      onClick={handleLibraryScopeNavigation}
-                      className="text-12 truncate leading-tight text-foreground font-normal hover:underline select-none"
-                    >
-                      {col.name}
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    {col.path ? `${col.path} / ${col.name}` : col.name}
-                  </TooltipContent>
-                </Tooltip>
+                <Link
+                  href={href}
+                  onClick={handleLibraryScopeNavigation}
+                  className="text-12 truncate leading-tight text-foreground font-normal hover:underline select-none"
+                >
+                  {col.name}
+                </Link>
               </div>
             </div>
 
@@ -539,7 +527,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
                       e.stopPropagation();
                       void handleRemoveFromCollection(col.id);
                     }}
-                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
+                    className="h-auto px-0 py-0 gap-0 text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible size-5 flex items-center justify-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground cursor-pointer shrink-0 transition-colors"
                     aria-label={`Remove from collection ${col.name}, item will remain in library`}
                   >
                     <X className="size-3.5 shrink-0" strokeWidth={1.5} />

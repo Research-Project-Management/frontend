@@ -17,8 +17,8 @@ import {
   getStringField,
 } from '@/features/editor/domain/utils/type-guards';
 import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
+import { createRoomJoinHandshakeRunner } from './room-join-handshake';
 import {
-  createRoomJoinHandshakeRunner,
   type SyncUpdateAckResponse,
 } from './server-rebuild';
 

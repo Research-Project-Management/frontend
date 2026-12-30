@@ -8,6 +8,7 @@ import type {
   Label,
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { normalizeStates, resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
+import { isPersonalSpaceId } from '@/shared/lib/space-scope';
 
 // Re-export all sub-hooks and schemas
 export * from './use-query';
@@ -245,8 +246,10 @@ export function useProject({ projectId, params }: UseProjectOptions) {
 
   const refetchAction = useCallback(() => {
     refetchItems();
-    refetchDetails();
-  }, [refetchItems, refetchDetails]);
+    if (!isPersonalSpaceId(projectId)) {
+      refetchDetails();
+    }
+  }, [refetchItems, refetchDetails, projectId]);
 
   const assignItemsToDateAction = useCallback(
     (itemIds: string[], dueDate: string, quiet = false, startDate?: string | null) => {

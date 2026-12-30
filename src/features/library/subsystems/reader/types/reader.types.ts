@@ -151,7 +151,7 @@ const documentAttachmentSchema = z
 
 const readerNoteSchema = z.object({
   id: z.string(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
   itemId: z.string().nullable().optional(),
   title: z.string().optional(),
   contentJson: z.unknown().optional(),
@@ -164,7 +164,7 @@ const readerNoteSchema = z.object({
 
 const readerCollectionSchema = z.object({
   id: z.string(),
-  projectId: z.string().optional(),
+  spaceId: z.string().optional(),
   name: z.string(),
   description: z.string().optional(),
   color: z.string().optional(),
@@ -224,7 +224,7 @@ const documentPublicationFields = {
 const readerDocumentSchema = z
   .object({
     id: z.string(),
-    projectId: z.string().optional(),
+    spaceId: z.string().optional(),
     collectionIds: z.array(z.string()).optional(),
     collections: z.array(readerCollectionSchema).optional(),
     title: z.string(),
@@ -453,7 +453,7 @@ export interface ReaderTab {
   interactionMode?: 'select' | 'hand';
   attachmentId?: string | null;
   fileUrl?: string;
-  projectId?: string | null;
+  spaceId?: string | null;
 }
 
 export interface ActiveHighlightTooltipState {

@@ -5,11 +5,11 @@ import {
   resolveLibraryRawPath,
   getItemAttachmentUrl,
   getAttachmentUrl,
-  isProjectSpace,
 } from './http.client';
 
 export { resolveLibraryUrl, resolveLibraryRawPath };
 import { smartUpload } from '@/shared/lib/smart-upload-engine';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 export const AttachmentsService = {
   list: async (spaceId: string, itemId: string): Promise<ItemAttachment[]> => {
@@ -72,7 +72,7 @@ export const UploadService = {
     mimeType: string;
     deduplicated?: boolean;
   }> => {
-    const effectiveSpaceId = isProjectSpace(spaceId) ? spaceId : undefined;
+    const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
     const baseEndpoint = resolveLibraryUrl('extraction', '/attachments', effectiveSpaceId);
     const directUploadEndpoint = resolveLibraryUrl('extraction', '/upload', effectiveSpaceId);
     const result = await smartUpload(file, {

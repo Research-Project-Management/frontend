@@ -79,7 +79,7 @@ export function applyExperimentsRunStreamToCache(
       );
 
       queryClient.setQueriesData<RealtimeMetricsMatrixCache>(
-        { queryKey: ['experiments', spaceId, 'compare-matrix'] },
+        { queryKey: experimentKeys.compareMatrixPrefix(spaceId) },
         (old) => mergePointsIntoMetricsMatrix(old, runId, points),
       );
 

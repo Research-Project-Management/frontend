@@ -53,6 +53,8 @@ export const compiler = {
   compile: async (payload: CompileLatexPayload, signal?: AbortSignal): Promise<CompileLatexResponse> => {
     const effectiveSignal = signal || payload.signal;
     const { signal: _unused, ...body } = payload;
+    const resolvedSpaceId = resolveSdkSpaceId(payload.spaceId);
+    const requestBody = { ...body, spaceId: resolvedSpaceId };
     // Let the server enforce its authoritative tier cap; only give the client HTTP layer
     // enough headroom (+10s) so server-side timeout diagnostics arrive cleanly instead of AbortError.
     const defaultClientHttpTimeout = body.syntaxOnly
@@ -73,7 +75,7 @@ export const compiler = {
     }
 
     try {
-      return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/compile', { spaceId: resolveSdkSpaceId(payload.spaceId) } as never, body as never, {
+      return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/compile', { spaceId: resolvedSpaceId } as never, requestBody as never, {
           signal: effectiveSignal,
           timeout: clientHttpTimeout,
           silent: true,
@@ -146,9 +148,10 @@ export const compiler = {
       pageId?: string;
     },
   ): Promise<WordCountResponse> => {
-    return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/word-count', { spaceId: resolveSdkSpaceId(projectId) } as never, {
+    const resolvedSpaceId = resolveSdkSpaceId(projectId);
+    return await contractPostPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/word-count', { spaceId: resolvedSpaceId } as never, {
         ...(source !== undefined ? { source } : {}),
-        ...(projectId ? { spaceId: projectId } : {}),
+        spaceId: resolvedSpaceId,
         ...(options?.pageId ? { pageId: options.pageId } : {}),
         ...(options?.includeBib !== undefined
           ? { includeBib: options.includeBib }
@@ -203,8 +206,11 @@ export const compiler = {
   ): Promise<AuxFileItem[]> => {
     if (!pageId) return [];
     try {
-      const data = await contractGetPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/{pageId}/artifacts', { spaceId: resolveSdkSpaceId(), pageId } as never, { silent: true }) as { files?: AuxFileItem[]; data?: { files?: AuxFileItem[] } };
-      const files = data?.files ?? data?.data?.files;
+      const data = await contractGetPath('/api/v1/pages/clsi/spaces/{spaceId}/pages/{pageId}/artifacts', { spaceId: resolveSdkSpaceId(), pageId } as never, { silent: true }) as {
+        files?: AuxFileItem[];
+        data?: { files?: AuxFileItem[]; data?: { files?: AuxFileItem[] } };
+      };
+      const files = data?.files ?? data?.data?.files ?? data?.data?.data?.files;
       return Array.isArray(files) ? files : [];
     } catch {
       return [];

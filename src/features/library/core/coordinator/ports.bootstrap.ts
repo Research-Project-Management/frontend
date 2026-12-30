@@ -133,9 +133,9 @@ export function ensureLibraryPortsRegistered(): void {
 
   // 7. SDK Cache Patcher -> External Shell Navigation Prefetch Port
   registerNavigationPrefetchPort({
-    prefetchLibraryCollection: (queryClient, projectId, collectionId) => {
+    prefetchLibraryCollection: (queryClient, spaceId, collectionId) => {
       if (queryClient instanceof QueryClient) {
-        prefetchLibraryCollection(queryClient, projectId, collectionId);
+        prefetchLibraryCollection(queryClient, spaceId, collectionId);
       }
     },
     prefetchLibrarySpaceScope: (queryClient, spaceId) => {

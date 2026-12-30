@@ -332,7 +332,7 @@ export function useImportFromUserMutation(spaceId?: string) {
 
   return useMutation({
     mutationFn: async (
-      input: string[] | { projectId?: string; spaceId?: string; itemIds: string[] },
+      input: string[] | { spaceId?: string; itemIds: string[] },
     ): Promise<{ success: boolean; importedCount: number }> => {
       const rawIds = Array.isArray(input) ? input : input.itemIds;
       const targetProject = Array.isArray(input)

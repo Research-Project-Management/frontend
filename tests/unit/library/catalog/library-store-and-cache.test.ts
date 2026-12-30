@@ -1,18 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fromPartial, fromAny } from '@total-typescript/shoehorn';
 import type { Item } from '@/features/library/types/core.types';
 import { CurationService as QualityService } from '@/features/library/sdk';
 import * as api from '@/shared/lib/api';
+import { setCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 describe('Library Store, Architectural Invariants & Cache Patcher', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    setCanonicalSpaceId('personal-space-1');
     vi.spyOn(api, 'apiGet').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPost').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPatch').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPut').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiDelete').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'getAuthToken').mockReturnValue('mock-token');
+  });
+
+  afterEach(() => {
+    setCanonicalSpaceId(null);
   });
 
   describe('LDE3 Domain, Store & SDK Architectural Invariants', () => {
@@ -54,9 +60,9 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
         style: 'apa-7th',
         citation: 'Formatted APA 7th',
       });
-      await CitationService.formatCitation('user', 'item-1', 'apa');
+      await CitationService.formatCitation('personal-space-1', 'item-1', 'apa');
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/citation/items/item-1/citation?style=apa-7th&index=1',
+        '/api/v1/spaces/personal-space-1/library/citation/items/item-1/citation?style=apa-7th&index=1',
       );
     });
 
@@ -126,7 +132,7 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
         buildReaderPaperUrl('paper-1', { spaceId: 'proj-42', query: 'transformer' }),
       ).toBe('/library/papers/paper-1?spaceId=proj-42&q=transformer');
       expect(
-        buildReaderPaperUrl('paper-1', { spaceId: 'user' }),
+        buildReaderPaperUrl('paper-1', { spaceId: 'personal-space-1' }),
       ).toBe('/library/papers/paper-1');
 
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
@@ -245,11 +251,11 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
         // Fallback to /upload when presign returns unavailable (501)
         recordedXhrs.length = 0;
         vi.mocked(api.apiPost).mockRejectedValueOnce({ statusCode: 501, message: 'Not implemented' });
-        const fallbackResult = await UploadService.uploadFile('user', file);
+        const fallbackResult = await UploadService.uploadFile('personal-space-1', file);
         expect(fallbackResult.fileId).toBe('file-fallback-1');
         expect(recordedXhrs).toHaveLength(1);
         expect(recordedXhrs[0].method).toBe('POST');
-        expect(recordedXhrs[0].url).toContain('/api/v1/spaces/user/library/upload');
+        expect(recordedXhrs[0].url).toContain('/api/v1/spaces/personal-space-1/library/upload');
       } finally {
         (globalThis as unknown as { XMLHttpRequest: typeof XMLHttpRequest }).XMLHttpRequest =
           OriginalXhr;

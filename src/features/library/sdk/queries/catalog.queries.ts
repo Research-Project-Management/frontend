@@ -190,9 +190,6 @@ export function useLibraryBootstrapQuery(
           if (res.itemTypes && typeof res.itemTypes === 'object') {
             hydrateBibliographicSchema(res.itemTypes);
             client.setQueryData(itemKeys.types(targetScope), res.itemTypes);
-            if (targetScope) {
-              client.setQueryData(itemKeys.types(targetScope), res.itemTypes);
-            }
           }
           if (res.syncVersion && typeof res.syncVersion === 'object') {
             const incomingVersion = res.syncVersion.version ?? '0';
@@ -298,7 +295,7 @@ export function useViewItems(
     | {
         search?: string;
         collectionId?: string;
-        checkInProjectId?: string;
+        checkInSpaceId?: string;
         enabled?: boolean;
         limit?: number;
       },
@@ -307,20 +304,20 @@ export function useViewItems(
   const targetScope = normalizeSpaceId(spaceId);
   const search = typeof searchOrOptions === 'string' ? searchOrOptions : searchOrOptions?.search;
   const collectionId = typeof searchOrOptions === 'object' ? searchOrOptions?.collectionId : undefined;
-  const checkInProjectId =
-    typeof searchOrOptions === 'object' ? searchOrOptions?.checkInProjectId : undefined;
+  const checkInSpaceId =
+    typeof searchOrOptions === 'object' ? searchOrOptions?.checkInSpaceId : undefined;
   const enabled =
     (typeof searchOrOptions === 'object' ? searchOrOptions?.enabled : options?.enabled) ?? true;
   const limit =
     typeof searchOrOptions === 'object' ? searchOrOptions?.limit : options?.limit;
   return useQuery({
     queryKey:
-      collectionId || checkInProjectId || limit !== undefined
+      collectionId || checkInSpaceId || limit !== undefined
         ? [
             ...itemKeys.byView(targetScope, view, search),
             {
               ...(collectionId ? { collectionId } : {}),
-              ...(checkInProjectId ? { checkInProjectId } : {}),
+              ...(checkInSpaceId ? { checkInSpaceId } : {}),
               ...(limit !== undefined ? { limit } : {}),
             },
           ]
@@ -329,7 +326,7 @@ export function useViewItems(
       const trimmedSearch = search?.trim() || undefined;
       const shouldUseDedicatedSearchEngine =
         Boolean(trimmedSearch) &&
-        !checkInProjectId &&
+        !checkInSpaceId &&
         view !== 'trash' &&
         view !== 'recent';
       if (shouldUseDedicatedSearchEngine && trimmedSearch) {
@@ -371,7 +368,7 @@ export function useViewItems(
           view,
           search: trimmedSearch,
           ...(collectionId ? { collectionId } : {}),
-          ...(checkInProjectId ? { checkInProjectId } : {}),
+          ...(checkInSpaceId ? { checkInSpaceId } : {}),
           ...(limit ? { limit } : {}),
         },
         { signal },
@@ -385,7 +382,6 @@ export function useViewItems(
 }
 
 interface UseItemsOptions {
-  projectId?: string;
   spaceId?: string;
   collectionId?: string;
   itemId?: string;
@@ -457,7 +453,7 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
 }
 
 export function useItemTypes(
-  spaceIdOrOptions?: string | { spaceId?: string; projectId?: string; enabled?: boolean },
+  spaceIdOrOptions?: string | { spaceId?: string; enabled?: boolean },
 ) {
   const rawSid =
     typeof spaceIdOrOptions === 'string'
@@ -576,7 +572,7 @@ export function useLibraryItemsQuery(
         trimmedSearch.length > 0 &&
         params?.view !== 'trash' &&
         params?.view !== 'recent' &&
-        !params?.checkInProjectId &&
+        !params?.checkInSpaceId &&
         !params?.smartFilter;
 
       if (shouldUseFtsSearch) {
@@ -691,7 +687,7 @@ export function usePrefetchNextLibraryItemsPage(options: {
           Boolean(trimmedSearch) &&
           nextParams?.view !== 'trash' &&
           nextParams?.view !== 'recent' &&
-          !nextParams?.checkInProjectId &&
+          !nextParams?.checkInSpaceId &&
           !nextParams?.smartFilter;
 
         if (shouldUseFtsSearch && trimmedSearch) {

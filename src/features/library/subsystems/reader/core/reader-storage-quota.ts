@@ -2,7 +2,6 @@
  * Empirical Benchmarks & W3C Browser Quota Survey Constants for Reader Binary Cache.
  */
 
-import { isRecord } from '@/features/library/domain/type-guards';
 
 export const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
 export const MIN_READER_DISK_FLOOR_BYTES = 64 * 1024 * 1024; // 64 MB (~21 papers)
@@ -84,52 +83,7 @@ export function calculateAdaptiveReaderQuota(
   return { maxDiskBytes, maxCachedDocs, originQuotaBytes };
 }
 
-/**
- * Extracts a stable user namespace from an authentication token (e.g. JWT `sub` / `userId`).
- */
-export function extractStableUserNamespace(token?: string | null): string {
-  if (!token || typeof token !== 'string') return 'anon';
-  const trimmed = token.trim();
-  if (!trimmed) return 'anon';
-
-  const parts = trimmed.split('.');
-  if (parts.length === 3 && parts[1]) {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-    const decodeJwtUserId = (): string | null => {
-      const jsonStr =
-        typeof atob === 'function'
-          ? atob(padded)
-          : typeof Buffer !== 'undefined'
-            ? Buffer.from(padded, 'base64').toString('utf-8')
-            : '';
-      if (!jsonStr) return null;
-      const parsedPayload: unknown = JSON.parse(jsonStr);
-      if (!isRecord(parsedPayload)) return null;
-      const rawUserId =
-        parsedPayload.sub ??
-        parsedPayload.userId ??
-        parsedPayload.user_id ??
-        parsedPayload.id;
-      if (
-        (typeof rawUserId === 'string' || typeof rawUserId === 'number') &&
-        String(rawUserId).trim().length > 0
-      ) {
-        return `usr_${String(rawUserId).trim()}`;
-      }
-      return null;
-    };
-    let resolvedId: string | null = null;
-    try {
-      resolvedId = decodeJwtUserId();
-    } catch (_err) {
-      // Fallback for non-standard JWT payload
-    }
-    if (resolvedId) return resolvedId;
-  }
-
-  return `tok_${trimmed.slice(-16)}`;
-}
+export { extractStableUserNamespace } from '@/shared/utils/auth-token.util';
 
 /**
  * Checks whether an ArrayBuffer contains the ISO 32000-1 `%PDF-` magic header

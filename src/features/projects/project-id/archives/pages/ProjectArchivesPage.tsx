@@ -19,6 +19,7 @@ import {
 } from '../components/ArchiveRowItem';
 import { useProjectArchives } from '../hooks/use-project-archives';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
+import { isPersonalSpaceId, resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
 import type {
   ArchivedWorkItem,
@@ -26,9 +27,10 @@ import type {
 
 export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ spaceId?: string }>();
-  const projectId = spaceId || params?.spaceId || '';
-  const { permissions } = useProjectDetails(projectId === 'personal' ? '' : projectId);
-  const canMoveToTrash = projectId === 'personal' || hasProjectPermission(
+  const projectId = resolveCanonicalSpaceId(spaceId || params?.spaceId);
+  const isPersonalSpace = isPersonalSpaceId(projectId);
+  const { permissions } = useProjectDetails(isPersonalSpace ? '' : projectId);
+  const canMoveToTrash = isPersonalSpace || hasProjectPermission(
     permissions,
     PROJECT_PERMISSION.PROJECT_MANAGE_SETTINGS,
   );
@@ -226,7 +228,7 @@ export function ProjectArchivesPage({ spaceId }: { spaceId?: string } = {}) {
             />
           </div>
         ) : activeRows.length === 0 ? (
-          <div className="p-12">
+          <div className="flex h-full min-h-[50vh] items-center justify-center p-6">
             <EmptyState
               title={
                 debouncedSearch

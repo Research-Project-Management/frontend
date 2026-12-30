@@ -21,8 +21,8 @@ export type { BffEnvelope, BffResponseMeta };
 export interface WebSpaceShellData {
   projects: {
     items: Project[];
-    myProjectIds: string[];
-    sharedProjectIds: string[];
+    mySpaceIds: string[];
+    sharedSpaceIds: string[];
     total: number;
   };
   yourWork: YourWorkSummaryResponse | null;
@@ -112,8 +112,8 @@ export function hydrateSpaceShellCache(
   const { projects, yourWork } = envelope.data;
 
   if (projects && Array.isArray(projects.items)) {
-    const mySet = new Set(projects.myProjectIds);
-    const sharedSet = new Set(projects.sharedProjectIds);
+    const mySet = new Set(projects.mySpaceIds);
+    const sharedSet = new Set(projects.sharedSpaceIds);
     const myProjects: Project[] = [];
     const sharedProjects: Project[] = [];
 

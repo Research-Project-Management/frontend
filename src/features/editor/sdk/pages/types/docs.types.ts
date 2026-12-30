@@ -39,7 +39,7 @@ interface EditorBootstrapWorkspaceDto {
   spaceType?: 'personal' | 'project';
   pageId: string;
   rootDocId: string;
-  projectName: string | null;
+  spaceName: string | null;
   title: string;
   mainFilePath: string;
   compiler?: 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';

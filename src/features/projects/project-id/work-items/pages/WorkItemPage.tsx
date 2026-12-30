@@ -575,6 +575,7 @@ export function WorkItemPage({
       isProjectEmpty={isProjectEmpty}
       isError={isError}
       error={error}
+      onRetry={projectActions.refetch}
       projectState={projectState}
       bulkDeleteMutation={bulkDeleteMutation}
       handleClearSelection={handleClearSelection}

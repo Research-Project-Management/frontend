@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { isPersonalSpaceId } from '@/shared/lib/space-scope';
 import {
   Calendar,
   CheckCircle2,
@@ -97,7 +98,7 @@ export function MilestoneRow({
   const isCancelled = milestone.status === 'cancelled';
   const { totalItems, completedItems, completionPercentage } = milestone.progress;
   const getWorkItemHref = (workItemId: string) =>
-    projectId === 'personal'
+    isPersonalSpaceId(projectId)
       ? `/work-items?itemId=${workItemId}`
       : `/spaces/${projectId}/work-items?itemId=${workItemId}`;
 

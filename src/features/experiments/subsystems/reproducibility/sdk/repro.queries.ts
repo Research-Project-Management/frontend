@@ -100,7 +100,7 @@ export function useCapsuleBundleQuery(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: ['experiments', spaceId ?? '', 'capsules', capsuleId ?? '', 'bundle'] as const,
+    queryKey: experimentKeys.capsuleBundle(spaceId ?? '', capsuleId ?? ''),
     queryFn: () => reproClient.getCapsuleBundle(spaceId ?? '', capsuleId ?? ''),
     enabled: Boolean(spaceId && capsuleId && enabled),
   });
@@ -128,7 +128,7 @@ export function useDeleteProtocolMutation(spaceId: string | null) {
     onSuccess: () => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.protocols(spaceId) });
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'groups'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
       sdkNotify.success('Protocol deleted', { id: 'exp-protocol-mutation' });
@@ -175,7 +175,7 @@ export function useAttestCapsuleMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.capsules(spaceId) });
         void qc.invalidateQueries({
-          queryKey: ['experiments', spaceId, 'audit-logs'],
+          queryKey: experimentKeys.auditLogsPrefix(spaceId),
         });
       }
       if (res.status === 'verified') {
@@ -204,7 +204,7 @@ export function useAuditLogsQuery(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: ['experiments', spaceId ?? '', 'audit-logs', entityId ?? 'all'] as const,
+    queryKey: experimentKeys.auditLogs(spaceId ?? '', entityId ?? 'all'),
     queryFn: () => reproClient.listAuditLogs(spaceId ?? '', entityId),
     enabled: Boolean(spaceId && enabled),
     staleTime: 10_000,

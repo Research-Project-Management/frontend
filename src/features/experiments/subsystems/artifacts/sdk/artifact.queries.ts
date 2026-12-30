@@ -44,7 +44,7 @@ export function useCreateArtifactMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
       }
       sdkNotify.success(`Artifact "${res.artifact.name}" registered`, {
         id: 'exp-artifact-mutation',
@@ -77,7 +77,7 @@ export function useLinkArtifactMutation(spaceId: string | null) {
     },
     onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, variables.runId) });
       }
@@ -97,7 +97,7 @@ export function useUnlinkArtifactMutation(spaceId: string | null) {
     },
     onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, variables.runId) });
       }
@@ -117,7 +117,7 @@ export function useUpdateArtifactStageMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
     },
@@ -136,7 +136,7 @@ export function useDeleteArtifactMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
         void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
       sdkNotify.success('Artifact deleted', { id: 'exp-artifact-mutation' });

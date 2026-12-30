@@ -87,7 +87,7 @@ export function LibrarySidebar() {
   const openModal = useLibraryUIStore((s) => s.openModal);
   const rawSpaceId = activeSpace.spaceId;
   const isInProjectContext = activeSpace.type === 'project';
-  const projectId = isInProjectContext ? rawSpaceId : '';
+  const spaceId = rawSpaceId;
   const effectiveSpaceId = rawSpaceId;
   const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
   const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
@@ -101,7 +101,7 @@ export function LibrarySidebar() {
   const userCollectionsQuery = useCollectionsQuery(effectiveSpaceId, {
     enabled: !isInProjectContext || isLibraryExpanded,
   });
-  const projectCollectionsQuery = useCollectionsQuery(projectId, {
+  const projectCollectionsQuery = useCollectionsQuery(spaceId, {
     enabled: isInProjectContext,
   });
   const collectionService = useCollections({
@@ -159,7 +159,7 @@ export function LibrarySidebar() {
     createSavedSearch: createProjectSavedSearch,
     updateSavedSearch: updateProjectSavedSearch,
     deleteSavedSearch: deleteProjectSavedSearch,
-  } = useSavedSearches(projectId, { enabled: isInProjectContext });
+  } = useSavedSearches(spaceId, { enabled: isInProjectContext });
 
   const { trashItems, emptyTrash } = useTrash(effectiveSpaceId, {
     enabled: currentFilter === 'trash',
@@ -218,9 +218,9 @@ export function LibrarySidebar() {
   };
 
   const handleDuplicateSavedSearch = async (ss: SavedSearch) => {
-    const isProjectSearch = isInProjectContext && ss.spaceId === projectId;
+    const isProjectSearch = isInProjectContext && ss.spaceId === spaceId;
     const targetCreate =
-      isProjectSearch && projectId ? createProjectSavedSearch : createUserSavedSearch;
+      isProjectSearch && spaceId ? createProjectSavedSearch : createUserSavedSearch;
     try {
       await targetCreate({
         name: `${ss.name} (Copy)`,
@@ -307,8 +307,8 @@ export function LibrarySidebar() {
         const isProjCol = projectCollections.some((c) => c.id === targetCollectionId);
         if (isUserCol) {
           targetSpaceId = effectiveSpaceId;
-        } else if (isProjCol && projectId) {
-          targetSpaceId = projectId;
+        } else if (isProjCol && spaceId) {
+          targetSpaceId = spaceId;
         }
       }
 
@@ -395,7 +395,7 @@ export function LibrarySidebar() {
       executeCommand,
       moveMutation,
       projectCollections,
-      projectId,
+      spaceId,
       userCollections,
     ],
   );
@@ -414,9 +414,9 @@ export function LibrarySidebar() {
     () => ({
       personal: userCollections,
       project: projectCollections,
-      projectId,
+      spaceId,
     }),
-    [userCollections, projectCollections, projectId],
+    [userCollections, projectCollections, spaceId],
   );
 
   const { rename, handlers } = useCollectionCoordinator({

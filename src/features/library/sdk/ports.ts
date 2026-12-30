@@ -278,7 +278,7 @@ export function notifyDraftCacheCleared(groupKey?: string): void {
 interface NavigationPrefetchPort {
   prefetchLibraryCollection: (
     queryClient: unknown,
-    projectId: string | undefined,
+    spaceId: string | undefined,
     collectionId: string,
   ) => void;
   prefetchLibrarySpaceScope: (queryClient: unknown, spaceId: string) => void;

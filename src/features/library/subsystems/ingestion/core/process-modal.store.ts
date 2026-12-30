@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getAuthToken, onSessionExpired } from '@/shared/lib/api';
 import { multiTabBus } from '@/shared/lib/multi-tab';
-import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
+import { extractStableUserNamespace } from '@/shared/utils/auth-token.util';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
   IngestionProgressItem,

@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { getErrorMessage } from '@/shared/lib/utils';
+import { isVersionConflictError } from '@/features/library/sdk/queries/conflict.utils';
 import { getNumberField } from '@/features/library/domain/type-guards';
 import { AnnotationsService } from '@/features/library/subsystems/reader/sdk/annotations.client';
 import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
@@ -198,16 +199,6 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
     },
   });
 
-  const isConflictError = (err: unknown): boolean => {
-    if (!err || typeof err !== 'object') return false;
-    const status =
-      (err as { status?: number; response?: { status?: number } }).status ??
-      (err as { response?: { status?: number } }).response?.status;
-    if (status === 409) return true;
-    const msg = getErrorMessage(err).toLowerCase();
-    return msg.includes('conflict') || msg.includes('version mismatch');
-  };
-
   const updateMutation = useMutation({
     mutationFn: async ({
       annotationId,
@@ -276,7 +267,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
             old ? old.map((a) => (a.id === variables.annotationId ? prev : a)) : old,
           );
         }
-        if (isConflictError(err)) {
+        if (isVersionConflictError(err)) {
           void queryClient.invalidateQueries({ queryKey });
           toast.error('Annotation changed elsewhere — synced latest version', {
             id: READER_TOAST_IDS.annotation,
@@ -343,7 +334,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
             old.some((a) => a.id === restored.id) ? old : [...old, restored],
           );
         }
-        if (isConflictError(err)) {
+        if (isVersionConflictError(err)) {
           void queryClient.invalidateQueries({ queryKey });
           toast.error('Annotation changed elsewhere — synced latest version', {
             id: READER_TOAST_IDS.annotation,

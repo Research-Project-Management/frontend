@@ -4,13 +4,13 @@ import type { IngestionTokenItem, IssuedTokenResponse } from '../types/token.typ
 
 export const tokenClient = {
   list(spaceId: string) {
-    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId } as never) as Promise<IngestionTokenItem[]>;
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId }) as Promise<IngestionTokenItem[]>;
   },
   issue(spaceId: string, name: string) {
-    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId } as never, { name } as never) as Promise<IssuedTokenResponse>;
+    return contractPostPath('/api/v1/spaces/{spaceId}/experiment-governance/tokens', { spaceId }, { name }) as Promise<IssuedTokenResponse>;
   },
   revoke(spaceId: string, id: string) {
-    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/tokens/{id}', { spaceId, id } as never) as Promise<{ revoked: boolean }>;
+    return contractDeletePath('/api/v1/spaces/{spaceId}/experiment-governance/tokens/{id}', { spaceId, id }) as Promise<{ revoked: boolean }>;
   },
   testConnection(token: string) {
     return apiGet<{ connected: boolean }>('/api/v1/experiments/ingest/connection', {

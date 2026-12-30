@@ -84,7 +84,7 @@ export default function HomeProjectsSection() {
                     {memberCount} member{memberCount > 1 ? 's' : ''}
                   </div>
                 </div>
-                <ArrowRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                <ArrowRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:text-foreground transition-all shrink-0" />
               </Link>
             );
           })}

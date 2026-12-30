@@ -272,7 +272,7 @@ export function useCollectionCoordinator({
         : collections;
       const targetList = allCols.length > 0 ? allCols : collections;
       if (!canMoveCollection(targetList, collectionId, newParentId)) {
-        toast.error('Cannot move collection into itself or its descendants');
+        toast.warning('Cannot move collection into itself or its descendants');
         return;
       }
       const { spaceId } = findCollectionAndScope(collectionId);

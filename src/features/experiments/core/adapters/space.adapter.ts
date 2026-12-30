@@ -58,7 +58,7 @@ export function useActiveExperimentsSpaceAdapter(
     !expBootstrap.isFetched;
 
   const matchedProject = useMemo(
-    () => (routeSpaceId ? projects.find((p) => p.id === routeSpaceId) : undefined),
+    () => (routeSpaceId ? projects.find((p) => p.spaceId === routeSpaceId) : undefined),
     [projects, routeSpaceId],
   );
 

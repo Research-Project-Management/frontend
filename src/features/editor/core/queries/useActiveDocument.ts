@@ -160,11 +160,11 @@ export function useActiveDocument() {
   });
 
   const rawResolvedFileId =
+    fileId ||
     activeTabId ||
     (scopedStoreActiveFileId && scopedStoreActiveFileId !== pageId
       ? scopedStoreActiveFileId
-      : null) ||
-    fileId;
+      : null);
   const isRawFileTombstoned = Boolean(
     rawResolvedFileId && sessionCoordinator.isDocDeleted(rawResolvedFileId),
   );
@@ -455,7 +455,7 @@ export function useActiveDocument() {
 
   useEffect(() => {
     if (!pageId || !parentPage) return;
-    const scopeKey = `${pageId}:${parentPage.id}`;
+    const scopeKey = `${pageId}:${parentPage.id}:${fileId || ''}`;
     if (hydratedPageScopeRef.current === scopeKey) return;
     hydratedPageScopeRef.current = scopeKey;
 

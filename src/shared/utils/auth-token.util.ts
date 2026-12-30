@@ -127,3 +127,57 @@ export function getSafeRedirectUrl(
 
   return trimmed;
 }
+
+
+function decodeBase64Payload(value: string): string {
+  try {
+    return typeof atob === 'function'
+      ? atob(value)
+      : typeof Buffer !== 'undefined'
+        ? Buffer.from(value, 'base64').toString('utf-8')
+        : '';
+  } catch (_err) {
+    // Malformed token payloads fall back to the token suffix namespace.
+    return '';
+  }
+}
+
+function parseTokenPayload(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch (_err) {
+    // Non-JSON JWT payloads are handled by the stable token fallback.
+    return null;
+  }
+}
+
+/**
+ * Extracts a stable user namespace from an authentication token (e.g. JWT `sub` / `userId`).
+ */
+export function extractStableUserNamespace(token?: string | null): string {
+  if (!token || typeof token !== 'string') return 'anon';
+  const trimmed = token.trim();
+  if (!trimmed) return 'anon';
+
+  const parts = trimmed.split('.');
+  if (parts.length === 3 && parts[1]) {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const jsonStr = decodeBase64Payload(padded);
+    if (jsonStr) {
+      const parsed = parseTokenPayload(jsonStr);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const rec = parsed as Record<string, unknown>;
+        const rawUserId = rec.sub ?? rec.userId ?? rec.user_id ?? rec.id;
+        if (
+          (typeof rawUserId === 'string' || typeof rawUserId === 'number') &&
+          String(rawUserId).trim().length > 0
+        ) {
+          return `usr_${String(rawUserId).trim()}`;
+        }
+      }
+    }
+  }
+
+  return `tok_${trimmed.slice(-16)}`;
+}

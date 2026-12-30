@@ -5,6 +5,7 @@
  */
 
 import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 import type { BibEntryDto } from './types/search-export.types';
 
 export interface ListCitationsResponse {
@@ -27,9 +28,10 @@ export const citations = {
     pageId?: string,
     offset = 0,
   ): Promise<ListCitationsResponse> => {
-    if (!spaceId) return { items: [], total: 0 };
+    const resolvedSpaceId = resolveSdkSpaceId(spaceId);
+    if (!resolvedSpaceId) return { items: [], total: 0 };
     try {
-      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/citations', { spaceId } as never, {
+      return await contractGetPath('/api/v1/spaces/{spaceId}/pages/citations', { spaceId: resolvedSpaceId } as never, {
         params: { limit, offset: offset > 0 ? Math.floor(offset) : undefined, query: query.trim() || undefined, pageId: pageId?.trim() || undefined },
         silent: true,
       }) as ListCitationsResponse;
@@ -47,7 +49,7 @@ export const citations = {
       pageId?: string;
     },
   ): Promise<BibMutationResponse> => {
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/entries', { spaceId: projectId } as never, dto as never) as BibMutationResponse;
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/entries', { spaceId: resolveSdkSpaceId(projectId) } as never, dto as never) as BibMutationResponse;
   },
 
   resolve: async (
@@ -56,7 +58,7 @@ export const citations = {
     targetBibFile?: string,
     pageId?: string,
   ): Promise<BibMutationResponse> => {
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/resolve', { spaceId: projectId } as never, {
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/resolve', { spaceId: resolveSdkSpaceId(projectId) } as never, {
         identifier,
         ...(targetBibFile ? { targetBibFile } : {}),
         ...(pageId ? { pageId } : {}),
@@ -67,6 +69,6 @@ export const citations = {
     projectId: string,
     dto: { collectionId: string; targetBibFile?: string; pageId?: string },
   ): Promise<BibMutationResponse> => {
-    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/sync-library', { spaceId: projectId } as never, dto as never) as BibMutationResponse;
+    return await contractPostPath('/api/v1/spaces/{spaceId}/pages/citations/sync-library', { spaceId: resolveSdkSpaceId(projectId) } as never, dto as never) as BibMutationResponse;
   },
 };

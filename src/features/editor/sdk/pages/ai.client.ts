@@ -5,7 +5,7 @@
  */
 
 import { contractPostPath } from '@/shared/lib/contract-api';
-import { getSdkPageScopeState } from './scope-port';
+import { getSdkPageScopeState, resolveSdkSpaceId } from './scope-port';
 import {
   fixLatexError,
   type AiErrorFixParams,
@@ -93,10 +93,11 @@ function resolveAiContextIds(options?: AiLatexGenerationOptions): {
 } {
   const pageState =
     getSdkPageScopeState();
-  const spaceId =
+  const requestedSpaceId =
     options?.spaceId?.trim() ||
     pageState?.spaceId?.trim() ||
     'personal';
+  const spaceId = resolveSdkSpaceId(requestedSpaceId);
   const pageId =
     options?.pageId?.trim() ||
     pageState?.rootPageId?.trim() ||

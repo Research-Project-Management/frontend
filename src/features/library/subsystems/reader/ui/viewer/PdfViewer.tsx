@@ -191,7 +191,7 @@ export default function Viewer({
 
   const {
     searchQuery, setSearchQuery, matchCase, setMatchCase, wholeWords, setWholeWords,
-    currentMatchIdx, searchMatches, pagesWithMatches, searchInputRef, handleNextMatch, handlePrevMatch, customTextRenderer,
+    currentMatchIdx, searchMatches, pagesWithMatches, isSearchPending, searchInputRef, handleNextMatch, handlePrevMatch, customTextRenderer,
   } = useViewerSearch({
     isSearchOpen, initialSearchQuery, attachmentId, spaceId, fulltext, numPages, pageRefs, pdfDocument, scrollToPage,
   });
@@ -489,6 +489,7 @@ export default function Viewer({
             matchCase={matchCase} onToggleMatchCase={() => setMatchCase((v) => !v)}
             wholeWords={wholeWords} onToggleWholeWords={() => setWholeWords((v) => !v)}
             matchCount={searchMatches.length} currentMatchIdx={currentMatchIdx}
+            isSearchPending={isSearchPending}
             onNextMatch={handleNextMatch} onPrevMatch={handlePrevMatch} onClose={onCloseSearch}
           />
         )}

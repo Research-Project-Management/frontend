@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isPersonalSpaceId } from '@/shared/lib/space-scope';
 import {
   ProjectService,
   projectKeys,
@@ -254,12 +255,13 @@ export function useProjectQuery(
   options?: { enabled?: boolean },
 ): UseProjectState & { data?: { project: Project } | Project; refetch: () => Promise<unknown> } {
   const queryClient = useQueryClient();
+  const isPersonalSpace = isPersonalSpaceId(projectId);
   const query = useQuery<{ project: Project } | Project>({
     queryKey: projectKeys.byId(projectId),
     queryFn: () => ProjectService.getById(projectId),
-    enabled: (options?.enabled ?? true) && !!projectId,
+    enabled: (options?.enabled ?? true) && !!projectId && !isPersonalSpace,
     staleTime: 2 * 60_000,
-    placeholderData: () => extractPlaceholderProject(queryClient, projectId),
+    placeholderData: () => (isPersonalSpace ? undefined : extractPlaceholderProject(queryClient, projectId)),
   });
 
   const project = useMemo(() => resolveProjectPayload(query.data), [query.data]);
@@ -402,7 +404,7 @@ export function useProjectMembers(projectId: string): UseProjectMembersReturn {
       const res = await ProjectService.getMembers(projectId);
       return res.members || [];
     },
-    enabled: Boolean(projectId),
+    enabled: Boolean(projectId) && !isPersonalSpaceId(projectId),
   });
 
   const addMemberMutation = useAddProjectMember();

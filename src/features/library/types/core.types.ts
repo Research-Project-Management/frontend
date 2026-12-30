@@ -187,7 +187,6 @@ interface ProjectLibraryScope {
   type: 'project';
   id: string;
   spaceId?: string;
-  projectId?: string;
   name?: string;
   role?: ProjectRole;
   permissions?: Partial<LibraryPermissions> | string[] | Record<string, unknown>;
@@ -204,7 +203,6 @@ const collectionSchema = z.object({
   color: z.string().optional().default('#3b82f6'),
   icon: z.string().optional().default('📁'),
   spaceId: z.string().nullish(),
-  projectId: z.string().nullable().optional(),
   userId: z.string().optional(),
   parentId: z.string().nullable().optional(),
   createdBy: userSchema.optional(),

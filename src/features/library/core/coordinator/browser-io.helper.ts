@@ -15,7 +15,7 @@ export async function copyWithToastHelper(
   toastId: string = 'library-clipboard',
 ): Promise<boolean> {
   if (!text || !text.trim()) {
-    toast.error('Nothing to copy', { id: toastId });
+    toast.info('Nothing to copy', { id: toastId });
     return false;
   }
   const ok = await copyToClipboard(text);

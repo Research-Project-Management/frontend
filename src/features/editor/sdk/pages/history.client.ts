@@ -4,6 +4,7 @@
  */
 
 import { contractGetPath, contractPostPath, contractDeletePath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 import type {
   ProjectVersionListItem,
   ProjectSnapshotDetail,
@@ -34,7 +35,7 @@ export const history = {
     version: number,
     options?: { pageId?: string },
   ): Promise<ProjectSnapshotDetail | null> => {
-    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}', { spaceId, version } as never, { params: { pageId: options?.pageId } }) as Promise<ProjectSnapshotDetail>;
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}', { spaceId: resolveSdkSpaceId(spaceId), version } as never, { params: { pageId: options?.pageId } }) as Promise<ProjectSnapshotDetail>;
   },
 
   compareProjectVersions: async (
@@ -53,7 +54,7 @@ export const history = {
     options?: { pageId?: string },
   ): Promise<VersionLabelItem | null> => {
     const cleanPageId = options?.pageId?.trim();
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/labels', { spaceId, version } as never, { label, ...(cleanPageId ? { pageId: cleanPageId } : {}) } as never) as Promise<VersionLabelItem>;
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/labels', { spaceId: resolveSdkSpaceId(spaceId), version } as never, { label, ...(cleanPageId ? { pageId: cleanPageId } : {}) } as never) as Promise<VersionLabelItem>;
   },
 
   deleteProjectLabel: async (
@@ -61,7 +62,7 @@ export const history = {
     labelId: string,
     options?: { pageId?: string },
   ): Promise<void> => {
-    await contractDeletePath('/api/v1/spaces/{spaceId}/pages/history/labels/{labelId}', { spaceId, labelId } as never, undefined, { params: { pageId: options?.pageId } });
+    await contractDeletePath('/api/v1/spaces/{spaceId}/pages/history/labels/{labelId}', { spaceId: resolveSdkSpaceId(spaceId), labelId } as never, undefined, { params: { pageId: options?.pageId } });
   },
 
   restoreProjectVersion: async (
@@ -85,7 +86,7 @@ export const history = {
     options?: { pageId?: string },
   ): Promise<RestoreProjectVersionFileResult> => {
     const cleanPageId = options?.pageId?.trim();
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/restore-file', { spaceId, version } as never, {
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/restore-file', { spaceId: resolveSdkSpaceId(spaceId), version } as never, {
         pathname,
         ...(fileId ? { fileId } : {}),
         ...(cleanPageId ? { pageId: cleanPageId } : {}),
@@ -98,7 +99,7 @@ export const history = {
     projectName?: string,
     options?: { pageId?: string },
   ): Promise<Blob> => {
-    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/export-zip', { spaceId, version: String(version) } as never, { params: { projectName, pageId: options?.pageId }, responseType: 'blob' }) as Promise<Blob>;
+    return contractGetPath('/api/v1/spaces/{spaceId}/pages/history/versions/{version}/export-zip', { spaceId: resolveSdkSpaceId(spaceId), version: String(version) } as never, { params: { projectName, pageId: options?.pageId }, responseType: 'blob' }) as Promise<Blob>;
   },
 
   flushHistory: async (

@@ -1,4 +1,5 @@
 'use client';
+import { useSyncExternalStore } from 'react';
 import Topbar from '@/features/projects/project-id/work-items/components/layout/Topbar';
 import { FilterPillsBar } from '@/features/projects/project-id/work-items/components/filters/FilterPillsBar';
 import { BulkActionBar } from '@/features/projects/project-id/work-items/components/layout/BulkActionBar';
@@ -6,6 +7,7 @@ import { Modals } from '@/features/projects/project-id/work-items/components/lay
 import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
 import { resolveStateId } from '@/features/projects/project-id/work-items/utils/item';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
+import { Button } from '@/shared/components/ui/button';
 import {
   WorkspaceRowListSkeleton,
   WorkspaceBoardSkeleton,
@@ -14,9 +16,13 @@ import { WorkItemsIcon } from '@/shared/components/icons';
 
 type WorkItemPageViewProps = Record<string, any>;
 
+const emptySubscribe = () => () => {};
+
 export function WorkItemPageView({
-  projectId, project, displayItems, allItems, labels, labelMap, viewMode, setViewMode, setModal, columns, selectedColumnIds, setSelectedColumnIds, toggleColumnFilter, assignees, members, selectedAssigneeIds, setSelectedAssigneeIds, toggleAssigneeFilter, selectedPriorities, togglePriorityFilter, removePriorityFilter, dueDateFilter, setDueDateFilter, clearAllFilters, totalActiveFilters, filters, toggleFilterItem, removeFilterItem, displayOptions, setDisplayOptions, displayOpen, setDisplayOpen, isLoading, isReadOnly, removeColumnFilter, removeAssigneeFilter, removeDueDateFilter, itemsByColumnId, activeFilteredItems, visibleColumns, currentUser, selectedIds, handleToggleSelect, handleSelectAll, handleOpenAddDialog, handleOpenEditDialog, handleDeleteCard, handleDuplicateCard, handleMoveCard, handleReorderCard, handleQuickUpdateItem, handleQuickUpdateItemFromCard, handleAssignExistingItemsToDate, updateDisplayProperty, isProjectEmpty, isError, error, projectState, bulkDeleteMutation, handleClearSelection, handleBulkUpdateState, handleBulkUpdatePriority, handleBulkUpdateAssignee, handleBulkUpdateDueDate, handleBulkAddLabel, handleBulkDelete, activeModal, closeModal, handleCreateItem, handleSaveCard, handleItemDeleteConfirm
+  projectId, project, displayItems, allItems, labels, labelMap, viewMode, setViewMode, setModal, columns, selectedColumnIds, setSelectedColumnIds, toggleColumnFilter, assignees, members, selectedAssigneeIds, setSelectedAssigneeIds, toggleAssigneeFilter, selectedPriorities, togglePriorityFilter, removePriorityFilter, dueDateFilter, setDueDateFilter, clearAllFilters, totalActiveFilters, filters, toggleFilterItem, removeFilterItem, displayOptions, setDisplayOptions, displayOpen, setDisplayOpen, isLoading, isReadOnly, removeColumnFilter, removeAssigneeFilter, removeDueDateFilter, itemsByColumnId, activeFilteredItems, visibleColumns, currentUser, selectedIds, handleToggleSelect, handleSelectAll, handleOpenAddDialog, handleOpenEditDialog, handleDeleteCard, handleDuplicateCard, handleMoveCard, handleReorderCard, handleQuickUpdateItem, handleQuickUpdateItemFromCard, handleAssignExistingItemsToDate, updateDisplayProperty, isProjectEmpty, isError, error, onRetry, projectState, bulkDeleteMutation, handleClearSelection, handleBulkUpdateState, handleBulkUpdatePriority, handleBulkUpdateAssignee, handleBulkUpdateDueDate, handleBulkAddLabel, handleBulkDelete, activeModal, closeModal, handleCreateItem, handleSaveCard, handleItemDeleteConfirm
 }: WorkItemPageViewProps) {
+  const hasMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const showLoadingSkeleton = !hasMounted || isLoading;
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-background">
       {/* Topbar Filter & Navigation */}
@@ -80,8 +86,8 @@ export function WorkItemPageView({
       />
       {/* Main View Area Container */}
       <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
-        {isLoading ? (
-          viewMode === 'list' || viewMode === 'table' ? (
+        {showLoadingSkeleton ? (
+          hasMounted && (viewMode === 'list' || viewMode === 'table') ? (
             <WorkspaceRowListSkeleton variant="work-items" rows={10} />
           ) : (
             <WorkspaceBoardSkeleton columns={4} />
@@ -90,6 +96,13 @@ export function WorkItemPageView({
           <ErrorState
             title="Unable to load work items"
             error={error}
+            action={
+              onRetry ? (
+                <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                  Try again
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <ViewContainer

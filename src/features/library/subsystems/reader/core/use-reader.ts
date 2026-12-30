@@ -17,6 +17,7 @@ import { useAnnotationBatch } from '@/features/library/subsystems/reader/core/us
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
+import { ensureLibraryPortsRegistered } from '@/features/library/core/coordinator/ports.bootstrap';
 import { getStringField } from '@/features/library/domain/type-guards';
 import type {
   ReaderAnnotation,
@@ -39,6 +40,8 @@ import {
   useReaderFileDownload,
 } from './use-reader-pdf-pool';
 
+ensureLibraryPortsRegistered();
+
 export {
   useExportAnnotatedPdf,
   prefetchReaderDocumentBlob,
@@ -57,15 +60,12 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const searchParams = useSearchParams();
-  const queryProjectId = searchParams?.get('spaceId') || undefined;
-  const paramProjectId = typeof params?.spaceId === 'string' ? params.spaceId : undefined;
+  const querySpaceId = searchParams?.get('spaceId') || undefined;
+  const paramSpaceId = typeof params?.spaceId === 'string' ? params.spaceId : undefined;
   const paramPaperId = typeof params?.paperId === 'string' ? params.paperId : undefined;
-  const activeSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
-  const spaceId = normalizeSpaceId(queryProjectId || activeSpaceId);
+  const activeSpaceId = activeSpace.spaceId;
+  const spaceId = normalizeSpaceId(querySpaceId || paramSpaceId || activeSpaceId);
   const isProject = isProjectSpace(spaceId);
-  // Keep the route Project.id only for URL navigation; never use it as an AI or
-  // Library scope. The active Space store carries the canonical Space.id.
-  const rawProjectId = paramProjectId;
 
   const storeReadingId = useReaderStore((s) => s.readingPaperId);
   const closeReader = useReaderStore((s) => s.closeReader);
@@ -125,12 +125,6 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   } = usePdf(paperUrl || null, effectiveSpaceId);
 
   const [pendingNoteText, setPendingNoteText] = useState('');
-  const [bibtexOpen, setBibtexOpen] = useState(false);
-  const [prevPaperIdForBibtex, setPrevPaperIdForBibtex] = useState<string | undefined>(paper?.id);
-  if (prevPaperIdForBibtex !== paper?.id) {
-    setPrevPaperIdForBibtex(paper?.id);
-    setBibtexOpen(false);
-  }
   const [targetPage, setTargetPage] = useState<ReaderNavigationTarget | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [visiblePage, setVisiblePage] = useState(1);
@@ -376,9 +370,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const state = useMemo(
     () => ({
       spaceId: effectiveSpaceId,
-      projectId: isProject ? rawProjectId : undefined,
       isProject,
-      rawProjectId,
       paperId: effectivePaperId,
       isLoadingPapers,
       paper,
@@ -387,7 +379,6 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       pdfLoading,
       pdfError,
       pendingNoteText,
-      bibtexOpen,
       fulltext,
       isLoadingFulltext,
       targetPage,
@@ -410,8 +401,8 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       canRedo,
     }),
     [
-      effectiveSpaceId, isProject, rawProjectId, effectivePaperId, isLoadingPapers,
-      paper, paperUrl, pdfBlobUrl, pdfLoading, pdfError, pendingNoteText, bibtexOpen,
+      effectiveSpaceId, isProject, effectivePaperId, isLoadingPapers,
+      paper, paperUrl, pdfBlobUrl, pdfLoading, pdfError, pendingNoteText,
       fulltext, isLoadingFulltext, targetPage, isSidebarOpen, visiblePage, numPages,
       zoom, selectedAnnotationIds, isBatchProcessing, annotations, isLoadingAnnotations,
       isAnnotationsError, isUpdatingAnnotation, isDeletingAnnotation, isExtractingNotes,
@@ -421,7 +412,6 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
 
   const actions = useMemo(
     () => ({
-      setBibtexOpen,
       handleAddToNote,
       handleAnnotate,
       handleNavigateToPage,

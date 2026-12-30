@@ -91,7 +91,7 @@ export function InfoSection({
 
   const copyToClipboard = async (text: string, label: string) => {
     if (!text || !text.trim()) {
-      toast.error("Nothing to copy", { id: "library-clipboard" });
+      toast.info("Nothing to copy", { id: "library-clipboard" });
       return;
     }
     const ok = await copyText(text);

@@ -79,6 +79,7 @@ export class YjsSocketIOProvider {
   private collaboratorsListeners = new Set<(collaborators: CollaborationPresence[]) => void>();
   private syncRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private syncRetryAttempt = 0;
+  private syncRequestInFlight = false;
   private localDocUpdateHandler: ((update: Uint8Array, origin: unknown) => void) | null = null;
   private localAwarenessHandler:
     | ((changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void)
@@ -465,6 +466,9 @@ export class YjsSocketIOProvider {
       spaceId: this.spaceId, pageId: this.pageId,
       getSocket: () => this.socket, isDestroyed: () => this.isDestroyed,
       isResyncInFlight: () => this.sessionMachine.state.phase === 'rebuilding',
+      isSyncRequestInFlight: () => this.syncRequestInFlight,
+      onSyncRequestStarted: () => { this.syncRequestInFlight = true; },
+      onSyncRequestFinished: () => { this.syncRequestInFlight = false; },
       onRebuildStarted: () => { this.dispatchSession({ type: 'REBUILD_STARTED' }); },
       onRebuildFailed: () => { this.dispatchSession({ type: 'REBUILD_FAILED' }); },
       getDoc: () => this.doc, getYText: () => this.yText,
@@ -588,12 +592,8 @@ export class YjsSocketIOProvider {
     if (this.localDocUpdateHandler) this.doc.off('update', this.localDocUpdateHandler);
     this.localAwarenessHandler = null;
     this.localDocUpdateHandler = null;
-    this.coordinateResolver = null;
-    this.statusListeners.clear();
-    this.syncedListeners.clear();
-    this.collaboratorsListeners.clear();
-    this.docReplacedListeners.clear();
-    this.awareness.destroy();
-    this.doc.destroy();
+    this.coordinateResolver = null; this.statusListeners.clear(); this.syncedListeners.clear();
+    this.collaboratorsListeners.clear(); this.docReplacedListeners.clear();
+    this.awareness.destroy(); this.doc.destroy();
   }
 }

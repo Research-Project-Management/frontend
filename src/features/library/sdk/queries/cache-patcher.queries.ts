@@ -862,8 +862,8 @@ export function useLibraryCacheSynchronizer(defaultSpaceId?: string) {
   );
 
   const prefetchProjectSpace = useCallback(
-    (projectId: string) => {
-      getNavigationPrefetchPort().prefetchLibrarySpaceScope(queryClient, projectId);
+    (spaceId: string) => {
+      getNavigationPrefetchPort().prefetchLibrarySpaceScope(queryClient, spaceId);
     },
     [queryClient],
   );

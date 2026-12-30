@@ -124,9 +124,9 @@ export async function resolveDocumentLocalFirst(
   return page;
 }
 
-export const pageQuery = (pageId: string) =>
+export const pageQuery = (pageId: string, spaceId?: string | null) =>
   queryOptions({
-    queryKey: pageKeys.detail(pageId),
+    queryKey: pageKeys.detail(pageId, spaceId),
     queryFn: async () => resolveDocumentLocalFirst(pageId),
     staleTime: DOCUMENT_PAGE_LOCAL_FIRST_STALE_TIME,
     gcTime: DOCUMENT_QUERY_GC_TIME,
@@ -140,9 +140,9 @@ export const pageQuery = (pageId: string) =>
     },
   });
 
-export const filesQuery = (pageId: string) =>
+export const filesQuery = (pageId: string, spaceId?: string | null) =>
   queryOptions({
-    queryKey: pageKeys.files(pageId),
+    queryKey: pageKeys.files(pageId, spaceId),
     queryFn: async () => {
       if (!pageId) return [];
       const pendingBoot = waitForEditorBootstrap(pageId);

@@ -66,46 +66,66 @@ vi.mock('@/features/library/core/store/ui.store', async (importOriginal) => {
   };
 });
 
-vi.mock('@/features/library/sdk/queries/catalog.queries', () => ({
-  useLibraryCacheSynchronizer: vi.fn().mockReturnValue({
-    resolveCachedItem: vi.fn().mockReturnValue(null),
-    patchItemInAllQueries: vi.fn(),
-  }),
-  useLibraryItemDetailQuery: vi.fn().mockReturnValue({
-    data: {
-      id: 'test-paper-1',
-      title: 'Attention Is All You Need',
-      itemType: 'journalArticle',
-      creators: [{ firstName: 'Ashish', lastName: 'Vaswani', creatorType: 'author' }],
-    },
-    isLoading: false,
-  }),
-  useUpdateLibraryItemMutation: vi.fn().mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-  useBatchRestoreItemsMutation: vi.fn().mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-  useDeleteLibraryItemsMutation: vi.fn().mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-}));
+vi.mock('@/features/library/sdk/queries/catalog.queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/library/sdk/queries/catalog.queries')>();
+  return {
+    ...actual,
+    useLibraryCacheSynchronizer: vi.fn().mockReturnValue({
+      resolveCachedItem: vi.fn().mockReturnValue(null),
+      patchItemInAllQueries: vi.fn(),
+    }),
+    useLibraryItemDetailQuery: vi.fn().mockReturnValue({
+      data: {
+        id: 'test-paper-1',
+        title: 'Attention Is All You Need',
+        itemType: 'journalArticle',
+        creators: [{ firstName: 'Ashish', lastName: 'Vaswani', creatorType: 'author' }],
+      },
+      isLoading: false,
+    }),
+    useUpdateLibraryItemMutation: vi.fn().mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    }),
+    useBatchRestoreItemsMutation: vi.fn().mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    }),
+    useDeleteLibraryItemsMutation: vi.fn().mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    }),
+    useItemTypes: vi.fn().mockReturnValue({
+      types: [],
+      isLoading: false,
+    }),
+  };
+});
 
-vi.mock('@/features/library/sdk/queries/collections.queries', () => ({
-  useCollections: vi.fn().mockReturnValue({
-    collections: [],
-    isLoading: false,
-  }),
-}));
+vi.mock('@/features/library/sdk/queries/collections.queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/library/sdk/queries/collections.queries')>();
+  return {
+    ...actual,
+    useCollections: vi.fn().mockReturnValue({
+      collections: [],
+      isLoading: false,
+    }),
+    useCollectionsQuery: vi.fn().mockReturnValue({
+      data: [],
+      isLoading: false,
+    }),
+  };
+});
 
-vi.mock('@/features/library/sdk/queries/relations.queries', () => ({
-  useRelations: vi.fn().mockReturnValue({
-    relatedItems: [],
-  }),
-}));
+vi.mock('@/features/library/sdk/queries/relations.queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/library/sdk/queries/relations.queries')>();
+  return {
+    ...actual,
+    useRelations: vi.fn().mockReturnValue({
+      relatedItems: [],
+    }),
+  };
+});
 
 vi.mock('@/features/library/subsystems/curation/sdk/curation.queries', () => ({
   useRetraction: vi.fn().mockReturnValue({
@@ -156,7 +176,7 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     expect(aiAssistantButtons.length).toBe(0);
   });
 
-  it('progressively discloses sections based on activeInspectorTab level', async () => {
+  it('keeps all inspector sections mounted regardless of activeInspectorTab to prevent scroll jumps', async () => {
     type InspectorItem = React.ComponentProps<typeof ReaderInspector>['item'];
     const testItem: InspectorItem = fromPartial({
       id: 'test-paper-1',
@@ -168,7 +188,6 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     type LibraryUIState = ReturnType<typeof useLibraryUIStore.getState>;
     const mockedStore = vi.mocked(useLibraryUIStore);
 
-    // Level 1: 'cite' -> only Citation section visible (1 bar)
     const citeState = fromPartial<LibraryUIState>({
       isInspectorOpen: true,
       toggleInspector: vi.fn(),
@@ -197,47 +216,11 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
       </QueryClientProvider>
     );
 
-    // Only citation section exists
-    expect(document.getElementById('inspector-section-cite')).not.toBeNull();
-    expect(document.getElementById('inspector-section-relations')).toBeNull();
-    expect(document.getElementById('inspector-section-tags')).toBeNull();
-    expect(document.getElementById('inspector-section-info')).toBeNull();
-
-    cleanup();
-
-    // Level 2: 'relations' -> 2 bars (relations + cite)
-    const relationsState = fromPartial<LibraryUIState>({
-      isInspectorOpen: true,
-      toggleInspector: vi.fn(),
-      activeInspectorTab: 'relations',
-      setActiveInspectorTab: vi.fn(),
-      setIsInspectorOpen: vi.fn(),
-      inspectorWidth: 360,
-      setInspectorWidth: vi.fn(),
-      activeItemId: 'test-paper-1',
-      selectOnly: vi.fn(),
-      openModal: vi.fn(),
-    });
-    mockedStore.mockImplementation(<U,>(selector: (state: LibraryUIState) => U): U =>
-      selector(relationsState)
-    );
-
-    render(
-      <QueryClientProvider client={createTestClient()}>
-        <TooltipProvider>
-          <ReaderInspector
-            item={testItem}
-            spaceId="user"
-            canEdit={true}
-          />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-
-    expect(document.getElementById('inspector-section-cite')).not.toBeNull();
+    expect(document.getElementById('inspector-section-info')).not.toBeNull();
+    expect(document.getElementById('inspector-section-abstract')).not.toBeNull();
+    expect(document.getElementById('inspector-section-tags')).not.toBeNull();
     expect(document.getElementById('inspector-section-relations')).not.toBeNull();
-    expect(document.getElementById('inspector-section-tags')).toBeNull();
-    expect(document.getElementById('inspector-section-info')).toBeNull();
+    expect(document.getElementById('inspector-section-cite')).not.toBeNull();
   });
 
   it('triggers notes tab activation and calls onClearPendingText when pendingNoteText is supplied', async () => {

@@ -57,6 +57,7 @@ export interface DocumentEditorState {
   setWorkspaceTitle: (workspaceTitle: string) => void;
   setGithubLink: (githubLink: EditorGithubLinkInfo | null) => void;
   setPageBuildConfig: (config: PageBuildConfig | null) => void;
+  replacePageBuildConfig: (config: PageBuildConfig | null) => void;
   setRootPageId: (id: string | null) => void;
   setRootDocId: (id: string | null) => void;
   setMainFilePath: (path: string | null) => void;
@@ -150,6 +151,8 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
         ? { ...(state.pageBuildConfig ?? {}), ...pageBuildConfig }
         : null,
     })),
+  replacePageBuildConfig: (pageBuildConfig) =>
+    set((state) => (state.pageBuildConfig === pageBuildConfig ? state : { pageBuildConfig })),
   setRootPageId: (rootPageId) =>
     set((state) => (state.rootPageId === rootPageId ? state : { rootPageId })),
   setRootDocId: (rootDocId) =>

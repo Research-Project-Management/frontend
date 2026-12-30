@@ -2,49 +2,28 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, FlaskConical } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { contractGetPath } from '@/shared/lib/contract-api';
 import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
-
-interface LinkedExperimentGroup {
-  id: string;
-  code: string;
-  name: string;
-  hypothesis: string | null;
-  conclusionStatus: 'open' | 'validated' | 'refuted' | 'inconclusive';
-}
+import { usePaperExperimentsQuery } from '@/features/library/core/adapters/external-features.adapter';
 
 interface PaperExperimentsBlockProps {
   paperId?: string;
   spaceId?: string;
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function PaperExperimentsBlock({
   paperId,
   spaceId,
 }: PaperExperimentsBlockProps) {
-  const rawScope = spaceId || 'personal';
-  const resolvedSpace = UUID_RE.test(rawScope) ? rawScope : 'personal';
-  const isProjectScope = UUID_RE.test(rawScope);
-
-  const query = useQuery({
-    queryKey: ['library-paper-experiments', resolvedSpace, paperId ?? ''],
-    queryFn: () =>
-      contractGetPath('/api/v1/spaces/{spaceId}/experiments', { spaceId: resolvedSpace } as never, { params: { paperRefId: paperId! } }) as Promise<LinkedExperimentGroup[]>,
-    enabled: Boolean(paperId && UUID_RE.test(paperId)),
-    staleTime: 20_000,
-  });
-
-  const groups = query.data ?? [];
+  const { groups, resolvedSpace, isProjectScope } = usePaperExperimentsQuery(
+    spaceId,
+    paperId,
+  );
   if (groups.length === 0) return null;
 
   return (

@@ -17,7 +17,6 @@ import {
 } from '@/features/library/subsystems/feeds/domain/feed-parser';
 import {
   libraryClient,
-  isProjectSpace,
   getIngestionUrl,
   toIngestionSubmission,
 } from '@/features/library/sdk/clients/http.client';
@@ -80,10 +79,7 @@ export const IngestionService = {
     options?: { signal?: AbortSignal },
   ): Promise<UnifiedIngestionResponse> => {
     const validated = UnifiedIngestionPayloadSchema.parse(payload);
-    const submission = {
-      ...toIngestionSubmission(validated),
-      ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
-    };
+    const submission = toIngestionSubmission(validated);
     const res = await libraryClient.post<Record<string, unknown>>(
       getIngestionUrl(spaceId, 'submit'),
       submission,

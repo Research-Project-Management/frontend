@@ -192,8 +192,9 @@ function withLibraryServiceOptions(
       extraHeaders['Authorization'] = `Bearer ${token}`;
     }
   }
-  if (isProjectSpace(spaceId) && !extraHeaders['X-Space-Id']) {
-    extraHeaders['X-Space-Id'] = spaceId;
+  const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
+  if (effectiveSpaceId && !extraHeaders['X-Space-Id']) {
+    extraHeaders['X-Space-Id'] = effectiveSpaceId;
   }
   const hasExtraHeaders = Object.keys(extraHeaders).length > 0;
   if (!options && !hasExtraHeaders) return undefined;
@@ -252,8 +253,9 @@ export function getBasePath(spaceId?: string, suffix = ''): string {
 export function buildLibraryUrl(spaceId: string | undefined, resourcePath: string): string {
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   if (cleanResource.startsWith('/pdf-proxy')) {
-    const scopeQuery = isProjectSpace(spaceId)
-      ? `${cleanResource.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(spaceId)}`
+    const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
+    const scopeQuery = effectiveSpaceId
+      ? `${cleanResource.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(effectiveSpaceId)}`
       : '';
     return `/api/library${cleanResource}${scopeQuery}`;
   }

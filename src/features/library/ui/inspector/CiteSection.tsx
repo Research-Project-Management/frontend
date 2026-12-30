@@ -416,13 +416,13 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
         {!isExportFormat && inTextPreview && (
           <div
             tabIndex={0}
-            className="flex items-center justify-between px-2.5 py-1 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors text-12 cursor-text"
+            className="flex items-start justify-between gap-2 px-2.5 py-2 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors text-12 cursor-text"
           >
-            <div className="flex items-center gap-1.5 min-w-0 pr-2">
-              <span className="text-foreground text-11 shrink-0 font-medium">
+            <div className="flex items-start gap-1.5 min-w-0 flex-1">
+              <span className="text-muted-foreground text-11 shrink-0 font-medium leading-snug pt-px">
                 In-text:
               </span>
-              <span className="font-mono text-12 text-foreground break-words leading-snug select-text">
+              <span className="font-sans text-12 text-foreground break-words leading-snug select-text">
                 {inTextPreview}
               </span>
             </div>
@@ -448,17 +448,17 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
           </div>
         )}
 
-        {/* Citation Box with Hover-Only Action Icons */}
+        {/* Citation Box with Action Icons */}
         <div
           tabIndex={0}
           className="group relative p-2.5 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors min-h-[50px] max-h-56 overflow-y-auto leading-relaxed select-text font-sans text-12 cursor-text"
         >
           <div
             className={cn(
-              "absolute top-1.5 right-1.5 flex items-center gap-1 z-10 select-none transition-opacity duration-150",
+              "absolute top-1.5 right-1.5 flex items-center gap-1 z-10 select-none rounded-md bg-background/90 backdrop-blur-xs transition-opacity duration-150",
               copied
                 ? "opacity-100"
-                : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto",
+                : "opacity-70 group-hover:opacity-100 group-focus-within:opacity-100",
             )}
           >
             <Tooltip>
@@ -500,7 +500,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
             </Tooltip>
           </div>
 
-          <div>
+          <div className="pr-14">
             {isLoading && !cslData ? (
               <div className="space-y-1.5 py-1 select-none">
                 <Skeleton className="h-3.5 w-full rounded-sm" />

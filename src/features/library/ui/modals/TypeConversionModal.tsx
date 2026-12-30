@@ -39,7 +39,7 @@ import { useLibraryCacheSynchronizer } from "@/features/library/core/coordinator
 type TypeConversionItemLike = {
   id?: string;
   itemType?: string;
-  projectId?: string | null;
+  spaceId?: string | null;
   title?: string;
   version?: number;
   [key: string]: unknown;

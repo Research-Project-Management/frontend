@@ -213,7 +213,7 @@ export const CollectionNode = memo(function CollectionNode({
   const paddingLeft = 24 + depth * 16;
 
   const handlePrefetch = () => {
-    prefetchCollection(node.id, node.projectId);
+      prefetchCollection(node.id, node.spaceId);
   };
 
   return (

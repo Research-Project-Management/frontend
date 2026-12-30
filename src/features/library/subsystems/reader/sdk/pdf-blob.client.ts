@@ -1,7 +1,7 @@
 import * as api from '@/shared/lib/api';
 import { API_BASE_URL } from '@/config/env';
 import { getAuthToken } from '@/shared/lib/token-storage';
-import { isProjectSpace } from '@/features/library/domain/identifiers';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { getStringField, isRecord } from '@/features/library/domain/type-guards';
 import { getBinaryCachePort } from '@/features/library/sdk/ports';
 import {
@@ -236,12 +236,8 @@ export const fetchPdfBlob = async (
     const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
     if (token && trustedTargetOrigin && !isLocalStatic) headers.Authorization = `Bearer ${token}`;
 
-    const effectiveSpaceId = isProjectSpace(options?.spaceId)
-      ? options?.spaceId
-      : (() => {
-          const match = normalizedTarget.match(/\/(?:spaces|projects)\/([^/?#]+)\//);
-          return match?.[1] && isProjectSpace(match[1]) ? match[1] : undefined;
-        })();
+    const routeSpaceId = normalizedTarget.match(/\/spaces\/([^/?#]+)\//)?.[1];
+    const effectiveSpaceId = resolveCanonicalSpaceId(options?.spaceId || routeSpaceId);
     if (effectiveSpaceId && trustedTargetOrigin && !isLocalStatic) {
       headers['X-Space-Id'] = effectiveSpaceId;
     }

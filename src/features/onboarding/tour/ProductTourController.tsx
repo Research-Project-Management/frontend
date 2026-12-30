@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -17,12 +18,30 @@ import {
 const MAX_AUTO_START_ATTEMPTS = 6;
 const AUTO_START_RETRY_MS = 800;
 
+function isTourAutoStartBlockedRoute(pathname: string | null): boolean {
+  if (!pathname) return true;
+  if (
+    pathname.startsWith('/onboarding') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/register')
+  ) {
+    return true;
+  }
+  // Editor routes (/writing/:id or /projects/:id/writing/:docId) hide the main shell sidebar.
+  if (/^\/writing\/[^/]+/.test(pathname) || /^\/projects\/[^/]+\/writing\/[^/]+/.test(pathname)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Automatically starts the Product Tour once for users right after they
  * finish or skip /onboarding (synced across devices via user settings + localStorage),
  * and listens for manual replay triggers from AccountDropdown or Command Palette.
  */
 export function ProductTourController() {
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id;
@@ -52,6 +71,7 @@ export function ProductTourController() {
 
   useEffect(() => {
     if (!userId) return undefined;
+    if (isTourAutoStartBlockedRoute(pathname)) return undefined;
     if (autoStartedForUserRef.current === userId) return undefined;
     if (isProductTourCompletedLocal(userId) || isTourCompleted) {
       return undefined;
@@ -79,7 +99,7 @@ export function ProductTourController() {
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [userId, isSettingsLoading, isTourPending, isTourCompleted, startTour]);
+  }, [userId, pathname, isSettingsLoading, isTourPending, isTourCompleted, startTour]);
 
   return null;
 }

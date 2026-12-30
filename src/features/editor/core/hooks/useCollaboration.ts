@@ -28,6 +28,7 @@ import {
 } from '@/features/editor/sdk/realtime';
 import { getCachedUser } from '@/features/auth/services/auth.service';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
+import { resolveSdkSpaceId } from '@/features/editor/sdk/pages/scope-port';
 
 export type { CollaboratorPresenceInfo };
 
@@ -50,16 +51,30 @@ export function useCollaborationPresence(
   projectId?: string | null
 ) {
   const storeCollaborators = useDocumentCollaborationStore((s) => s.collaborators);
-  const setCollaborators = useDocumentCollaborationStore((s) => s.setCollaborators);
+
+  const presenceScope = useMemo(
+    () => ({
+      spaceId: projectId ? resolveSdkSpaceId(projectId) : null,
+      fileId: pageId || null,
+    }),
+    [pageId, projectId],
+  );
 
   // Subscribe to realtime presence events from command bus
   useEffect(() => {
-    return editorCommandBus.subscribe('collab:presence-update', (cmd) => {
-      if (Array.isArray(cmd.collaborators)) {
-        setCollaborators(cmd.collaborators);
+    useDocumentCollaborationStore.getState().setCollaborators([]);
+    const unsubscribe = editorCommandBus.subscribe('collab:presence-update', (cmd) => {
+      const sameSpace = !cmd.spaceId || cmd.spaceId === presenceScope.spaceId;
+      const sameFile = !cmd.fileId || cmd.fileId === presenceScope.fileId;
+      if (sameSpace && sameFile && Array.isArray(cmd.collaborators)) {
+        useDocumentCollaborationStore.getState().setCollaborators(cmd.collaborators);
       }
     });
-  }, [setCollaborators]);
+    return () => {
+      unsubscribe();
+      useDocumentCollaborationStore.getState().setCollaborators([]);
+    };
+  }, [presenceScope.fileId, presenceScope.spaceId]);
 
   // Safely resolve query client (context client or fallback if rendered outside provider)
   const effectiveQueryClient = useSafeQueryClient();
@@ -189,6 +204,8 @@ export function useEditorCollaboration({
       return undefined;
     }
 
+    const resolvedSpaceId = resolveSdkSpaceId(projectId);
+
     const cachedUser = getCachedUser();
     const user = cachedUser
       ? {
@@ -207,6 +224,8 @@ export function useEditorCollaboration({
       if (!isEffectActive) return;
       editorCommandBus.dispatch({
         type: 'collab:presence-update',
+        spaceId: resolvedSpaceId,
+        fileId,
         collaborators: collaborators.map((c) => ({
           ...c,
           id: c.id || c.socketId || c.userId || '',
@@ -216,7 +235,7 @@ export function useEditorCollaboration({
       });
     };
 
-    const { provider: instance, release } = acquireYjsProvider(projectId, fileId, {
+    const { provider: instance, release } = acquireYjsProvider(resolvedSpaceId, fileId, {
       user,
       initialContent: initialValueRef.current,
       commandBus: editorCommandBus,

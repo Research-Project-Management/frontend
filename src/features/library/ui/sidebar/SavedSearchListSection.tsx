@@ -63,7 +63,7 @@ function SavedSearchContextMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <SlidersHorizontal className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Edit Saved Search...</span>
+          <span>Edit...</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -71,7 +71,7 @@ function SavedSearchContextMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <Pencil className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Rename Saved Search</span>
+          <span>Rename</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -79,7 +79,7 @@ function SavedSearchContextMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <Copy className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Duplicate Saved Search</span>
+          <span>Duplicate</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="my-1" />
@@ -89,7 +89,7 @@ function SavedSearchContextMenu({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
         >
           <Trash2 className="size-4 text-destructive shrink-0" strokeWidth={1.5} />
-          <span>Delete Saved Search</span>
+          <span>Delete</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -182,7 +182,7 @@ export function SavedSearchListSection({
               className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
               <SlidersHorizontal className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>Edit Saved Search...</span>
+              <span>Edit...</span>
             </ContextMenuItem>
 
             <ContextMenuItem
@@ -190,7 +190,7 @@ export function SavedSearchListSection({
               className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
               <Pencil className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>Rename Saved Search</span>
+              <span>Rename</span>
             </ContextMenuItem>
 
             <ContextMenuItem
@@ -198,7 +198,7 @@ export function SavedSearchListSection({
               className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
               <Copy className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>Duplicate Saved Search</span>
+              <span>Duplicate</span>
             </ContextMenuItem>
 
             <ContextMenuSeparator className="my-1" />
@@ -208,7 +208,7 @@ export function SavedSearchListSection({
               className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
             >
               <Trash2 className="size-4 text-destructive shrink-0" strokeWidth={1.5} />
-              <span>Delete Saved Search</span>
+              <span>Delete</span>
             </ContextMenuItem>
           </ContextMenuContent>
         );

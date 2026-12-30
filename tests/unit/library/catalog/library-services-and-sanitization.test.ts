@@ -1,17 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fromAny } from '@total-typescript/shoehorn';
 import { sanitizeItemPayload, ItemsService as ItemService, CurationService as QualityService, SyncService, FeedsService } from '@/features/library/sdk';
 import * as api from '@/shared/lib/api';
+import { setCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 describe('Library Module — Client Zero-Trust & Sanitization', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    setCanonicalSpaceId('personal-space-1');
     vi.spyOn(api, 'apiGet').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPost').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPatch').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiPut').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'apiDelete').mockImplementation(fromAny(vi.fn()));
     vi.spyOn(api, 'getAuthToken').mockReturnValue('mock-token');
+  });
+
+  afterEach(() => {
+    setCanonicalSpaceId(null);
   });
 
   describe('sanitizeItemPayload (Client Boundary Filter)', () => {
@@ -72,7 +78,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.getAll('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/items',
+        '/api/v1/spaces/personal-space-1/library/items',
         expect.anything(),
       );
     });
@@ -113,7 +119,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       });
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/items',
+        '/api/v1/spaces/personal-space-1/library/items',
         {
           params: expect.objectContaining({
             orderBy: 'year',
@@ -141,7 +147,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.update('user', 'item-1', { title: 'Updated Paper' }, 4);
 
       expect(api.apiPatch).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/items/item-1',
+        '/api/v1/spaces/personal-space-1/library/items/item-1',
         expect.objectContaining({
           title: 'Updated Paper',
           expectedVersion: 4,
@@ -178,10 +184,10 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
     it('should not pass projectId when workspaceId is user or empty', async () => {
       vi.mocked(api.apiGet).mockResolvedValueOnce([]);
 
-      await QualityService.getDuplicates('user');
+      await QualityService.getDuplicates('personal-space-1');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/curation/duplicates',
+        '/api/v1/spaces/personal-space-1/library/curation/duplicates',
       );
     });
   });
@@ -197,7 +203,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       const res = await SyncService.getVersion('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/sync/version',
+        '/api/v1/spaces/personal-space-1/library/sync/version',
       );
       expect(res.version).toBe('42');
     });
@@ -255,20 +261,20 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       vi.mocked(api.apiGet).mockResolvedValueOnce({ data: [] });
       await FeedsService.getSubscriptions();
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/feeds/subscriptions',
+        '/api/v1/spaces/personal-space-1/library/feeds/subscriptions',
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ data: { id: 'sub-1' } });
       await FeedsService.subscribe({ url: 'https://arxiv.org/rss/cs.AI' });
       expect(api.apiPost).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/feeds/subscriptions',
+        '/api/v1/spaces/personal-space-1/library/feeds/subscriptions',
         { url: 'https://arxiv.org/rss/cs.AI' },
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ success: true });
       await FeedsService.markItemRead('feed-item-1', true);
       expect(api.apiPost).toHaveBeenCalledWith(
-        '/api/v1/spaces/user/library/feeds/items/feed-item-1/read',
+        '/api/v1/spaces/personal-space-1/library/feeds/items/feed-item-1/read',
         { isRead: true },
       );
     });
@@ -362,14 +368,14 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
     it('always mints canonical space-scoped file URLs for personal space and never unscoped /api/v1/library/files/:id/content (C-5)', async () => {
       const { getItemFileUrl } = await import('@/features/library/domain/identifiers');
 
-      const personalUrl = getItemFileUrl({ fileId: 'file-abc' }, 'user');
-      expect(personalUrl).toBe('/api/v1/spaces/user/library/files/file-abc/content');
+      const personalUrl = getItemFileUrl({ fileId: 'file-abc' }, 'personal-space-1');
+      expect(personalUrl).toBe('/api/v1/spaces/personal-space-1/library/files/file-abc/content');
       expect(personalUrl).not.toContain('/api/v1/library/files/');
 
       const defaultScopeUrl = getItemFileUrl({
         primaryFile: { fileId: 'file-primary', url: '' },
       });
-      expect(defaultScopeUrl).toBe('/api/v1/spaces/user/library/files/file-primary/content');
+      expect(defaultScopeUrl).toBe('/api/v1/spaces/personal-space-1/library/files/file-primary/content');
       expect(defaultScopeUrl).not.toContain('/api/v1/library/files/');
     });
 

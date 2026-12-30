@@ -498,7 +498,7 @@ export function TableView({
     <div className="flex flex-col flex-1 w-full overflow-hidden bg-background">
       <div
         ref={tableScrollRef}
-        className="flex-1 overflow-auto select-none bg-background relative min-h-0 interactive-scrollbar"
+        className="flex-1 overflow-x-auto overflow-y-auto select-none bg-background relative min-h-0 scrollbar-thin"
       >
         <div role="table" aria-label="Work items table" className="w-full min-w-max flex flex-col">
           <div role="rowgroup">

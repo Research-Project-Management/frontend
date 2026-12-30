@@ -35,6 +35,19 @@ export const libraryKeys = {
       itemId || "none",
       attachmentId || "primary",
     ] as const,
+  readerBootstrapScope: (spaceId?: string, itemId?: string) =>
+    itemId
+      ? ([
+          ...libraryKeys.all,
+          "reader-bootstrap",
+          normalizeSpaceId(spaceId),
+          itemId,
+        ] as const)
+      : ([
+          ...libraryKeys.all,
+          "reader-bootstrap",
+          normalizeSpaceId(spaceId),
+        ] as const),
 
   // Items
   items: (spaceId?: string, params?: unknown) =>
@@ -397,27 +410,10 @@ export const readerQueryKeys = {
     libraryKeys.attachments(spaceId, itemId),
   collections: (spaceId?: string) => libraryKeys.collections(spaceId),
   tags: (spaceId?: string) => libraryKeys.tags(spaceId),
-  itemTags: (spaceId?: string, itemId?: string) =>
-    [
-      ...libraryKeys.all,
-      "item-tags",
-      normalizeSpaceId(spaceId),
-      itemId || "none",
-    ] as const,
   relations: (spaceId?: string, itemId?: string) =>
     libraryKeys.relations(spaceId, itemId),
   citation: (spaceId?: string, itemId?: string, style?: string) =>
     libraryKeys.citation(spaceId, itemId, style),
-  bibtex: (spaceId?: string, itemId?: string) =>
-    [
-      ...libraryKeys.all,
-      "bibtex",
-      normalizeSpaceId(spaceId),
-      itemId || "none",
-    ] as const,
-  styles: (query?: string) =>
-    [...libraryKeys.all, "csl-styles", query || "all"] as const,
-  itemTypes: () => libraryKeys.itemTypes(),
 };
 
 export const annotationKeys = {

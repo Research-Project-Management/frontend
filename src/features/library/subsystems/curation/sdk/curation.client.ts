@@ -18,7 +18,6 @@ import {
   resolveLibraryUrl,
   getCurationUrl,
   getRetractionUrl,
-  isProjectSpace,
   mapBackendItem,
 } from '@/features/library/sdk/clients/http.client';
 
@@ -258,7 +257,6 @@ export const CurationService = {
         primaryItemId,
         duplicateItemIds,
         fieldSelections,
-        ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
       },
     );
     const rawMaster =
@@ -306,7 +304,6 @@ export const CurationService = {
       getCurationUrl(spaceId, 'merge-batch'),
       {
         merges,
-        ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
       },
     );
     const payload: BatchMergePayload = res?.data ?? res ?? {};
@@ -348,7 +345,6 @@ export const RetractionService = {
     libraryClient
       .get<Item[] | { items?: Item[]; data?: Item[] }>(
         getRetractionUrl(spaceId, 'items'),
-        { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
       )
       .then((res) => {
         const list = Array.isArray(res)
@@ -367,14 +363,12 @@ export const RetractionService = {
     }>(
       getRetractionUrl(spaceId, `items/${encodeURIComponent(itemId)}/check`),
       {},
-      { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
     ),
 
   checkLibrary: (spaceId: string | undefined, itemIds?: string[]) =>
     libraryClient.post<{ scanned: number; newlyRetracted: number }>(
       getRetractionUrl(spaceId, 'check-all'),
       { itemIds },
-      { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
     ),
 
   syncLibrary: (
@@ -394,7 +388,6 @@ export const RetractionService = {
     }>(
       getRetractionUrl(spaceId, 'sync'),
       options || {},
-      { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
     ),
 
   flagItem: (
@@ -406,7 +399,6 @@ export const RetractionService = {
       .post<Item | { item: Item }>(
         getRetractionUrl(spaceId, `items/${encodeURIComponent(itemId)}/flag`),
         data || {},
-        { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
       )
       .then((res) =>
         mapBackendItem(
@@ -418,7 +410,6 @@ export const RetractionService = {
     libraryClient
       .delete<Item | { item: Item }>(
         getRetractionUrl(spaceId, `items/${encodeURIComponent(itemId)}/flag`),
-        { params: isProjectSpace(spaceId) ? { spaceId: spaceId } : undefined },
       )
       .then((res) =>
         mapBackendItem(

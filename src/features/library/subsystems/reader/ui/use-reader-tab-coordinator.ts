@@ -26,15 +26,13 @@ export interface UseReaderTabCoordinatorOptions {
   pdfBlobUrl?: string | null;
   spaceId: string;
   effectiveAttachmentId?: string;
-  isProject: boolean;
-  rawProjectId?: string;
-  openReader: (id: string, title: string, projectId?: string | null) => void;
+  openReader: (id: string, title: string, spaceId?: string | null) => void;
   closeTab: (id: string) => void;
   closeOtherTabs: (keepId: string) => void;
   setActiveTab: (id: string) => void;
   updateTabState: (
     tabId: string,
-    updates: Partial<Pick<ReaderTab, "fileUrl" | "projectId" | "attachmentId">>,
+    updates: Partial<Pick<ReaderTab, "fileUrl" | "spaceId" | "attachmentId">>,
   ) => void;
   goBack: () => void;
   pushRoute: (url: string) => void;
@@ -51,8 +49,6 @@ export function useReaderTabCoordinator({
   pdfBlobUrl,
   spaceId,
   effectiveAttachmentId,
-  isProject,
-  rawProjectId,
   openReader,
   closeTab,
   closeOtherTabs,
@@ -105,12 +101,11 @@ export function useReaderTabCoordinator({
 
   useEffect(() => {
     if (!effectiveTabId || effectiveTabId === "library") return;
-    const targetProjectId = isProject ? rawProjectId : null;
-    const patch: { fileUrl?: string; projectId?: string | null } = {};
+    const patch: { fileUrl?: string; spaceId?: string | null } = {};
     if (paperUrl && activeTab?.fileUrl !== paperUrl) patch.fileUrl = paperUrl;
-    if (activeTab && activeTab.projectId !== targetProjectId) patch.projectId = targetProjectId;
+    if (activeTab && activeTab.spaceId !== spaceId) patch.spaceId = spaceId;
     if (Object.keys(patch).length > 0) updateTabState(effectiveTabId, patch);
-  }, [effectiveTabId, paperUrl, activeTab, isProject, rawProjectId, updateTabState]);
+  }, [effectiveTabId, paperUrl, activeTab, spaceId, updateTabState]);
 
   useEffect(() => {
     if (effectiveTabId && effectiveTabId !== "library" && effectiveAttachmentId) {
@@ -123,25 +118,20 @@ export function useReaderTabCoordinator({
       openReader(
         paperId,
         paperTitle || "Untitled Document",
-        isProject ? rawProjectId : null,
+        spaceId,
       );
     }
-  }, [paperId, paperTitle, isProject, rawProjectId, openReader]);
+  }, [paperId, paperTitle, spaceId, openReader]);
 
   const getPaperUrl = useCallback(
-    (id: string, explicitProjectId?: string | null) => {
+    (id: string, explicitSpaceId?: string | null) => {
       const targetTab = tabs.find((t) => t.id === id);
-      const resolvedProjId =
-        explicitProjectId !== undefined
-          ? explicitProjectId
-          : targetTab?.projectId !== undefined
-            ? targetTab.projectId
-            : isProject
-              ? rawProjectId
-              : undefined;
-      return buildReaderPaperUrl(id, { spaceId: resolvedProjId || undefined });
+      const resolvedSpaceId = explicitSpaceId !== undefined
+        ? explicitSpaceId
+        : targetTab?.spaceId ?? spaceId;
+      return buildReaderPaperUrl(id, { spaceId: resolvedSpaceId || undefined });
     },
-    [tabs, isProject, rawProjectId],
+    [tabs, spaceId],
   );
 
   const handleSelectTab = useCallback(
@@ -172,10 +162,10 @@ export function useReaderTabCoordinator({
       closeTab(id);
       if (wasActive) {
         const remaining = tabs.filter((t) => t.id !== id);
-        const next: { id: string; projectId?: string | null } =
+        const next: { id: string; spaceId?: string | null } =
           remaining[Math.min(Math.max(0, closedIdx), remaining.length - 1)] || { id: "library" };
         if (next.id === "library") goBack();
-        else pushRoute(getPaperUrl(next.id, next.projectId));
+        else pushRoute(getPaperUrl(next.id, next.spaceId));
       }
     },
     [tabs, activeTabId, paperId, paperUrl, spaceId, closeTab, goBack, pushRoute, getPaperUrl],
@@ -202,7 +192,7 @@ export function useReaderTabCoordinator({
       } else {
         const targetTab = tabs.find((t) => t.id === keepId);
         if (targetTab && activeTabId !== keepId) {
-          pushRoute(getPaperUrl(keepId, targetTab.projectId));
+          pushRoute(getPaperUrl(keepId, targetTab.spaceId));
         }
       }
     },
@@ -212,7 +202,7 @@ export function useReaderTabCoordinator({
   const handleMoveTabToNewWindow = useCallback(
     (id: string) => {
       const targetTab = tabs.find((t) => t.id === id);
-      const url = getPaperUrl(id, targetTab?.projectId);
+      const url = getPaperUrl(id, targetTab?.spaceId);
       openInNewTab(url);
       handleCloseTab(id);
     },
@@ -226,12 +216,10 @@ export function useReaderTabCoordinator({
       const warmItem = warmViewerPool.peek(id);
       const resolvedUrl = targetTab?.fileUrl || warmItem?.fileUrl;
       if (!resolvedUrl) return;
-      const targetScope =
-        warmItem?.spaceId ||
-        (isProject ? spaceId : undefined);
+      const targetScope = warmItem?.spaceId || spaceId;
       void prefetchReaderDocumentBlob(resolvedUrl, { spaceId: targetScope });
     },
-    [isProject, spaceId, tabs],
+    [spaceId, tabs],
   );
 
   const handleSelectNextTab = useCallback(() => {

@@ -44,7 +44,7 @@ interface ReaderStoreState {
   activeColor: string;
   activeTool: ReaderAnnotationTool;
   pendingCitationNav: PendingCitationNav | null;
-  openReader: (paperId: string, title?: string, projectId?: string | null) => void;
+  openReader: (paperId: string, title?: string, spaceId?: string | null) => void;
   closeReader: (paperId?: string) => void;
   openTab: (tab: ReaderTab) => void;
   closeTab: (id: string) => void;
@@ -73,7 +73,7 @@ interface ReaderStoreState {
         | 'interactionMode'
         | 'attachmentId'
         | 'fileUrl'
-        | 'projectId'
+        | 'spaceId'
       >
     >,
   ) => void;
@@ -89,7 +89,7 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
   activeTool: 'select',
   pendingCitationNav: null,
 
-  openReader: (paperId: string, title?: string, projectId?: string | null) => {
+  openReader: (paperId: string, title?: string, spaceId?: string | null) => {
     const { tabs, activeTabId, readingPaperId } = get();
     const existing = tabs.find((t) => t.id === paperId);
     let nextTabs = tabs;
@@ -106,21 +106,21 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
             fitMode: 'fit-width',
             rotation: 0,
             theme: 'normal',
-            ...(projectId !== undefined ? { projectId } : {}),
+            ...(spaceId !== undefined ? { spaceId } : {}),
           }),
         ],
         paperId,
       );
     } else if (
       (title && existing.title !== title) ||
-      (projectId !== undefined && existing.projectId !== projectId)
+      (spaceId !== undefined && existing.spaceId !== spaceId)
     ) {
       nextTabs = tabs.map((t) =>
         t.id === paperId
           ? {
               ...t,
               ...(title ? { title } : {}),
-              ...(projectId !== undefined ? { projectId } : {}),
+              ...(spaceId !== undefined ? { spaceId } : {}),
             }
           : t,
       );
@@ -173,7 +173,7 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
                 fitMode: tab.fitMode !== undefined ? normalized.fitMode : t.fitMode,
                 rotation: tab.rotation !== undefined ? normalized.rotation : t.rotation,
                 theme: tab.theme !== undefined ? normalized.theme : t.theme,
-                ...(tab.projectId !== undefined ? { projectId: normalized.projectId } : {}),
+                ...(tab.spaceId !== undefined ? { spaceId: normalized.spaceId } : {}),
               }
             : t,
         )
@@ -294,7 +294,7 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
         ...(patch.interactionMode !== undefined ? { interactionMode: patch.interactionMode } : {}),
         ...(patch.attachmentId !== undefined ? { attachmentId: patch.attachmentId } : {}),
         ...(patch.fileUrl !== undefined ? { fileUrl: patch.fileUrl } : {}),
-        ...(patch.projectId !== undefined ? { projectId: patch.projectId } : {}),
+        ...(patch.spaceId !== undefined ? { spaceId: patch.spaceId } : {}),
       };
       if (
         nextTab.title !== t.title ||
@@ -310,7 +310,7 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
         nextTab.interactionMode !== t.interactionMode ||
         nextTab.attachmentId !== t.attachmentId ||
         nextTab.fileUrl !== t.fileUrl ||
-        nextTab.projectId !== t.projectId
+        nextTab.spaceId !== t.spaceId
       ) {
         changed = true;
         return nextTab;

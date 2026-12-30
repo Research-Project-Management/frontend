@@ -2,8 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
-import { Plus, X, FileText, Loader2, Upload, Link2, FolderSync } from 'lucide-react';
+import { Plus, X, FileText, Loader2, Upload, Link2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
@@ -26,15 +25,13 @@ import { Button } from '@/shared/components/ui/button';
 
 export { INSPECTOR_LEVELS, InspectorSection, type InspectorSectionProps };
 
-const InfoSection = dynamic(() => import('./InfoSection'), { ssr: false });
-const AbstractSection = dynamic(() => import('./InfoSection').then((m) => m.AbstractSection), { ssr: false });
-const AttachmentsSection = dynamic(() => import('./AttachmentsSection'), { ssr: false });
-const CiteSection = dynamic(() => import('./CiteSection'), { ssr: false });
-const NotesSection = dynamic(() => import('./NotesSection'), { ssr: false });
-const TagsSection = dynamic(() => import('./TagsSection'), { ssr: false });
-const CollectionsSection = dynamic(() => import('./CollectionsSection'), { ssr: false });
-const CollectionPickerPopover = dynamic(() => import('./CollectionsSection').then((m) => m.CollectionPickerPopover), { ssr: false });
-const RelatedSection = dynamic(() => import('./RelatedSection'), { ssr: false });
+import InfoSection, { AbstractSection } from './InfoSection';
+import AttachmentsSection from './AttachmentsSection';
+import CiteSection from './CiteSection';
+import NotesSection from './NotesSection';
+import TagsSection from './TagsSection';
+import CollectionsSection, { CollectionPickerPopover } from './CollectionsSection';
+import RelatedSection from './RelatedSection';
 
 interface LibraryInspectorProps {
   item?: Item | null; spaceId?: string; canEdit?: boolean; onClose?: () => void;
@@ -137,25 +134,11 @@ function LibraryInspectorContent({
     cite: true,
   });
 
-  // Progressive disclosure levels: INSPECTOR_LEVELS defines sections revealed per level
-  const activeLevelIndex = useMemo(() => {
-    const idx = INSPECTOR_LEVELS.indexOf(activeInspectorTab);
-    return idx >= 0 ? idx : INSPECTOR_LEVELS.length - 1;
-  }, [activeInspectorTab]);
-
-  const visibleSections = useMemo(() => {
-    const set = new Set<InspectorSectionId>();
-    for (let i = 0; i <= activeLevelIndex; i++) {
-      set.add(INSPECTOR_LEVELS[i]);
-    }
-    return set;
-  }, [activeLevelIndex]);
-
   const needsFullDetail =
-    (visibleSections.has('info') && expandedSections.info) ||
-    (visibleSections.has('abstract') && expandedSections.abstract) ||
-    (visibleSections.has('files') && expandedSections.files) ||
-    (visibleSections.has('notes') && expandedSections.notes);
+    expandedSections.info ||
+    expandedSections.abstract ||
+    expandedSections.files ||
+    expandedSections.notes;
 
   // Scope & Item resolution via Repository / Resolver Pattern
   const {
@@ -232,9 +215,7 @@ function LibraryInspectorContent({
 
   // Relations data
   const { relatedItems } = useRelations(targetScope, debouncedItemId, {
-    enabled: Boolean(
-      debouncedItemId && visibleSections.has('relations') && expandedSections.relations,
-    ),
+    enabled: Boolean(debouncedItemId && expandedSections.relations),
   });
 
   // Section emptiness flags (to prevent empty padding when clean/empty)
@@ -261,20 +242,76 @@ function LibraryInspectorContent({
     effectiveItem?.abstractNote
   );
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const programmaticScrollTimerRef = useRef<number | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
 
-  // Tab change: Clicking a tab in the vertical rail activates progressive disclosure up to that level, ensures sections are expanded, and scrolls to it
+  // Sync active rail tab with the topmost visible section while scrolling
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || !effectiveItem?.id || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    const sectionElements = INSPECTOR_LEVELS.map((id) =>
+      document.getElementById(`inspector-section-${id}`),
+    ).filter((el): el is HTMLElement => Boolean(el));
+
+    if (sectionElements.length === 0) return undefined;
+
+    const visibleIds = new Set<InspectorSectionId>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (isProgrammaticScrollRef.current) return;
+        for (const entry of entries) {
+          const sectionId = entry.target.id.replace('inspector-section-', '') as InspectorSectionId;
+          if (entry.isIntersecting) {
+            visibleIds.add(sectionId);
+          } else {
+            visibleIds.delete(sectionId);
+          }
+        }
+        const topmost = INSPECTOR_LEVELS.find((id) => visibleIds.has(id));
+        if (topmost) {
+          setActiveInspectorTab(topmost);
+        }
+      },
+      {
+        root: container,
+        rootMargin: '-8% 0px -72% 0px',
+        threshold: 0,
+      },
+    );
+
+    for (const el of sectionElements) {
+      observer.observe(el);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [effectiveItem?.id, setActiveInspectorTab]);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticScrollTimerRef.current !== null) {
+        window.clearTimeout(programmaticScrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Tab change: Expand the target section if collapsed and scroll smoothly without unmounting siblings
   const handleTabChange = (tabId: InspectorSectionId) => {
     setActiveInspectorTab(tabId);
-    const targetIdx = INSPECTOR_LEVELS.indexOf(tabId);
-    if (targetIdx !== -1) {
-      setExpandedSections((prev) => {
-        const next = { ...prev };
-        for (let i = 0; i <= targetIdx; i++) {
-          next[INSPECTOR_LEVELS[i]] = true;
-        }
-        return next;
-      });
+    setExpandedSections((prev) => (prev[tabId] ? prev : { ...prev, [tabId]: true }));
+
+    isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimerRef.current !== null) {
+      window.clearTimeout(programmaticScrollTimerRef.current);
     }
+    programmaticScrollTimerRef.current = window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+      programmaticScrollTimerRef.current = null;
+    }, 450);
 
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current;
@@ -313,11 +350,10 @@ function LibraryInspectorContent({
               {/* Scrollable Collapsible Sections */}
               <div
                 ref={scrollContainerRef}
-                className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-6 bg-background inspector-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20 bg-background inspector-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               >
                 {/* Details */}
-                {visibleSections.has('info') && (
-                  <InspectorSection
+                <InspectorSection
                     id="info"
                     title="Details"
                     isExpanded={expandedSections.info}
@@ -333,11 +369,9 @@ function LibraryInspectorContent({
                       spaceId={targetScope}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Abstract */}
-                {visibleSections.has('abstract') && (
-                  <InspectorSection
+                <InspectorSection
                     id="abstract"
                     title="Abstract"
                     isExpanded={expandedSections.abstract}
@@ -360,11 +394,9 @@ function LibraryInspectorContent({
                       hideHeader
                     />
                   </InspectorSection>
-                )}
 
                 {/* Attachments */}
-                {visibleSections.has('files') && (
-                  <InspectorSection
+                <InspectorSection
                     id="files"
                     title="Attachments"
                     count={attachmentCount}
@@ -391,7 +423,7 @@ function LibraryInspectorContent({
                               className="cursor-pointer gap-2"
                             >
                               <Upload className="size-3.5 shrink-0 text-muted-foreground" />
-                              <span>Attach Stored File...</span>
+                              <span>Upload file</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
@@ -401,20 +433,8 @@ function LibraryInspectorContent({
                               className="cursor-pointer gap-2"
                             >
                               <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
-                              <span>Attach Link to URI...</span>
+                              <span>Attach link</span>
                             </DropdownMenuItem>
-                            {effectiveItem.id && (
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setExpandedSections((prev) => ({ ...prev, files: true }));
-                                  attachmentsFindOaPdfRef.current?.();
-                                }}
-                                className="cursor-pointer gap-2"
-                              >
-                                <FolderSync className="size-3.5 shrink-0 text-muted-foreground" />
-                                <span>Find Available Open Access PDF...</span>
-                              </DropdownMenuItem>
-                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       ) : undefined
@@ -440,11 +460,9 @@ function LibraryInspectorContent({
                       }}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Notes */}
-                {visibleSections.has('notes') && (
-                  <InspectorSection
+                <InspectorSection
                     id="notes"
                     title="Notes"
                     count={noteCount}
@@ -522,11 +540,9 @@ function LibraryInspectorContent({
                       onRegisterExtract={handleRegisterExtract}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Libraries and Collections */}
-                {visibleSections.has('collections') && (
-                  <InspectorSection
+                <InspectorSection
                     id="collections"
                     title="Libraries and Collections"
                     count={itemCollectionIds.length}
@@ -563,11 +579,9 @@ function LibraryInspectorContent({
                       onUpdateItem={handleUpdateItem}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Tags / Labels */}
-                {visibleSections.has('tags') && (
-                  <InspectorSection
+                <InspectorSection
                     id="tags"
                     title="Labels"
                     count={tagsList.length}
@@ -592,11 +606,9 @@ function LibraryInspectorContent({
                       canEdit={effectiveCanEdit}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Related */}
-                {visibleSections.has('relations') && (
-                  <InspectorSection
+                <InspectorSection
                     id="relations"
                     title="Related"
                     count={relatedItems.length}
@@ -619,11 +631,9 @@ function LibraryInspectorContent({
                       canEdit={effectiveCanEdit}
                     />
                   </InspectorSection>
-                )}
 
                 {/* Citation */}
-                {visibleSections.has('cite') && (
-                  <InspectorSection
+                <InspectorSection
                     id="cite"
                     title="Citation"
                     isExpanded={expandedSections.cite}
@@ -637,7 +647,6 @@ function LibraryInspectorContent({
                       spaceId={targetScope}
                     />
                   </InspectorSection>
-                )}
               </div>
             </>
           ) : (

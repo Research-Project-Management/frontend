@@ -568,5 +568,52 @@ describe('Clusters 1 & 2 — Capability Policy, Command Bus Seam Guard & Realtim
       staleLocalDoc.destroy();
       serverDoc.destroy();
     });
+
+    it('does not apply the same authoritative Yjs handshake twice when sync is requested concurrently', () => {
+      const clientDoc = new Y.Doc();
+      let requestCount = 0;
+      let pendingAck: ((response: unknown) => void) | undefined;
+      const fakeSocket = fromPartial<Socket>({
+        connected: true,
+        emit(_event: string, _payload: unknown, ack?: (response: unknown) => void) {
+          requestCount += 1;
+          pendingAck = ack;
+          return fakeSocket;
+        },
+      });
+      let applyCalls = 0;
+      let syncInFlight = false;
+      const ctx: ServerRebuildContext = {
+        spaceId: 'sp-sync-guard',
+        pageId: 'doc-sync-guard',
+        getSocket: () => fakeSocket,
+        isDestroyed: () => false,
+        isResyncInFlight: () => false,
+        isSyncRequestInFlight: () => syncInFlight,
+        onSyncRequestStarted: () => { syncInFlight = true; },
+        onSyncRequestFinished: () => { syncInFlight = false; },
+        getDoc: () => clientDoc,
+        getYText: () => clientDoc.getText('latex'),
+        getInitialContent: () => undefined,
+        applySyncFrame: (_data, targetDoc) => {
+          applyCalls += 1;
+          targetDoc.getText('latex').insert(0, 'authoritative content');
+        },
+        onRebuildStarted: () => {},
+        onRebuildFailed: () => {},
+        completeRebuild: (freshDoc) => { freshDoc.destroy(); },
+        flushPendingUpdates: () => false,
+        markSynced: () => {},
+      };
+
+      executeInitiateYjsSync(ctx, false);
+      executeInitiateYjsSync(ctx, false);
+      expect(requestCount).toBe(1);
+
+      pendingAck?.({ success: true, data: { data: [1] } });
+
+      expect(applyCalls).toBe(1);
+      clientDoc.destroy();
+    });
   });
 });

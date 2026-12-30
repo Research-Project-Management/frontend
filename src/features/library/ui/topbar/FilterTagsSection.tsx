@@ -72,7 +72,7 @@ export function FilterTagsSection({
         <Button variant="ghost"
           type="button"
           onClick={() => setTagsOpen(!tagsOpen)}
-          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center gap-1.5 flex-1 text-left cursor-pointer"
+          className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-medium whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent flex items-center justify-start gap-1.5 flex-1 text-left cursor-pointer"
         >
           <span>Labels</span>
         </Button>

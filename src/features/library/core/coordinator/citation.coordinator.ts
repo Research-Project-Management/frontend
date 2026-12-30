@@ -228,7 +228,7 @@ export async function executeCopyMultiCite(
       return;
     }
   }
-  toast.error('No valid items found to format citation.', { id: 'library-clipboard' });
+  toast.info('No valid items found to format citation.', { id: 'library-clipboard' });
 }
 
 export async function executeCopyInTextCite(
@@ -251,7 +251,7 @@ export async function executeCopyInTextCite(
       return;
     }
   }
-  toast.error('No valid items found to format citation.', { id: 'library-clipboard' });
+  toast.info('No valid items found to format citation.', { id: 'library-clipboard' });
 }
 
 export async function executeExportAllBibtex(

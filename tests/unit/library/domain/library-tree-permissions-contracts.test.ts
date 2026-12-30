@@ -175,7 +175,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
   describe("Scope & Permissions Domain (library-permissions.policy.ts)", () => {
     it("should grant full unrestricted ownership capabilities for User Library scope", () => {
       const userScope = {
-        type: "user" as const,
+        type: "personal" as const,
         spaceId: "user-1",
         name: "My Library",
       };

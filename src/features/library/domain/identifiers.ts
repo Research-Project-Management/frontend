@@ -350,11 +350,7 @@ export function getItemFileUrl(
 ): string {
   if (!item) return '';
 
-  const effectiveSpaceId = isProjectSpace(spaceId)
-    ? spaceId
-    : typeof item.projectId === 'string' && isProjectSpace(item.projectId)
-      ? item.projectId
-      : undefined;
+  const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
 
   const normalizeUrl = (url?: string | null, fileId?: string | null): string => {
     if (fileId) {

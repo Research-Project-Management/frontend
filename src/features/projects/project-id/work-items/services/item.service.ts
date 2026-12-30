@@ -10,7 +10,7 @@ import {
   contractPutPath,
   contractDeletePath,
 } from '@/shared/lib/contract-api';
-import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
+import { isPersonalSpaceId, resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import type {
   Item,
   CreateItemInput,
@@ -378,7 +378,7 @@ export const workItemApi = {
     },
 
     list: async (projectId?: string, type?: string): Promise<Label[]> => {
-      if (projectId && projectId !== 'personal') {
+      if (projectId && !isPersonalSpaceId(projectId)) {
         return workItemApi.labels.getProjectLabels(projectId);
       }
       const params = new URLSearchParams();

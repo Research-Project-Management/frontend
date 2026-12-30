@@ -1,5 +1,5 @@
 import type { TagWithCount } from '@/features/library/types/core.types';
-import { libraryClient, resolveLibraryUrl, isProjectSpace } from './http.client';
+import { libraryClient, resolveLibraryUrl } from './http.client';
 
 function getTagsUrl(spaceId?: string, suffix = ''): string {
   return resolveLibraryUrl('catalog', '/tags', spaceId, suffix);
@@ -44,7 +44,6 @@ export const TagsService = {
         color,
         type,
         ...(shortcut !== undefined ? { shortcut } : {}),
-        ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
       },
     );
     return unwrapTagResponse(raw);
@@ -84,7 +83,6 @@ export const TagsService = {
       data?: { tags?: TagWithCount[]; count?: number };
     }>(getTagsUrl(spaceId, `${encodeURIComponent(tagId)}/split`), {
       parts,
-      ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
     });
     const tags = raw?.tags || raw?.data?.tags || [];
     return {

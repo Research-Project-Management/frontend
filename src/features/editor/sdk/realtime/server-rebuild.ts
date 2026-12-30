@@ -14,7 +14,7 @@ import { Awareness } from 'y-protocols/awareness';
 import type { Socket } from 'socket.io-client';
 import { logger } from '@/shared/lib/logger';
 import type { YjsCrossTabBridge } from './cross-tab';
-import { applyTextDiff, encodeYjsSyncStep1, type RemotePresencePayload } from './awareness-sync';
+import { applyTextDiff, encodeYjsSyncStep1 } from './awareness-sync';
 import {
   extractAuthErrorCode,
   isNonRetryableSyncRejection,
@@ -40,7 +40,6 @@ let activeYjsDbChecker: ((dbName: string) => boolean) | undefined;
 export function registerActiveYjsDbChecker(checker: (dbName: string) => boolean): void {
   activeYjsDbChecker = checker;
 }
-
 export function createIndexeddbPersistenceForDoc(
   spaceId: string,
   pageId: string,
@@ -179,6 +178,9 @@ export interface ServerRebuildContext {
   readonly getSocket: () => Socket | null;
   readonly isDestroyed: () => boolean;
   readonly isResyncInFlight: () => boolean;
+  readonly isSyncRequestInFlight?: () => boolean;
+  readonly onSyncRequestStarted?: () => void;
+  readonly onSyncRequestFinished?: () => void;
   readonly onRebuildStarted: () => void;
   readonly onRebuildFailed: () => void;
   readonly getDoc: () => Y.Doc;
@@ -198,14 +200,36 @@ export interface ServerRebuildContext {
   readonly scheduleSyncRetry?: () => void;
 }
 
-function isBinaryFrame(val: unknown): val is Uint8Array | ArrayLike<number> {
-  if (val instanceof Uint8Array || Array.isArray(val)) return true;
+function isNumericArrayLike(val: unknown): val is ArrayLike<number> {
   return (
     typeof val === 'object' &&
     val !== null &&
     'length' in val &&
     typeof val.length === 'number'
   );
+}
+
+function isJsonBufferFrame(val: unknown): val is { data: number[] } {
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    'data' in val &&
+    Array.isArray(val.data) &&
+    val.data.every((item) => typeof item === 'number')
+  );
+}
+
+function normalizeBinaryFrame(val: unknown): Uint8Array | ArrayLike<number> | null {
+  if (val instanceof Uint8Array) return val;
+  if (typeof ArrayBuffer !== 'undefined' && val instanceof ArrayBuffer) {
+    return new Uint8Array(val);
+  }
+  if (Array.isArray(val) && val.every((item) => typeof item === 'number')) {
+    return val;
+  }
+  if (isJsonBufferFrame(val)) return new Uint8Array(val.data);
+  if (isNumericArrayLike(val)) return val;
+  return null;
 }
 
 export function executeRebuildFromServer(
@@ -236,10 +260,15 @@ export function executeRebuildFromServer(
         freshDoc.destroy();
         return;
       }
+      const frameData = normalizeBinaryFrame(res.data);
+      if (!frameData || frameData.length === 0) {
+        ctx.onRebuildFailed();
+        logger.warn('[YjsSocketIOProvider] Server rebuild returned no binary sync frame');
+        freshDoc.destroy();
+        return;
+      }
       try {
-        if (isBinaryFrame(res.data)) {
-          ctx.applySyncFrame(res.data, freshDoc, false);
-        }
+        ctx.applySyncFrame(frameData, freshDoc, false);
       } catch (err) {
         ctx.onRebuildFailed();
         logger.warn('[YjsSocketIOProvider] Error applying server state during rebuild', {
@@ -265,9 +294,31 @@ export function executeInitiateYjsSync(
 ): void {
   const socket = ctx.getSocket();
   if (!socket || !socket.connected || ctx.isDestroyed()) return;
+  if (ctx.isSyncRequestInFlight?.()) return;
+  if (needsServerRebuild && ctx.isResyncInFlight()) return;
+  ctx.onSyncRequestStarted?.();
+  let requestFinished = false;
+  const finishRequest = () => {
+    if (requestFinished) return;
+    requestFinished = true;
+    ctx.onSyncRequestFinished?.();
+  };
 
   if (needsServerRebuild) {
-    executeRebuildFromServer(ctx, { preserveLocalText: true });
+    executeRebuildFromServer(
+      {
+        ...ctx,
+        onRebuildFailed: () => {
+          ctx.onRebuildFailed();
+          finishRequest();
+        },
+        completeRebuild: (freshDoc, options) => {
+          ctx.completeRebuild(freshDoc, options);
+          finishRequest();
+        },
+      },
+      { preserveLocalText: true },
+    );
     return;
   }
 
@@ -282,7 +333,10 @@ export function executeInitiateYjsSync(
       data: step1Payload,
     },
     (res?: SyncUpdateAckResponse & { data?: unknown }) => {
-      if (ctx.isDestroyed()) return;
+      if (ctx.isDestroyed()) {
+        finishRequest();
+        return;
+      }
       if (!res?.success) {
         logger.warn('[YjsSocketIOProvider] Initial doc:sync:step1 failed', {
           error: res?.error,
@@ -290,33 +344,69 @@ export function executeInitiateYjsSync(
         });
         if (isNonRetryableSyncRejection(res)) {
           ctx.onSyncRejected?.(res ?? {});
+          finishRequest();
           return;
         }
         ctx.scheduleSyncRetry?.();
+        finishRequest();
         return;
       }
       const currentDoc = ctx.getDoc();
       const currentYText = ctx.getYText();
-      if (isBinaryFrame(res.data)) {
-        const frameData = res.data;
-        const hasSessionEdits = ctx.hasUnsavedSessionEdits?.() ?? false;
-        if (!hasSessionEdits && isStaleLocalLineageVsServer(currentDoc, frameData)) {
-          logger.info(
-            '[YjsSocketIOProvider] Stale IndexedDB lineage detected; rebuilding cleanly from server',
-          );
-          executeRebuildFromServer(ctx, {
+      const frameData = normalizeBinaryFrame(res.data);
+      if (!frameData || frameData.length === 0) {
+        logger.warn('[YjsSocketIOProvider] Initial sync returned no binary sync frame');
+        // A successful acknowledgement without a frame represents an empty
+        // server document in older realtime gateways. Complete the session so
+        // the local bootstrap content can be seeded and flushed once.
+        const initialContent = ctx.getInitialContent();
+        if (currentYText.length === 0 && initialContent) {
+          currentDoc.transact(() => {
+            currentYText.insert(0, initialContent);
+          }, 'local-init');
+        }
+        ctx.flushPendingUpdates();
+        ctx.markSynced();
+        finishRequest();
+        return;
+      }
+      const hasSessionEdits = ctx.hasUnsavedSessionEdits?.() ?? false;
+      if (!hasSessionEdits && isStaleLocalLineageVsServer(currentDoc, frameData)) {
+        logger.info(
+          '[YjsSocketIOProvider] Stale IndexedDB lineage detected; rebuilding cleanly from server',
+        );
+        executeRebuildFromServer(
+          {
+            ...ctx,
+            onRebuildFailed: () => {
+              ctx.onRebuildFailed();
+              finishRequest();
+            },
+            completeRebuild: (freshDoc, options) => {
+              ctx.completeRebuild(freshDoc, options);
+              finishRequest();
+            },
+          },
+          {
             preserveLocalText: false,
             clearStaleIndexedDbAfterApply: true,
-          });
-          return;
-        }
-        try {
-          ctx.applySyncFrame(frameData, currentDoc, true);
-        } catch (err) {
-          logger.warn('[YjsSocketIOProvider] Error processing sync:step2 from server', {
-            error: err,
-          });
-        }
+          },
+        );
+        return;
+      }
+      let frameApplied = true;
+      try {
+        ctx.applySyncFrame(frameData, currentDoc, true);
+      } catch (err) {
+        frameApplied = false;
+        logger.warn('[YjsSocketIOProvider] Error processing sync:step2 from server', {
+          error: err,
+        });
+      }
+      if (!frameApplied) {
+        ctx.scheduleSyncRetry?.();
+        finishRequest();
+        return;
       }
       const initialContent = ctx.getInitialContent();
       if (currentYText.length === 0 && initialContent) {
@@ -326,6 +416,7 @@ export function executeInitiateYjsSync(
       }
       ctx.flushPendingUpdates();
       ctx.markSynced();
+      finishRequest();
     },
   );
 }
@@ -452,90 +543,4 @@ export function bindLocalYjsDocUpdateListener(opts: {
   };
   opts.doc.on('update', handler);
   return handler;
-}
-
-export interface RoomJoinAccessData {
-  readonly role?: string;
-  readonly canWrite?: boolean;
-}
-
-export interface RoomJoinHandshakeHost {
-  readonly spaceId: string;
-  readonly pageId: string;
-  readonly isDestroyed: () => boolean;
-  readonly canJoinDocRoom: () => boolean;
-  readonly onConnectError: () => void;
-  readonly onJoinRejected?: (res: SyncUpdateAckResponse) => void;
-  readonly onReadOnlyAccess?: () => void;
-  readonly onInitialDocPresence: (presence: RemotePresencePayload[]) => void;
-  readonly onInitiateYjsSync: () => void;
-  readonly syncReadOnly: (spaceId: string, access: RoomJoinAccessData) => void;
-}
-
-export function createRoomJoinHandshakeRunner(socket: Socket, host: RoomJoinHandshakeHost) {
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
-  let retryAttempt = 0;
-
-  const clear = () => {
-    if (retryTimer) {
-      clearTimeout(retryTimer);
-      retryTimer = null;
-    }
-  };
-
-  const handleFailure = (failedRes?: SyncUpdateAckResponse) => {
-    if (isNonRetryableSyncRejection(failedRes)) {
-      host.onJoinRejected?.(failedRes ?? {});
-      return;
-    }
-    host.onConnectError();
-    if (!retryTimer && socket.connected && !host.isDestroyed() && host.canJoinDocRoom()) {
-      const { delayMs, nextAttempt } = computeBackoffDelayMs(retryAttempt);
-      retryAttempt = nextAttempt;
-      retryTimer = setTimeout(() => {
-        retryTimer = null;
-        if (socket.connected && !host.isDestroyed() && host.canJoinDocRoom()) run();
-      }, delayMs);
-    }
-  };
-
-  const run = () => {
-    clear();
-    socket.emit(
-      'project:join',
-      { spaceId: host.spaceId },
-      (res?: SyncUpdateAckResponse & { access?: RoomJoinAccessData }) => {
-        if (res?.error) logger.debug('[YjsSocketIOProvider] project:join info', { error: res.error });
-        if (res?.access?.canWrite === false) {
-          host.syncReadOnly(host.spaceId, res.access);
-          host.onReadOnlyAccess?.();
-        }
-        if (host.isDestroyed() || !socket.connected || !host.canJoinDocRoom()) return;
-        if (res?.success === false) {
-          handleFailure(res);
-          return;
-        }
-        socket.emit(
-          'doc:join',
-          { spaceId: host.spaceId, docId: host.pageId },
-          (docRes?: SyncUpdateAckResponse & { docPresence?: RemotePresencePayload[]; access?: RoomJoinAccessData }) => {
-            if (docRes?.access?.canWrite === false) {
-              host.syncReadOnly(host.spaceId, docRes.access);
-              host.onReadOnlyAccess?.();
-            }
-            if (host.isDestroyed() || !socket.connected || !host.canJoinDocRoom()) return;
-            if (docRes?.success === false) {
-              handleFailure(docRes);
-              return;
-            }
-            retryAttempt = 0;
-            if (docRes?.success && Array.isArray(docRes.docPresence)) host.onInitialDocPresence(docRes.docPresence);
-            host.onInitiateYjsSync();
-          },
-        );
-      },
-    );
-  };
-
-  return { run, clear };
 }

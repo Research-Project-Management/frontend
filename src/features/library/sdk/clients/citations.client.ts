@@ -5,7 +5,6 @@ import type {
 } from '@/features/library/types/core.types';
 import {
   libraryClient,
-  isProjectSpace,
   getCitationUrl,
   getExportsUrl,
 } from './http.client';
@@ -14,15 +13,13 @@ import { normalizeCitationStyleId } from '@/features/library/domain/citations';
 export const CitationService = {
   formatCitation: (spaceId: string | undefined, itemId: string, style: CslStyle = 'apa-7th', index = 1) => {
     const resolvedStyle = normalizeCitationStyleId(style);
-    const pQuery = isProjectSpace(spaceId) ? `&spaceId=${encodeURIComponent(spaceId)}` : '';
     return libraryClient.get<FormattedCitation>(
-      `${getCitationUrl(spaceId, 'items')}/${encodeURIComponent(itemId)}/citation?style=${encodeURIComponent(resolvedStyle)}&index=${index}${pQuery}`,
+      `${getCitationUrl(spaceId, 'items')}/${encodeURIComponent(itemId)}/citation?style=${encodeURIComponent(resolvedStyle)}&index=${index}`,
     );
   },
 
   batchFormat: (spaceId: string | undefined, itemIds: string[], style: CslStyle = 'apa-7th') => {
     const resolvedStyle = normalizeCitationStyleId(style);
-    const targetSpaceId = isProjectSpace(spaceId) ? spaceId : undefined;
     return libraryClient.post<{
       style: CslStyle;
       total: number;
@@ -33,14 +30,12 @@ export const CitationService = {
     }>(getCitationUrl(spaceId, 'batch-items'), {
       itemIds,
       style: resolvedStyle,
-      ...(targetSpaceId ? { spaceId: targetSpaceId } : {}),
     });
   },
 
   getStyles: (spaceId?: string) => {
-    const pQuery = isProjectSpace(spaceId) ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
     return libraryClient.get<import('@/features/library/types/core.types').StyleSummary[]>(
-      `${getCitationUrl(spaceId, 'styles')}${pQuery}`,
+      getCitationUrl(spaceId, 'styles'),
     );
   },
 
@@ -59,14 +54,12 @@ export const ExportsService = {
       tagId?: string;
       itemIds?: string[];
       spaceId?: string;
-      projectId?: string;
     },
   ) => {
-    const { projectId: optProjectId, spaceId: optSpaceId, ...restOptions } = options || {};
-    const targetSpaceId = optSpaceId || optProjectId || (isProjectSpace(spaceId) ? spaceId : undefined);
+    const { spaceId: _optionSpaceId, ...restOptions } = options || {};
     return libraryClient.post<{ content: string; filename: string; itemCount: number }>(
       getExportsUrl(spaceId),
-      { ...restOptions, ...(targetSpaceId ? { spaceId: targetSpaceId } : {}) },
+      restOptions,
     );
   },
 
@@ -75,9 +68,8 @@ export const ExportsService = {
     itemId: string,
     fallbackFilename = `annotated_${itemId}.pdf`,
     attachmentId?: string,
-  ): Promise<{ filename: string; mimeType: string }> => {
+  ): Promise<{ blob: Blob; filename: string; mimeType: string }> => {
     const params = new URLSearchParams();
-    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId);
     if (attachmentId) params.set('attachmentId', attachmentId);
     const qs = params.toString() ? `?${params.toString()}` : '';
     const endpoint = `${getExportsUrl(spaceId)}/items/${encodeURIComponent(itemId)}/annotated-pdf${qs}`;
@@ -100,20 +92,8 @@ export const ExportsService = {
       }
       byteArrays.push(bytes);
     }
-    const blob = new Blob(byteArrays, { type: res.mimeType || 'application/pdf' });
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = resolvedFilename;
-      document.body.appendChild(a);
-      try {
-        a.click();
-      } finally {
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      }
-    }
-    return { filename: resolvedFilename, mimeType: 'application/pdf' };
+    const mimeType = res.mimeType || 'application/pdf';
+    const blob = new Blob(byteArrays, { type: mimeType });
+    return { blob, filename: resolvedFilename, mimeType };
   },
 };

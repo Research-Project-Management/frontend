@@ -44,7 +44,10 @@ import {
   USER_SETTINGS_QUERY_KEY,
   useOnboardingPreferences,
 } from '../hooks/use-onboarding-preferences';
-import { markProductTourPending } from '../tour/use-product-tour';
+import {
+  markProductTourCompleted,
+  markProductTourPending,
+} from '../tour/use-product-tour';
 import {
   clearOnboardingDraft,
   getOnboardingRedirectTarget,
@@ -163,7 +166,7 @@ export default function OnboardingPage() {
     mutationFn: skipOnboardingSetup,
     onSuccess: (data) => {
       clearOnboardingDraft();
-      markProductTourPending(user?.id);
+      markProductTourCompleted(user?.id);
       if (data?.settings) {
         queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
       }

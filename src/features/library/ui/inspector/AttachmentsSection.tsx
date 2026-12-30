@@ -190,30 +190,15 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
                     className="gap-2 cursor-pointer"
                   >
                     <Upload className="size-3.5 text-foreground shrink-0" />
-                    <span>Attach Stored File...</span>
+                    <span>Upload file</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={handleOpenLinkForm}
                     className="gap-2 cursor-pointer"
                   >
                     <Link2 className="size-3.5 text-foreground shrink-0" />
-                    <span>Attach Link to URI...</span>
+                    <span>Attach link</span>
                   </DropdownMenuItem>
-                  {paper.id && (
-                    <DropdownMenuItem
-                      disabled={reResolveMetadataMutation.isPending}
-                      onClick={() =>
-                        void reResolveMetadataMutation.mutateAsync({
-                          itemId: paper.id,
-                          attachOaPdf: true,
-                        })
-                      }
-                      className="gap-2 cursor-pointer"
-                    >
-                      <FolderSync className="size-3.5 text-foreground shrink-0" />
-                      <span>Find Available Open Access PDF...</span>
-                    </DropdownMenuItem>
-                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

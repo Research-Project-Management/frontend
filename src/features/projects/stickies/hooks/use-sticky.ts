@@ -84,9 +84,14 @@ export const useSticky = (
       });
       // Sticky appears immediately on screen
     },
-    onError: (_err: unknown, _variables, context) => {
+    onError: (err: unknown, _variables, context) => {
       // 3. Rollback: If backend rejects (e.g. 422 empty draft note), revert to previous snapshot
       queryClient.setQueryData(fullQueryKey, context?.previous);
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Please add content to your existing draft note before creating a new one';
+      toast.info(message);
     },
   });
 

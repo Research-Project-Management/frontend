@@ -5,6 +5,7 @@
  */
 
 import { contractDeletePath, contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 
 export interface GitToken {
   id: string;
@@ -72,7 +73,7 @@ export const gitApi = {
     spaceId: string,
     opts?: { pageId?: string },
   ): Promise<GitRepoInfo> => {
-    const sid = spaceId.trim();
+    const sid = resolveSdkSpaceId(spaceId);
     const pid = opts?.pageId?.trim();
     return coalesce(`repo:${sid}:${pid ?? ''}`, () =>
       contractGetPath('/api/v1/spaces/{spaceId}/pages/git', { spaceId: sid } as never, { params: pid && pid !== sid ? { pageId: pid } : undefined }) as Promise<GitRepoInfo>,
@@ -88,5 +89,8 @@ export const gitApi = {
     contractDeletePath('/api/v1/git/tokens/{tokenId}', { tokenId } as never) as Promise<{ success: boolean }>,
 
   importGithubRepo: (dto: ImportGithubRepoInput): Promise<ImportGithubRepoResult> =>
-    contractPostPath('/api/v1/integrations/github/pages/import', {}, dto as never) as Promise<ImportGithubRepoResult>,
+    contractPostPath('/api/v1/integrations/github/pages/import', {}, {
+      ...dto,
+      ...(dto.spaceId ? { spaceId: resolveSdkSpaceId(dto.spaceId) } : {}),
+    } as never) as Promise<ImportGithubRepoResult>,
 };

@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Archived Work Items' };
 
 export default function PersonalWorkItemArchivesPage() {
-  return <ProjectArchivesPage spaceId="personal" />;
+  return <ProjectArchivesPage />;
 }

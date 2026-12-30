@@ -155,8 +155,7 @@ export function useItemActionHandlers(
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
-      const targetSpaceId = isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined;
-      router.push(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
+      router.push(buildReaderPaperUrl(item.id, { spaceId: effectiveSpaceId }));
     }
   }, [item.id, effectiveSpaceId, onAfterAction, onOpenItem, router]);
 
@@ -165,8 +164,7 @@ export function useItemActionHandlers(
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
-      const targetSpaceId = isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined;
-      openInNewTab(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
+      openInNewTab(buildReaderPaperUrl(item.id, { spaceId: effectiveSpaceId }));
     }
   }, [item.id, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
 

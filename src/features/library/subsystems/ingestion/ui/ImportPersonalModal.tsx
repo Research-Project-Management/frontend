@@ -121,7 +121,7 @@ export default function ImportPersonalModal({
     limit: pageLimit,
     search: effectiveSearch,
     collectionId: activeCollectionId,
-    checkInProjectId: isProjectSpaceId(spaceId) ? spaceId : undefined,
+    checkInSpaceId: isProjectSpaceId(spaceId) ? spaceId : undefined,
   });
 
   const rawItems: Item[] = useMemo(() => data?.items ?? [], [data?.items]);

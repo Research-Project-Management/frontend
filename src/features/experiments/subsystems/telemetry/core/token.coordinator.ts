@@ -13,9 +13,9 @@ import type { SdkBundleFilename } from '../domain/token.domain';
 import {
   useIssueTokenMutation,
   useRevokeTokenMutation,
+  useTestTokenConnectionMutation,
   useTokensQuery,
 } from '../sdk/token.queries';
-import { tokenClient } from '../sdk/token.client';
 
 ensureExperimentsPortsRegistered();
 
@@ -24,6 +24,7 @@ export function useTokensCoordinator(spaceId: string | null) {
   const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const issueMutation = useIssueTokenMutation(spaceId);
   const revokeMutation = useRevokeTokenMutation(spaceId);
+  const testConnectionMutation = useTestTokenConnectionMutation();
 
   const visibleTokens = useMemo(
     () => filterTokens(query.data ?? [], searchQuery),
@@ -70,7 +71,7 @@ export function useTokensCoordinator(spaceId: string | null) {
     isIssuing: issueMutation.isPending,
     revokeToken: revokeMutation.mutateAsync,
     isRevoking: revokeMutation.isPending,
-    testConnection: tokenClient.testConnection.bind(tokenClient),
+    testConnection: testConnectionMutation.mutateAsync,
     copyWithToast,
     downloadSdkBundle,
   };

@@ -14,8 +14,8 @@ export const WorkItemVerticalStackIllustration = WorkItemsIllustration;
 export function EmptyState({
   hasFilters = false,
   onClearFilters,
-  onCreateItem,
-  isReadOnly = false,
+  onCreateItem: _onCreateItem,
+  isReadOnly: _isReadOnly = false,
 }: EmptyStateProps) {
   if (hasFilters) {
     return (
@@ -38,11 +38,6 @@ export function EmptyState({
       variant="work-items"
       title="Start with your first work item"
       description="Create work items, assign team members, link literature references, and track project milestones."
-      action={
-        !isReadOnly && onCreateItem
-          ? { label: 'New work item', onClick: onCreateItem }
-          : undefined
-      }
       className="flex-1 min-h-[440px]"
     />
   );

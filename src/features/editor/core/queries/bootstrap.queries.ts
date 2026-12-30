@@ -20,6 +20,7 @@ import {
   useSettingsStore,
   normalizeSpellCheckLanguage,
 } from '@/features/editor/core/store/settings.store';
+import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler.types';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { useCompileStore } from '../store/compile.store';
 import {
@@ -131,20 +132,20 @@ export function hydrateEditorBootstrap(
         typeof ramModel.serverRev === 'number' &&
         node.rev > ramModel.serverRev;
       if (hashChanged || revNewer) {
-        void queryClient.invalidateQueries({ queryKey: pageKeys.detail(docId) });
+        void queryClient.invalidateQueries({ queryKey: pageKeys.detail(docId, workspace.spaceId) });
       }
     }
   }
 
   // 1. Seed TanStack Query caches for active doc, file list, and structure nodes
-  queryClient.setQueryData(pageKeys.detail(activePage.id), activePage);
+  queryClient.setQueryData(pageKeys.detail(activePage.id, workspace.spaceId), activePage);
   if (activeDoc.id === workspace.rootDocId) {
-    queryClient.setQueryData(pageKeys.detail(workspace.rootDocId), activePage);
+    queryClient.setQueryData(pageKeys.detail(workspace.rootDocId, workspace.spaceId), activePage);
     if (workspace.pageId && workspace.pageId !== workspace.rootDocId) {
-      queryClient.setQueryData(pageKeys.detail(workspace.pageId), activePage);
+      queryClient.setQueryData(pageKeys.detail(workspace.pageId, workspace.spaceId), activePage);
     }
     if (requestedTargetId && requestedTargetId === workspace.rootDocId) {
-      queryClient.setQueryData(pageKeys.detail(requestedTargetId), activePage);
+      queryClient.setQueryData(pageKeys.detail(requestedTargetId, workspace.spaceId), activePage);
     }
   }
 
@@ -155,7 +156,7 @@ export function hydrateEditorBootstrap(
     ),
   );
   for (const id of fileTargetIds) {
-    queryClient.setQueryData(pageKeys.files(id), pageFiles);
+    queryClient.setQueryData(pageKeys.files(id, workspace.spaceId), pageFiles);
   }
 
   const fileNodes = mapStructureNodesToFileNodes(tree, workspace.spaceId);
@@ -205,7 +206,7 @@ export function hydrateEditorBootstrap(
     spaceId: workspace.spaceId,
     spaceType: workspace.spaceType ?? (resolvedProjectId ? 'project' : 'personal'),
     projectId: resolvedProjectId,
-    projectName: workspace.projectName ?? null,
+    projectName: workspace.spaceName ?? null,
     workspaceTitle: workspace.title,
     permissions: workspace.permissions,
     githubLink: workspace.githubLink ?? null,
@@ -219,35 +220,35 @@ export function hydrateEditorBootstrap(
   });
   latexDependencyGraph.setServerRootDoc(normalizedMainFilePath, workspace.rootDocId ?? null);
 
-  // 3b. Hydrate active Page build config (compiler, texlive, spellLang) without clobbering UI preferences
+  // 3b. Hydrate the complete page build config. This must replace the previous
+  // page snapshot; merging would leak compiler/spell settings across spaces.
   const pageCompiler = data.page?.compiler ?? workspace.compiler ?? activeDoc.page?.compiler;
   const pageTexlive = data.page?.texlive ?? workspace.texlive ?? activeDoc.page?.texlive;
   const pageSpellLang = data.page?.spellLang ?? workspace.spellLang ?? activeDoc.page?.spellLang;
+  const pageBuildConfig = {
+    ...(pageCompiler ? { compiler: pageCompiler } : {}),
+    ...(pageTexlive ? { texlive: pageTexlive } : {}),
+    ...(pageSpellLang ? { spellLang: pageSpellLang } : {}),
+  };
+  pageStore.replacePageBuildConfig(
+    Object.keys(pageBuildConfig).length > 0 ? pageBuildConfig : null,
+  );
 
-  if (pageCompiler || pageTexlive || pageSpellLang) {
-    pageStore.setPageBuildConfig({
-      ...(pageCompiler ? { compiler: pageCompiler } : {}),
-      ...(pageTexlive ? { texlive: pageTexlive } : {}),
-      ...(pageSpellLang ? { spellLang: pageSpellLang } : {}),
-    });
-    const settingsStore = useSettingsStore.getState();
-    const validEngines = new Set(['pdflatex', 'xelatex', 'lualatex', 'latex']);
-    if (pageCompiler && validEngines.has(pageCompiler)) {
-      settingsStore.setEngine(pageCompiler);
-    }
-    if (typeof pageTexlive === 'string' && pageTexlive.trim()) {
-      settingsStore.setTexLiveVersion(pageTexlive.trim());
-    }
-    if (typeof pageSpellLang === 'string' && pageSpellLang.trim()) {
-      const cleanSpell = pageSpellLang.trim();
-      if (cleanSpell.toLowerCase() === 'off') {
-        settingsStore.setSpellCheck(false);
-      } else {
-        settingsStore.setSpellCheck(true);
-        settingsStore.setSpellCheckLanguage(normalizeSpellCheckLanguage(cleanSpell));
-      }
-    }
-  }
+  const settingsStore = useSettingsStore.getState();
+  const validEngines = new Set(['pdflatex', 'xelatex', 'lualatex', 'latex']);
+  settingsStore.setEngine(
+    pageCompiler && validEngines.has(pageCompiler) ? pageCompiler : DEFAULT_COMPILER_ENGINE,
+  );
+  settingsStore.setTexLiveVersion(
+    typeof pageTexlive === 'string' && pageTexlive.trim() ? pageTexlive.trim() : '2025',
+  );
+  const cleanSpell = typeof pageSpellLang === 'string' ? pageSpellLang.trim() : '';
+  settingsStore.setSpellCheck(Boolean(cleanSpell) && cleanSpell.toLowerCase() !== 'off');
+  settingsStore.setSpellCheckLanguage(
+    cleanSpell && cleanSpell.toLowerCase() !== 'off'
+      ? normalizeSpellCheckLanguage(cleanSpell)
+      : 'en-US',
+  );
 
   if (resolvedProjectId) {
     queryClient.setQueryData(['github-link', resolvedProjectId], {
@@ -306,7 +307,7 @@ export const editorBootstrapQuery = (
   const fileId = options?.fileId ?? null;
   const isProjectRoute = Boolean(options?.isProjectRoute);
   return queryOptions({
-    queryKey: pageKeys.bootstrap(targetId, fileId, isProjectRoute),
+    queryKey: pageKeys.bootstrap(targetId, fileId, isProjectRoute, options?.spaceId),
     queryFn: async ({ signal, client }): Promise<EditorBootstrapResponseDto | null> => {
       if (
         !targetId ||

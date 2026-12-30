@@ -18,7 +18,7 @@ import type {
 import { normalizeAuthors, parseCreatorName } from '@/features/library/domain/creators';
 import { isValidValue } from '@/features/library/domain/metadata/mapper';
 import { foldDiacritics } from '@/features/library/domain/citations';
-import { isProjectSpace } from '@/features/library/domain/identifiers';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import { filterPdfOutlineTree } from './pdf-outline';
 
 export { foldDiacritics };
@@ -502,12 +502,8 @@ export function formatAnnotationCitation(
   const label = `(${authorCitation}${pageStr})`;
 
   const itemId = paper?.id;
-  const effectiveProjectId = isProjectSpace(spaceId)
-    ? spaceId
-    : paper?.projectId && isProjectSpace(paper.projectId)
-      ? paper.projectId
-      : undefined;
-  const spaceParam = effectiveProjectId ? `spaceId=${encodeURIComponent(effectiveProjectId)}` : '';
+  const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
+  const spaceParam = effectiveSpaceId ? `spaceId=${encodeURIComponent(effectiveSpaceId)}` : '';
   const attParam = attachmentId ? `attachmentId=${encodeURIComponent(attachmentId)}` : '';
   const pageParam = pageNumber ? `page=${pageNumber}` : '';
   const annotParam = annotationId ? `annotation=${encodeURIComponent(annotationId)}` : '';

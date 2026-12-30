@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { getItemFileUrl, isProjectSpace } from '@/features/library/domain/identifiers';
+import { getItemFileUrl } from '@/features/library/domain/identifiers';
 import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader';
 import {
   triggerBrowserUrlDownload,
@@ -235,7 +235,7 @@ export function useAttachmentCoordinator({
       try {
         const parsed = new URL(targetUrl);
         if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-          toast.error('Invalid link URL', {
+          toast.warning('Invalid link URL', {
             id: 'attachment-url-err',
             description: 'Only http:// and https:// URLs are allowed.',
           });
@@ -280,8 +280,7 @@ export function useAttachmentCoordinator({
     (attachmentId?: string) => {
       if (!paper.id) return;
       const spaceParam =
-        searchParams.get('spaceId') ||
-        (rawSpaceId && isProjectSpace(rawSpaceId) ? rawSpaceId : undefined);
+        searchParams.get('spaceId') || rawSpaceId || undefined;
       openInNewTab(
         buildReaderPaperUrl(paper.id, {
           spaceId: spaceParam,

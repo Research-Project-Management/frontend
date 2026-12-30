@@ -15,7 +15,7 @@ export { relationKeys };
 export function useRelations(
   spaceIdOrOptions?:
     | string
-    | { spaceId?: string; projectId?: string; enabled?: boolean },
+    | { spaceId?: string; enabled?: boolean },
   itemId?: string,
   options?: { enabled?: boolean },
 ) {

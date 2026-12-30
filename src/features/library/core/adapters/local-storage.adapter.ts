@@ -11,7 +11,7 @@
  */
 
 import { getAuthToken } from '@/shared/lib/api';
-import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
+import { extractStableUserNamespace } from '@/shared/utils/auth-token.util';
 import { isRecord, getStringField, getNumberField } from '@/features/library/domain/type-guards';
 import {
   type LibrarySchemaRegistrySnapshot,

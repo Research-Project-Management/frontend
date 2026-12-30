@@ -345,7 +345,9 @@ export function TopbarNewItemDropdown({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
             <Download className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            <span className="text-foreground">Export Library</span>
+            <span className="text-foreground">
+              {activeCollectionId ? "Export Collection" : "Export Library"}
+            </span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent
             collisionPadding={16}

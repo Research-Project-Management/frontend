@@ -53,7 +53,7 @@ function extractUpdatedCollection(raw: unknown): Collection | null {
 
 type UseCollectionsScopeInput =
   | string
-  | { spaceId?: string; projectId?: string; enabled?: boolean };
+  | { spaceId?: string; enabled?: boolean };
 
 function resolveCachedCollectionVersion(
   queryClient: QueryClient,

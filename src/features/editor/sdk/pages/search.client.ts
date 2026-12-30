@@ -5,6 +5,7 @@
  */
 
 import { contractPostPath } from '@/shared/lib/contract-api';
+import { resolveSdkSpaceId } from './scope-port';
 import type {
   SearchOptions,
   SearchResultResponse,
@@ -18,7 +19,8 @@ export const search = {
     query: string,
     options: SearchOptions = {},
   ): Promise<SearchResultResponse> => {
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/search', { spaceId: projectId } as never, {
+    const spaceId = resolveSdkSpaceId(projectId);
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/search', { spaceId } as never, {
         query,
         ...options,
       } as never) as Promise<SearchResultResponse>;
@@ -30,7 +32,8 @@ export const search = {
     replaceWith: string,
     options: BatchReplaceOptions = {},
   ): Promise<BatchReplaceResultResponse> => {
-    return contractPostPath('/api/v1/spaces/{spaceId}/pages/replace', { spaceId: projectId } as never, {
+    const spaceId = resolveSdkSpaceId(projectId);
+    return contractPostPath('/api/v1/spaces/{spaceId}/pages/replace', { spaceId } as never, {
         query,
         replaceWith,
         ...options,

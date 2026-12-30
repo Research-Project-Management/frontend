@@ -27,6 +27,7 @@ export interface ViewerSearchBarProps {
   wholeWords?: boolean;
   onToggleWholeWords?: () => void;
   matchCount: number;
+  isSearchPending?: boolean;
   currentMatchIdx: number;
   onNextMatch: () => void;
   onPrevMatch: () => void;
@@ -42,6 +43,7 @@ export function ViewerSearchBar({
   wholeWords = false,
   onToggleWholeWords,
   matchCount,
+  isSearchPending = false,
   currentMatchIdx,
   onNextMatch,
   onPrevMatch,
@@ -71,6 +73,8 @@ export function ViewerSearchBar({
         <span className="text-11 font-mono tabular-nums text-muted-foreground px-1 shrink-0">
           {currentMatchIdx + 1} / {matchCount}
         </span>
+      ) : isSearchPending ? (
+        <span className="text-11 font-sans text-muted-foreground px-1 shrink-0">Searching…</span>
       ) : searchQuery ? (
         <span className="text-11 font-sans text-muted-foreground px-1 shrink-0">0 matches</span>
       ) : null}

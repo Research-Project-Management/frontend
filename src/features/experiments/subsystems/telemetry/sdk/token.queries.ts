@@ -48,3 +48,9 @@ export function useRevokeTokenMutation(spaceId: string | null) {
     },
   });
 }
+
+export function useTestTokenConnectionMutation() {
+  return useMutation({
+    mutationFn: (token: string) => tokenClient.testConnection(token),
+  });
+}

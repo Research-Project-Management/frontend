@@ -25,7 +25,6 @@ export function useActiveLibrarySpace() {
   return {
     isProject,
     spaceId,
-    projectId: isProject && rawSpaceId ? rawSpaceId : undefined,
     name: isProject ? (activeSpace.spaceName || 'Project Library') : 'My Library',
     activeSpace,
   };

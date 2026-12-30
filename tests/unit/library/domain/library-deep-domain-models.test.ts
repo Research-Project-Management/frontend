@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCanonicalSpaceId } from '@/shared/lib/space-scope';
 import {
   normalizeSearchStr,
   calculateFilterMatchScore,
@@ -152,18 +153,26 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
   });
 
   describe('sdk/library.client (Standalone Microservice Routing & Transport)', () => {
+    beforeEach(() => {
+      setCanonicalSpaceId('personal-space-1');
+    });
+
+    afterEach(() => {
+      setCanonicalSpaceId(null);
+    });
+
     it('resolves relative Monolith/Gateway paths when no microservice env var is set', async () => {
       const { resolveLibraryUrl, resolveLibraryRawPath } = await import(
         '@/features/library/sdk/clients/http.client'
       );
 
-      expect(resolveLibraryUrl('catalog', '/items')).toBe('/api/v1/spaces/user/library/items');
-      expect(resolveLibraryUrl('catalog', '/items', 'user')).toBe('/api/v1/spaces/user/library/items');
+      expect(resolveLibraryUrl('catalog', '/items')).toBe('/api/v1/spaces/personal-space-1/library/items');
+      expect(resolveLibraryUrl('catalog', '/items', 'user')).toBe('/api/v1/spaces/personal-space-1/library/items');
       expect(resolveLibraryUrl('catalog', '/items', 'proj-42', 'counts')).toBe(
         '/api/v1/spaces/proj-42/library/items/counts',
       );
-      expect(resolveLibraryRawPath('/api/v1/spaces/user/library/citation/resolve', 'citation')).toBe(
-        '/api/v1/spaces/user/library/citation/resolve',
+      expect(resolveLibraryRawPath('/api/v1/spaces/personal-space-1/library/citation/resolve', 'citation')).toBe(
+        '/api/v1/spaces/personal-space-1/library/citation/resolve',
       );
     }, 30000);
 
@@ -178,13 +187,13 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
 
         expect(getLibraryServiceHost('catalog')).toBe('https://library-service.flux.io');
         expect(resolveLibraryUrl('catalog', '/items')).toBe(
-          'https://library-service.flux.io/api/v1/spaces/user/library/items',
+          'https://library-service.flux.io/api/v1/spaces/personal-space-1/library/items',
         );
         expect(resolveLibraryUrl('catalog', '/items', 'proj-99')).toBe(
           'https://library-service.flux.io/api/v1/spaces/proj-99/library/items',
         );
-        expect(resolveLibraryRawPath('/api/v1/spaces/user/library/files/f-1/content', 'extraction')).toBe(
-          'https://library-service.flux.io/api/v1/spaces/user/library/files/f-1/content',
+        expect(resolveLibraryRawPath('/api/v1/spaces/personal-space-1/library/files/f-1/content', 'extraction')).toBe(
+          'https://library-service.flux.io/api/v1/spaces/personal-space-1/library/files/f-1/content',
         );
       } finally {
         if (prevEnv === undefined) {
@@ -212,10 +221,10 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
         expect(getLibraryServiceHost('citation')).toBe('https://citation-svc.flux.io');
         expect(getLibraryServiceHost('reader')).toBe('https://fallback-svc.flux.io');
         expect(resolveLibraryUrl('catalog', '/items', 'user')).toBe(
-          'https://catalog-svc.flux.io/api/v1/spaces/user/library/items',
+          'https://catalog-svc.flux.io/api/v1/spaces/personal-space-1/library/items',
         );
         expect(resolveLibraryUrl('citation', '/items', 'user', 'citations/parse')).toBe(
-          'https://citation-svc.flux.io/api/v1/spaces/user/library/items/citations/parse',
+          'https://citation-svc.flux.io/api/v1/spaces/personal-space-1/library/items/citations/parse',
         );
         expect(isTrustedOrigin('https://catalog-svc.flux.io')).toBe(true);
         expect(isTrustedOrigin('https://citation-svc.flux.io')).toBe(true);

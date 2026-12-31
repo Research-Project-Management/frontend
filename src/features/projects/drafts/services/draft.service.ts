@@ -13,7 +13,7 @@ import type {
 export const DraftService = {
   getMyDrafts: async (filter?: DraftQueryFilter): Promise<DraftListResponse> => {
     const params: Record<string, string> = {};
-    if (filter?.spaceId && filter.spaceId !== 'all') {
+    if (filter?.spaceId) {
       params.spaceId = filter.spaceId;
     }
     if (filter?.search && filter.search.trim()) {
@@ -24,12 +24,6 @@ export const DraftService = {
     }
     if (filter?.limit) {
       params.limit = String(filter.limit);
-    }
-    if (filter?.forceEmpty) {
-      params.forceEmpty = filter.forceEmpty;
-    }
-    if (filter?.forceError) {
-      params.forceError = filter.forceError;
     }
 
     const res = await contractGetPath<'/api/v1/work-items/drafts', DraftListResponse>(

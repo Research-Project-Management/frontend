@@ -63,6 +63,7 @@ import { getCollectionBreadcrumbPath } from '@/features/library/core/view-models
 import { type ParsedFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.view-model';
 import { saveFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import type { Item, DuplicateGroup, Collection } from '@/features/library/types/core.types';
+import { partitionLibraryUploadFiles } from '@/features/library/subsystems/ingestion/domain/upload-file-policy';
 
 const DuplicateMergeInspector = dynamic(
   () => import('@/features/library/subsystems/curation/ui/DuplicateMergeInspector').then((m) => m.DuplicateMergeInspector),
@@ -447,7 +448,17 @@ export function LibraryPage({
   // Shared upload handler
   const processUpload = (files: File[]) => {
     if (!files?.length) return;
-    void startBatchUpload(files, {
+    const { accepted, rejected } = partitionLibraryUploadFiles(files);
+    if (rejected.length > 0) {
+      toast.warning(`Skipped ${rejected.length} unsupported file${rejected.length === 1 ? '' : 's'}.`);
+    }
+    if (accepted.length === 0) {
+      toast.error('Unsupported file format', {
+        description: 'Please upload PDF or supported bibliography files.',
+      });
+      return;
+    }
+    void startBatchUpload(accepted, {
       spaceId: effectiveSpaceId,
       collectionId: effectiveCollectionId,
       queryClient,
@@ -706,7 +717,6 @@ export function LibraryPage({
                 }
               : undefined
           }
-          onDirectFilesUpload={canEdit ? handleDirectFilesUpload : undefined}
           onDirectFolderUpload={canEdit ? handleDirectFolderUpload : undefined}
           onAddLink={canEdit ? () => openModal('ADD_BY_IDENTIFIER', { collectionId: effectiveCollectionId }) : undefined}
           onNewManualItem={canEdit ? handleNewManualItem : undefined}
@@ -733,7 +743,8 @@ export function LibraryPage({
             canDelete={canDeleteItem}
             canPurge={canPurgeItem}
             onDirectFilesUpload={canEdit ? handleDirectFilesUpload : undefined}
-            onAddLink={canEdit ? () => openModal('ADD_BY_IDENTIFIER', { collectionId: effectiveCollectionId }) : undefined}
+            onUpload={canEdit ? () => openModal('UPLOAD_PDF', { collectionId: effectiveCollectionId, mode: 'file' }) : undefined}
+            onAddIdentifier={canEdit ? () => openModal('ADD_BY_IDENTIFIER', { collectionId: effectiveCollectionId }) : undefined}
             onMergeDuplicateGroup={
               effectiveView === 'duplicates' ? handleMergeDuplicateGroup : undefined
             }

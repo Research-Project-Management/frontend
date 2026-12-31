@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { AllReferencesStackIllustration } from '@/features/library/ui/primitives/LibraryIllustrations';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -434,15 +436,12 @@ export function AnnotationsPanel({
             }
           />
         ) : !annotations || annotations.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center p-6">
-            <div className="size-10 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground mb-3">
-              <Highlighter className="size-5" strokeWidth={1.5} />
-            </div>
-            <p className="text-13 font-semibold text-foreground">No highlights yet</p>
-            <p className="mt-1 text-12 text-muted-foreground max-w-[200px] leading-relaxed">
-              Select any text in the PDF to highlight and add notes.
-            </p>
-          </div>
+          <EmptyState
+            illustration={AllReferencesStackIllustration}
+            title="No highlights yet"
+            description="Select any text in the PDF to highlight and add notes."
+            isCompact
+          />
         ) : filteredAnnotations.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center p-6 gap-2">
             <div className="size-10 rounded-md bg-muted border border-border flex items-center justify-center text-muted-foreground mb-1">

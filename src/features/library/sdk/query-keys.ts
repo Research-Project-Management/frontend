@@ -67,12 +67,13 @@ export const libraryKeys = {
       "detail",
       itemId || "none",
     ] as const,
-  fulltext: (spaceId?: string, itemId?: string) =>
+  fulltext: (spaceId?: string, itemId?: string, attachmentId?: string) =>
     [
       ...libraryKeys.all,
       "fulltext",
       normalizeSpaceId(spaceId),
       itemId || "none",
+      attachmentId || "primary",
     ] as const,
   itemState: (spaceId?: string, itemId?: string) =>
     [
@@ -401,8 +402,8 @@ export const readerQueryKeys = {
     libraryKeys.readerBootstrap(spaceId, itemId, attachmentId),
   item: (spaceId?: string, itemId?: string) =>
     libraryKeys.item(spaceId, itemId),
-  fulltext: (spaceId?: string, itemId?: string) =>
-    libraryKeys.fulltext(spaceId, itemId),
+  fulltext: (spaceId?: string, itemId?: string, attachmentId?: string) =>
+    libraryKeys.fulltext(spaceId, itemId, attachmentId),
   annotations: (spaceId?: string, attachmentId?: string) =>
     libraryKeys.annotations(spaceId, attachmentId),
   notes: (spaceId?: string, itemId?: string) =>

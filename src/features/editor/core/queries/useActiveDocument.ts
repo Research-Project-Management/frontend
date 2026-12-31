@@ -562,5 +562,7 @@ export function useActiveDocument() {
     isAssetTab,
     selectedAsset,
     projectId: effectiveProjectId,
+    fallbackToRoot: Boolean(bootstrapData?.activeDoc.fallbackToRoot),
+    degradedBranches: bootstrapData?.degradedBranches ?? [],
   };
 }

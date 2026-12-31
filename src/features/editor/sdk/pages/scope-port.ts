@@ -58,10 +58,13 @@ export function resolveSdkSpaceId(explicitSpaceId?: string | null): string {
     knownScopeSpaceId ||
     getCanonicalActiveSpaceId() ||
     getCanonicalSpaceId() ||
-    'personal';
+    '';
 
   if (isPersonalSpaceId(candidate)) {
-    return getCanonicalSpaceId() || candidate;
+    // An unresolved personal scope is a missing context, not a transport ID.
+    // Returning the legacy `personal` sentinel here creates malformed or
+    // mis-scoped requests in callers that bypass the explicit-scope branch.
+    return getCanonicalSpaceId() || '';
   }
   return candidate;
 }

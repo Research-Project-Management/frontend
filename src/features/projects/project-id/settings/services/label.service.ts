@@ -21,8 +21,8 @@ export const LabelService = {
     projectId: string,
     type?: string,
   ): Promise<Label[]> => {
-    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels?: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: projectId } as never, { params: { type } });
-    return data.labels ?? [];
+    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: projectId } as never, { params: { type } });
+    return data.labels;
   },
 
   createProjectLabel: async (
@@ -70,8 +70,8 @@ export const LabelService = {
       return LabelService.getProjectLabels(projectId, type);
     }
     const normalizedType = type === 'work-item' ? 'work_item' : type;
-    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels?: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never, { params: { type: normalizedType } });
-    return data.labels ?? [];
+    const data = await contractGetPath<'/api/v1/spaces/{spaceId}/labels', { labels: Label[] }>('/api/v1/spaces/{spaceId}/labels', { spaceId: resolveCanonicalSpaceId(null) } as never, { params: { type: normalizedType } });
+    return data.labels;
   },
 
   create: async (input: CreateLabelInput & { projectId?: string }): Promise<Label> => {

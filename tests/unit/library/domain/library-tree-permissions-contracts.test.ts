@@ -72,6 +72,21 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       expect(validIds).not.toContain("grandchild");
     });
 
+    it("should exclude the current parent from reparent targets to avoid a no-op move", async () => {
+      const { getValidReparentTargets } =
+        await import("@/features/library/domain/collection-tree");
+      const collections: Collection[] = fromPartial([
+        { id: "root", name: "Root", parentId: null },
+        { id: "child", name: "Child", parentId: "root" },
+        { id: "other", name: "Other Root", parentId: null },
+      ]);
+
+      const validIds = getValidReparentTargets(collections, "child").map((c) => c.id);
+      expect(validIds).toContain("other");
+      expect(validIds).not.toContain("root");
+      expect(validIds).not.toContain("child");
+    });
+
     it("should filter collections preserving ancestor chain", async () => {
       const { filterCollections } =
         await import("@/features/library/domain/collection-tree");
@@ -283,7 +298,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
 
       const target = getScopeTarget(reviewerScope);
       expect(target.isProject).toBe(true);
-      expect(target.projectId).toBe("proj-789");
+      expect(target.spaceId).toBe("proj-789");
       expect(target.itemsApiUrl).toBe(
         "/api/v1/spaces/proj-789/library/items",
       );

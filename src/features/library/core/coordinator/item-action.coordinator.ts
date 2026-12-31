@@ -76,6 +76,7 @@ import {
 } from '@/features/library/domain/citations';
 import { getAssignedCollectionIds } from '@/features/library/domain/metadata/mapper';
 import type { Item, Collection, CslStyle } from '@/features/library/types/core.types';
+import { itemCanOpenInReader } from '@/features/library/subsystems/reader/domain/reader-attachments';
 
 interface UseItemActionHandlersOptions {
   spaceId?: string;
@@ -125,12 +126,7 @@ export function useItemActionHandlers(
     ? normalizeCitationStyleId(onboarding.citationStyle)
     : 'apa-7th';
 
-  const hasReadableDocument = Boolean(
-    item.hasFile ||
-      (item.attachmentCount ?? 0) > 0 ||
-      item.fileUrl ||
-      (Array.isArray(item.attachments) && item.attachments.length > 0),
-  );
+  const hasReadableDocument = itemCanOpenInReader(item);
 
   const availableStyles = useMemo<CitationStyleOption[]>(() => {
     const filteredServerStyles = serverStyles.filter(

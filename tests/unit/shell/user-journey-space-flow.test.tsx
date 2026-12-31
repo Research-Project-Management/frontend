@@ -7,6 +7,7 @@ import {
   isPersonalSpaceRoute,
   resolvePersonalSwitchPath,
   resolveProjectSwitchPath,
+  getProjectMemberCount,
 } from '@/features/shell/lib/space-routing';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 import ShellSidebar from '@/features/shell/components/Sidebar';
@@ -82,6 +83,13 @@ describe('End-to-End User Journey & Dual-Space Flows (F1–F10)', () => {
     mockParams = {};
     mockProjectsList = [];
     useSpaceStore.getState().setPersonalSpace();
+  });
+
+  it('preserves an explicit zero member count instead of fabricating a member', () => {
+    expect(getProjectMemberCount({ members: [] })).toBe(0);
+    expect(getProjectMemberCount({ memberCount: 0 })).toBe(0);
+    expect(getProjectMemberCount({ _count: { members: 0 } })).toBe(0);
+    expect(getProjectMemberCount({})).toBe(0);
   });
 
   it('recognizes /writing and other personal routes without matching project or shared routes (F3)', () => {

@@ -4,6 +4,7 @@ import {
   SessionCoordinator,
   resolvePageScope,
   buildPageScopeHref,
+  buildBackToPagesHref,
   resolveEditorScopeFromState,
   usePageStore,
   useSettingsStore,
@@ -26,6 +27,7 @@ import { generateLatexTable } from '@/features/editor/domain/latex/table-matrix'
 import { stripEquationEnv } from '@/features/editor/subsystems/insert/ui/EquationModal';
 import { scanRetractedCitations } from '@/features/editor/subsystems/diagnostics/model/latex-linter-core';
 import type { EditorBootstrapResponseDto } from '@/features/editor/sdk/pages/types';
+import { setCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -284,6 +286,21 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(editorScope.spaceKind).toBe('personal');
       expect(editorScope.libraryScope).toBe(userUuid);
       expect(editorScope.routeSpaceParam).toBe('personal');
+    });
+
+    it('never lets a stale project UUID leak into a Personal Space scope', () => {
+      setCanonicalSpaceId(userUuid);
+      try {
+        expect(resolvePageScope({ spaceKind: 'personal', spaceId: projectUuid, pageId: 'page-personal-2' })).toMatchObject({
+          spaceKind: 'personal',
+          spaceId: userUuid,
+          routeSpaceParam: 'personal',
+          libraryScope: userUuid,
+        });
+        expect(buildBackToPagesHref(userUuid)).toBe('/writing');
+      } finally {
+        setCanonicalSpaceId(null);
+      }
     });
 
     it('follows a file change within the same page instead of keeping the bootstrap file pinned', () => {

@@ -194,7 +194,7 @@ export function CompilerLogs({
             )}
 
             {s.activeTab === 'errors' && s.parsed.errors.length === 0 && (
-              <div className="py-10">
+              <div className="h-full flex items-center justify-center">
                 <EmptyState
                   variant="review"
                   isCompact
@@ -204,7 +204,7 @@ export function CompilerLogs({
               </div>
             )}
             {s.activeTab === 'warnings' && s.displayedWarnings.length === 0 && (
-              <div className="py-10">
+              <div className="h-full flex items-center justify-center">
                 <EmptyState
                   variant="review"
                   isCompact
@@ -214,7 +214,7 @@ export function CompilerLogs({
               </div>
             )}
             {s.activeTab === 'info' && s.displayedBadBoxes.length === 0 && (
-              <div className="py-10">
+              <div className="h-full flex items-center justify-center">
                 <EmptyState
                   variant="review"
                   isCompact
@@ -224,7 +224,7 @@ export function CompilerLogs({
               </div>
             )}
             {s.activeTab === 'all' && s.totalLogsCount === 0 && !hasOutcomeBanner && (
-              <div className="py-10">
+              <div className="h-full flex items-center justify-center">
                 <EmptyState
                   variant="review"
                   isCompact

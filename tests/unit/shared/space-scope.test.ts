@@ -35,6 +35,7 @@ describe('space-scope canonicalization', () => {
     expect(resolveCanonicalSpaceId(undefined)).toBe(userId);
     expect(resolveCanonicalSpaceId()).toBe(userId);
     expect(resolveCanonicalSpaceId(userId)).toBe(userId);
+    expect(resolveCanonicalSpaceId('personal')).toBe(userId);
     expect(buildSpaceApiPath(undefined, '/library/items')).toBe(`/api/v1/spaces/${userId}/library/items`);
   });
 

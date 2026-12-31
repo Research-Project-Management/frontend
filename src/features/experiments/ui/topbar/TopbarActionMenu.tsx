@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FolderPlus, KeyRound, Play, Trash2 } from 'lucide-react';
+import { BookOpen, FolderPlus, KeyRound, Play, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
@@ -37,6 +37,7 @@ export function TopbarActionMenu({
 }: TopbarActionMenuProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
+  const setSdkGuideOpen = useExperimentsUIStore((s) => s.setSdkGuideOpen);
   const [confirmEmptyOpen, setConfirmEmptyOpen] = useState(false);
 
   if (activeView === 'trash') {
@@ -190,11 +191,24 @@ export function TopbarActionMenu({
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => setActiveView('tokens')}
+          onClick={() =>
+            openModal('connect-sdk', selectedGroupId ? { experimentId: selectedGroupId } : undefined)
+          }
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <KeyRound className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
           <span>Connect SDK</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() => {
+            setActiveView('tokens');
+            setSdkGuideOpen(true);
+          }}
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <BookOpen className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span>SDK Guide</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -418,10 +418,10 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
         {!isExportFormat && inTextPreview && (
           <div
             tabIndex={0}
-            className="flex items-start justify-between gap-2 px-2.5 py-2 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors text-12 cursor-text"
+            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors text-12 cursor-text"
           >
-            <div className="flex items-start gap-1.5 min-w-0 flex-1">
-              <span className="text-muted-foreground text-11 shrink-0 font-medium leading-snug pt-px">
+            <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
+              <span className="text-muted-foreground text-11 shrink-0 font-medium leading-snug">
                 In-text:
               </span>
               <span className="font-sans text-12 text-foreground break-words leading-snug select-text">
@@ -433,13 +433,13 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                 <Button variant="ghost"
                   type="button"
                   onClick={handleCopyInText}
-                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-muted-foreground hover:text-foreground hover:bg-muted size-6 flex items-center justify-center rounded-md transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Copy in-text citation"
                 >
                   {copiedInText ? (
                     <Check className="size-3.5 text-foreground shrink-0" />
                   ) : (
-                    <Copy className="size-3.5 text-foreground shrink-0" />
+                    <Copy className="size-3.5 shrink-0" />
                   )}
                 </Button>
               </TooltipTrigger>
@@ -456,12 +456,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
           className="group relative p-2.5 rounded-md border border-border bg-transparent hover:border-border-hover focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors min-h-[50px] max-h-56 overflow-y-auto leading-relaxed select-text font-sans text-12 cursor-text"
         >
           <div
-            className={cn(
-              "absolute top-1.5 right-1.5 flex items-center gap-1 z-10 select-none rounded-md bg-background/90 backdrop-blur-xs transition-opacity duration-150",
-              copied
-                ? "opacity-100"
-                : "opacity-70 group-hover:opacity-100 group-focus-within:opacity-100",
-            )}
+            className="absolute top-1.5 right-1.5 flex items-center gap-1 z-10 select-none rounded-md bg-background/90 backdrop-blur-xs"
           >
             <Tooltip>
               <TooltipTrigger asChild>
@@ -469,10 +464,10 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                   type="button"
                   onClick={handleDownload}
                   disabled={!getContentToCopy()}
-                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-muted-foreground hover:text-foreground hover:bg-muted size-6 flex items-center justify-center rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Download citation"
                 >
-                  <Download className="size-3.5 text-foreground shrink-0" />
+                  <Download className="size-3.5 shrink-0" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
@@ -486,13 +481,13 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                   type="button"
                   onClick={handleCopy}
                   disabled={!getContentToCopy()}
-                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted size-6 flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
+                  className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-muted-foreground hover:text-foreground hover:bg-muted size-6 flex items-center justify-center rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none relative before:absolute before:-inset-2 md:before:hidden"
                   aria-label="Copy citation"
                 >
                   {copied ? (
                     <Check className="size-3.5 text-foreground shrink-0" />
                   ) : (
-                    <Copy className="size-3.5 text-foreground shrink-0" />
+                    <Copy className="size-3.5 shrink-0" />
                   )}
                 </Button>
               </TooltipTrigger>

@@ -35,6 +35,30 @@ import { FileTreeSidebar, type FileTreeItem } from './components/FileTreeSidebar
 import { SnapshotFileView } from './components/SnapshotFileView';
 import { DiffPane } from './components/DiffPane';
 import { TimelineSidebar } from './components/TimelineSidebar';
+import ProjectTitleDropdown from '@/features/editor/shell/topbar/ProjectTitleDropdown';
+
+import type { ProjectFileDiff } from '@/features/editor/domain/types/history.types';
+
+function countFileChanges(fileDiff: ProjectFileDiff | null): number {
+  if (!fileDiff) return 0;
+  let blocks = 0;
+  for (const hunk of fileDiff.hunks) {
+    let inChange = false;
+    for (const line of hunk.lines) {
+      if (line.type !== 'unchanged') {
+        if (!inChange) {
+          blocks += 1;
+          inChange = true;
+        }
+      } else {
+        inChange = false;
+      }
+    }
+  }
+  if (blocks > 0) return blocks;
+  if (fileDiff.hunks.length > 0) return fileDiff.hunks.length;
+  return fileDiff.status !== 'unchanged' ? 1 : 0;
+}
 
 export interface HistoryPageProps {
   projectId?: string;
@@ -191,6 +215,13 @@ export function HistoryPage({
     () => actions.versions.find((v) => v.version === state.targetVersion) ?? null,
     [actions.versions, state.targetVersion],
   );
+  const baseVersionMeta = useMemo(
+    () =>
+      state.customBaseVersion != null
+        ? actions.versions.find((v) => v.version === state.customBaseVersion) ?? null
+        : null,
+    [actions.versions, state.customBaseVersion],
+  );
 
   // Unified full file tree: all files in snapshot merged with diff metadata (including deleted files)
   const sidebarFiles = useMemo<FileTreeItem[]>(() => {
@@ -233,11 +264,16 @@ export function HistoryPage({
 
   useHistoryAutoSelect(actions.versions, sidebarFiles, state);
 
-  const activeFileHasDiff = useMemo(() => {
-    if (!state.activeFile || !actions.diffData?.files?.length) return false;
+  const activeFileDiff = useMemo(() => {
+    if (!state.activeFile || !actions.diffData?.files?.length) return null;
     const normalized = state.activeFile.replace(/^\//, '');
-    return actions.diffData.files.some((f) => f.path.replace(/^\//, '') === normalized);
+    return actions.diffData.files.find((f) => f.path.replace(/^\//, '') === normalized) ?? null;
   }, [state.activeFile, actions.diffData]);
+  const activeFileHasDiff = Boolean(activeFileDiff);
+  const activeFileChangeCount = useMemo(
+    () => countFileChanges(activeFileDiff),
+    [activeFileDiff],
+  );
 
   useEffect(() => {
     const t = effectiveTitle.trim();
@@ -277,17 +313,9 @@ export function HistoryPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBackToEditor, mobileDrawer]);
 
-  const baseVersionMeta = useMemo(
-    () => actions.versions.find((v) => v.version === actions.effectiveBaseVersion) ?? null,
-    [actions.versions, actions.effectiveBaseVersion],
-  );
-
   const targetTimeLabel = formatShortTime(targetVersionMeta?.createdAt);
   const baseTimeLabel = formatShortTime(baseVersionMeta?.createdAt);
-  const headerContextLabel =
-    state.customBaseVersion != null && baseTimeLabel && targetTimeLabel
-      ? `${baseTimeLabel} → ${targetTimeLabel}`
-      : targetTimeLabel;
+  const activeFileName = state.activeFile ? state.activeFile.replace(/^\//, '') : null;
 
   return (
     <div
@@ -296,26 +324,22 @@ export function HistoryPage({
       className="flex flex-col w-full h-dvh bg-background overflow-hidden select-none font-sans"
     >
       {/* Top Header Bar */}
-      <header className="flex items-center px-3 sm:px-4 h-11 border-b border-border bg-background shrink-0 select-none gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-3 sm:px-4 h-11 border-b border-border bg-background shrink-0 select-none gap-3">
+        <div className="col-start-1 flex items-center min-w-0 justify-self-start">
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
             onClick={handleBackToEditor}
-            className="size-8 -ml-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-            title="Back to editor"
+            className="h-8 -ml-1.5 px-2 gap-1.5 text-13 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
             aria-label="Back to editor"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4 shrink-0" />
+            <span>Back to editor</span>
           </Button>
-          {headerContextLabel && (
-            <>
-              <div className="h-4 w-px bg-border/60 shrink-0" />
-              <span className="text-xs font-medium text-muted-foreground truncate">
-                {headerContextLabel}
-              </span>
-            </>
-          )}
+        </div>
+
+        <div className="col-start-2 min-w-0 max-w-[420px] flex items-center justify-center justify-self-center">
+          <ProjectTitleDropdown />
         </div>
       </header>
 
@@ -430,6 +454,45 @@ export function HistoryPage({
         </div>
 
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          {(targetTimeLabel || activeFileName) && (
+            <div className="flex items-center justify-between gap-3 px-3 h-9 bg-surface border-b border-border shrink-0 text-12 text-muted-foreground select-none">
+              <div className="min-w-0 truncate">
+                {baseTimeLabel && targetTimeLabel ? (
+                  <>
+                    <span>Comparing </span>
+                    <span className="font-medium">{baseTimeLabel}</span>
+                    <span> → </span>
+                    <span className="font-medium">{targetTimeLabel}</span>
+                  </>
+                ) : targetTimeLabel ? (
+                  <>
+                    <span>Viewing </span>
+                    <span className="font-medium">{targetTimeLabel}</span>
+                  </>
+                ) : null}
+              </div>
+              {activeFileName && (
+                <div className="shrink-0 truncate max-w-[45%]">
+                  {activeFileDiff ? (
+                    <>
+                      <span>
+                        {activeFileChangeCount}{' '}
+                        {activeFileChangeCount === 1 ? 'change' : 'changes'} in{' '}
+                      </span>
+                      <span className="font-medium font-mono">
+                        {activeFileName}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-medium font-mono">
+                      {activeFileName}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {activeFileHasDiff ? (
             <DiffPane
               diffData={actions.diffData}

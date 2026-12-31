@@ -206,8 +206,12 @@ export function useReadingProgress({
 
       const seq = ++pageSyncSeqRef.current;
       updateReaderItemState(effectiveSpaceId, paperId, {
+        attachmentId: effectiveAttachmentId,
         currentPage: targetPage,
-        scrollPosition: currentScrollPos,
+        scrollPosition: {
+          ...currentScrollPos,
+          ...(effectiveAttachmentId ? { attachmentId: effectiveAttachmentId } : {}),
+        },
       })
         .then((updatedState) => {
           if (seq !== pageSyncSeqRef.current) return;
@@ -233,7 +237,7 @@ export function useReadingProgress({
     }, 800);
 
     return () => clearTimeout(timeout);
-  }, [visiblePage, paper?.id, effectiveSpaceId, queryClient]);
+  }, [visiblePage, paper?.id, effectiveAttachmentId, effectiveSpaceId, queryClient]);
 
   useEffect(() => {
     const flushPendingReadingProgress = () => {
@@ -243,8 +247,12 @@ export function useReadingProgress({
         lastSavedPageRef.current = pending.page;
         syncPaperStateQueryCache(queryClient, pending.spaceId, pending.paperId, { currentPage: pending.page });
         void updateReaderItemState(pending.spaceId, pending.paperId, {
+          attachmentId: effectiveAttachmentId,
           currentPage: pending.page,
-          scrollPosition: latestScrollPositionRef.current,
+          scrollPosition: {
+            ...latestScrollPositionRef.current,
+            ...(effectiveAttachmentId ? { attachmentId: effectiveAttachmentId } : {}),
+          },
         })
           .then((updatedState) => {
             syncPaperStateQueryCache(queryClient, pending.spaceId, pending.paperId, {
@@ -278,7 +286,7 @@ export function useReadingProgress({
       }
       flushPendingReadingProgress();
     };
-  }, [queryClient]);
+  }, [effectiveAttachmentId, queryClient]);
 
   const openedPaperIdRef = useRef<string | null>(null);
   useEffect(() => {

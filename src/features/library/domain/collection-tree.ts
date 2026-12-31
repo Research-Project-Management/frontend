@@ -285,6 +285,17 @@ export function getValidMoveTargets(allCollections: Collection[], currentId: str
 }
 
 /**
+ * Returns valid destinations for reparenting a collection, excluding its
+ * current parent so the move menu never offers a no-op action.
+ */
+export function getValidReparentTargets(allCollections: Collection[], currentId: string): Collection[] {
+  const currentParentId = allCollections.find((collection) => collection.id === currentId)?.parentId ?? null;
+  return getValidMoveTargets(allCollections, currentId).filter(
+    (collection) => collection.id !== currentParentId,
+  );
+}
+
+/**
  * Filters a collection list by search keyword, preserving the chain of parent collections.
  * Strict O(N) complexity using hash map parent lookup and cycle guard.
  */

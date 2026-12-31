@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
+import { UPLOAD_LIMITS } from '@/config/limits';
 import type { UploadedMultipartFile } from '@/features/library/sdk/queries/attachments.queries';
 import {
   fetchIngestionRunStatus,
@@ -145,8 +146,6 @@ async function synchronizeBatchCaches(
  * TanStack query cache invalidation, and user notifications cleanly outside
  * of UI state stores.
  */
-const MAX_UPLOAD_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100MB
-
 async function executeBatchUpload(
   files: File[],
   options: ProcessBatchUploadOptions,
@@ -228,8 +227,10 @@ async function executeBatchUpload(
     );
 
     try {
-      if (file.size > MAX_UPLOAD_FILE_SIZE_BYTES) {
-        throw new Error('File exceeds the 100MB maximum upload size limit.');
+      if (file.size > UPLOAD_LIMITS.LIBRARY_INGESTION_BYTES) {
+        throw new Error(
+          `File exceeds the ${UPLOAD_LIMITS.LIBRARY_INGESTION_BYTES / (1024 * 1024)} MB maximum upload size limit.`,
+        );
       }
 
       const strategy = resolveFileIngestionStrategy(file);

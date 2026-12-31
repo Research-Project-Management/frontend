@@ -50,7 +50,6 @@ export interface UseLogViewerActionsOptions {
 }
 
 export function useLogViewerActions({
-  engine,
   projectId,
 }: UseLogViewerActionsOptions = {}) {
   const applyAiFix = useCallback(
@@ -60,18 +59,27 @@ export function useLogViewerActions({
       onOutcome?: (outcome: 'proposed' | 'applied') => void,
     ) => {
       const pageStore = usePageStore.getState();
-      const configuredMainFile = pageStore.mainFilePath || DEFAULT_MAIN_FILE;
-      let targetFileId = pageStore.activeFilePage?.id || pageStore.currentPage?.id || configuredMainFile;
-      let targetFileName = pageStore.activeFilePage?.title || configuredMainFile;
+      const configuredMainFile = pageStore.mainFilePath?.trim() || DEFAULT_MAIN_FILE;
+      const projectFiles = (workspaceCoordinator.getProjectFiles() || []) as ProjectFileCandidate[];
+      const found = resolveProjectFileByLogPath(entry.file, configuredMainFile, projectFiles);
+      const activeFile = pageStore.activeFilePage;
+      const activeIsConfiguredMain = Boolean(
+        activeFile &&
+          (activeFile.path || activeFile.title || '').trim().toLowerCase() === configuredMainFile.toLowerCase(),
+      );
 
-      if (entry.file) {
-        const projectFiles = (workspaceCoordinator.getProjectFiles() || []) as ProjectFileCandidate[];
-        const found = resolveProjectFileByLogPath(entry.file, configuredMainFile, projectFiles);
-        if (found) {
-          targetFileId = found.id;
-          targetFileName = found.title || found.name || entry.file.replace(/^\/+/, '');
-        }
+      // A missing log path is only allowed to target the configured main file.
+      // Never silently retarget an AI fix to whichever tab happens to be active.
+      const target = found || (!entry.file && activeIsConfiguredMain ? activeFile : undefined);
+      if (!target?.id) {
+        toast.error('AI fix was not applied: the compiler did not identify a target file.', {
+          id: 'ai-fix-missing-target',
+        });
+        return;
       }
+
+      const targetFileId = target.id;
+      const targetFileName = target.title || ('name' in target ? target.name : undefined) || target.path || configuredMainFile;
 
       if (targetFileId !== pageStore.activeFilePage?.id) {
         editorCommandBus.dispatch({
@@ -101,26 +109,13 @@ export function useLogViewerActions({
         return;
       }
 
-      const isTargetActive = !targetFileId || targetFileId === pageStore.activeFilePage?.id;
-      if (
-        isTargetActive &&
-        engine &&
-        typeof engine.getContent === 'function' &&
-        typeof engine.setContent === 'function' &&
-        startLine &&
-        startLine >= 1
-      ) {
-        const content = engine.getContent();
-        const lines = content.split('\n');
-        const startIdx = Math.min(startLine - 1, Math.max(0, lines.length - 1));
-        const endIdx = Math.min((endLine || startLine) - 1, Math.max(startIdx, lines.length - 1));
-        lines.splice(startIdx, endIdx - startIdx + 1, fix.fixedSnippet);
-        engine.setContent(lines.join('\n'));
-        onOutcome?.('applied');
-      }
-      // Notice: Do NOT call onCompile?.() immediately on diff proposal — compile only after diff is accepted!
+      toast.error('AI fix could not create a safe Diff Review. No changes were made.', {
+        id: 'ai-fix-review-required',
+      });
+      // Never mutate editor content by line number when anchor resolution fails.
+      // The user can retry after opening the identified file or correcting the log context.
     },
-    [engine],
+    [],
   );
 
   const triggerBlobDownload = useCallback((blobUrl: string, filename: string) => {

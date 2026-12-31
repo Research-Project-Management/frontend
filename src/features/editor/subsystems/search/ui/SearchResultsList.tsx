@@ -208,7 +208,7 @@ export function SearchResultsList({
     return (
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="py-12 px-2">
+          <div className="h-full flex items-center justify-center px-2">
             <EmptyState
               variant="search"
               isCompact
@@ -310,7 +310,7 @@ export function SearchResultsList({
             />
           </div>
         ) : (
-          <div className="py-8 px-2">
+          <div className="h-full flex items-center justify-center px-2">
             <EmptyState
               variant="search"
               isCompact

@@ -265,4 +265,16 @@ describe('resolveAnchorInContent & AiCoordinator anchor-verified patching', () =
     expect(safeSnap.to).toBe(line3.to);
     expect(safeSnap.replacementText).toBe('\n\\section{Method}');
   });
+
+  it('does not mutate content when an AI replacement has no resolvable anchor', () => {
+    const doc = '\\documentclass{article}\n\\begin{document}\nStable line.\n\\end{document}';
+    usePageStore.getState().setActiveDocId('doc-no-blind-fallback');
+    const { view } = mountWithAdapter('doc-no-blind-fallback', doc);
+
+    const proposed = aiCoordinator.proposeDiff('doc-no-blind-fallback', 'Unsafe replacement');
+
+    expect(proposed).toBe(true);
+    expect(view.state.doc.toString()).toBe(doc);
+    expect(view.state.field(diffProposalField, false)?.proposal?.replacementText).toBe('Unsafe replacement');
+  });
 });

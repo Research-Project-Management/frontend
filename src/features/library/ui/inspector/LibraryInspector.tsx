@@ -811,7 +811,7 @@ export function ReaderInspector({ item, onSelectItem, ...rest }: ReaderInspector
       const targetSpaceId = rest.spaceId;
       openInNewTab(buildReaderPaperUrl(itemId, { spaceId: targetSpaceId }));
     },
-    [item, rest.spaceId],
+    [rest.spaceId],
   );
 
   const normalizedItem = useMemo(

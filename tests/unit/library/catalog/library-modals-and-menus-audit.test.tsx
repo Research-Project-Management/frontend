@@ -19,7 +19,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/library',
   useSearchParams: () => new URLSearchParams(),
 }));
-
 vi.mock('@/features/onboarding/hooks/use-onboarding-preferences', () => ({
   useOnboardingPreferences: () => ({ onboarding: { citationStyle: 'apa-7th' } }),
 }));

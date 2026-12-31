@@ -72,15 +72,13 @@ export function getWorkloadStates(
   statusBreakdown: Record<string, number> = {},
 ): WorkloadStateItem[] {
   const backlogCount = statusBreakdown.backlog ?? 0;
-  const unstartedCount =
-    (statusBreakdown.unstarted ?? 0) || (statusBreakdown.todo ?? 0);
+  const unstartedCount = statusBreakdown.unstarted ?? statusBreakdown.todo ?? 0;
   const startedCount =
-    (statusBreakdown.started ?? 0) ||
+    statusBreakdown.started ??
     ((statusBreakdown.doing ?? 0) +
       (statusBreakdown.review ?? 0) +
       (statusBreakdown.in_progress ?? 0));
-  const completedCount =
-    (statusBreakdown.completed ?? 0) || (statusBreakdown.done ?? 0);
+  const completedCount = statusBreakdown.completed ?? statusBreakdown.done ?? 0;
   const cancelledCount = statusBreakdown.cancelled ?? 0;
 
   return [
@@ -153,7 +151,7 @@ export function getWorkItemSpaceId(
     | YourWorkItem
     | {
         spaceId?: string | null;
-        project?: string | { id?: string; spaceId?: string | null } | null;
+        project?: { id?: string; spaceId?: string | null } | null;
       }
     | null
     | undefined,
@@ -166,9 +164,8 @@ export function getWorkItemSpaceId(
     return workItem.spaceId;
   }
   if (workItem.project) {
-    if (typeof workItem.project === 'string') return workItem.project;
     const spaceId = workItem.project.spaceId;
-    if (spaceId) return spaceId;
+    if (typeof spaceId === 'string' && spaceId.trim().length > 0) return spaceId;
   }
   return null;
 }
@@ -235,8 +232,12 @@ export function calculateStatusBreakdown(
       t.columnId ||
       rawStateObj?.id ||
       rawStateObj?.name ||
-      'todo'
+      ''
     ).toLowerCase();
+    if (!rawCol) {
+      breakdown.unknown = (breakdown.unknown || 0) + 1;
+      return;
+    }
     const explicitGroup = (t as Record<string, unknown>).stateGroup as
       | string
       | undefined;
@@ -245,9 +246,6 @@ export function calculateStatusBreakdown(
       rawStateObj?.group ||
       inferStateGroup(rawCol, rawStateObj?.name || rawCol);
     breakdown[group] = (breakdown[group] || 0) + 1;
-    if (rawCol !== group) {
-      breakdown[rawCol] = (breakdown[rawCol] || 0) + 1;
-    }
   });
   return breakdown;
 }

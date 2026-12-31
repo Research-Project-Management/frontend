@@ -21,6 +21,7 @@ import {
   type TreeNode,
   getCollectionAncestorPath,
   getValidMoveTargets,
+  getValidReparentTargets,
 } from '@/features/library/core/view-models/library.view-model';
 import type { Collection } from '@/features/library/types/core.types';
 import {
@@ -102,11 +103,13 @@ function CollectionTargetSublist({
   allCollections,
   MenuItem,
   onSelect,
+  emptyMessage,
 }: {
   targets: Collection[];
   allCollections: Collection[];
   MenuItem: CollectionMenuPrimitives['Item'];
   onSelect: (targetId: string) => void;
+  emptyMessage: string;
 }) {
   const [query, setQuery] = useState('');
 
@@ -169,7 +172,7 @@ function CollectionTargetSublist({
 
       {filtered.length === 0 ? (
         <div className="px-2 py-2 text-center text-11 text-muted-foreground">
-          No matching collections
+          {query.trim() ? 'No matching collections' : emptyMessage}
         </div>
       ) : (
         filtered.map(({ target, label }) => (
@@ -191,13 +194,14 @@ function CollectionTargetSublist({
 const MENU_ITEM_CLS =
   'h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors';
 const SUB_CONTENT_CLS =
-  'w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none max-h-60 overflow-y-auto';
+  'w-56 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none max-h-60 overflow-y-auto';
 
 function CollectionMenuBody({
   menu,
   node,
   allCollections,
   validMoveTargets,
+  validReparentTargets,
   canManageCollections,
   isNodeProjectScope,
   nodeSpaceId,
@@ -215,6 +219,7 @@ function CollectionMenuBody({
   node: TreeNode;
   allCollections: Collection[];
   validMoveTargets: Collection[];
+  validReparentTargets: Collection[];
   canManageCollections: boolean;
   isNodeProjectScope: boolean;
   nodeSpaceId: string;
@@ -256,19 +261,22 @@ function CollectionMenuBody({
               <span>Move to</span>
             </MenuSubTrigger>
             <MenuSubContent className={SUB_CONTENT_CLS}>
-              <MenuItem onClick={() => onMove(node.id, null)} className={MENU_ITEM_CLS}>
-                {isNodeProjectScope ? (
-                  <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                ) : (
-                  <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                )}
-                <span className="truncate">{rootLibraryName}</span>
-              </MenuItem>
+              {node.parentId && (
+                <MenuItem onClick={() => onMove(node.id, null)} className={MENU_ITEM_CLS}>
+                  {isNodeProjectScope ? (
+                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                  ) : (
+                    <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                  )}
+                  <span className="truncate">{rootLibraryName}</span>
+                </MenuItem>
+              )}
               <CollectionTargetSublist
-                targets={validMoveTargets}
+                targets={validReparentTargets}
                 allCollections={allCollections}
                 MenuItem={MenuItem}
                 onSelect={(targetId) => onMove(node.id, targetId)}
+                emptyMessage="No other destinations available"
               />
             </MenuSubContent>
           </MenuSub>
@@ -292,9 +300,12 @@ function CollectionMenuBody({
                 allCollections={allCollections}
                 MenuItem={MenuItem}
                 onSelect={(targetId) => onCopy(node.id, targetId)}
+                emptyMessage="No other collections available"
               />
             </MenuSubContent>
           </MenuSub>
+
+          <MenuSeparator className="my-1" />
         </>
       )}
 
@@ -380,7 +391,7 @@ export function CollectionContextMenu({
 }: CollectionContextMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
-  const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
+  const isNodeProjectScope = isProjectSpace;
   const nodeSpaceId: string =
     node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : getCanonicalSpaceId() || '');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
@@ -390,6 +401,14 @@ export function CollectionContextMenu({
     if (!isOpen || allCollections.length === 0) return [];
     return getValidMoveTargets(allCollections, node.id);
   }, [isOpen, propValidMoveTargets, allCollections, node.id]);
+
+  const validReparentTargets = useMemo(
+    () =>
+      propValidMoveTargets
+        ? validMoveTargets.filter((target) => target.id !== node.parentId)
+        : getValidReparentTargets(allCollections, node.id),
+    [allCollections, node.id, node.parentId, propValidMoveTargets, validMoveTargets],
+  );
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
@@ -416,6 +435,7 @@ export function CollectionContextMenu({
           node={node}
           allCollections={allCollections}
           validMoveTargets={validMoveTargets}
+          validReparentTargets={validReparentTargets}
           canManageCollections={canManageCollections}
           isNodeProjectScope={isNodeProjectScope}
           nodeSpaceId={nodeSpaceId}
@@ -451,7 +471,7 @@ export function CollectionRightClickMenu({
 }: CollectionContextMenuProps & { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
-  const isNodeProjectScope = Boolean(node.spaceId) || isProjectSpace;
+  const isNodeProjectScope = isProjectSpace;
   const nodeSpaceId: string =
     node.spaceId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : getCanonicalSpaceId() || '');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
@@ -461,6 +481,14 @@ export function CollectionRightClickMenu({
     if (!isOpen || allCollections.length === 0) return [];
     return getValidMoveTargets(allCollections, node.id);
   }, [isOpen, propValidMoveTargets, allCollections, node.id]);
+
+  const validReparentTargets = useMemo(
+    () =>
+      propValidMoveTargets
+        ? validMoveTargets.filter((target) => target.id !== node.parentId)
+        : getValidReparentTargets(allCollections, node.id),
+    [allCollections, node.id, node.parentId, propValidMoveTargets, validMoveTargets],
+  );
 
   return (
     <ContextMenu onOpenChange={setIsOpen}>
@@ -475,6 +503,7 @@ export function CollectionRightClickMenu({
           node={node}
           allCollections={allCollections}
           validMoveTargets={validMoveTargets}
+          validReparentTargets={validReparentTargets}
           canManageCollections={canManageCollections}
           isNodeProjectScope={isNodeProjectScope}
           nodeSpaceId={nodeSpaceId}

@@ -18,8 +18,7 @@ import {
 } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { addFeedSchema, applyServerErrorToForm, type AddFeedFormValues, editFeedSchema, type EditFeedFormValues } from '@/features/library/types/core.types';
 import { READ_RETENTION_OPTIONS, UNREAD_RETENTION_OPTIONS, type SavedFeedSubscription } from '@/features/library/types/ingestion.types';
-import { buildArxivFeedSuggestions } from '@/features/onboarding/constants/onboarding.constants';
-import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
+import { SUGGESTED_FEEDS } from './feed-suggestions';
 
 interface AddFeedModalProps {
   open: boolean;
@@ -33,8 +32,6 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
   const router = useRouter();
   const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation(spaceId);
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
-  const { onboarding } = useOnboardingPreferences(open);
-  const arxivSuggestions = buildArxivFeedSuggestions(onboarding?.researchFields);
 
   const [internalSubmitting, setInternalSubmitting] = useState(false);
   const [isAutoFetchingTitle, setIsAutoFetchingTitle] = useState(false);
@@ -166,7 +163,7 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
               <Input
                 id="feed-url"
                 type="url"
-                placeholder="https://rss.arxiv.org/rss/cs.AI"
+                placeholder="https://www.nature.com/nature.rss"
                 autoFocus
                 aria-invalid={Boolean(errors.url)}
                 aria-describedby={errors.url ? 'feed-url-error' : undefined}
@@ -183,25 +180,24 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
                   {errors.url.message}
                 </p>
               )}
-              {arxivSuggestions.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Suggested arXiv feeds">
-                  <span className="text-11 text-muted-foreground">Suggested:</span>
-                  {arxivSuggestions.map((s) => (
-                    <Button variant="ghost"
-                      key={s.code}
-                      type="button"
-                      onClick={() => {
-                        setValue('url', s.url, { shouldValidate: true, shouldDirty: true });
-                        setValue('name', s.title, { shouldValidate: true, shouldDirty: true });
-                      }}
-                      title={s.title}
-                      className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2 text-inherit hover:bg-transparent hover:bg-muted/40 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-2 py-0.5 font-mono text-11 text-foreground transition-colors hover:bg-muted cursor-pointer"
-                    >
-                      arXiv {s.code}
-                    </Button>
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Suggested academic feeds">
+                <span className="text-11 text-muted-foreground">Suggested:</span>
+                {SUGGESTED_FEEDS.map((s) => (
+                  <Button
+                    variant="ghost"
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setValue('url', s.url, { shouldValidate: true, shouldDirty: true });
+                      setValue('name', s.title, { shouldValidate: true, shouldDirty: true });
+                    }}
+                    title={s.title}
+                    className="h-auto inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-11 font-medium text-foreground transition-colors hover:bg-muted/80 cursor-pointer"
+                  >
+                    {s.label}
+                  </Button>
+                ))}
+              </div>
             </div>
 
             {/* Title Field */}
@@ -448,7 +444,7 @@ export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedMod
               <Input
                 id="edit-feed-url"
                 type="url"
-                placeholder="https://rss.arxiv.org/rss/cs.AI"
+                placeholder="https://www.nature.com/nature.rss"
                 autoFocus
                 aria-invalid={Boolean(errors.url)}
                 aria-describedby={errors.url ? 'edit-feed-url-error' : undefined}

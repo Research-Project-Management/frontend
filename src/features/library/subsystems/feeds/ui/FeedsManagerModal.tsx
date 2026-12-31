@@ -440,7 +440,6 @@ export default function FeedsManagerModal({
                 illustration={FeedStackIllustration}
                 title="No feed selected"
                 description="Select a feed from the list or subscribe to a new feed."
-                isCompact
               />
             ) : isLoadingEntries ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -452,7 +451,6 @@ export default function FeedsManagerModal({
                 illustration={FeedStackIllustration}
                 title="No articles found"
                 description="Check the RSS/Atom URL or click Refresh to try loading the feed again."
-                isCompact
               />
             ) : (
               <div className="flex-1 overflow-y-auto divide-y divide-border">

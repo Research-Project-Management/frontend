@@ -10,6 +10,9 @@ import {
   type LibraryDisplayOptions,
   type LibraryOrderBy,
 } from '@/features/library/types/ingestion.types';
+import type { LibraryModalPayload } from './modal-payload.types';
+
+export type { LibraryModalPayload } from './modal-payload.types';
 
 /**
  * Hollywood Principle hook: upper layers (e.g. Command Manager via ports.bootstrap)
@@ -126,8 +129,8 @@ interface LibrarySelectionSlice {
 // 4. Centralized Modal Dialog Bus Slice
 interface LibraryModalSlice {
   activeModal: LibraryModalType | null;
-  modalProps: Record<string, unknown>;
-  openModal: (modal: LibraryModalType, props?: Record<string, unknown>) => void;
+  modalProps: LibraryModalPayload;
+  openModal: (modal: LibraryModalType, props?: LibraryModalPayload) => void;
   closeModal: () => void;
 }
 
@@ -137,7 +140,7 @@ type LibraryUIState = LibraryNavigationSlice &
   LibraryModalSlice;
 
 const EMPTY_SELECTED_IDS = new Set<string>();
-const EMPTY_MODAL_PROPS: Record<string, unknown> = {};
+const EMPTY_MODAL_PROPS: LibraryModalPayload = {};
 const EMPTY_EPHEMERAL_FILTERS: LibraryEphemeralFilters = {};
 const MIN_SIDEBAR_WIDTH = 200;
 const MAX_SIDEBAR_WIDTH = 400;

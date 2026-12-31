@@ -324,7 +324,7 @@ export function OverviewView({
 
   if (files.length === 0) {
     return (
-      <div className="flex-1 overflow-y-auto min-h-0 p-3">
+      <div className="flex-1 overflow-y-auto min-h-0 p-3 flex items-center justify-center">
         <EmptyReviewState />
       </div>
     );
@@ -333,7 +333,7 @@ export function OverviewView({
   return (
     <div className="flex-1 overflow-y-auto min-h-0 sidebar-scrollbar divide-y divide-border/60">
       {isAllLoadedAndEmpty && (
-        <div className="p-3 border-b-0">
+        <div className="h-full p-3 border-b-0 flex items-center justify-center">
           {totalResolved > 0 && !showResolved ? (
             <EmptyReviewState
               title="No open comments or suggestions"

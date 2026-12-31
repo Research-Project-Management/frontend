@@ -6,13 +6,11 @@ import {
 } from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
 import {
   uploadLibraryFileMultipart,
+  deleteUnattachedLibraryFile,
   type UploadedMultipartFile,
 } from '@/features/library/sdk/queries/attachments.queries';
 import { cleanFilenameToTitle } from '@/features/library/domain/metadata/mapper';
-import {
-  computeEdgeFileSha256,
-  sniffPdfEdgeIdentifier,
-} from '@/features/library/domain/identifiers';
+import { computeEdgeFileSha256, sniffPdfEdgeIdentifier } from '@/features/library/domain/identifiers';
 import type { ProcessModalStoreApi } from '@/features/library/types/ingestion.types';
 import { asRecord, getStringField, isRecord } from '@/features/library/domain/type-guards';
 import {
@@ -445,19 +443,25 @@ export const BinaryAttachmentFileStrategy: FileIngestionStrategy = {
       },
     );
 
-    const ingestRes = await executeLibraryIngestion(
-      ctx.spaceId,
-      {
-        source: 'pdf',
-        fileId: uploadRes.fileId,
-        filename: file.name,
-        collectionId: ctx.effectiveCollection,
-        ...(edgeOverrides
-          ? { overrides: { ...edgeOverrides, _clientResolved: true } }
-          : {}),
-      },
-      { signal: ctx.signal },
-    );
+    let ingestRes: Awaited<ReturnType<typeof executeLibraryIngestion>>;
+    try {
+      ingestRes = await executeLibraryIngestion(
+        ctx.spaceId,
+        {
+          source: 'pdf',
+          fileId: uploadRes.fileId,
+          filename: file.name,
+          collectionId: ctx.effectiveCollection,
+          ...(edgeOverrides
+            ? { overrides: { ...edgeOverrides, _clientResolved: true } }
+            : {}),
+        },
+        { signal: ctx.signal },
+      );
+    } catch (err: unknown) {
+      await deleteUnattachedLibraryFile(ctx.spaceId, uploadRes.fileId).catch(() => undefined);
+      throw err;
+    }
 
     const ingestRec = asRecord(ingestRes);
     const ingestData = asRecord(ingestRec?.data);
@@ -501,6 +505,11 @@ export const BinaryAttachmentFileStrategy: FileIngestionStrategy = {
       if (ctx.registerBackgroundExtraction) ctx.registerBackgroundExtraction(extractionPromise);
       else await extractionPromise;
       return;
+    }
+
+    if (!completedItemId) {
+      await deleteUnattachedLibraryFile(ctx.spaceId, uploadRes.fileId).catch(() => undefined);
+      throw new Error('Ingestion completed without a Library item identifier');
     }
 
     ctx.markFileSucceeded(file, ctx.index, ctx.provisionalId, identifiedTitle, completedItemId, true);
@@ -569,15 +578,14 @@ export async function executeBundledTextBatch(
       for (const entry of bundle.entries) ctx.markFileFailed(entry.file, entry.index, entry.provisionalId, failMsg);
       return;
     }
-    const isSingleOneToOne = bundle.entries.length === 1 && progressItems.length <= 1;
-    const singleOutcome = isSingleOneToOne ? progressItems[0] : undefined;
-    for (const entry of bundle.entries) {
+    for (const [entryIndex, entry] of bundle.entries.entries()) {
+      const outcome = progressItems[entryIndex];
       ctx.markFileSucceeded(
         entry.file,
         entry.index,
         entry.provisionalId,
-        singleOutcome?.title || entry.file.name || (isSingleOneToOne ? extractedTitle : entry.file.name),
-        isSingleOneToOne ? (singleOutcome?.itemId || resolvedItemId) : undefined,
+        outcome?.title || outcome?.itemName || (entryIndex === 0 ? extractedTitle : entry.file.name),
+        outcome?.itemId || (bundle.entries.length === 1 ? resolvedItemId : undefined),
         true,
       );
     }

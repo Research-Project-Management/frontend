@@ -540,10 +540,17 @@ export const ItemsService = {
       conversionReport: res?.conversionReport,
     })),
 
-  getFulltext: (spaceId: string | undefined, itemId: string): Promise<DocumentFulltext | null> =>
+  getFulltext: (
+    spaceId: string | undefined,
+    itemId: string,
+    attachmentId?: string,
+  ): Promise<DocumentFulltext | null> =>
     libraryClient
       .get<DocumentFulltext | { data: DocumentFulltext } | null>(
-        resolveLibraryUrl('reader', '/items', spaceId, `${encodeURIComponent(itemId)}/fulltext`),
+        // Fulltext is owned by the catalog bounded context. Keep the route
+        // explicit so a future reader host cannot silently receive a 404.
+        resolveLibraryUrl('catalog', '/items', spaceId, `${encodeURIComponent(itemId)}/fulltext`),
+        attachmentId ? { params: { attachmentId } } : undefined,
       )
       .then((res) => {
         if (!res) return null;

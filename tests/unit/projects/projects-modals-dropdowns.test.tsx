@@ -269,8 +269,11 @@ describe('Projects Modals & Dropdowns Backend Wiring', () => {
     });
 
     const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockImplementation(async (url: string, method: string) => {
+      if (url.endsWith('/work-items/wi-target')) {
+        return { workItem: currentItem };
+      }
       if (url.includes('/work-items')) {
-        return { workItems: [siblingItem, currentItem], columns: [{ id: 'todo', name: 'Todo' }] };
+        return [siblingItem, currentItem];
       }
       if (url.includes('/projects/proj-yw') || url.includes('/spaces/proj-yw')) {
         return { project: { id: 'proj-yw', name: 'YW Project' }, yourRole: 'owner' };

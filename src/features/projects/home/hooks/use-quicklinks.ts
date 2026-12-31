@@ -83,7 +83,7 @@ function writeLocalQuicklinks(storageKey: string, links: Quicklink[]): void {
   }
 }
 
-export function useQuicklinks(spaceId: string = 'personal') {
+export function useQuicklinks(spaceId: string) {
   const { user } = useAuth();
   const storageKey = getQuicklinksStorageKey(user?.id, spaceId);
 

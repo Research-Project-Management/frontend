@@ -27,8 +27,8 @@ describe('Web BFF Frontend Hydration', () => {
       data: {
         projects: {
           items: [p1, p2],
-          myProjectIds: ['p1'],
-          sharedProjectIds: ['p2'],
+          mySpaceIds: ['p1'],
+          sharedSpaceIds: ['p2'],
           total: 2,
         },
         yourWork: { assigned: [], created: [] } as never,
@@ -168,9 +168,9 @@ describe('Web BFF Frontend Hydration', () => {
     };
 
     const apiFetchSpy = vi.spyOn(api, 'apiFetch').mockResolvedValueOnce(envelope);
-    const fetched = await fetchWebExperimentsBootstrap('personal', { limit: 100 });
+    const fetched = await fetchWebExperimentsBootstrap('user-1', { limit: 100 });
     expect(apiFetchSpy).toHaveBeenCalledWith(
-      '/api/v1/bff/web/spaces/personal/experiments-bootstrap',
+      '/api/v1/bff/web/spaces/user-1/experiments-bootstrap',
       'GET',
       undefined,
       {
@@ -181,9 +181,9 @@ describe('Web BFF Frontend Hydration', () => {
     expect(fetched.data.spaceId).toBe('user-1');
     apiFetchSpy.mockRestore();
 
-    hydrateExperimentsBootstrapCache(queryClient, 'personal', envelope);
+    hydrateExperimentsBootstrapCache(queryClient, 'user-1', envelope);
 
-    for (const scopeId of ['personal', 'user-1']) {
+    for (const scopeId of ['user-1']) {
       expect(queryClient.getQueryData(experimentKeys.groups(scopeId, false))).toEqual(
         groups,
       );

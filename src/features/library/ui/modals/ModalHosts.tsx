@@ -31,16 +31,11 @@ import { useSavedSearches } from '@/features/library/core/coordinator/saved-sear
 import { useTrash } from '@/features/library/core/coordinator/item-action.coordinator';
 import { getRecordField, getStringField } from '@/features/library/core/view-models/library.view-model';
 import type {
-  Collection,
   CollectionFormValues,
-  Item,
   CreateSavedSearchInput,
 } from '@/features/library/types/core.types';
-import type {
-  SavedSearch,
-  SavedFeedSubscription,
-} from '@/features/library/types/ingestion.types';
 import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
+import type { LibraryModalPayload } from '@/features/library/core/store/modal-payload.types';
 
 export {
   buildPreConversionSnapshot,
@@ -53,53 +48,7 @@ const DeleteModal = dynamic(() => import('./DeleteModal'), { ssr: false });
 const ExternalSyncModal = dynamic(() => import('@/features/library/subsystems/ingestion/ui/ExternalSyncModal'), { ssr: false });
 const FeedsManagerModal = dynamic(() => import('@/features/library/subsystems/feeds/ui/FeedsManagerModal'), { ssr: false });
 
-export interface LibraryModalPayload {
-  item?: Item;
-  itemId?: string;
-  currentType?: string;
-  itemTitle?: string;
-  items?: Item[];
-  duplicates?: Item[];
-  recommendedMasterId?: string;
-  targetType?: string;
-  collectionId?: string;
-  collection?: Collection;
-  name?: string;
-  color?: string;
-  initialName?: string;
-  initialDescription?: string;
-  initialColor?: string;
-  parentId?: string | null;
-  parentCollectionId?: string | null;
-  collections?: Collection[];
-  rootLabel?: string;
-  rootType?: 'personal' | 'project';
-  onSubmit?: (data: CollectionFormValues) => void | Promise<void>;
-  title?: string;
-  description?: string;
-  confirmLabel?: string;
-  itemIds?: string[];
-  permanent?: boolean;
-  files?: File[];
-  initialFiles?: File[];
-  mode?: 'file' | 'folder';
-  savedSearch?: SavedSearch | null;
-  provider?: 'zotero' | 'mendeley';
-  onConfirm?: (options?: {
-    contributorId?: string | null;
-    isPublic?: boolean;
-    openAccessLicense?: string | null;
-    includeAttachments?: boolean;
-  }) => Promise<void> | void;
-  onDismissDuplicate?: (itemIds: string[]) => void | Promise<void>;
-  assignToItemId?: string;
-  currentCollectionIds?: string[];
-  existingTitles?: string[];
-  currentStyleId?: string;
-  onSelectStyle?: (style: { id: string; label: string }) => void;
-  feed?: SavedFeedSubscription | null;
-  [key: string]: unknown;
-}
+export type { LibraryModalPayload } from '@/features/library/core/store/modal-payload.types';
 
 export interface ModalHostProps {
   activeModal: LibraryModalType;

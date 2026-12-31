@@ -4,6 +4,10 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import {
+  AllReferencesStackIllustration,
+  SearchStackIllustration,
+} from '@/features/library/ui/primitives/LibraryIllustrations';
 import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
 import { Button } from '@/shared/components/ui/button';
 
@@ -118,7 +122,7 @@ export function OutlineTreeView({
   if (outlineFilter) {
     return (
       <EmptyState
-        variant="search"
+        illustration={SearchStackIllustration}
         title="No matching headings"
         description={`No headings match "${outlineFilter}".`}
         isCompact
@@ -128,7 +132,7 @@ export function OutlineTreeView({
 
   return (
     <EmptyState
-      variant="document"
+      illustration={AllReferencesStackIllustration}
       title="No document outline"
       description="This PDF does not contain an embedded outline or table of contents."
       isCompact

@@ -6,7 +6,7 @@
  */
 
 import { extractProjectId, type Page } from '@/features/editor/domain/types/core.types';
-import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
+import { getCanonicalSpaceId, isPersonalSpaceId } from '@/shared/lib/space-scope';
 import { usePageStore } from '../store/editor.store';
 
 export type PageSpaceKind = 'personal' | 'project';
@@ -72,14 +72,15 @@ export function resolvePageScope(input: PageScopeInput = {}): PageScope {
     !candidateProjectId && explicitKind !== 'project' && isPersonalAlias(rawSpaceId);
 
   if (isPersonal) {
-    const canonicalSpaceId =
-      (!isPersonalAlias(rawSpaceId) ? rawSpaceId : getCanonicalSpaceId()?.trim()) || '';
+    const canonicalSpaceId = getCanonicalSpaceId()?.trim() || '';
+    const resolvedSpaceId =
+      canonicalSpaceId || (!isPersonalAlias(rawSpaceId) ? rawSpaceId : '');
     return {
       spaceKind: 'personal',
-      spaceId: canonicalSpaceId,
+      spaceId: resolvedSpaceId,
       projectId: '',
       routeSpaceParam: PERSONAL_SPACE_PARAM,
-      libraryScope: canonicalSpaceId,
+      libraryScope: resolvedSpaceId,
       pageId,
     };
   }
@@ -137,7 +138,7 @@ export function buildPageScopeHref(
  */
 export function buildBackToPagesHref(projectId?: string | null): string {
   const cleanProjectId = projectId?.trim();
-  if (!cleanProjectId || cleanProjectId === 'personal') {
+  if (!cleanProjectId || cleanProjectId.toLowerCase() === 'personal' || isPersonalSpaceId(cleanProjectId)) {
     return '/writing';
   }
   return `/spaces/${encodeURIComponent(cleanProjectId)}/writing`;

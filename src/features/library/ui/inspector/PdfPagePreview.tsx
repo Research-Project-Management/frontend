@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { FileText, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Document, Page, type PageProps } from 'react-pdf';
 import {
@@ -103,7 +103,7 @@ export function PdfPageCanvas({
   }, []);
 
   return (
-    <div ref={canvasContainerRef} className="relative w-full flex flex-col items-center justify-center min-h-[220px]">
+    <div ref={canvasContainerRef} className="relative w-full flex flex-col items-center justify-center min-h-[180px]">
       {pdfLoading ? (
         <div className="h-60 w-full rounded-md border border-border bg-card p-5 flex flex-col gap-3">
           <Skeleton className="h-4 w-2/3 rounded-sm mx-auto" />
@@ -234,51 +234,25 @@ export function PdfPagePreview({
   previewTitle,
   onOpenReader,
 }: PdfPagePreviewProps) {
-  const [previewRequested, setPreviewRequested] = useState(false);
-  const resetKey = `${paper.id}::${paperUrl}`;
-  const [prevResetKey, setPrevResetKey] = useState(resetKey);
-  if (prevResetKey !== resetKey) {
-    setPrevResetKey(resetKey);
-    setPreviewRequested(false);
-  }
-
   return (
     <div
       onClick={onOpenReader}
-      className="relative w-full rounded-md border border-border bg-background overflow-hidden shadow-none flex flex-col items-center justify-center min-h-[220px] cursor-pointer group"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpenReader();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${previewTitle || paper.filename || paper.title || 'document'} in Reader`}
+      className="relative w-full max-h-[220px] rounded-md border border-border bg-background overflow-y-auto overflow-x-hidden shadow-none cursor-pointer group"
     >
-      {!previewRequested ? (
-        <div className="h-52 w-full flex flex-col items-center justify-center gap-2.5 px-4 text-center select-none">
-          <div className="size-9 rounded-md border border-border bg-muted/60 flex items-center justify-center text-muted-foreground">
-            <FileText className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          </div>
-          <div className="space-y-0.5 max-w-[220px]">
-            <p className="text-12 font-medium text-foreground truncate">
-              {previewTitle || paper.filename || paper.title || "PDF Document"}
-            </p>
-            <p className="text-11 text-muted-foreground">
-              Click to open in Reader or load page preview
-            </p>
-          </div>
-          <Button variant="ghost"
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setPreviewRequested(true);
-            }}
-            className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-2.5 text-inherit hover:bg-transparent hover:bg-background h-7 px-2.5 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <Eye className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-            <span>Load Preview</span>
-          </Button>
-        </div>
-      ) : (
-        <PdfPageCanvas
-          key={paperUrl}
-          paperUrl={paperUrl}
-          spaceId={spaceId || undefined}
-        />
-      )}
+      <PdfPageCanvas
+        key={paperUrl}
+        paperUrl={paperUrl}
+        spaceId={spaceId || undefined}
+      />
     </div>
   );
 }

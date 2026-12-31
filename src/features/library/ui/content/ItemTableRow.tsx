@@ -43,6 +43,7 @@ import {
 } from '@/features/library/core/view-models/library.view-model';
 import { getItemTypeDefinition } from '@/features/library/core/view-models/library.view-model';
 import { Button } from '@/shared/components/ui/button';
+import { itemCanOpenInReader } from '@/features/library/subsystems/reader/domain/reader-attachments';
 
 interface ItemTableRowProps {
   item: Item;
@@ -155,12 +156,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
   const processingError = getItemProcessingError(item);
 
   const isRetracted = isItemRetracted(item);
-  const hasAttachment = Boolean(
-    item.hasFile ||
-    (item.attachmentCount ?? 0) > 0 ||
-    item.fileUrl ||
-    (Array.isArray(item.attachments) && item.attachments.length > 0)
-  );
+  const hasAttachment = itemCanOpenInReader(item);
   const attachmentCount =
     item.attachmentCount ||
     (Array.isArray(item.attachments) ? item.attachments.length : 1);

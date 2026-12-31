@@ -52,6 +52,8 @@ interface LibraryEmptyStateProps {
   collectionName?: string;
   canEdit?: boolean;
   onDirectFilesUpload?: (files: File[]) => void;
+  onUpload?: () => void;
+  onAddIdentifier?: () => void;
   className?: string;
   title?: string;
   description?: string;
@@ -89,6 +91,8 @@ function DefaultLibraryEmptyState({
   collectionName,
   canEdit = true,
   onDirectFilesUpload,
+  onUpload,
+  onAddIdentifier,
   variant,
   title,
   description,
@@ -240,15 +244,16 @@ function DefaultLibraryEmptyState({
       )}
     >
 
-      <IllustrationComponent className="workspace-illustration mb-6 shrink-0" />
+      <IllustrationComponent className="workspace-illustration mx-auto mb-5 shrink-0" />
 
-      <h2 className="text-16 font-semibold text-foreground mb-2 tracking-tight">
+      <h2 className="text-16 font-semibold text-foreground tracking-tight">
         {config.title}
       </h2>
 
-      <p className="text-13 text-muted-foreground max-w-[420px] leading-relaxed font-normal">
+      <p className="mx-auto mt-2 max-w-[420px] text-13 leading-relaxed text-muted-foreground font-normal">
         {config.description}
       </p>
+
     </div>
   );
 }

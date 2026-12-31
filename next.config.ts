@@ -204,7 +204,7 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     const excludedPrefixes =
-      'api|git|auth|health|projects|library|storage|settings|stickies|your-work|work-items|milestones|ai|chat|friends|dashboard|editor|invite|workspace-invites|login|register|forgot-password|reset-password|onboarding|privacy|terms|pages|experiments|drafts|home';
+      'api|git|auth|health|projects|library|storage|settings|spaces|stickies|your-work|work-items|milestones|ai|chat|friends|dashboard|editor|invite|workspace-invites|login|register|forgot-password|reset-password|onboarding|privacy|terms|pages|experiments|drafts|home';
     return [
       {
         source: `/:workspaceId((?!${excludedPrefixes}).+)/projects/:projectId/:path*`,

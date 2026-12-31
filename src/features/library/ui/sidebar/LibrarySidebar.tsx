@@ -79,6 +79,7 @@ export function LibrarySidebar() {
   const id = useId();
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const ownerUserId = useSpaceStore((s) => s.ownerUserId);
   const isSidebarOpen = useLibraryUIStore((s) => s.isSidebarOpen);
   const setSidebarOpen = useLibraryUIStore((s) => s.setSidebarOpen);
   const sidebarWidth = useLibraryUIStore((s) => s.sidebarWidth);
@@ -89,6 +90,7 @@ export function LibrarySidebar() {
   const isInProjectContext = activeSpace.type === 'project';
   const spaceId = rawSpaceId;
   const effectiveSpaceId = rawSpaceId;
+  const personalSpaceId = isInProjectContext ? ownerUserId || '' : rawSpaceId;
   const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
   const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const detachMutation = useBatchDetachItemsMutation(effectiveSpaceId);
@@ -98,7 +100,7 @@ export function LibrarySidebar() {
   const [renamingSavedSearchId, setRenamingSavedSearchId] = useState<string | null>(null);
   const [renameSavedSearchValue, setRenameSavedSearchValue] = useState('');
 
-  const userCollectionsQuery = useCollectionsQuery(effectiveSpaceId, {
+  const userCollectionsQuery = useCollectionsQuery(personalSpaceId, {
     enabled: !isInProjectContext || isLibraryExpanded,
   });
   const projectCollectionsQuery = useCollectionsQuery(spaceId, {
@@ -414,9 +416,10 @@ export function LibrarySidebar() {
     () => ({
       personal: userCollections,
       project: projectCollections,
-      spaceId,
+      personalSpaceId,
+      projectSpaceId: isInProjectContext ? spaceId : undefined,
     }),
-    [userCollections, projectCollections, spaceId],
+    [userCollections, projectCollections, personalSpaceId, spaceId, isInProjectContext],
   );
 
   const { rename, handlers } = useCollectionCoordinator({

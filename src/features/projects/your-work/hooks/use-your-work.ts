@@ -42,10 +42,8 @@ export function useYourWork(spaceId?: string) {
     queryKey: ['your-work', spaceId || getCanonicalSpaceId() || ''],
     queryFn: async ({ signal }): Promise<YourWorkSummaryResponse> => {
       const res = await getYourWork(spaceId, signal);
-      const resObj = res as Record<string, unknown>;
-      const unwrapped = (typeof res === 'object' && res !== null && 'data' in resObj ? resObj.data : res);
-      const parsed = yourWorkSummaryResponseSchema.safeParse(unwrapped);
-      return (parsed.success ? parsed.data : (unwrapped as YourWorkSummaryResponse)) || {};
+      const parsed = yourWorkSummaryResponseSchema.safeParse(res);
+      return parsed.success ? parsed.data : res;
     },
     enabled: Boolean(user),
     staleTime: 30_000,
@@ -56,11 +54,9 @@ export function useYourWork(spaceId?: string) {
     yourWorkError ||
     (isProjectsError ? new Error('Failed to load projects') : null);
 
-  // Transparently normalize rawData whether directly returned or enveloped
   const payload = useMemo<YourWorkSummaryResponse | null>(() => {
     if (!rawData) return null;
-    const rawObj = rawData as Record<string, unknown>;
-    return (typeof rawData === 'object' && rawData !== null && 'data' in rawObj && rawObj.data ? rawObj.data : rawData) as YourWorkSummaryResponse;
+    return rawData;
   }, [rawData]);
 
   const assigned: YourWorkItem[] = useMemo(

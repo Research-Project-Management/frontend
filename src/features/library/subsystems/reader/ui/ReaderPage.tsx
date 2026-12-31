@@ -44,11 +44,11 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const { canEditItem: canEdit, canAnnotate = false } = useLibraryPermissions();
   const { state, actions } = useReader(paperId, onBack);
   const {
-    spaceId, isProject, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
+    spaceId, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
     pdfLoading, pdfError, pendingNoteText, fulltext, targetPage,
     isSidebarOpen, visiblePage, numPages, zoom, selectedAnnotationIds,
     annotations, isLoadingAnnotations, isAnnotationsError, isUpdatingAnnotation,
-    isExtractingNotes, isImportingAnnotations, effectiveAttachmentId,
+    isExtractingNotes, isImportingAnnotations, effectiveAttachmentId, hasInvalidRequestedAttachment,
   } = state;
 
   const {
@@ -97,6 +97,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const activeTab = tabs.find((t) => t.id === effectiveTabId);
 
   const pushRoute = useCallback((url: string) => router.push(url), [router]);
+  const handleBackToLibrary = useCallback(() => router.push('/library'), [router]);
 
   const {
     standbyViewers,
@@ -474,8 +475,10 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
       }
     : undefined;
   const epubOrSnapshotInfo = useMemo(
-    () => resolveEpubOrSnapshot(paper, paperUrl, searchParams.get("attachmentId"), state.selectedAttachment),
-    [paper, paperUrl, searchParams, state.selectedAttachment],
+    () => hasInvalidRequestedAttachment
+      ? null
+      : resolveEpubOrSnapshot(paper, paperUrl, searchParams.get("attachmentId"), state.selectedAttachment),
+    [paper, paperUrl, searchParams, state.selectedAttachment, hasInvalidRequestedAttachment],
   );
 
   return (
@@ -538,6 +541,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
         )}
         <ReaderMainCanvas
           isLoadingPapers={isLoadingPapers} paper={paper} paperUrl={paperUrl}
+          invalidAttachmentId={hasInvalidRequestedAttachment ? searchParams.get("attachmentId") : null}
           epubOrSnapshotInfo={epubOrSnapshotInfo} spaceId={spaceId} themeMode={themeMode}
           zoom={zoom} activeColor={activeColor} onSelectColor={setActiveColor}
           annotations={annotations} onOutlineLoad={setPdfOutline} targetPage={targetPage}
@@ -552,6 +556,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
           onSecondaryVisiblePageChange={setSecondaryPage} secondaryScrollRequest={secondaryScrollRequest}
           onSecondaryNavigateToPage={handleSecondaryNavigateToPage}
           standbyViewers={standbyViewers} effectiveTabId={effectiveTabId} tabs={tabs}
+          onBackToLibrary={handleBackToLibrary}
         />
 
         {/* 5. UNIFIED INSPECTOR PANEL */}

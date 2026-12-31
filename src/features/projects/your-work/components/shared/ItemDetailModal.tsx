@@ -80,10 +80,8 @@ export function ItemDetailModal({
   const deleteWorkItemMutation = useDeleteItem();
   const duplicateWorkItemMutation = useDuplicateItem();
 
-  const rawItems = Array.isArray(projectWorkItems)
-    ? projectWorkItems
-    : (projectWorkItems?.workItems || projectWorkItems?.items || []);
-  const fetchedWorkItem = (rawItems as Item[]).find((t) => t.id === workItemId);
+  const availableItems = projectWorkItems?.items ?? [];
+  const fetchedWorkItem = availableItems.find((t) => t.id === workItemId);
   const modalItem = toModalItem(fetchedWorkItem, initialWorkItem, spaceId);
   const resolvedProject = extractProjectFromResponse(projectDetails) ?? undefined;
   const pDetails = projectDetails as (typeof projectDetails & { yourRole?: string; workItemColumns?: Array<{ id: string; name: string; [key: string]: unknown }>; members?: Array<{ id?: string; userId?: string; [key: string]: unknown }> }) | undefined;
@@ -154,7 +152,7 @@ export function ItemDetailModal({
         columns={columns}
         members={members}
         project={resolvedProject}
-        availableItems={rawItems as Item[]}
+        availableItems={availableItems}
         onSelectItem={onSelectItem}
         isReadOnly={effectiveReadOnly}
         onSave={handleSave}

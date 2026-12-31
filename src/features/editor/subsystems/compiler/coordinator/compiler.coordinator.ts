@@ -35,7 +35,7 @@ import {
   updateDagNodesAndAliases, buildCompileDirtyFilesPayload, handleRemoteCompilationCompleted,
   type CreateSnapshotOptions,
 } from './snapshot';
-
+import { resolveCompileTimeoutMs } from '../model/compile-policy';
 export { createCompilationSnapshot, buildPageStoreFilePaths, type CreateSnapshotOptions };
 export interface CompileOptions {
   forceClean?: boolean;
@@ -43,7 +43,6 @@ export interface CompileOptions {
   reason?: 'manual' | 'auto' | 'shortcut' | 'manual-button' | 'keyboard-shortcut' | 'auto-compile' | 'external-trigger';
   onThumbnailGenerated?: (dataUrl: string) => void;
 }
-
 export interface SyncTeXForwardDetail { page: number; x?: number; y?: number; w?: number; h?: number; }
 export interface SyncTeXReverseDetail { sourcePath: string | null; line: number; x?: number; y?: number; w?: number; h?: number; }
 
@@ -54,7 +53,6 @@ export interface CompilerCoordinatorOptions {
   getEngine?: () => string | undefined;
   getTexLiveVersion?: () => string | undefined;
 }
-
 interface ScopedCompilationCompletedEvent {
   type: 'EDITOR_COMPILATION_COMPLETED';
   projectId: string;
@@ -64,11 +62,9 @@ interface ScopedCompilationCompletedEvent {
   timestamp: number;
   targetMainFile?: string;
 }
-
 const EMPTY_SUMMARY: DiagnosticsSummary = {
   totalErrors: 0, totalWarnings: 0, totalBadboxes: 0, suppressedCascadeCount: 0, truncated: false,
 };
-
 function isCompileReason(val: unknown): val is NonNullable<CompileOptions['reason']> {
   return (
     val === 'manual' || val === 'auto' || val === 'shortcut' ||
@@ -227,7 +223,6 @@ export class CompilerCoordinator {
 
   public async compile(options?: CompileOptions): Promise<boolean> {
     if (!resolveCurrentSessionCapability().canCompile) return false;
-
     const pageStore = usePageStore.getState();
     const settingsStore = useSettingsStore.getState();
     const compileStore = useCompileStore.getState();
@@ -236,7 +231,8 @@ export class CompilerCoordinator {
     const rootPageId = scope.rootPageId || activeDoc?.id || null;
     if (!rootPageId) return false;
 
-    const fallbackMainFile = activeDoc?.path || activeDoc?.title || pageStore.mainFilePath || 'main.tex';
+    const fallbackMainFile = pageStore.mainFilePath?.trim() || pageStore.currentPage?.path ||
+      pageStore.currentPage?.title || activeDoc?.path || activeDoc?.title || 'main.tex';
     let resolvedMainFile = fallbackMainFile;
 
     if (!getIsOnline()) {
@@ -331,8 +327,8 @@ export class CompilerCoordinator {
       });
       const { allFilePathsById, rootFileId, scopedFiles, hasCycleWarning, liveEngineBuffers } = dagResult;
       resolvedMainFile = dagResult.resolvedMainFile;
+      if (!resolvedMainFile) { compileStore.dispatchCompileEvent({ type: 'RUN_SETTLED', runId, report: createFlushFailureReport([], fallbackMainFile, EMPTY_SUMMARY) }); editorCommandBus.dispatch({ type: 'compiler:finished', success: false, aborted: false }); this.finalizeRun(runId, currentController); return false; }
       if (hasCycleWarning) logger.warn('[CompilerCoordinator] Circular include dependency detected in LaTeX project DAG');
-
       const effectiveProjectId =
         this.options.getProjectId?.() || scope.spaceId || extractProjectId(activeDoc) || scope.projectId || rootPageId || '';
       const isBibFile = activeTitle.toLowerCase().endsWith('.bib');
@@ -364,6 +360,10 @@ export class CompilerCoordinator {
         forceClean: options?.forceClean,
         stopOnFirstError: settingsStore.stopOnFirstError,
         priority: isAutoCompileReason ? 'auto' : 'manual',
+        timeoutMs: resolveCompileTimeoutMs({
+          mode: options?.draft ? 'draft' : settingsStore.compileMode,
+          priority: isAutoCompileReason ? 'auto' : 'manual',
+        }),
         dirtyFiles: buildCompileDirtyFilesPayload(
           lruDocumentCache.getDirtyFileIds(), allFilePathsById, snapshot.files, compileStore.dirtyContentMap,
         ),

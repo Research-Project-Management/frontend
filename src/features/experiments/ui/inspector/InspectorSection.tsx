@@ -81,19 +81,23 @@ export function InspectorSection({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={4} className="min-w-40">
                 {onEdit && (
-                  <DropdownMenuItem onSelect={onEdit}>
-                    {editLabel === 'Done editing' ? (
-                      <Check className="size-3.5" strokeWidth={1.75} />
-                    ) : (
-                      <Pencil className="size-3.5" strokeWidth={1.75} />
-                    )}
-                    {editLabel}
+                  <DropdownMenuItem asChild>
+                    <button type="button" onClick={onEdit} className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-12 outline-none hover:bg-muted focus:bg-muted">
+                      {editLabel === 'Done editing' ? (
+                        <Check className="size-3.5" strokeWidth={1.75} />
+                      ) : (
+                        <Pencil className="size-3.5" strokeWidth={1.75} />
+                      )}
+                      {editLabel}
+                    </button>
                   </DropdownMenuItem>
                 )}
                 {onAdd && (
-                  <DropdownMenuItem onSelect={onAdd}>
-                    <Plus className="size-3.5" strokeWidth={1.75} />
-                    {addLabel ?? `Add ${title.toLowerCase()}`}
+                  <DropdownMenuItem asChild>
+                    <button type="button" onClick={onAdd} className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-12 outline-none hover:bg-muted focus:bg-muted">
+                      <Plus className="size-3.5" strokeWidth={1.75} />
+                      {addLabel ?? `Add ${title.toLowerCase()}`}
+                    </button>
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

@@ -149,6 +149,16 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
   }
 
   const multipleAttachments = allAttachments.length > 1;
+  const activePreviewDescriptor = classifyAttachmentDescriptor(
+    activePreviewAttachment || {
+      fileUrl: activePreviewUrl,
+      filename: paper.filename,
+      mimeType: paper.mimeType,
+    },
+    activePreviewUrl,
+  );
+  const shouldShowPdfPreview =
+    !hidePdfPreview && Boolean(activePreviewUrl) && activePreviewDescriptor.isPdf;
 
   return (
     <>
@@ -257,7 +267,7 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
           </form>
         )}
 
-        {!hidePdfPreview && activePreviewUrl ? (
+        {shouldShowPdfPreview ? (
           <PdfPagePreview
             paper={paper}
             paperUrl={activePreviewUrl}

@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/components/ui/button';
 import { EmptyState as SharedEmptyState } from '@/shared/components/ui/EmptyState';
 import {
   YourWorkSummaryIllustration,
@@ -82,12 +81,9 @@ const EMPTY_CONFIGS: Record<EmptyVariant, EmptyConfig> = {
 export function EmptyState({
   variant = 'default',
   searchQuery,
-  onClearSearch,
   title,
   description,
   className,
-  actionText,
-  onAction,
 }: EmptyStateProps) {
   const isSearch = Boolean(searchQuery && searchQuery.trim()) || variant === 'search';
   const effectiveVariant: EmptyVariant = isSearch ? 'search' : variant;
@@ -101,26 +97,6 @@ export function EmptyState({
   );
   const IllustrationComponent = config.illustration;
 
-  const actionNode =
-    isSearch && onClearSearch ? (
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onClearSearch}
-        className="h-7 px-3 text-12 font-medium text-muted-foreground hover:text-foreground cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        Clear filter
-      </Button>
-    ) : !isSearch && actionText && onAction ? (
-      <Button
-        size="sm"
-        onClick={onAction}
-        className="h-7 px-3 text-12 font-medium bg-primary text-primary-foreground hover:bg-primary-hover transition-colors shadow-none cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        {actionText}
-      </Button>
-    ) : undefined;
-
   return (
     <SharedEmptyState
       title={displayTitle}
@@ -130,7 +106,6 @@ export function EmptyState({
           <IllustrationComponent />
         </div>
       }
-      action={actionNode}
       className={cn('bg-background', className)}
     />
   );

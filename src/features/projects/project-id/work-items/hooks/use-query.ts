@@ -70,10 +70,7 @@ export const useActivityLogs = (id: string) =>
     queryKey: historyKeys.activity(id),
     queryFn: async () => {
       const res = await workItemApi.history.getActivityLogs(id);
-      if (Array.isArray(res)) return res;
-      if (res && 'activities' in res && Array.isArray(res.activities)) return res.activities;
-      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-      return [];
+      return res.activities;
     },
     enabled: Boolean(id),
     staleTime: 30_000,
@@ -202,9 +199,7 @@ export const useInfiniteProjectItems = (
         page: pageParam,
         limit: pageSize,
       });
-      return Array.isArray(res)
-        ? (res as Item[])
-        : ((res?.items ?? res?.workItems ?? []) as Item[]);
+      return res.items ?? [];
     },
     getNextPageParam: (lastPage, allPages, lastPageParam) =>
       resolveNextPageParam(lastPage, allPages, pageSize, lastPageParam),
@@ -299,14 +294,7 @@ export const useProjectDetails = (projectId: string) => {
 export const useWorkspaceProjects = () =>
   useQuery({
     queryKey: projectKeys.all(),
-    queryFn: async () => {
-      const res = await fetchUserProjects('all');
-      if (Array.isArray(res)) return res;
-      if (res && typeof res === 'object' && 'projects' in res && Array.isArray((res as { projects: unknown[] }).projects)) {
-        return (res as { projects: unknown[] }).projects;
-      }
-      return [];
-    },
+    queryFn: async () => (await fetchUserProjects('all')).projects,
     enabled: true,
     staleTime: 60_000,
   });
@@ -331,8 +319,7 @@ export function prefetchProjectWorkspace(
         page: pageParam,
         limit: DEFAULT_WORK_ITEM_PAGE_SIZE,
       });
-      if (Array.isArray(res)) return res as Item[];
-      return (res?.items ?? res?.workItems ?? []) as Item[];
+      return res.items ?? [];
     },
     staleTime: 60_000,
   });
@@ -352,10 +339,7 @@ export function prefetchWorkItemDetail(
     queryKey: historyKeys.activity(workItemId),
     queryFn: async () => {
       const res = await workItemApi.history.getActivityLogs(workItemId);
-      if (Array.isArray(res)) return res;
-      if (res && 'activities' in res && Array.isArray(res.activities)) return res.activities;
-      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-      return [];
+      return res.activities;
     },
     staleTime: 30_000,
   });

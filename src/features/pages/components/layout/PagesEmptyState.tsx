@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/components/ui/button';
 import {
   PagesStackIllustration,
   PagesSearchStackIllustration,
@@ -51,9 +50,7 @@ interface PagesEmptyConfig {
 
 export function PagesEmptyState({
   searchQuery = '',
-  onClearSearch,
   labelName,
-  onClearFilter,
   variant: propVariant,
   isProjectMode = false,
   className,
@@ -163,33 +160,6 @@ export function PagesEmptyState({
       <p className="text-13 text-muted-foreground max-w-[420px] leading-relaxed font-normal">
         {config.description}
       </p>
-
-      {/* Optional Search / Filter Reset Controls */}
-      {variant === 'search' && onClearSearch && (
-        <div className="mt-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onClearSearch}
-            className="h-7 px-3 text-12 font-medium text-muted-foreground hover:text-foreground cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Clear search
-          </Button>
-        </div>
-      )}
-
-      {variant === 'label' && onClearFilter && (
-        <div className="mt-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onClearFilter}
-            className="h-7 px-3 text-12 font-medium text-muted-foreground hover:text-foreground cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Clear label filter
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

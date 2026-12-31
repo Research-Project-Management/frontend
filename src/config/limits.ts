@@ -12,8 +12,8 @@ export const UPLOAD_LIMITS = {
   CHAT_FILE_BYTES: 50 * MB,
   /** Document import (.docx / .md) & quick identifier extraction limit (25 MB) */
   DOCUMENT_IMPORT_BYTES: 25 * MB,
-  /** Library reference ingestion upload limit (100 MB) */
-  LIBRARY_INGESTION_BYTES: 100 * MB,
+  /** Library reference ingestion upload limit (20 MB) */
+  LIBRARY_INGESTION_BYTES: 20 * MB,
   /** Smart upload engine multipart threshold (15 MB) */
   MULTIPART_THRESHOLD_BYTES: 15 * MB,
   /** Maximum file size hashed client-side (512 MB) */

@@ -13,6 +13,11 @@ import { useProcessModalStore } from '@/features/library/subsystems/ingestion/co
 import type { Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
+import {
+  LIBRARY_UPLOAD_EXTENSIONS,
+  partitionLibraryUploadFiles,
+} from '@/features/library/subsystems/ingestion/domain/upload-file-policy';
+import { UPLOAD_LIMITS } from '@/config/limits';
 
 interface UploadFilesModalProps {
   open: boolean;
@@ -25,30 +30,6 @@ interface UploadFilesModalProps {
 }
 
 const EMPTY_FILES: File[] = [];
-const SUPPORTED_EXTENSIONS = [
-  '.pdf',
-  '.bib',
-  '.bibtex',
-  '.ris',
-  '.json',
-  '.csl',
-  '.csl.json',
-  '.xml',
-  '.mods',
-  '.rdf',
-  '.nbib',
-  '.medline',
-  '.csv',
-  '.txt',
-];
-
-function filterSupportedFiles(files: FileList | File[]): File[] {
-  return Array.from(files).filter((f) => {
-    const lower = f.name.toLowerCase();
-    return SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
-  });
-}
-
 export function UploadFilesModal({
   open,
   onOpenChange,
@@ -65,7 +46,8 @@ export function UploadFilesModal({
   const startBatchUpload = useProcessModalStore((s) => s.startBatchUpload);
   const isFolderMode = mode === 'folder';
 
-  const { data: collections = [] } = useCollectionsQuery(spaceId);
+  const collectionsQuery = useCollectionsQuery(spaceId);
+  const collections = collectionsQuery.data ?? [];
 
   const { isProject: isProjectSpace, name: activeSpaceName } = useActiveLibrarySpace();
   const rootLibraryName = activeSpaceName;
@@ -85,14 +67,17 @@ export function UploadFilesModal({
       : defaultActiveId && collections.some((c: Collection) => c.id === defaultActiveId)
         ? defaultActiveId
         : '';
+  const collectionSelectionPending = Boolean(defaultActiveId && collectionsQuery.isPending);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleUploadFiles = useCallback(
     (files: FileList | File[]) => {
       const rawFiles = Array.from(files);
       if (rawFiles.length === 0) return;
+      if (collectionSelectionPending) return;
 
-      const supportedFiles = filterSupportedFiles(rawFiles);
+      const { accepted: supportedFiles, rejected: rejectedFiles } =
+        partitionLibraryUploadFiles(rawFiles);
       if (supportedFiles.length === 0) {
         toast.error('Unsupported file format', {
           description:
@@ -100,8 +85,8 @@ export function UploadFilesModal({
         });
         return;
       }
-      if (supportedFiles.length < rawFiles.length) {
-        const skipped = rawFiles.length - supportedFiles.length;
+      if (rejectedFiles.length > 0) {
+        const skipped = rejectedFiles.length;
         toast.warning(`Skipped ${skipped} unsupported file${skipped === 1 ? '' : 's'}.`);
       }
 
@@ -116,7 +101,15 @@ export function UploadFilesModal({
         onSuccess,
       });
     },
-    [selectedCollectionId, onOpenChange, startBatchUpload, spaceId, queryClient, onSuccess],
+    [
+      selectedCollectionId,
+      collectionSelectionPending,
+      onOpenChange,
+      startBatchUpload,
+      spaceId,
+      queryClient,
+      onSuccess,
+    ],
   );
 
   const autoUploadedRef = useRef<File[] | null>(null);
@@ -125,11 +118,12 @@ export function UploadFilesModal({
       autoUploadedRef.current = null;
       return;
     }
+    if (collectionSelectionPending) return;
     if (initialFiles.length > 0 && autoUploadedRef.current !== initialFiles) {
       autoUploadedRef.current = initialFiles;
       handleUploadFiles(initialFiles);
     }
-  }, [open, initialFiles, handleUploadFiles]);
+  }, [open, initialFiles, collectionSelectionPending, handleUploadFiles]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -164,10 +158,10 @@ export function UploadFilesModal({
 
   const handleFolderInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const supported = filterSupportedFiles(e.target.files);
-      if (supported.length > 0) {
-        handleUploadFiles(supported);
-      }
+      // Folder uploads use the same policy as file uploads and drag-and-drop.
+      // Keeping the filtering in handleUploadFiles prevents unsupported files
+      // from bypassing the shared validation and avoids a second, stale helper.
+      handleUploadFiles(e.target.files);
       e.target.value = '';
     }
   };
@@ -212,10 +206,15 @@ export function UploadFilesModal({
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            onClick={() => (isFolderMode ? folderInputRef.current?.click() : fileInputRef.current?.click())}
+            onClick={() => {
+              if (collectionSelectionPending) return;
+              if (isFolderMode) folderInputRef.current?.click();
+              else fileInputRef.current?.click();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
+                if (collectionSelectionPending) return;
                 if (isFolderMode) {
                   folderInputRef.current?.click();
                 } else {
@@ -225,7 +224,9 @@ export function UploadFilesModal({
             }}
             className={cn(
               'border border-dashed rounded-lg transition-colors text-center cursor-pointer select-none py-10 px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              isDragging
+              collectionSelectionPending
+                ? 'cursor-wait border-border bg-muted/50 opacity-70'
+                : isDragging
                 ? 'border-primary bg-primary/10 ring-2 ring-primary scale-[0.99]'
                 : 'border-border hover:border-border-hover hover:bg-muted',
             )}
@@ -234,7 +235,7 @@ export function UploadFilesModal({
               ref={fileInputRef}
               type="file"
               multiple
-              accept=".pdf,.bib,.bibtex,.ris,.json,.csl,.csl.json,.xml,.mods,.rdf,.nbib,.medline,.csv,.txt"
+              accept={LIBRARY_UPLOAD_EXTENSIONS.join(',')}
               className="hidden"
               onChange={handleFileInputChange}
             />
@@ -263,29 +264,32 @@ export function UploadFilesModal({
                 <p className="text-13 font-medium text-foreground">
                   {isFolderMode ? (
                     <>
-                      Drag and drop files here, or{' '}
+                      Drop a folder here, or{' '}
                       <span className="text-primary underline-offset-2 hover:underline">
                         browse folder
                       </span>
                     </>
                   ) : (
                     <>
-                      Drag and drop files here, or{' '}
+                      Drop files here, or{' '}
                       <span className="text-primary underline-offset-2 hover:underline">
                         browse
                       </span>
                     </>
                   )}
                 </p>
-                <p className="text-11 text-foreground pt-0.5">
-                  Supported formats: PDF, BibTeX, RIS, CSL-JSON, EndNote XML, MODS, Zotero RDF, PubMed (.nbib), CSV • max 100MB
+                <p className="text-12 text-muted-foreground">
+                  PDF, BibTeX, RIS, CSL-JSON, and other citation formats
+                </p>
+                <p className="text-11 text-muted-foreground/80">
+                  Up to {UPLOAD_LIMITS.LIBRARY_INGESTION_BYTES / (1024 * 1024)} MB per file
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border shrink-0">
+        <div className="flex items-center justify-end gap-2 pt-2 shrink-0">
           <Button
             type="button"
             variant="outline"

@@ -41,13 +41,7 @@ export function FileTreeSidebar({
       aria-label="Snapshot files"
       className="w-full lg:w-64 lg:border-r border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden select-none"
     >
-      <div className="h-9 flex items-center justify-between px-3 border-b border-border bg-background shrink-0">
-        <span className="text-xs font-semibold text-foreground tracking-tight">
-          Files
-        </span>
-      </div>
-
-      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto px-2 pt-1 pb-2 space-y-0.5 sidebar-scrollbar">
         {isLoading ? (
           <div className="space-y-1 p-0.5">
             {FILE_SKELETON_WIDTHS.map((widthClass, idx) => (
@@ -92,7 +86,7 @@ export function FileTreeSidebar({
                 onClick={() => onSelectFile(file.path)}
                 title={file.path}
                 className={cn(
-                  'h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2', 'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+                  'h-8 px-2 py-0 gap-2 rounded-md text-[length:inherit] font-normal whitespace-normal text-inherit has-[>svg]:px-2 w-full flex items-center justify-between text-left text-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
                   isActive
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-foreground/85 hover:bg-muted/60 hover:text-foreground',
@@ -119,25 +113,24 @@ export function FileTreeSidebar({
                 </div>
 
                 {file.isChanged && (
-                  <div className="flex items-center gap-1 shrink-0 font-mono text-12">
-                    {isDeleted ? (
-                      <span className="text-destructive font-medium">del</span>
-                    ) : file.status === 'added' && !file.additions ? (
-                      <span className="text-success font-medium">new</span>
-                    ) : (
-                      <>
-                        {typeof file.additions === 'number' && file.additions > 0 && (
-                          <span className="text-success">+{file.additions}</span>
-                        )}
-                        {typeof file.deletions === 'number' && file.deletions > 0 && (
-                          <span className="text-destructive">-{file.deletions}</span>
-                        )}
-                        {!file.additions && !file.deletions && (
-                          <span className="size-1.5 rounded-full bg-primary" title="Edited" />
-                        )}
-                      </>
+                  <span
+                    className={cn(
+                      'shrink-0 px-1.5 py-0.5 rounded text-12 font-medium leading-none border',
+                      isDeleted
+                        ? 'bg-destructive/10 text-destructive border-destructive/20'
+                        : file.status === 'added'
+                          ? 'bg-success/10 text-success border-success/20'
+                          : 'bg-background text-foreground border-border',
                     )}
-                  </div>
+                  >
+                    {isDeleted
+                      ? 'Deleted'
+                      : file.status === 'added'
+                        ? 'Added'
+                        : file.status === 'renamed'
+                          ? 'Renamed'
+                          : 'Edited'}
+                  </span>
                 )}
               </Button>
             );

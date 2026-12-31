@@ -1,6 +1,5 @@
 import React, { useMemo, useRef } from 'react';
 import { useElementVirtualizer } from '@/features/editor/core';
-import { Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
@@ -53,13 +52,7 @@ export function SnapshotFileView({
   error,
   onRetry,
   activeFile,
-  version,
   versionLabel,
-  isRestoring,
-  confirmRestore,
-  onConfirmRestoreChange,
-  onRestoreFile,
-  canRestoreFile = true,
 }: SnapshotFileViewProps) {
   const fileEntry = findSnapshotFile(snapshot?.files, activeFile);
   const lines = useMemo(
@@ -85,14 +78,6 @@ export function SnapshotFileView({
   if (isLoading) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <div className="h-9 flex items-center justify-between px-3 bg-background border-b border-border shrink-0">
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-3.5 rounded-sm shrink-0" />
-            <Skeleton className="h-3.5 w-36 rounded-sm" />
-            <Skeleton className="h-4 w-8 rounded-sm" />
-          </div>
-          <Skeleton className="h-7 w-28 rounded-md" />
-        </div>
         <div className="flex-1 overflow-hidden p-4 space-y-2">
           {SNAPSHOT_LINE_WIDTHS.map((width, idx) => (
             <div key={idx} className="flex items-center gap-3">
@@ -148,111 +133,69 @@ export function SnapshotFileView({
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-      <div className="h-9 flex items-center justify-end px-3 bg-background border-b border-border text-xs shrink-0 select-none gap-2 overflow-x-auto scrollbar-none">
-        {version != null && canRestoreFile && (
-          <div className="flex items-center gap-1 shrink-0">
-            <Button
-              variant={confirmRestore ? 'destructive' : 'ghost'}
-              size={confirmRestore ? 'sm' : 'icon'}
-              title="Restore this version"
-              aria-label={
-                confirmRestore
-                  ? `Confirm restore ${activeFile.split('/').pop() || 'file'}`
-                  : 'Restore this version'
-              }
-              className={
-                confirmRestore
-                  ? 'h-7 px-2.5 text-xs gap-1.5 cursor-pointer font-medium'
-                  : 'size-7 text-muted-foreground hover:text-foreground cursor-pointer'
-              }
-              disabled={isRestoring}
-              onClick={() => {
-                if (confirmRestore) {
-                  onRestoreFile(version);
-                } else {
-                  onConfirmRestoreChange(true);
-                }
-              }}
-            >
-              {isRestoring ? (
-                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <RotateCcw className="size-3.5" />
-              )}
-              {confirmRestore && (
-                <span>
-                  Confirm restore {activeFile.split('/').pop() || 'file'}
-                </span>
-              )}
-            </Button>
-            {confirmRestore && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs cursor-pointer"
-                onClick={() => onConfirmRestoreChange(false)}
-              >
-                Cancel
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
 
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto bg-background">
-        {shouldVirtualize && virtualItems.length > 0 ? (
+        <div className="relative min-h-full">
           <div
-            className="font-mono text-xs leading-5"
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: '100%',
-              position: 'relative',
-            }}
-          >
-            {virtualItems.map((virtualRow) => {
-              const lineText = lines[virtualRow.index] ?? '';
-              return (
-                <div
-                  key={virtualRow.index}
-                  data-index={virtualRow.index}
-                  ref={(el) => rowVirtualizer.measureElement(el)}
-                  className="flex items-start hover:bg-muted/30"
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  <span className="w-12 shrink-0 select-none text-right pr-3 pl-2 py-0.5 text-muted-foreground/60 border-r border-border/50">
-                    {virtualRow.index + 1}
-                  </span>
-                  <span className="flex-1 min-w-0 px-3 py-0.5 whitespace-pre-wrap break-words text-foreground">
-                    {lineText || ' '}
-                  </span>
-                </div>
-              );
-            })}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-muted/50"
+          />
+          <div className="relative">
+            {shouldVirtualize && virtualItems.length > 0 ? (
+              <div
+                className="font-mono text-13 leading-5"
+                style={{
+                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  width: '100%',
+                  position: 'relative',
+                }}
+              >
+                {virtualItems.map((virtualRow) => {
+                  const lineText = lines[virtualRow.index] ?? '';
+                  return (
+                    <div
+                      key={virtualRow.index}
+                      data-index={virtualRow.index}
+                      ref={(el) => rowVirtualizer.measureElement(el)}
+                      className="flex items-stretch hover:bg-muted/30"
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                    >
+                      <span className="w-10 shrink-0 select-none text-right pr-2.5 pl-1.5 py-0.5 text-12 tabular-nums text-muted-foreground">
+                        {virtualRow.index + 1}
+                      </span>
+                      <span className="flex-1 min-w-0 px-2.5 py-0.5 whitespace-pre-wrap break-words text-foreground">
+                        {lineText || ' '}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <table className="w-full border-collapse font-mono text-13 leading-5">
+                <tbody>
+                  {(shouldVirtualize ? lines.slice(0, HISTORY_VIRTUAL_LINE_THRESHOLD) : lines).map(
+                    (lineText, idx) => (
+                      <tr key={idx} className="hover:bg-muted/30">
+                        <td className="w-10 select-none text-right pr-2.5 pl-1.5 py-0.5 text-12 tabular-nums text-muted-foreground align-top">
+                          {idx + 1}
+                        </td>
+                        <td className="px-2.5 py-0.5 whitespace-pre-wrap break-words text-foreground">
+                          {lineText || ' '}
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
-        ) : (
-          <table className="w-full border-collapse font-mono text-xs leading-5">
-            <tbody>
-              {(shouldVirtualize ? lines.slice(0, HISTORY_VIRTUAL_LINE_THRESHOLD) : lines).map(
-                (lineText, idx) => (
-                  <tr key={idx} className="hover:bg-muted/30">
-                    <td className="w-12 select-none text-right pr-3 pl-2 py-0.5 text-muted-foreground/60 border-r border-border/50 align-top">
-                      {idx + 1}
-                    </td>
-                    <td className="px-3 py-0.5 whitespace-pre-wrap break-words text-foreground">
-                      {lineText || ' '}
-                    </td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        )}
+        </div>
       </div>
     </main>
   );

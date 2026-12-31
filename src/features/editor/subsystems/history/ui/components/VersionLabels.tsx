@@ -56,7 +56,7 @@ export function VersionLabels({
           {labels.map((lbl) => (
             <span
               key={lbl.id || lbl.label}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-10 font-medium bg-muted text-foreground border border-border rounded-sm"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-12 font-medium bg-muted text-foreground border border-border rounded-sm"
             >
               <span>{lbl.label}</span>
               {canManageLabels && (

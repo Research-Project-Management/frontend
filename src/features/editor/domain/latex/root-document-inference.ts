@@ -404,7 +404,7 @@ const maxOutDegreeFallbackRule: RootInferenceRule = ({ graph, hasCycleWarning })
       hasCycleWarning,
     );
   }
-  return makeRes('main.tex', graph.pathToIdMap.get('main.tex'), 'fallback', hasCycleWarning);
+  return null;
 };
 
 const ROOT_INFERENCE_CHAIN: readonly RootInferenceRule[] = [
@@ -424,7 +424,7 @@ export function executeRootDocumentInference(params: {
   explicitMainFile?: string | null;
   options?: InferRootOptions;
   hasCycleWarning: boolean;
-}): RootInferenceResult {
+}): RootInferenceResult | null {
   const { graph, activeFileIdOrPath, explicitMainFile, options = {}, hasCycleWarning } = params;
   const normalizedActive = activeFileIdOrPath ? graph.resolveNormalizedPath(activeFileIdOrPath) : null;
   const activeNode = normalizedActive ? (graph.nodes.get(normalizedActive) ?? null) : null;
@@ -447,5 +447,5 @@ export function executeRootDocumentInference(params: {
     const res = rule(ctx);
     if (res) return res;
   }
-  return makeRes('main.tex', graph.pathToIdMap.get('main.tex'), 'fallback', hasCycleWarning);
+  return null;
 }

@@ -86,8 +86,6 @@ export interface DraftQueryFilter {
   search?: string;
   page?: number;
   limit?: number;
-  forceEmpty?: string;
-  forceError?: string;
 }
 
 export interface DraftListResponse {

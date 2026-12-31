@@ -11,8 +11,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { createUpdateItemMetadataCommand } from "@/features/library/core/manager/command.manager";
-import { useLibraryProjectContext } from "@/features/library/core/adapters/project-context.adapter";
 import { useSpaceStore } from "@/features/library/core/adapters/space.adapter";
+import { useActiveLibrarySpace } from "@/features/library/core/coordinator/navigation.coordinator";
 import {
   asRecord,
   getRecordField,
@@ -384,35 +384,15 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
     createCollection,
     handleToggleCollection: handleRemoveFromCollection,
   } = manager;
-  const { projects } = useLibraryProjectContext();
-
-  // Resolve active library root name and icon (My Library vs Project Library)
-  const isProject = Boolean(
-    (typeof effectiveSpaceId === "string" &&
-      effectiveSpaceId.startsWith("project:")) ||
-    item?.spaceId,
-  );
-
-  const matchedProject = useMemo(() => {
-    if (!isProject) return null;
-    const cleanId = effectiveSpaceId.replace(/^project:/, "");
-    return (
-      projects.find((p) => p.id === cleanId || p.id === item?.spaceId) ||
-      null
-    );
-  }, [isProject, effectiveSpaceId, item?.spaceId, projects]);
-
-  const libraryTitle = isProject
-    ? matchedProject?.name || "Project Library"
-    : "My Library";
+  const { isProject, name: libraryTitle, activeSpace } = useActiveLibrarySpace();
 
   const libraryRootHref = "/library";
 
   const handleLibraryScopeNavigation = () => {
-    if (isProject && matchedProject) {
+    if (isProject) {
       useSpaceStore.getState().setProjectSpace({
-        spaceId: getStringField(matchedProject, "spaceId") || matchedProject.id,
-        name: matchedProject.name || "",
+        spaceId: activeSpace.spaceId,
+        name: activeSpace.type === "project" ? activeSpace.spaceName : undefined,
       });
     } else if (!isProject) {
       useSpaceStore.getState().setPersonalSpace();

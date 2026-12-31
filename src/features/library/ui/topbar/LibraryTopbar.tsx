@@ -35,6 +35,7 @@ import {
 } from "@/features/library/core/coordinator/navigation.coordinator";
 import type { Item } from "@/features/library/types/core.types";
 import { Input } from "@/shared/components/ui/input";
+import { partitionLibraryUploadFiles } from "@/features/library/subsystems/ingestion/domain/upload-file-policy";
 
 interface BreadcrumbSwitcherOption {
   id: string;
@@ -103,7 +104,7 @@ function BreadcrumbChevronSwitcher({
         className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
       >
         <div
-          className="flex items-center gap-2 px-2 h-8 mb-1 rounded-md bg-muted/60 border border-border/60"
+          className="flex items-center gap-2 px-2 h-8 mb-1 rounded-md bg-background border border-input focus-within:border-ring transition-colors"
           onKeyDown={(e) => {
             if (e.key !== "Escape" && e.key !== "ArrowDown" && e.key !== "ArrowUp") {
               e.stopPropagation();
@@ -184,7 +185,6 @@ export interface TopbarProps {
   items?: Item[];
   onAddPaper?: (mode?: "file" | "folder" | "link") => void;
   onNewManualItem?: (itemType: string) => void;
-  onDirectFilesUpload?: (files: File[]) => void;
   onDirectFolderUpload?: (files: File[], folderName: string) => void;
   onAddCollection?: () => void;
   onAddLink?: () => void;
@@ -229,7 +229,6 @@ export function LibraryTopbar({
   items,
   onAddPaper,
   onNewManualItem,
-  onDirectFilesUpload: _onDirectFilesUpload,
   onDirectFolderUpload,
   onAddCollection,
   onAddLink,
@@ -653,14 +652,12 @@ export function LibraryTopbar({
           className="hidden"
           onChange={(e) => {
             const allFiles = Array.from(e.target.files || []);
-            const pdfFiles = allFiles.filter((f) =>
-              f.name.toLowerCase().endsWith(".pdf"),
-            );
+            const { accepted } = partitionLibraryUploadFiles(allFiles);
             const folderName =
-              pdfFiles[0]?.webkitRelativePath?.split("/")[0] ||
+              accepted[0]?.webkitRelativePath?.split("/")[0] ||
               "Selected Folder";
-            if (pdfFiles.length > 0) {
-              onDirectFolderUpload?.(pdfFiles, folderName);
+            if (accepted.length > 0) {
+              onDirectFolderUpload?.(accepted, folderName);
             }
             e.target.value = "";
           }}

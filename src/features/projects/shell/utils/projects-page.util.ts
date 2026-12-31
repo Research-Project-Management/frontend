@@ -128,20 +128,13 @@ export function filterProjectsByCriteria(
   return projects.filter((p) => {
     // 1. My projects filter (Enforces SSOT: prioritizes server-authoritative yourRole)
     if (criteria.myProjects && currentUserId) {
-      const pObj = p as Record<string, unknown>;
       const isOwner =
         p.yourRole === 'owner' ||
-        p.createdBy?.id === currentUserId ||
-        pObj.owner === currentUserId;
+        p.createdBy?.id === currentUserId;
       const isMember =
         Boolean(p.yourRole) ||
         p.members?.some((m) => {
-          const mObj = m as Record<string, unknown>;
-          return (
-            m.user?.id === currentUserId ||
-            mObj.userId === currentUserId ||
-            mObj.user === currentUserId
-          );
+          return m.user?.id === currentUserId;
         });
       if (!isOwner && !isMember) return false;
     }
@@ -155,12 +148,7 @@ export function filterProjectsByCriteria(
     // 3. Members filter
     if (criteria.members && criteria.members.length > 0) {
       const projectMemberIds = (p.members || []).map((m) => {
-        const mObj = m as Record<string, unknown>;
-        return (
-          m.user?.id ||
-          (typeof mObj.userId === 'string' ? mObj.userId : undefined) ||
-          (typeof mObj.user === 'string' ? mObj.user : '')
-        );
+        return m.user?.id || '';
       });
       if (p.createdBy?.id) {
         projectMemberIds.push(p.createdBy.id);

@@ -230,10 +230,12 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
       useSettingsStore.getState().setEngine('xelatex');
       usePageStore.getState().setPageBuildConfig({ compiler: 'pdflatex' });
       let observedEngine: string | undefined;
+      let observedTimeout: number | undefined;
 
       compilerCoordinator.setCompilerEngine({
         compile: async (payload) => {
           observedEngine = payload.engine;
+          observedTimeout = payload.timeoutMs;
           return {
             success: true,
             pdfUrl: 'blob:http://localhost/document.pdf',
@@ -248,6 +250,7 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
 
       expect(await compilerCoordinator.compile()).toBe(true);
       expect(observedEngine).toBe('pdflatex');
+      expect(observedTimeout).toBe(60_000);
     });
 
     it('transitions flushing -> compiling -> done, handles mid-compile stop(), and supersedes double compile()', async () => {

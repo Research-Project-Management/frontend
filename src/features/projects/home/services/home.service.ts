@@ -8,13 +8,12 @@ export const getRecentItems = async (
 ): Promise<RecentItem[]> => {
   const res = await contractGetPath<
     '/api/v1/activities/recent',
-    RecentItem[] | { activities?: RecentItem[]; items?: RecentItem[]; data?: RecentItem[] }
+    RecentItem[]
   >('/api/v1/activities/recent', {}, {
     params: spaceId ? { spaceId } : undefined,
     signal,
   });
-  if (Array.isArray(res)) return res;
-  return res?.activities ?? res?.items ?? res?.data ?? [];
+  return res;
 };
 
 export { getStickies, createSticky } from '@/features/projects/stickies/services/sticky.service';

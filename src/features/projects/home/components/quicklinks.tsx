@@ -27,6 +27,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import type { Quicklink } from '../types/home.types';
 import { Button } from "@/shared/components/ui/button";
+import { getCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 const getDisplayTitle = (title: string, url: string) => {
   if (title && title !== url) return title;
@@ -49,7 +50,7 @@ const getQuicklinkIcon = (url: string, title?: string) => {
 
 export default function Quicklinks() {
   const params = useParams() as { spaceId?: string } | null;
-  const spaceId = params?.spaceId || 'personal';
+  const spaceId = params?.spaceId || getCanonicalSpaceId() || '';
   const { state, actions } = useQuicklinks(spaceId);
   const { links, isLoaded } = state;
   const { addQuicklink, updateQuicklink, removeQuicklink } = actions;

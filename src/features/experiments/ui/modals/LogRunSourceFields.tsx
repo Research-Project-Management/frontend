@@ -56,9 +56,12 @@ export function LogRunSourceFields({
           <Label htmlFor="log-run-source-repository" className="text-12 font-medium text-foreground">Repository</Label>
           <Select value={repository || undefined} onValueChange={(value) => { onRepositoryChange(value); onBranchChange(''); }}>
             <SelectTrigger id="log-run-source-repository" className="h-8 w-full text-12 font-mono">
-              <SelectValue placeholder={reposQuery.isLoading ? 'Loading...' : 'Select repository'} />
+              <SelectValue
+                className="min-w-0 flex-1 text-left"
+                placeholder={reposQuery.isLoading ? 'Loading...' : 'Select repository'}
+              />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="w-[var(--radix-select-trigger-width)]">
               {(reposQuery.data ?? []).map((repo) => (
                 <SelectItem key={repo.id} value={repo.id} className="font-mono text-12">{repo.name}</SelectItem>
               ))}
@@ -70,9 +73,12 @@ export function LogRunSourceFields({
           <Select value={branch || undefined} onValueChange={onBranchChange} disabled={!repository}>
             <SelectTrigger id="log-run-source-branch" className="h-8 w-full text-12 font-mono">
               <GitBranch className="size-3.5 text-muted-foreground" />
-              <SelectValue placeholder={branchesQuery.isLoading ? 'Loading...' : 'Select branch'} />
+              <SelectValue
+                className="min-w-0 flex-1 text-left"
+                placeholder={branchesQuery.isLoading ? 'Loading...' : 'Select branch'}
+              />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="w-[var(--radix-select-trigger-width)]">
               {(branchesQuery.data ?? []).map((name) => (
                 <SelectItem key={name} value={name} className="font-mono text-12">{name}</SelectItem>
               ))}

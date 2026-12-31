@@ -93,24 +93,8 @@ export const PageService = {
           pendingSuggestionsCount?: number;
         };
       }>;
-      pages?: Array<{
-        pageId?: string;
-        id?: string;
-        unresolvedCount?: number;
-        reviewStatus?: string;
-        status?: string;
-        counts?: { openCommentsCount?: number; pendingSuggestionsCount?: number };
-      }>;
-      items?: Array<{
-        pageId?: string;
-        id?: string;
-        unresolvedCount?: number;
-        reviewStatus?: string;
-        status?: string;
-        counts?: { openCommentsCount?: number; pendingSuggestionsCount?: number };
-      }>;
     };
-    const rows = res?.files ?? res?.pages ?? res?.items ?? [];
+    const rows = res?.files ?? [];
     const ids = getNeedsReviewPageIds(rows);
     return { needsReviewPageIds: ids, totalCount: ids.length };
   },

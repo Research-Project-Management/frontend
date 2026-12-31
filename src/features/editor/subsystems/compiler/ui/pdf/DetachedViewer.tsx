@@ -10,7 +10,7 @@
 
 import React, { useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   editorCommandBus,
   useWorkspaceStore,
@@ -33,10 +33,22 @@ function isSyncTeXMap(
 export function DetachedPdfViewer() {
   const params = useParams<{ spaceId?: string; pageId?: string }>();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const targetId =
     searchParams?.get('pageId') || params?.pageId || params?.spaceId || '';
 
   useEffect(() => {
+    // This route is the detached viewer endpoint. When opened as a normal
+    // same-tab link there is no editor bridge to provide source/content, so
+    // redirect to the editor instead of exposing a dead Recompile button.
+    if (!window.opener) {
+      const editorPath = params.spaceId
+        ? `/spaces/${params.spaceId}/writing/${targetId}?file=${targetId}`
+        : `/writing/${targetId}?file=${targetId}`;
+      router.replace(editorPath);
+      return;
+    }
+
     useWorkspaceStore.getState().setPdfDetached(true);
     useCompileStore.getState().setIsViewerPoppedOut(true);
 
@@ -64,7 +76,7 @@ export function DetachedPdfViewer() {
         }
       },
     });
-  }, [targetId]);
+  }, [params.spaceId, router, targetId]);
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-background flex flex-col">

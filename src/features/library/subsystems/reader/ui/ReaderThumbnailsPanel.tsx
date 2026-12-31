@@ -7,6 +7,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { setupPdfWorker, getSharedPdfDocumentOptions, isPdfDocumentValid } from '@/shared/lib/pdfjs-worker';
 import { cn } from '@/shared/lib/utils';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { AllReferencesStackIllustration } from '@/features/library/ui/primitives/LibraryIllustrations';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
   ContextMenu,
@@ -214,7 +215,7 @@ export function ThumbnailsView({
   if (totalPages === 0) {
     return (
       <EmptyState
-        variant="document"
+        illustration={AllReferencesStackIllustration}
         title="No pages found"
         description="Unable to detect pages for thumbnail rendering."
         isCompact

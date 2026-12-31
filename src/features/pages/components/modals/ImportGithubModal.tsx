@@ -174,6 +174,12 @@ export function ImportGithubModal({
   const handleImport = async () => {
     if (!selectedRepo) return;
 
+    const targetSpaceId = spaceId?.trim();
+    if (!targetSpaceId) {
+      toast.error('A workspace must be selected before importing a GitHub repository.');
+      return;
+    }
+
     setIsImporting(true);
     const toastId = toast.loading(
       `Cloning and importing ${selectedRepo} on branch ${effectiveBranch}...`,
@@ -181,7 +187,7 @@ export function ImportGithubModal({
 
     try {
       const res = await PageService.importGithubRepo({
-        spaceId: spaceId || 'personal',
+        spaceId: targetSpaceId,
         repoFullName: selectedRepo,
         branch: effectiveBranch,
       });

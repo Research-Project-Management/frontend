@@ -222,22 +222,6 @@ export function RelatedSelectItemsDialog({
                       ? 'No items match your search in this collection.'
                       : 'All available items in this collection are already linked.'
                   }
-                  action={
-                    searchQuery || selectedCollectionFilter !== 'all' ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          onSearchQueryChange('');
-                          onSelectCollectionFilter('all');
-                        }}
-                        className="h-7 text-12"
-                      >
-                        Reset filters
-                      </Button>
-                    ) : undefined
-                  }
                 />
               ) : (
                 <div className="space-y-0.5">

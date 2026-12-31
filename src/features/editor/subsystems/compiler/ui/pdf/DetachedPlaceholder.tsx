@@ -10,23 +10,11 @@
 
 import React from 'react';
 import { ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
-import { editorCommandBus, useSettingsStore } from '@/features/editor/core';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 
 export function DetachedPdfPlaceholder() {
   const compileStatus = useCompileStore((s) => s.compileStatus);
   const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
-  const layout = useSettingsStore((s) => s.layout);
-  const setLayout = useSettingsStore((s) => s.setLayout);
-
-  const handleReattach = () => {
-    editorCommandBus.dispatch({ type: 'preview:attach' });
-  };
-
-  const handleExpandEditor = () => {
-    setLayout('editor-only');
-  };
 
   const formattedTime = lastCompiledAt
     ? new Date(lastCompiledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -74,31 +62,6 @@ export function DetachedPdfPlaceholder() {
                 Synchronized {formattedTime ? `(${formattedTime})` : ''}
               </span>
             </>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="w-full flex flex-col sm:flex-row items-center gap-2 pt-1">
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={handleReattach}
-            className="w-full sm:flex-1 h-8 text-xs font-medium cursor-pointer"
-          >
-            Re-attach PDF
-          </Button>
-
-          {layout !== 'editor-only' && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleExpandEditor}
-              className="w-full sm:flex-1 h-8 text-xs font-medium cursor-pointer border-border hover:bg-muted"
-            >
-              Full-width editor
-            </Button>
           )}
         </div>
       </div>

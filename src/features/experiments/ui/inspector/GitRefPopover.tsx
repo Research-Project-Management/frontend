@@ -176,12 +176,12 @@ export function GitRefPopover({
                   onValueChange={(value) => setBranchDraft(value === NO_BRANCH_VALUE ? '' : value)}
                 >
                   <SelectTrigger id="run-git-branch-input" aria-label="Git branch" className="h-8 w-full text-12 font-mono">
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
                       <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
-                      <SelectValue placeholder="Select branch" />
+                      <SelectValue className="min-w-0 flex-1 text-left" placeholder="Select branch" />
                     </span>
                   </SelectTrigger>
-                  <SelectContent className="text-12">
+                  <SelectContent className="w-[var(--radix-select-trigger-width)] text-12">
                     <SelectItem value={NO_BRANCH_VALUE} className="font-mono text-12">
                       No branch
                     </SelectItem>

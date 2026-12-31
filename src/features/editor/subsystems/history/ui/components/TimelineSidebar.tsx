@@ -7,7 +7,6 @@ import {
   Download,
   RotateCcw,
   GitCompare,
-  X,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -18,7 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
@@ -123,11 +121,11 @@ export function TimelineSidebar({
   return (
     <aside className="w-full lg:w-80 xl:w-88 lg:border-l border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden">
       {/* Top Filter: All history / Labels */}
-      <div className="h-9 flex items-center px-3 border-b border-border shrink-0 bg-background">
+      <div className="h-9 flex items-center px-2 pt-1 shrink-0 bg-surface">
         <div
           role="tablist"
           aria-label="History filter"
-          className="flex items-center gap-1.5"
+          className="grid grid-cols-2 w-full h-full gap-1"
         >
           <Button
             variant="ghost"
@@ -137,7 +135,7 @@ export function TimelineSidebar({
             aria-selected={filter === 'all'}
             onClick={() => setFilter('all')}
             className={cn(
-              'h-7 px-2.5 rounded-md text-xs whitespace-nowrap cursor-pointer',
+              'h-full w-full px-2 rounded-md text-xs whitespace-nowrap cursor-pointer',
               filter === 'all'
                 ? 'bg-muted text-foreground font-semibold hover:bg-muted'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
@@ -153,7 +151,7 @@ export function TimelineSidebar({
             aria-selected={filter === 'labelled'}
             onClick={() => setFilter('labelled')}
             className={cn(
-              'h-7 px-2.5 rounded-md text-xs whitespace-nowrap cursor-pointer',
+              'h-full w-full px-2 rounded-md text-xs whitespace-nowrap cursor-pointer',
               filter === 'labelled'
                 ? 'bg-muted text-foreground font-semibold hover:bg-muted'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
@@ -166,29 +164,24 @@ export function TimelineSidebar({
 
       {/* Custom Range Indicator (only shown when user Shift+clicks or picks "Compare from here") */}
       {customBaseVersion != null && customBaseItem && targetItem && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-primary/10 border-b border-primary/20 text-12 text-foreground shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <GitCompare className="size-3 text-primary shrink-0" />
-            <span className="truncate">
-              {formatVersionTime(customBaseItem.createdAt)} → {formatVersionTime(targetItem.createdAt)}
-            </span>
-          </div>
+        <div className="flex items-center justify-between gap-2 px-3 h-8 bg-muted/40 border-b border-border text-12 text-muted-foreground shrink-0">
+          <span className="truncate">Comparing 2 versions</span>
           {onClearCustomCompare && (
-            <Button variant="ghost"
+            <Button
+              variant="ghost"
               type="button"
               onClick={onClearCustomCompare}
               aria-label="Clear custom comparison"
-              title="Reset comparison"
-              className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-0 text-inherit whitespace-normal size-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="h-6 px-1.5 text-12 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
             >
-              <X className="size-3" />
+              Clear
             </Button>
           )}
         </div>
       )}
 
       {/* Versions List */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-2 space-y-1.5 sidebar-scrollbar">
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto px-2 pt-1 pb-2 space-y-1.5 sidebar-scrollbar">
         {isLoadingVersions ? (
           <div className="space-y-1.5">
             {Array.from({ length: 5 }).map((_, idx) => (
@@ -265,11 +258,11 @@ export function TimelineSidebar({
                 className={cn(
                   'group relative flex flex-col p-2.5 rounded-md border transition-colors cursor-pointer text-left',
                   isTarget
-                    ? 'bg-primary/10 border-primary/40'
+                    ? 'bg-muted border-border'
                     : isCustomBase
-                      ? 'bg-primary/5 border-primary/30'
+                      ? 'bg-muted/70 border-border'
                       : isInCustomRange
-                        ? 'bg-muted/50 border-primary/20'
+                        ? 'bg-muted/40 border-border/80'
                         : 'bg-card hover:bg-muted/40 border-border/70',
                 )}
               >
@@ -280,7 +273,7 @@ export function TimelineSidebar({
                       {formatVersionTime(v.createdAt)}
                     </span>
                     {isCurrentState && (
-                      <span className="shrink-0 rounded-sm bg-primary/15 px-1.5 py-0.5 text-11 font-medium text-primary">
+                      <span className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 text-12 font-medium text-primary-foreground">
                         Current state
                       </span>
                     )}
@@ -311,7 +304,7 @@ export function TimelineSidebar({
                           className="gap-2 cursor-pointer"
                         >
                           <Tag className="size-3.5 text-muted-foreground" />
-                          <span>Label this version</span>
+                          <span>Add Label</span>
                         </DropdownMenuItem>
                       )}
                       {onCompareFromVersion &&
@@ -339,14 +332,12 @@ export function TimelineSidebar({
                           className="gap-2 cursor-pointer"
                         >
                           <Download className="size-3.5 text-muted-foreground" />
-                          <span>Download this version (.zip)</span>
+                          <span>Download (zip)</span>
                         </DropdownMenuItem>
                       )}
                       {onRestoreVersion && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            disabled={!canRestoreVersion || isCurrentState}
+                        <DropdownMenuItem
+                          disabled={!canRestoreVersion || isCurrentState}
                             title={
                               isCurrentState
                                 ? 'This is already the current page state.'
@@ -362,9 +353,8 @@ export function TimelineSidebar({
                             className="gap-2 cursor-pointer"
                           >
                             <RotateCcw className="size-3.5 text-muted-foreground" />
-                            <span>Restore page to this version</span>
+                            <span>Restore</span>
                           </DropdownMenuItem>
-                        </>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>

@@ -342,7 +342,7 @@ export function updateDagNodesAndAliases(params: {
       explicitPinnedMainFile: pinnedMainFile ?? null,
     },
   );
-  const resolvedMainFile = inferred.rootPath;
+  const resolvedMainFile = inferred?.rootPath || '';
 
   if (activeTitle && effectiveActiveFileId) {
     diagnosticsCoordinator.registerAlias(activeTitle, effectiveActiveFileId);
@@ -350,7 +350,7 @@ export function updateDagNodesAndAliases(params: {
   if (resolvedMainFile) {
     diagnosticsCoordinator.registerAlias(resolvedMainFile, resolvedMainFile);
   }
-  if (resolvedMainFile && inferred.rootFileId) {
+  if (resolvedMainFile && inferred?.rootFileId) {
     diagnosticsCoordinator.registerAlias(resolvedMainFile, inferred.rootFileId);
   }
   for (const [fId, fPath] of Object.entries(allFilePathsById)) {
@@ -364,10 +364,10 @@ export function updateDagNodesAndAliases(params: {
   return {
     allFilePathsById,
     resolvedMainFile,
-    rootFileId: inferred.rootFileId,
-    inferredBy: inferred.inferredBy,
+    rootFileId: inferred?.rootFileId,
+    inferredBy: inferred?.inferredBy ?? 'fallback',
     scopedFiles: latexDependencyGraph.getReachableDescendants(resolvedMainFile),
-    hasCycleWarning: inferred.hasCycleWarning,
+    hasCycleWarning: inferred?.hasCycleWarning ?? false,
     liveEngineBuffers,
   };
 }

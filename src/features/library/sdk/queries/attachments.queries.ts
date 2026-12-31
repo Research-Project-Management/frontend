@@ -13,6 +13,7 @@ import type { ItemAttachment } from "@/features/library/types/core.types";
 
 export type UploadedMultipartFile = Awaited<ReturnType<typeof UploadService.uploadMultipart>>;
 export const uploadLibraryFileMultipart = UploadService.uploadMultipart;
+export const deleteUnattachedLibraryFile = UploadService.deleteUnattachedFile;
 
 export function resolveAttachmentDownloadUrl(
   fileId: string,

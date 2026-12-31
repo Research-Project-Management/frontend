@@ -24,7 +24,7 @@ function LibraryCommandBridge() {
   useEffect(() => {
     const offCreate = onAppEvent(APP_EVENTS.OPEN_NEW_LIBRARY_PAPER, () => {
       const state = useLibraryUIStore.getState();
-      state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId });
+      state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId ?? undefined });
     });
     const offSidebar = onAppEvent(APP_EVENTS.TOGGLE_LIBRARY_SIDEBAR, () => {
       useLibraryUIStore.getState().toggleSidebar();
@@ -38,7 +38,7 @@ function LibraryCommandBridge() {
   useEffect(() => {
     if (searchParams.get('create') !== '1') return;
     const state = useLibraryUIStore.getState();
-    state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId });
+    state.openModal('ADD_BY_IDENTIFIER', { collectionId: state.activeCollectionId ?? undefined });
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete('create');
     const nextQuery = nextParams.toString();

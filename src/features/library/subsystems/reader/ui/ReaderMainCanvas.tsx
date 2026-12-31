@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
+import { AllReferencesStackIllustration } from "@/features/library/ui/primitives/LibraryIllustrations";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import type { ReaderTab } from "@/features/library/subsystems/reader/core/reader.store";
 import type {
@@ -46,6 +47,7 @@ export interface ReaderMainCanvasProps {
   isLoadingPapers: boolean;
   paper: ReaderDocument | null;
   paperUrl: string | null | undefined;
+  invalidAttachmentId?: string | null;
   epubOrSnapshotInfo: ReturnType<typeof resolveEpubOrSnapshot>;
   spaceId: string;
   themeMode: "normal" | "sepia" | "dark" | "invert";
@@ -79,12 +81,14 @@ export interface ReaderMainCanvasProps {
   standbyViewers: WarmViewerPoolItem[];
   effectiveTabId: string | null | undefined;
   tabs: ReaderTab[];
+  onBackToLibrary?: () => void;
 }
 
 export function ReaderMainCanvas({
   isLoadingPapers,
   paper,
   paperUrl,
+  invalidAttachmentId,
   epubOrSnapshotInfo,
   spaceId,
   themeMode,
@@ -118,6 +122,7 @@ export function ReaderMainCanvas({
   standbyViewers,
   effectiveTabId,
   tabs,
+  onBackToLibrary,
 }: ReaderMainCanvasProps) {
   return (
     <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden relative">
@@ -133,11 +138,17 @@ export function ReaderMainCanvas({
             </div>
           </div>
         </div>
+      ) : invalidAttachmentId ? (
+        <EmptyState
+          illustration={AllReferencesStackIllustration}
+          title="Attachment not found"
+          description="The requested file is no longer available for this document. Select another file from the Library."
+        />
       ) : !paper ? (
         <EmptyState
-          variant="document"
+          illustration={AllReferencesStackIllustration}
           title="Document not found"
-          description="The document could not be found or you do not have permission."
+          description="This paper may have been removed, moved to another space, or you may not have permission to open it."
         />
       ) : epubOrSnapshotInfo ? (
         <EpubAndSnapshotViewer

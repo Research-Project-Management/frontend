@@ -328,9 +328,8 @@ export const ItemHelpers = {
       dueDate?: string | null;
       completed?: boolean;
       columnId?: string | null;
-      stateId?: string | null;
       stateGroup?: string | null;
-      state?: { id?: string; name?: string; group?: string } | string | null;
+      state?: { id?: string; name?: string; group?: string } | null;
     } | null | undefined,
     columns: Column[] = [],
   ): boolean => {
@@ -424,18 +423,16 @@ export const ItemHelpers = {
       | {
           completed?: boolean;
           columnId?: string | null;
-          stateId?: string | null;
           stateGroup?: string | null;
-          state?: { id?: string; name?: string; group?: string } | string | null;
+          state?: { id?: string; name?: string; group?: string } | null;
         }
       | null
       | undefined,
     columns: Column[] = []
   ): StateGroup => {
     if (!item) return "unstarted";
-    const stateObj = item.state && typeof item.state === "object" ? item.state : null;
-    const legacyState = typeof item.state === "string" ? item.state : undefined;
-    const colId = item.columnId || item.stateId || stateObj?.id || legacyState || "";
+    const stateObj = item.state ?? null;
+    const colId = item.columnId || stateObj?.id || "";
     const matchedCol = columns.find((c) => resolveColumnId(c) === colId);
     const explicitGroup = matchedCol?.group || item.stateGroup || stateObj?.group;
     if (explicitGroup && (STATE_GROUPS as readonly string[]).includes(explicitGroup)) {
@@ -450,9 +447,8 @@ export const ItemHelpers = {
       | {
           completed?: boolean;
           columnId?: string | null;
-          stateId?: string | null;
           stateGroup?: string | null;
-          state?: { id?: string; name?: string; group?: string } | string | null;
+          state?: { id?: string; name?: string; group?: string } | null;
         }
       | null
       | undefined,
@@ -469,9 +465,8 @@ export const ItemHelpers = {
       | {
           completed?: boolean;
           columnId?: string | null;
-          stateId?: string | null;
           stateGroup?: string | null;
-          state?: { id?: string; name?: string; group?: string } | string | null;
+          state?: { id?: string; name?: string; group?: string } | null;
         }
       | null
       | undefined,
@@ -499,7 +494,7 @@ export const ItemHelpers = {
   ) => {
     const stateList = projectStates && projectStates.length > 0 ? projectStates : columns;
     const resolvedState =
-      item.state && typeof item.state === "object"
+      item.state
         ? {
             id: item.state.id,
             title: item.state.name,
@@ -509,31 +504,23 @@ export const ItemHelpers = {
             accentColor: item.state.color,
             slug: item.state.name,
           }
-        : stateList.find((c) => resolveColumnId(c) === item.columnId) || fallbackColumn || stateList[0];
+        : stateList.find((c) => resolveColumnId(c) === item.columnId) || fallbackColumn;
 
-    const colTitle = resolvedState?.title || resolvedState?.name || "Backlog";
+    const colTitle = resolvedState?.title || resolvedState?.name || "Unknown state";
     const currentColor = resolvedState?.color || resolvedState?.accentColor || "#6B7280";
-    const stateGroup = resolvedState?.group || item.stateGroup || item.state?.group || colTitle;
+    const stateGroup = resolvedState?.group || item.stateGroup || inferStateGroup(item.columnId, colTitle);
     const isCancelled = Boolean(
-      stateGroup === "cancelled" || item.columnId === "cancelled" || item.columnId === "cancel"
+      stateGroup === "cancelled"
     );
     const isCompleted = Boolean(
       item.completed ||
-        stateGroup === "completed" ||
-        item.columnId === "done" ||
-        item.columnId === "completed"
+        stateGroup === "completed"
     );
 
     const rawItem = item as Item & {
       linkCount?: number;
       links?: unknown[];
       attachmentCount?: number;
-      attach?: {
-        links?: unknown[];
-        pages?: Array<{ id: string; title?: string }>;
-        papers?: Array<{ id: string; title?: string }>;
-        files?: Array<{ id: string; name?: string; title?: string }>;
-      };
     };
 
     const linksCount =
@@ -541,29 +528,16 @@ export const ItemHelpers = {
         ? rawItem.linkCount
         : Array.isArray(rawItem.links)
           ? rawItem.links.length
-          : (() => {
-              const attachObj = item.attachments || rawItem.attach;
-              if (
-                attachObj &&
-                typeof attachObj === "object" &&
-                "links" in attachObj &&
-                Array.isArray(attachObj.links)
-              ) {
-                return attachObj.links.length;
-              }
-              return 0;
-            })();
+          : (item.attachments?.links?.length ?? 0);
 
-    const rawAttach = item.attachments || rawItem.attach;
-    const attachObj = (rawAttach && typeof rawAttach === "object" && !Array.isArray(rawAttach)) ? (rawAttach as Record<string, unknown>) : null;
-    const pagesCount = attachObj && Array.isArray(attachObj.pages) ? attachObj.pages.length : 0;
-    const papersCount = attachObj && Array.isArray(attachObj.papers) ? attachObj.papers.length : 0;
-    const filesCount = attachObj && Array.isArray(attachObj.files) ? attachObj.files.length : (Array.isArray(rawAttach) ? rawAttach.length : 0);
+    const pagesCount = item.attachments?.pages?.length ?? 0;
+    const papersCount = item.attachments?.papers?.length ?? 0;
+    const filesCount = item.attachments?.files?.length ?? 0;
 
     const attachmentsCount =
       typeof rawItem.attachmentCount === "number"
         ? rawItem.attachmentCount
-        : ItemHelpers.countAttachments(item.attachments || rawItem.attach);
+        : ItemHelpers.countAttachments(item.attachments);
 
     return {
       resolvedState,

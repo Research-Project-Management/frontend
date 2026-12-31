@@ -269,9 +269,12 @@ export class DocumentFacade {
     if (baseList.length === 0) {
       const pageState = usePageStore.getState();
       const fallbackDoc = pageState.activeFilePage || pageState.currentPage;
-      const fallbackId = fallbackDoc?.id || activeFileId || 'main';
-      const fallbackTitle = fallbackDoc?.title || 'main.tex';
+      const fallbackId = fallbackDoc?.id || activeFileId;
+      if (!fallbackId) return [];
+
       const cached = lruDocumentCache.getModel(fallbackId);
+      const fallbackTitle = fallbackDoc?.path || fallbackDoc?.title || cached?.filePath;
+      if (!fallbackTitle) return [];
       return [
         {
           id: fallbackId,

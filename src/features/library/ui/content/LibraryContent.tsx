@@ -116,7 +116,8 @@ interface LibraryContentProps {
   canDelete?: boolean;
   canPurge?: boolean;
   onDirectFilesUpload?: (files: File[]) => void;
-  onAddLink?: () => void;
+  onUpload?: () => void;
+  onAddIdentifier?: () => void;
   onMergeDuplicateGroup?: (group: DuplicateGroup, groupKey: string) => Promise<void> | void;
   onSelectedDuplicateGroupChange?: (
     group: DuplicateGroup | null,
@@ -136,6 +137,8 @@ export function LibraryContent({
   canDelete = canEdit,
   canPurge = canEdit,
   onDirectFilesUpload,
+  onUpload,
+  onAddIdentifier,
   onMergeDuplicateGroup,
   onSelectedDuplicateGroupChange,
 }: LibraryContentProps) {
@@ -674,6 +677,8 @@ export function LibraryContent({
         collectionId={collectionId}
         collectionName={activeCollection?.name}
         onDirectFilesUpload={onDirectFilesUpload}
+        onUpload={onUpload}
+        onAddIdentifier={onAddIdentifier}
       />
     );
   }

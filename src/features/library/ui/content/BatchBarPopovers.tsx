@@ -34,7 +34,7 @@ import { Input } from '@/shared/components/ui/input';
 
 interface BatchMoveCollectionPopoverProps {
   isUnfiledView?: boolean;
-  isAllProcessingSelected: boolean;
+  hasProcessingSelection: boolean;
   canMoveToRootUnfiled?: boolean;
   isProjectSpace?: boolean;
   rootLibraryName?: string;
@@ -46,7 +46,7 @@ interface BatchMoveCollectionPopoverProps {
 
 export function BatchMoveCollectionPopover({
   isUnfiledView: _isUnfiledView = false,
-  isAllProcessingSelected,
+  hasProcessingSelection,
   canMoveToRootUnfiled = false,
   isProjectSpace = false,
   rootLibraryName,
@@ -102,7 +102,7 @@ export function BatchMoveCollectionPopover({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+          disabled={hasProcessingSelection}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none relative before:absolute before:-inset-1 md:before:hidden"
         >
           <Folder className="size-3.5 text-foreground shrink-0" />
@@ -373,7 +373,7 @@ interface BatchSmartViewActionsProps {
   isRetractedView: boolean;
   canEdit: boolean;
   selectedCount: number;
-  isAllProcessingSelected: boolean;
+  hasProcessingSelection: boolean;
   isCheckingRetraction?: boolean;
   isUnflaggingRetraction?: boolean;
   onBatchMerge?: () => void;
@@ -391,7 +391,7 @@ export function BatchSmartViewActions({
   isRetractedView,
   canEdit,
   selectedCount,
-  isAllProcessingSelected,
+  hasProcessingSelection,
   isCheckingRetraction,
   isUnflaggingRetraction,
   onBatchMerge,
@@ -409,7 +409,7 @@ export function BatchSmartViewActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+          disabled={hasProcessingSelection}
           onClick={onBatchMerge}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -423,7 +423,7 @@ export function BatchSmartViewActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+          disabled={hasProcessingSelection}
           onClick={() => void onBatchUnstar()}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -437,7 +437,7 @@ export function BatchSmartViewActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+          disabled={hasProcessingSelection}
           onClick={() => void onBatchRemoveFromMyPublications()}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -451,7 +451,7 @@ export function BatchSmartViewActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected || isCheckingRetraction}
+          disabled={hasProcessingSelection || isCheckingRetraction}
           onClick={() => void onBatchRecheckRetraction()}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -465,7 +465,7 @@ export function BatchSmartViewActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected || isUnflaggingRetraction}
+          disabled={hasProcessingSelection || isUnflaggingRetraction}
           onClick={() => void onBatchClearRetractionFlags()}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -482,7 +482,7 @@ interface BatchLifecycleActionsProps {
   canEdit: boolean;
   canDelete?: boolean;
   canPurge?: boolean;
-  isAllProcessingSelected: boolean;
+  hasProcessingSelection: boolean;
   onBatchRestore?: () => void;
   onBatchDelete?: () => void;
   onBatchDetach?: () => void;
@@ -493,7 +493,7 @@ export function BatchLifecycleActions({
   canEdit,
   canDelete = canEdit,
   canPurge = canEdit,
-  isAllProcessingSelected,
+  hasProcessingSelection,
   onBatchRestore,
   onBatchDelete,
   onBatchDetach,
@@ -507,7 +507,7 @@ export function BatchLifecycleActions({
           <Button
             variant="ghost"
             size="sm"
-            disabled={isAllProcessingSelected}
+            disabled={hasProcessingSelection}
             onClick={onBatchRestore}
             className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
           >
@@ -519,7 +519,7 @@ export function BatchLifecycleActions({
           <Button
             variant="ghost"
             size="sm"
-            disabled={isAllProcessingSelected}
+            disabled={hasProcessingSelection}
             onClick={onBatchDelete}
             className="h-8 px-2.5 gap-1.5 text-12 font-medium text-destructive hover:bg-destructive/10 hover:text-destructive rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
           >
@@ -537,7 +537,7 @@ export function BatchLifecycleActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+            disabled={hasProcessingSelection}
           onClick={() => onBatchDetach()}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >
@@ -549,7 +549,7 @@ export function BatchLifecycleActions({
         <Button
           variant="ghost"
           size="sm"
-          disabled={isAllProcessingSelected}
+            disabled={hasProcessingSelection}
           onClick={onBatchDelete}
           className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
         >

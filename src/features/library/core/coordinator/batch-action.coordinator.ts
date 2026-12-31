@@ -20,6 +20,7 @@ import { isItemRetracted } from '@/features/library/domain/system-views.policy';
 import { getAssignedCollectionIds } from '@/features/library/domain/metadata/mapper';
 import { isPersistedLibraryItem } from '@/features/library/domain/permissions.policy';
 import type { Item, CslStyle } from '@/features/library/types/core.types';
+import { itemCanOpenInReader } from '@/features/library/subsystems/reader/domain/reader-attachments';
 import { isInputOrModalFocused } from './shortcuts.coordinator';
 import {
   copyWithToastHelper,
@@ -60,12 +61,7 @@ function isProvisionalOrProcessingItem(item: Item & { _isProcessing?: boolean })
 }
 
 function hasItemPdfOrAttachment(item: Item): boolean {
-  return Boolean(
-    item.hasFile ||
-      (typeof item.attachmentCount === 'number' && item.attachmentCount > 0) ||
-      item.fileUrl ||
-      (Array.isArray(item.attachments) && item.attachments.length > 0),
-  );
+  return itemCanOpenInReader(item);
 }
 
 const BATCH_CAP_BIT = {
@@ -187,6 +183,7 @@ export function useLibraryBatchCoordinator({
   const selectAll = useLibraryUIStore((s) => s.selectAll);
   const clearSelection = useLibraryUIStore((s) => s.clearSelection);
   const openModal = useLibraryUIStore((s) => s.openModal);
+  const executeCommand = useLibraryCommandStore((s) => s.executeCommand);
 
   // Batch Mutations
   const deleteMutation = useDeleteLibraryItemsMutation(effectiveSpaceId);
@@ -235,6 +232,7 @@ export function useLibraryBatchCoordinator({
 
   const isAllProcessingSelected =
     selectedCount > 0 && processingIds.size === selectedCount;
+  const hasProcessingSelection = processingIds.size > 0;
 
   // Retraction Warning
   const retractedSelected = useMemo(
@@ -293,6 +291,7 @@ export function useLibraryBatchCoordinator({
         toast.warning('Cannot move files that are currently uploading or processing', {
           id: 'library-item-guard',
         });
+        return;
       }
       if (actionableIds.length === 0) return;
 
@@ -305,7 +304,7 @@ export function useLibraryBatchCoordinator({
       }
 
       try {
-        await useLibraryCommandStore.getState().executeCommand(
+        await executeCommand(
           createMoveItemsCommand({
             itemIds: actionableIds,
             sourceCollectionId: collectionId || null,
@@ -336,6 +335,7 @@ export function useLibraryBatchCoordinator({
       assignMutation,
       effectiveSpaceId,
       clearSelection,
+      executeCommand,
     ],
   );
 
@@ -348,6 +348,7 @@ export function useLibraryBatchCoordinator({
         toast.warning('Cannot add files that are currently uploading or processing', {
           id: 'library-item-guard',
         });
+        return;
       }
       if (actionableIds.length === 0) return;
 
@@ -360,7 +361,7 @@ export function useLibraryBatchCoordinator({
       }
 
       try {
-        await useLibraryCommandStore.getState().executeCommand(
+        await executeCommand(
           createBatchAssignCommand({
             collectionId: targetCollectionId,
             collectionName: targetCollectionName,
@@ -385,6 +386,7 @@ export function useLibraryBatchCoordinator({
       assignMutation,
       batchDetachMutation,
       clearSelection,
+      executeCommand,
     ],
   );
 
@@ -395,6 +397,7 @@ export function useLibraryBatchCoordinator({
       toast.warning('Cannot delete files that are currently uploading or processing', {
         id: 'library-item-guard',
       });
+      return;
     }
     if (actionableIds.length === 0) return;
 
@@ -408,9 +411,15 @@ export function useLibraryBatchCoordinator({
   // Action: Batch Restore from Trash
   const batchRestore = useCallback(async () => {
     if (!(capabilityMask & BATCH_CAP_BIT.RESTORE)) return;
+    if (processingIds.size > 0) {
+      toast.warning('Cannot restore files that are currently uploading or processing', {
+        id: 'library-item-guard',
+      });
+      return;
+    }
     if (actionableIds.length === 0) return;
     try {
-      await useLibraryCommandStore.getState().executeCommand(
+      await executeCommand(
         createRestoreCommand({
           itemIds: actionableIds,
           restoreMutation: { mutateAsync: restoreMutation.mutateAsync },
@@ -424,7 +433,7 @@ export function useLibraryBatchCoordinator({
     } catch (_err) {
       // Error toast is already surfaced by the underlying mutation / command engine
     }
-  }, [capabilityMask, actionableIds, restoreMutation, deleteMutation, clearSelection]);
+  }, [capabilityMask, actionableIds, processingIds.size, restoreMutation, deleteMutation, clearSelection, executeCommand]);
 
   // Action: Batch Detach from Collection
   const batchDetach = useCallback(
@@ -436,11 +445,12 @@ export function useLibraryBatchCoordinator({
         toast.warning('Cannot remove files that are currently uploading or processing', {
           id: 'library-item-guard',
         });
+        return;
       }
       if (actionableIds.length === 0) return;
 
       try {
-        await useLibraryCommandStore.getState().executeCommand(
+        await executeCommand(
           createBatchDetachCommand({
             collectionId: activeColId,
             itemIds: actionableIds,
@@ -465,6 +475,7 @@ export function useLibraryBatchCoordinator({
       batchDetachMutation,
       assignMutation,
       clearSelection,
+      executeCommand,
     ],
   );
 
@@ -582,6 +593,7 @@ export function useLibraryBatchCoordinator({
       isAllSelected,
       processingIds,
       isAllProcessingSelected,
+      hasProcessingSelection,
       retractedSelected,
       selectedWithAttachmentsCount,
       capabilityMask,
@@ -633,6 +645,7 @@ export function useLibraryBatchCoordinator({
       isAllSelected,
       processingIds,
       isAllProcessingSelected,
+      hasProcessingSelection,
       retractedSelected,
       selectedWithAttachmentsCount,
       capabilityMask,

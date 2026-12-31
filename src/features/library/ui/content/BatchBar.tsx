@@ -3,7 +3,7 @@
 import React, { useMemo, useSyncExternalStore } from "react";
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ShieldAlert, FileEdit } from 'lucide-react';
+import { X, ShieldAlert, FileEdit, LoaderCircle } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
@@ -97,7 +97,8 @@ export function BatchBar({
     batchClearRetractionFlags: onBatchClearRetractionFlags,
     isCheckingRetraction,
     isUnflaggingRetraction,
-    isAllProcessingSelected,
+    hasProcessingSelection,
+    processingIds,
     retractedSelected,
   } = coordinator;
 
@@ -219,14 +220,29 @@ export function BatchBar({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-1.5 bg-background border border-border rounded-md select-none shadow-raised-200 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none"
+          role="toolbar"
+          aria-label="Library selection actions"
+          className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-2.5 py-1.5 bg-background border border-border rounded-lg select-none shadow-raised-200 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none"
         >
           {/* Selection Count */}
-          <div className="flex items-center gap-1.5 pr-2.5 border-r border-border">
+          <div className="flex items-center gap-2 pr-2.5 border-r border-border shrink-0">
             <span className="text-12 font-medium text-foreground whitespace-nowrap">
               <span className="font-mono tabular-nums">{selectedCount}</span>{" "}
-              selected
+              {selectedCount === 1 ? 'item selected' : 'items selected'}
             </span>
+            {hasProcessingSelection && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-10 font-medium text-warning whitespace-nowrap">
+                    <LoaderCircle className="size-3 shrink-0" strokeWidth={1.5} />
+                    {processingIds.size} processing
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={8}>
+                  Finish uploading or processing before using batch actions
+                </TooltipContent>
+              </Tooltip>
+            )}
             {!effectiveIsTrash && retractedSelected.length > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -250,7 +266,7 @@ export function BatchBar({
           {showMoveDropdown && onBatchMove && (
             <BatchMoveCollectionPopover
               isUnfiledView={isUnfiledView}
-              isAllProcessingSelected={isAllProcessingSelected}
+              hasProcessingSelection={hasProcessingSelection}
               canMoveToRootUnfiled={canMoveToRootUnfiled}
               isProjectSpace={isProjectSpace}
               rootLibraryName={rootLibraryName}
@@ -270,7 +286,7 @@ export function BatchBar({
             isRetractedView={isRetractedView}
             canEdit={canEdit}
             selectedCount={selectedCount}
-            isAllProcessingSelected={isAllProcessingSelected}
+            hasProcessingSelection={hasProcessingSelection}
             isCheckingRetraction={isCheckingRetraction}
             isUnflaggingRetraction={isUnflaggingRetraction}
             onBatchMerge={onBatchMerge}
@@ -285,7 +301,7 @@ export function BatchBar({
             <Button
               variant="ghost"
               size="sm"
-              disabled={isAllProcessingSelected || renameMutation.isPending}
+              disabled={hasProcessingSelection || renameMutation.isPending}
               onClick={handleBatchRenamePdfs}
               className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer transition-colors shadow-none inline-flex items-center relative before:absolute before:-inset-1 md:before:hidden"
             >
@@ -314,19 +330,20 @@ export function BatchBar({
             canEdit={canEdit}
             canDelete={canDelete}
             canPurge={canPurge}
-            isAllProcessingSelected={isAllProcessingSelected}
+            hasProcessingSelection={hasProcessingSelection}
             onBatchRestore={onBatchRestore}
             onBatchDelete={onBatchDelete}
             onBatchDetach={onBatchDetach}
           />
 
           {/* Dismiss selection */}
+          <div className="ml-0.5 border-l border-border pl-1">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost"
                 type="button"
                 onClick={onClearSelection}
-                className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal whitespace-normal has-[>svg]:px-0 text-inherit hover:bg-transparent hover:bg-muted flex size-6 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer ml-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden"
+                className="h-8 w-8 rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden"
                 aria-label="Clear selection"
               >
                 <X className="size-3.5 text-foreground shrink-0" />
@@ -336,6 +353,7 @@ export function BatchBar({
               Clear selection (Esc)
             </TooltipContent>
           </Tooltip>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>,

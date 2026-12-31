@@ -17,6 +17,11 @@ import {
   calculatePageAspectRatio,
   normalizeRectCoordinates,
 } from '@/features/library/subsystems/reader/domain/search-outline';
+import {
+  isSupportedLibraryUploadFile,
+  partitionLibraryUploadFiles,
+} from '@/features/library/subsystems/ingestion/domain/upload-file-policy';
+import { itemCanOpenInReader } from '@/features/library/subsystems/reader/domain/reader-attachments';
 
 describe('Library Deep Domain Models (Pure In-Process)', () => {
   describe('filter-matcher.domain', () => {
@@ -152,6 +157,51 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
     });
   });
 
+  describe('upload-file-policy.domain', () => {
+    it('accepts every file format exposed by the upload modal', () => {
+      const supported = ['paper.pdf', 'refs.bib', 'refs.ris', 'refs.csl.json', 'refs.xml', 'refs.csv'];
+
+      expect(supported.every((name) => isSupportedLibraryUploadFile({ name }))).toBe(true);
+      expect(isSupportedLibraryUploadFile({ name: 'notes.docx' })).toBe(false);
+    });
+
+    it('partitions folder and drag-drop input without silently losing supported files', () => {
+      const files = [
+        { name: 'paper.pdf' },
+        { name: 'references.ris' },
+        { name: 'draft.docx' },
+      ];
+
+      expect(partitionLibraryUploadFiles(files)).toEqual({
+        accepted: [{ name: 'paper.pdf' }, { name: 'references.ris' }],
+        rejected: [{ name: 'draft.docx' }],
+      });
+    });
+  });
+
+  describe('reader-attachment-capability.domain', () => {
+    it('opens only reader-capable attachments and rejects bibliography-only attachments', () => {
+      expect(
+        itemCanOpenInReader({
+          hasFile: false,
+          attachments: [{ id: 'bib', filename: 'references.bib', mimeType: 'text/plain' }],
+        }),
+      ).toBe(false);
+
+      expect(
+        itemCanOpenInReader({
+          hasFile: false,
+          attachments: [{ id: 'pdf', filename: 'paper.pdf', mimeType: 'application/pdf' }],
+        }),
+      ).toBe(true);
+    });
+
+    it('keeps the legacy hasFile fallback when metadata is absent', () => {
+      expect(itemCanOpenInReader({ hasFile: true, attachments: [] })).toBe(true);
+      expect(itemCanOpenInReader({ hasFile: false, attachments: [] })).toBe(false);
+    });
+  });
+
   describe('sdk/library.client (Standalone Microservice Routing & Transport)', () => {
     beforeEach(() => {
       setCanonicalSpaceId('personal-space-1');
@@ -167,7 +217,7 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
       );
 
       expect(resolveLibraryUrl('catalog', '/items')).toBe('/api/v1/spaces/personal-space-1/library/items');
-      expect(resolveLibraryUrl('catalog', '/items', 'user')).toBe('/api/v1/spaces/personal-space-1/library/items');
+      expect(resolveLibraryUrl('catalog', '/items', 'personal')).toBe('/api/v1/spaces/personal-space-1/library/items');
       expect(resolveLibraryUrl('catalog', '/items', 'proj-42', 'counts')).toBe(
         '/api/v1/spaces/proj-42/library/items/counts',
       );
@@ -220,10 +270,10 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
         expect(getLibraryServiceHost('catalog')).toBe('https://catalog-svc.flux.io');
         expect(getLibraryServiceHost('citation')).toBe('https://citation-svc.flux.io');
         expect(getLibraryServiceHost('reader')).toBe('https://fallback-svc.flux.io');
-        expect(resolveLibraryUrl('catalog', '/items', 'user')).toBe(
+        expect(resolveLibraryUrl('catalog', '/items', 'personal')).toBe(
           'https://catalog-svc.flux.io/api/v1/spaces/personal-space-1/library/items',
         );
-        expect(resolveLibraryUrl('citation', '/items', 'user', 'citations/parse')).toBe(
+        expect(resolveLibraryUrl('citation', '/items', 'personal', 'citations/parse')).toBe(
           'https://citation-svc.flux.io/api/v1/spaces/personal-space-1/library/items/citations/parse',
         );
         expect(isTrustedOrigin('https://catalog-svc.flux.io')).toBe(true);

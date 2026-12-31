@@ -81,7 +81,7 @@ export function ReaderLeftRail({
                   <Icon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={6} className="text-xs">
+              <TooltipContent side="right" sideOffset={6}>
                 <span>{tab.label}</span>
               </TooltipContent>
             </Tooltip>

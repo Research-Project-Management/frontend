@@ -44,6 +44,32 @@ export interface AttachmentCapabilityDescriptor {
   targetUrl: string;
 }
 
+export function itemCanOpenInReader(
+  item: Pick<
+    Item,
+    'hasFile' | 'attachments' | 'primaryFile' | 'fileUrl' | 'filename' | 'mimeType'
+  >,
+): boolean {
+  const itemFileRecord = item.fileUrl || item.filename || item.mimeType
+    ? { fileUrl: item.fileUrl, filename: item.filename, mimeType: item.mimeType }
+    : undefined;
+  const attachmentRecords = [
+    ...(Array.isArray(item.attachments) ? item.attachments : []),
+    item.primaryFile,
+    itemFileRecord,
+  ];
+  const hasDescribedAttachment = attachmentRecords.some((attachment) => Boolean(attachment));
+
+  if (attachmentRecords.some((attachment) => classifyAttachmentDescriptor(attachment).canOpenInReader)) {
+    return true;
+  }
+
+  // Legacy catalog responses only exposed hasFile. Preserve that contract when
+  // no attachment metadata was returned, while avoiding attachmentCount-only
+  // false positives for bibliography or note attachments.
+  return Boolean(item.hasFile) && !hasDescribedAttachment;
+}
+
 export function classifyAttachmentDescriptor(
   att?: RawAttachmentItem | Record<string, unknown> | null,
   resolvedDownloadUrl?: string,

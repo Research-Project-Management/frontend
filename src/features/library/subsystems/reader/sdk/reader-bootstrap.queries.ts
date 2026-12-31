@@ -72,6 +72,7 @@ function hydrateReaderBootstrapPayload(
   queryClient: QueryClient,
   targetScope: string,
   itemId: string,
+  attachmentId: string | undefined,
   res: Awaited<ReturnType<typeof ItemsService.getReaderBootstrap>>,
 ) {
   if (!res || typeof res !== 'object') return null;
@@ -86,17 +87,17 @@ function hydrateReaderBootstrapPayload(
     const rawAttachments = Array.isArray(res.item.attachments) ? res.item.attachments : [];
     for (const attachment of rawAttachments) {
       const attachmentRecord: Record<string, unknown> = { ...attachment };
-      const attachmentId =
+      const hydratedAttachmentId =
         typeof attachment.id === 'string'
           ? attachment.id
           : typeof attachmentRecord.attachmentId === 'string'
             ? attachmentRecord.attachmentId
             : undefined;
       const rawAnns = getArrayField(attachmentRecord, 'annotations');
-      if (attachmentId && rawAnns) {
+      if (hydratedAttachmentId && rawAnns) {
         const normalizedAttachmentAnns = toReaderAnnotationList(rawAnns);
         queryClient.setQueryData<ReaderAnnotation[]>(
-          annotationKeys.byAttachment(targetScope, attachmentId),
+          annotationKeys.byAttachment(targetScope, hydratedAttachmentId),
           normalizedAttachmentAnns,
         );
       }
@@ -112,7 +113,10 @@ function hydrateReaderBootstrapPayload(
   }
 
   if (res.fulltext !== undefined && !degradedBranches.includes('fulltext')) {
-    queryClient.setQueryData(readerQueryKeys.fulltext(targetScope, itemId), res.fulltext);
+    queryClient.setQueryData(
+      readerQueryKeys.fulltext(targetScope, itemId, attachmentId),
+      res.fulltext,
+    );
   }
 
   if (res.readingState) {
@@ -166,7 +170,7 @@ export async function prefetchReaderBootstrap(
         const res = await ItemsService.getReaderBootstrap(targetScope, itemId, attachmentId, {
           signal,
         });
-        return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
+        return hydrateReaderBootstrapPayload(client, targetScope, itemId, attachmentId, res);
       } catch {
         return null;
       }
@@ -207,7 +211,7 @@ export function useReaderBootstrap(
             const res = await ItemsService.getReaderBootstrap(targetScope, itemId, attachmentId, {
               signal,
             });
-            return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
+             return hydrateReaderBootstrapPayload(client, targetScope, itemId, attachmentId, res);
           } catch {
             return null;
           }
@@ -237,17 +241,21 @@ export function useReaderItem(spaceId?: string, itemId?: string) {
   });
 }
 
-export function useReaderFulltext(spaceId?: string, itemId?: string) {
+export function useReaderFulltext(
+  spaceId?: string,
+  itemId?: string,
+  attachmentId?: string,
+) {
   const targetScope = normalizeSpaceId(spaceId);
   return useQuery({
-    queryKey: readerQueryKeys.fulltext(targetScope, itemId),
+    queryKey: readerQueryKeys.fulltext(targetScope, itemId, attachmentId),
     queryFn: async ({ client, queryKey }) => {
       if (!itemId) return null;
       const seeded = await waitForBootstrapCache<
         Awaited<ReturnType<typeof ItemsService.getFulltext>>
       >(client, getReaderBootstrapScope(targetScope), queryKey);
       if (seeded !== undefined) return seeded;
-      return ItemsService.getFulltext(targetScope, itemId);
+      return ItemsService.getFulltext(targetScope, itemId, attachmentId);
     },
     enabled: Boolean(itemId),
     staleTime: 1000 * 60 * 10,

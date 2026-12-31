@@ -287,13 +287,11 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
 export interface EmptyReviewStateProps {
   title?: string;
   subtitle?: string;
-  action?: React.ReactNode;
 }
 
 export function EmptyReviewState({
   title = 'No comments or suggestions',
   subtitle = 'Select text in the editor to add a comment, or turn on Track changes to suggest edits.',
-  action,
 }: EmptyReviewStateProps) {
   return (
     <EmptyState
@@ -301,7 +299,6 @@ export function EmptyReviewState({
       isCompact
       title={title}
       description={subtitle}
-      action={action}
     />
   );
 }

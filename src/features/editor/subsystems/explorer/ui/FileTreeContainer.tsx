@@ -391,25 +391,16 @@ export function FileTreeContainer({
       ) : !isLoading && !projectFilesLoading && (
         <>
           {treeItemsLength > 0 && displayTree.length === 0 ? (
-            <div className="py-6 px-2">
+            <div className="h-full flex items-center justify-center px-2">
               <EmptyState
                 variant="search"
                 isCompact
                 title="No files match"
                 description={`No files found matching "${fileFilter}".`}
-                action={
-                  <Button variant="ghost"
-                    type="button"
-                    onClick={() => setFileFilter('')}
-                    className="h-auto px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-3 text-inherit whitespace-normal inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors cursor-pointer"
-                  >
-                    Clear filter
-                  </Button>
-                }
               />
             </div>
           ) : treeItemsLength === 0 && !isCreatingFile && !isCreatingFolder ? (
-            <div className="py-6 px-2">
+            <div className="h-full flex items-center justify-center px-2">
               <EmptyState
                 variant="files"
                 isCompact

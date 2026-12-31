@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Document, pdfjs } from "react-pdf";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
+import { AllReferencesStackIllustration } from "@/features/library/ui/primitives/LibraryIllustrations";
 import { ErrorState } from "@/shared/components/ui/ErrorState";
 import type {
   DocumentFulltext, ReaderDocument, ReaderAnnotation, AnnotationRect, ReaderNavigationTarget, PdfOutlineItem,
@@ -522,7 +523,11 @@ export default function Viewer({
                 <DocumentPageSkeleton width={effectivePageWidth} />
               </div>
             ) : (
-              <EmptyState variant="document" title="Document file not found" description="No valid PDF document path found for this entry." />
+              <EmptyState
+        illustration={AllReferencesStackIllustration}
+        title="Document file not found"
+        description="No valid PDF document path found for this entry."
+      />
             )}
           </div>
         ) : sharedPdfDocProxy && isPdfDocumentValid(sharedPdfDocProxy) ? (

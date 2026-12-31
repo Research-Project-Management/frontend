@@ -37,23 +37,27 @@ export function TokenQuickstartPopover({
 }: TokenQuickstartPopoverProps) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<SdkSnippetLanguage>('python');
-  const openModal = useExperimentsUIStore((s) => s.openModal);
+  const sdkGuideOpen = useExperimentsUIStore((s) => s.sdkGuideOpen);
+  const setSdkGuideOpen = useExperimentsUIStore((s) => s.setSdkGuideOpen);
+  const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const { apiBaseUrl, copyWithToast, downloadSdkBundle, visibleTokens } =
     useTokensCoordinator(spaceId);
   const hasIssuedToken = visibleTokens.length > 0;
+
   const snippet = buildSdkIngestionSnippet(lang, {
     apiBaseUrl,
     token: 'flx_exp_<YOUR_ISSUED_TOKEN>',
-    experimentId: '<EXPERIMENT_ID>',
+    experimentId: selectedGroupId ?? '<EXPERIMENT_ID>',
   });
 
-  const openIssueToken = () => {
-    setOpen(false);
-    openModal('issue-token');
-  };
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open || sdkGuideOpen}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) setSdkGuideOpen(false);
+      }}
+    >
       <DialogTrigger asChild>
         <Button
           type="button"
@@ -87,18 +91,10 @@ export function TokenQuickstartPopover({
               </div>
               <div className="mt-1 flex items-center justify-between gap-2 pl-7">
                 <p className="text-12 leading-relaxed text-muted-foreground">
-                  {hasIssuedToken ? 'Token already issued.' : 'Secret is shown once.'}
+                  {hasIssuedToken
+                    ? 'Use an issued token in your training environment.'
+                    : 'Connect SDK first to issue a token.'}
                 </p>
-                {!hasIssuedToken && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={openIssueToken}
-                    className="h-7 shrink-0 px-2.5 text-12 cursor-pointer"
-                  >
-                    Issue Token
-                  </Button>
-                )}
               </div>
             </li>
             <li className="rounded-md border border-border px-3 py-2">

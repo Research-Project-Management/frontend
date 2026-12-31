@@ -37,6 +37,7 @@ export {
   resolveEditorScopeFromState,
   resolvePageScope,
   buildPageScopeHref,
+  buildBackToPagesHref,
   PERSONAL_SPACE_PARAM,
   type PageScope,
   type PageScopeInput,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,37 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
 import { uploadFileWithDetails } from '@/shared/lib/file-client';
 import {
-  Building2,
-  Calendar,
-  CalendarCheck,
-  ChevronDown,
   ChevronRight,
-  Clock,
-  Diamond,
-  ExternalLink,
-  FlaskConical,
   LayoutGrid,
-  LibraryBig,
-  Link2,
   PanelRight,
-  Paperclip,
-  PenLine,
-  Plus,
   SquareActivity,
-  Trash2,
-  User,
-  Users,
 } from 'lucide-react';
-import { IconPicker, ProjectAvatar, WorkItemsIcon } from '@/shared/components/icons';
+import { IconPicker, ProjectAvatar } from '@/shared/components/icons';
 import { OverviewService, overviewKeys } from '../services/overview.service';
 import { CoverModal } from '@/shared/components/ui/cover-modal';
 import { useGeneral } from '../../settings/hooks/use-general';
@@ -53,13 +30,22 @@ import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { CustomizeOverviewModal } from '../components/CustomizeOverviewModal';
 import { ProjectOverviewRightRail } from '../components/ProjectOverviewRightRail';
 import { MilestoneFocusCard } from '../components/MilestoneFocusCard';
-import { ProjectSidebarCard } from '../components/ProjectSidebarCard';
 import { RecentActivityCard } from '../components/RecentActivityCard';
 import { useProjectOverview } from '../hooks/use-project-overview';
+
+const subscribeToHydration = () => () => undefined;
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
 export function ProjectOverviewPage() {
   const params = useParams<{ spaceId?: string }>();
   const projectId = params?.spaceId ?? '';
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
+
   const {
     overview,
     activities,
@@ -71,10 +57,7 @@ export function ProjectOverviewPage() {
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [isPropertiesOpen, setIsPropertiesOpen] = useState(true);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
   const [isInProjectOpen, setIsInProjectOpen] = useState(true);
-  const [isLinksOpen, setIsLinksOpen] = useState(true);
-  const [isAttachmentsOpen, setIsAttachmentsOpen] = useState(true);
   const [isAddingLink, setIsAddingLink] = useState(false);
   const [linkTitle, setLinkTitle] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -182,7 +165,6 @@ export function ProjectOverviewPage() {
   const workItemsTotal = overview?.workItems?.total ?? 0;
   const workItemsCompleted = overview?.workItems?.completed ?? 0;
   const milestonesTotal = overview?.milestones?.total ?? 0;
-  const milestonesCompleted = overview?.milestones?.completed ?? 0;
   const experimentsTotal = overview?.experiments?.total ?? 0;
   const experimentsRuns =
     (overview?.experiments as { totalRuns?: number; runs?: number } | undefined)?.totalRuns ??
@@ -225,7 +207,7 @@ export function ProjectOverviewPage() {
         </div>
       </header>
 
-      {isLoading ? (
+      {!isHydrated || isLoading ? (
         <WorkspaceOverviewSkeleton />
       ) : isError || !overview || !overview.project ? (
         <ErrorState

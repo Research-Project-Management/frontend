@@ -465,7 +465,7 @@ export class LatexDependencyGraph {
     activeFileIdOrPath?: string | null,
     explicitMainFile?: string | null,
     options: InferRootOptions = {},
-  ): RootInferenceResult {
+  ): RootInferenceResult | null {
     this.flushPendingBatchLinks();
     return executeRootDocumentInference({
       graph: {

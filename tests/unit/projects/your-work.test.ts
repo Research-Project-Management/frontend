@@ -13,6 +13,7 @@ import {
   getWorkItemProject,
   calculateStatusBreakdown,
   calculatePriorityBreakdown,
+  getWorkloadStates,
 } from '@/features/projects/your-work/utils/your-work.utils';
 
 describe('YourWork Schema Validation & Integration Tests', () => {
@@ -181,12 +182,19 @@ describe('YourWork Utilities & Metric Calculators', () => {
     expect(map['proj-unknown']).toBeUndefined();
   });
 
-  it('should safely extract spaceId across various nested forms', () => {
+  it('should resolve only canonical spaceId fields', () => {
     expect(getWorkItemSpaceId({ spaceId: 'p-1' })).toBe('p-1');
-    expect(getWorkItemSpaceId({ project: { id: 'p-3' } })).toBe('p-3');
-    expect(getWorkItemSpaceId({ project: 'p-4' })).toBe('p-4');
+    expect(getWorkItemSpaceId({ project: { spaceId: 's-3', id: 'p-3' } })).toBe('s-3');
+    expect(getWorkItemSpaceId({ project: { spaceId: 's-4' } })).toBe('s-4');
+    expect(getWorkItemSpaceId({ project: { id: 'p-3' } })).toBeNull();
     expect(getWorkItemSpaceId(null)).toBeNull();
     expect(getWorkItemSpaceId({})).toBeNull();
+  });
+
+  it('does not replace an explicit zero with a legacy status count', () => {
+    const states = getWorkloadStates({ started: 0, in_progress: 4, completed: 0, done: 2 });
+    expect(states.find((state) => state.key === 'started')?.count).toBe(0);
+    expect(states.find((state) => state.key === 'completed')?.count).toBe(0);
   });
 
   it('should resolve project info from map or embedded object', () => {

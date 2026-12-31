@@ -209,18 +209,6 @@ export function ProjectChatPage() {
             variant="document"
             title="No discussions yet"
             description="Start conversations and share ideas with team members working on this project."
-            action={
-              canManageChannels ? (
-                <Button
-                  size="sm"
-                  onClick={() => openCreateChannelModal(projectId)}
-                  className="gap-1.5 h-8 text-12 font-medium cursor-pointer"
-                >
-                  <Plus className="size-3.5" />
-                  Create channel
-                </Button>
-              ) : undefined
-            }
           />
         )}
       </div>

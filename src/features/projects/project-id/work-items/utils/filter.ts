@@ -86,10 +86,10 @@ export function serializeFiltersToQuery(
     query.attach = attachList;
   }
 
-  const workItemIds = [
+  const workItemIds = Array.from(new Set([
     ...(filters.work_items || []),
     ...(filters.items || []),
-  ].filter(Boolean);
+  ].filter(Boolean)));
   if (workItemIds.length > 0) {
     query.workItems = workItemIds;
   }

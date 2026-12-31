@@ -35,12 +35,13 @@ import { StateIcon } from '../components/state/StateIcon';
 import { StateInlineForm } from '../components/state/StateInlineForm';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 import { hasProjectPermission, PROJECT_PERMISSION } from '@/features/projects/shell/utils/project-permission.util';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 
 import { STATE_PALETTE } from '../components/state/StateInlineForm';
 
 export default function StatePage({ spaceId }: { spaceId?: string } = {}) {
   const params = useParams<{ spaceId?: string }>();
-  const projectId = spaceId || params?.spaceId || '';
+  const projectId = resolveCanonicalSpaceId(spaceId || params?.spaceId || '');
   const { permissions } = useProjectDetails(projectId);
   const canManageSettings = hasProjectPermission(
     permissions,

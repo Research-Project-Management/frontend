@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: 'General Settings',
   description: 'Manage project general settings, identifier, and details.',
 };
-
 export default function ProjectGeneralSettingsPage() {
   return <ProjectGeneralPage />;
 }

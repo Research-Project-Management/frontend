@@ -21,10 +21,7 @@ export const useComments = (id: string) =>
     queryKey: commentKeys.item(id),
     queryFn: async () => {
       const res = await workItemApi.comments.getComments(id);
-      if (Array.isArray(res)) return res;
-      if (res && 'comments' in res && Array.isArray(res.comments)) return res.comments;
-      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-      return [];
+      return res.comments;
     },
     enabled: Boolean(id),
     staleTime: 30_000,

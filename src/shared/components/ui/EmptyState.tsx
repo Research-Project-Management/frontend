@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/components/ui/button';
 import {
   EMPTY_STATE_REGISTRY,
   ILLUSTRATION_TOKENS,
@@ -110,7 +109,6 @@ export function EmptyState({
   variant = 'document',
   title: customTitle,
   description: customDescription,
-  action,
   illustration: customIllustration,
   className,
   isCompact = false,
@@ -146,33 +144,6 @@ export function EmptyState({
     return <IllustrationComp className={cn('w-36 h-36 mx-auto', isCompact && 'w-24 h-24')} />;
   };
 
-  const renderAction = () => {
-    if (!action) return null;
-    if (React.isValidElement(action)) {
-      return <div className="mt-4 flex items-center justify-center">{action}</div>;
-    }
-    const actionObj = action as WorkspaceEmptyAction;
-    const IconComp = actionObj.icon;
-    return (
-      <div className="mt-4 flex items-center justify-center">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={actionObj.onClick}
-          className="h-8 px-3.5 text-xs font-medium rounded-md gap-1.5 cursor-pointer shadow-xs border-border hover:bg-muted text-foreground"
-        >
-          {IconComp &&
-            (React.isValidElement(IconComp)
-              ? IconComp
-              : React.createElement(IconComp as React.ComponentType<{ className?: string }>, {
-                  className: 'size-3.5 shrink-0',
-                }))}
-          <span>{actionObj.label}</span>
-        </Button>
-      </div>
-    );
-  };
-
   return (
     <div
       className={cn(
@@ -196,7 +167,6 @@ export function EmptyState({
         )}
       </div>
 
-      {renderAction()}
     </div>
   );
 }

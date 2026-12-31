@@ -107,6 +107,13 @@ export const UploadService = {
     },
   ) => UploadService.uploadFile(spaceId, file, options),
 
+  deleteUnattachedFile: async (spaceId: string | undefined, fileId: string): Promise<void> => {
+    const effectiveSpaceId = resolveCanonicalSpaceId(spaceId);
+    await libraryClient.delete(
+      resolveLibraryUrl('extraction', `/files/${encodeURIComponent(fileId)}`, effectiveSpaceId),
+    );
+  },
+
   getThumbnailUrl: (spaceId: string | undefined, attachmentId: string): string =>
     getAttachmentUrl(spaceId, attachmentId, 'thumbnail'),
 

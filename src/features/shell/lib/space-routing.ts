@@ -105,14 +105,14 @@ export function getProjectMemberCount(project: {
   memberCount?: number | null;
   _count?: { members?: number | null } | null;
 }): number {
-  if (Array.isArray(project.members) && project.members.length > 0) {
+  if (Array.isArray(project.members)) {
     return project.members.length;
   }
-  if (typeof project.memberCount === 'number' && project.memberCount > 0) {
+  if (typeof project.memberCount === 'number' && project.memberCount >= 0) {
     return project.memberCount;
   }
-  if (typeof project._count?.members === 'number' && project._count.members > 0) {
+  if (typeof project._count?.members === 'number' && project._count.members >= 0) {
     return project._count.members;
   }
-  return 1;
+  return 0;
 }

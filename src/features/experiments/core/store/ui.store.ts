@@ -44,6 +44,8 @@ const isNarrowViewport = (): boolean =>
 interface ExperimentsUIState {
   activeView: ExperimentsViewId;
   setActiveView: (view: ExperimentsViewId) => void;
+  sdkGuideOpen: boolean;
+  setSdkGuideOpen: (open: boolean) => void;
   selectedGroupId: string | null;
   setSelectedGroupId: (id: string | null) => void;
   activeRunId: string | null;
@@ -139,6 +141,7 @@ interface ExperimentsUIState {
 
 const INITIAL_TRANSIENT_UI_STATE = {
   activeView: 'all-runs' as ExperimentsViewId,
+  sdkGuideOpen: false,
   selectedGroupId: null as string | null,
   activeRunId: null as string | null,
   selectedDetailId: null as string | null,
@@ -213,6 +216,8 @@ function toActiveModalState(id: ExperimentsModalId, raw: unknown): ActiveModalSt
       return { id, payload: r ? { experimentId: mOptStr(r.experimentId) } : undefined };
     case 'create-capsule':
       return { id, payload: r ? { runId: mOptStr(r.runId) } : undefined };
+    case 'connect-sdk':
+      return { id, payload: r ? { experimentId: mOptStr(r.experimentId) } : undefined };
     case 'revoke-token':
       return { id, payload: { tokenId: mStr(r?.tokenId), tokenName: mStr(r?.tokenName) } };
     default:
@@ -252,6 +257,8 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set) => ({
         ...(shouldSeedCompare ? { compareRunIds: Array.from(s.selectedRunIds) } : {}),
       };
     }),
+
+  setSdkGuideOpen: (sdkGuideOpen) => set({ sdkGuideOpen }),
 
   setSelectedGroupId: (selectedGroupId) =>
     set((s) =>

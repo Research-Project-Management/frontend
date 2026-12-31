@@ -11,6 +11,7 @@ import { CreateProtocolModal } from '../../subsystems/reproducibility/ui/CreateP
 import { useSweepsCoordinator } from '../../subsystems/sweeps/core/sweep.coordinator';
 import { CreateSweepModal } from '../../subsystems/sweeps/ui/CreateSweepModal';
 import { IssueTokenModal } from '../../subsystems/telemetry/ui/IssueTokenModal';
+import { ConnectSdkModal } from '../../subsystems/telemetry/ui/ConnectSdkModal';
 import { RevokeTokenModal } from '../../subsystems/telemetry/ui/RevokeTokenModal';
 import type { ExperimentItem } from '../../types/group.types';
 import type { ExperimentRunItem } from '../../types/run.types';
@@ -184,6 +185,17 @@ export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHos
           onOpenChange={onOpenChange}
           spaceId={spaceId}
           groups={groups}
+        />
+      );
+
+    case 'connect-sdk':
+      return (
+        <ConnectSdkModal
+          open
+          onOpenChange={onOpenChange}
+          spaceId={spaceId}
+          groups={groups}
+          defaultGroupId={activeModal.payload?.experimentId}
         />
       );
 

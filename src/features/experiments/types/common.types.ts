@@ -80,6 +80,7 @@ export type ExperimentsModalId =
   | 'create-protocol'
   | 'create-capsule'
   | 'issue-token'
+  | 'connect-sdk'
   | 'revoke-token';
 
 export interface ModalPayloadMap {
@@ -108,6 +109,7 @@ export interface ModalPayloadMap {
   'create-protocol': undefined;
   'create-capsule': { runId?: string } | undefined;
   'issue-token': undefined;
+  'connect-sdk': { experimentId?: string } | undefined;
   'revoke-token': { tokenId: string; tokenName: string };
 }
 

@@ -12,7 +12,7 @@ export interface UserQuicklinksSettingsEnvelope {
 }
 
 export async function fetchQuicklinksFromSettings(
-  spaceId: string = 'personal',
+  spaceId: string,
 ): Promise<Quicklink[] | undefined> {
   const res = await contractGet<'/api/v1/users/settings', UserQuicklinksSettingsEnvelope>(
     '/api/v1/users/settings',

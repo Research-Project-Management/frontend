@@ -29,6 +29,7 @@ import {
   DEFAULT_ANNOTATION_COLOR,
   formatAnnotationCitation,
 } from '@/features/library/subsystems/reader/domain/reader';
+import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader-attachments';
 import {
   cleanupReaderResourcesForItems,
   evictWarmObjectUrl,
@@ -88,16 +89,26 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
     return spaceId;
   }, [spaceId]);
 
-  const fulltextQuery = useReaderFulltext(effectiveSpaceId, effectivePaperId);
+  const fulltextQuery = useReaderFulltext(
+    effectiveSpaceId,
+    effectivePaperId,
+    resolvedRequestedAttachmentId,
+  );
   const fulltext = fulltextQuery.data ?? null;
   const isLoadingFulltext = fulltextQuery.isLoading;
 
   const paperAttachments = paper?.attachments;
+  const hasInvalidRequestedAttachment = Boolean(
+    resolvedRequestedAttachmentId &&
+      paperAttachments &&
+      !paperAttachments.some((attachment) => attachment.id === resolvedRequestedAttachmentId),
+  );
   const selectedAttachment = useMemo(() => {
     if (!paperAttachments || paperAttachments.length === 0) return null;
     if (resolvedRequestedAttachmentId) {
       const found = paperAttachments.find((a) => a.id === resolvedRequestedAttachmentId);
       if (found) return found;
+      return null;
     }
     return (
       paperAttachments.find((a) => a.attachmentType === 'primary_pdf') ||
@@ -109,20 +120,24 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const effectiveAttachmentId = selectedAttachment?.id;
 
   const paperUrl = useMemo(() => {
+    if (hasInvalidRequestedAttachment) return null;
     if (selectedAttachment) {
       const downloadUrl =
         getStringField(selectedAttachment, 'fileUrl') || selectedAttachment.url;
       if (downloadUrl) return downloadUrl;
     }
     return getItemFileUrl(paper, effectiveSpaceId);
-  }, [selectedAttachment, paper, effectiveSpaceId]);
+  }, [selectedAttachment, paper, effectiveSpaceId, hasInvalidRequestedAttachment]);
 
+  const selectedAttachmentIsPdf = selectedAttachment
+    ? classifyAttachmentDescriptor(selectedAttachment).isPdf
+    : Boolean(paperUrl);
   const {
     blobUrl: pdfBlobUrl,
     isLoading: pdfLoading,
     error: pdfError,
     retry: handleRetryPdf,
-  } = usePdf(paperUrl || null, effectiveSpaceId);
+  } = usePdf(selectedAttachmentIsPdf ? paperUrl || null : null, effectiveSpaceId);
 
   const [pendingNoteText, setPendingNoteText] = useState('');
   const [targetPage, setTargetPage] = useState<ReaderNavigationTarget | null>(null);
@@ -397,6 +412,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       isImportingAnnotations,
       effectiveAttachmentId,
       selectedAttachment,
+      hasInvalidRequestedAttachment,
       canUndo,
       canRedo,
     }),
@@ -406,7 +422,8 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       fulltext, isLoadingFulltext, targetPage, isSidebarOpen, visiblePage, numPages,
       zoom, selectedAnnotationIds, isBatchProcessing, annotations, isLoadingAnnotations,
       isAnnotationsError, isUpdatingAnnotation, isDeletingAnnotation, isExtractingNotes,
-      isImportingAnnotations, effectiveAttachmentId, selectedAttachment, canUndo, canRedo,
+      isImportingAnnotations, effectiveAttachmentId, selectedAttachment, hasInvalidRequestedAttachment,
+      canUndo, canRedo,
     ],
   );
 

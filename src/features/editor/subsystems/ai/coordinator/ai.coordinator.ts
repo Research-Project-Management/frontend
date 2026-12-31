@@ -471,7 +471,6 @@ export class AiCoordinator {
       }
     });
   }
-
   public proposeDiff(
     fileId: string,
     replacement: string,
@@ -529,7 +528,12 @@ export class AiCoordinator {
       return false;
     }
 
-    return this.applyDirect(fileId, options?.line, resolution.cleanReplacement);
+    // AI proposals must never fall through to a direct mutation. A direct
+    // replacement is only safe when the caller explicitly chose that command;
+    // this seam always represents an AI suggestion and therefore must preserve
+    // Diff Review as the write gate.
+    aiNotify.anchorChanged(pageStore.activeFilePage?.title);
+    return false;
   }
 
   public applyReplacement(fileId: string, line?: number, replacement?: string): boolean {

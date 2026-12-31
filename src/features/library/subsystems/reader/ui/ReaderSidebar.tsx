@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect, useSyncExternalStore } fro
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
+import { AllReferencesStackIllustration } from "@/features/library/ui/primitives/LibraryIllustrations";
 import type {
   DocumentFulltext,
   ReaderDocument,
@@ -375,7 +376,12 @@ export function ReaderSidebar({
                 onExtractNotes={onExtractNotes}
               />
             ) : (
-              <EmptyState variant="document" title="No document loaded" description="Load a document to view annotations and highlights." isCompact />
+              <EmptyState
+                illustration={AllReferencesStackIllustration}
+                title="No document loaded"
+                description="Load a document to view annotations and highlights."
+                isCompact
+              />
             )
           ) : (
             <ThumbnailsView

@@ -421,6 +421,7 @@ describe('ItemRowActions & Actions Column Parity', () => {
   it('transitions LibraryEmptyState across default, recent, trash, and search states without hook order violations', () => {
     const { rerender } = render(<LibraryEmptyState activeFilter={null} search="" />);
     expect(screen.getByText('Start with your first reference')).toBeDefined();
+    expect(screen.queryByRole('button')).toBeNull();
 
     rerender(<LibraryEmptyState activeFilter="recent" search="" />);
     expect(screen.getByTestId('recently-read-empty')).toBeDefined();
@@ -431,4 +432,5 @@ describe('ItemRowActions & Actions Column Parity', () => {
     rerender(<LibraryEmptyState activeFilter="recent" search="quantum" />);
     expect(screen.getByText('No matching references')).toBeDefined();
   });
+
 });

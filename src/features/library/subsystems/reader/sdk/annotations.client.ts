@@ -90,13 +90,13 @@ export function normalizeAnnotationEntity(raw: ReaderAnnotation & { rectCoords?:
 export const AnnotationsService = {
   getByAttachment: async (spaceId: string | undefined, attachmentId: string): Promise<ReaderAnnotation[]> => {
     if (!attachmentId) return [];
-    const url = resolveLibraryUrl('reader', `/attachments/${encodeURIComponent(attachmentId)}/annotations`, spaceId);
+    const url = resolveLibraryUrl('extraction', `/attachments/${encodeURIComponent(attachmentId)}/annotations`, spaceId);
     const res = await libraryClient.get<ReaderAnnotation[] | { data?: ReaderAnnotation[]; annotations?: ReaderAnnotation[] }>(url);
     return unwrapList<ReaderAnnotation>(res, 'annotations').map(normalizeAnnotationEntity);
   },
 
   create: async (spaceId: string | undefined, attachmentId: string, dto: CreateAnnotationDto): Promise<ReaderAnnotation> => {
-    const url = resolveLibraryUrl('reader', `/attachments/${encodeURIComponent(attachmentId)}/annotations`, spaceId);
+    const url = resolveLibraryUrl('extraction', `/attachments/${encodeURIComponent(attachmentId)}/annotations`, spaceId);
     const res = await libraryClient.post<ReaderAnnotation>(url, dto);
     return normalizeAnnotationEntity(res);
   },
@@ -109,7 +109,7 @@ export const AnnotationsService = {
     dto: UpdateAnnotationDto,
   ): Promise<ReaderAnnotation> => {
     const url = resolveLibraryUrl(
-      'reader',
+      'extraction',
       `/attachments/${encodeURIComponent(attachmentId)}/annotations/${encodeURIComponent(annotationId)}`,
       spaceId,
     );
@@ -127,7 +127,7 @@ export const AnnotationsService = {
     expectedVersion?: number,
   ): Promise<boolean> => {
     const url = resolveLibraryUrl(
-      'reader',
+      'extraction',
       `/attachments/${encodeURIComponent(attachmentId)}/annotations/${encodeURIComponent(annotationId)}`,
       spaceId,
     );
@@ -143,7 +143,7 @@ export const AnnotationsService = {
     payload: { upserts: unknown[]; deletes: string[] },
   ): Promise<unknown> => {
     const url = resolveLibraryUrl(
-      'reader',
+      'extraction',
       `/attachments/${encodeURIComponent(attachmentId)}/annotations/batch`,
       spaceId,
     );
@@ -167,7 +167,7 @@ export const AnnotationsService = {
     pagesScanned: number;
   }> => {
     const url = resolveLibraryUrl(
-      'reader',
+      'extraction',
       `/attachments/${encodeURIComponent(attachmentId)}/annotations/import-external`,
       spaceId,
     );

@@ -21,7 +21,6 @@ import {
   History,
   PanelLeft,
   Home,
-  Minimize2,
 } from 'lucide-react';
 
 import { Menubar } from "@/shared/components/ui/menubar";
@@ -46,7 +45,6 @@ import { editorCommandBus } from '../core/bus/command-bus';
 import { buildBackToPagesHref } from '../core/coordinator/editor-scope';
 import { sessionCoordinator } from '../core/coordinator/session.coordinator';
 import { useSettingsStore } from '../core/store/settings.store';
-import { useWorkspaceStore } from '../core/store/workspace.store';
 import { Button } from '@/shared/components/ui/button';
 
 export function Topbar() {
@@ -56,7 +54,6 @@ export function Topbar() {
 
   const isHistoryOpen = useSettingsStore((s) => s.isHistoryOpen);
 
-  const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
 
   const handleToggleHistory = useCallback(async () => {
     await sessionCoordinator.flushAllPending();
@@ -142,26 +139,6 @@ export function Topbar() {
             <History className="size-3.5 shrink-0" />
             <span className="hidden sm:inline">History</span>
           </Button>
-
-          {/* Re-attach PDF Button (Visible when preview is detached to separate tab) */}
-          {isPdfDetached && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="outline"
-                  type="button"
-                  onClick={() => editorCommandBus.dispatch({ type: 'preview:attach' })}
-                  aria-label="Re-attach PDF to editor"
-                  className="px-0 py-0 gap-0 rounded-none text-[length:inherit] font-normal has-[>svg]:px-2.5 whitespace-normal flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
-                >
-                  <Minimize2 className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="hidden md:inline">Re-attach PDF</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-                Re-attach PDF preview
-              </TooltipContent>
-            </Tooltip>
-          )}
 
           {/* Layout Switcher (Top Right) */}
           <LayoutSwitcher />

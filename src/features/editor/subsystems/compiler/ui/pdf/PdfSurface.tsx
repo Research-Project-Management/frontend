@@ -346,7 +346,8 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       aria-label="PDF document preview"
       onScroll={handleContainerScroll}
       className={cn(
-        'flex-1 h-full min-h-0 overflow-y-auto pb-6 flex flex-col items-center justify-start select-text relative thin-scrollbar',
+        'flex-1 h-full min-h-0 overflow-y-auto flex flex-col items-center justify-start select-text relative thin-scrollbar',
+        pdfUrl && 'pb-6',
         autoFit ? 'overflow-x-hidden' : 'overflow-x-auto',
         invertColors
           ? 'dark bg-background text-foreground'

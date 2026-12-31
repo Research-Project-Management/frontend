@@ -16,7 +16,6 @@
 'use client';
 
 import React from 'react';
-import { FileCode2 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
@@ -41,35 +40,16 @@ import {
   editorCommandBus,
   sessionCoordinator,
   isPrimaryModKey,
-  DEFAULT_MAIN_FILE,
   lruDocumentCache,
 } from '@/features/editor/core';
 import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 
-interface EmptyEditorStateProps {
-  onOpenDefaultFile?: () => void;
-  fileName?: string;
-}
-
-function EmptyEditorState({ onOpenDefaultFile, fileName = DEFAULT_MAIN_FILE }: EmptyEditorStateProps) {
+function EmptyEditorState() {
   return (
     <EmptyState
       variant="document"
       title="No file open"
       description="Select a document from the Files explorer or reopen the default document to start writing."
-      action={
-        onOpenDefaultFile ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onOpenDefaultFile}
-            className="h-8 gap-1.5 text-xs font-medium cursor-pointer"
-          >
-            <FileCode2 className="size-3.5 shrink-0 opacity-70" />
-            <span>Open {fileName}</span>
-          </Button>
-        ) : undefined
-      }
     />
   );
 }
@@ -118,6 +98,8 @@ export function EditorArea() {
     selectFile,
     parentPage,
     childFiles,
+    fallbackToRoot,
+    degradedBranches,
   } = useActiveDocument();
 
   const editorSplitMode = useWorkspaceStore((s) => s.editorSplitMode);
@@ -201,12 +183,6 @@ export function EditorArea() {
     }
     return list;
   }, [parentPage, childFiles]);
-
-  const handleOpenDefault = React.useCallback(() => {
-    if (pageId) {
-      selectFile(pageId);
-    }
-  }, [pageId, selectFile]);
 
   const editorScope = useEditorScope({ pageId });
   const effectiveProjectId = editorScope.spaceId || pageId;
@@ -307,13 +283,31 @@ export function EditorArea() {
         </div>
       )}
 
+      {fallbackToRoot && (
+        <div
+          role="status"
+          data-testid="document-root-fallback-banner"
+          className="shrink-0 border-b border-warning/25 bg-warning/10 px-3 py-2 text-12 text-foreground"
+        >
+          The requested file is unavailable. Showing the project root document instead.
+        </div>
+      )}
+
+      {degradedBranches.length > 0 && (
+        <div
+          role="status"
+          data-testid="editor-degraded-banner"
+          className="shrink-0 border-b border-border bg-muted/40 px-3 py-1.5 text-11 text-muted-foreground"
+        >
+          Some editor data is temporarily unavailable
+          {degradedBranches.includes('lastBuild') ? '; the last build status could not be loaded.' : '.'}
+        </div>
+      )}
+
       {/* ── Core Editor Body (Split-Aware: 1 or 2 Panes) ───────────────────── */}
       <div className="flex-1 min-h-0 min-w-0 w-full h-full flex flex-col">
         {!displayPage && !isAssetTab ? (
-          <EmptyEditorState
-            onOpenDefaultFile={handleOpenDefault}
-            fileName="main.tex"
-          />
+          <EmptyEditorState />
         ) : editorSplitMode !== 'none' ? (
           <ResizablePanelGroup
             orientation={editorSplitMode === 'horizontal' ? 'vertical' : 'horizontal'}

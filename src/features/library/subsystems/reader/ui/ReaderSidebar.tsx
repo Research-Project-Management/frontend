@@ -229,13 +229,8 @@ export function ReaderSidebar({
   );
 
   const activeOutlineSectionId = useMemo(
-    () =>
-      resolveActiveOutlineSectionId(
-        filteredSections,
-        selectedOutlineId,
-        currentPage,
-      ),
-    [filteredSections, selectedOutlineId, currentPage],
+    () => resolveActiveOutlineSectionId(filteredSections, selectedOutlineId),
+    [filteredSections, selectedOutlineId],
   );
 
   const toggleOutlineCollapse = (sectionId: string, e: React.MouseEvent) => {

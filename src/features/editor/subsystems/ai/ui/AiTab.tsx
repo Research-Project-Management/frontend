@@ -19,6 +19,7 @@ import {
   type SourceEntry,
   type SourceType,
 } from '@/features/ai';
+import type { SpaceType } from '@/shared/types/space.types';
 import { buildTurnPayload } from '@/features/ai/context/turn-payload';
 import {
   ClarificationCard,
@@ -74,7 +75,10 @@ export default function AiTab() {
   const activeFilename =
     activeFilePage?.title || currentPageTitle || 'document.tex';
 
-  const { spaceId: workspaceSpaceId } = useActiveAiSpace(currentProjectId);
+  const {
+    spaceId: workspaceSpaceId,
+    spaceType: workspaceSpaceType,
+  } = useActiveAiSpace(currentProjectId);
   const spaceKey = toCompanionSpaceKey(workspaceSpaceId);
 
   const activeChatId = useAiCompanionStore((s) => s.activeChatBySpace[spaceKey] ?? null);
@@ -96,7 +100,7 @@ export default function AiTab() {
     threadKey,
     chatId: activeChatId,
     spaceId: workspaceSpaceId,
-    spaceType: workspaceSpaceId === 'personal' ? 'personal' : 'project',
+    spaceType: workspaceSpaceType,
     mode: 'editor',
     onChatIdAssigned: (newChatId) => {
       setActiveChatId(newChatId);
@@ -107,6 +111,9 @@ export default function AiTab() {
   });
 
   const effectiveSpaceId = thread.spaceId ?? workspaceSpaceId;
+  const effectiveSpaceType = thread.spaceId
+    ? thread.spaceType
+    : workspaceSpaceType;
   const turnCtx = useTurnContext({ spaceId: effectiveSpaceId });
 
   const [promptToFill, setPromptToFill] = useState('');
@@ -259,6 +266,7 @@ export default function AiTab() {
       rawText: string,
       overrides?: {
         spaceId?: string | null;
+        spaceType?: SpaceType;
         webSearchSites?: string[] | null;
         documentIds?: string[] | null;
         attachedFiles?: Array<{
@@ -378,13 +386,14 @@ export default function AiTab() {
 
       const targetSpaceId =
         overrides?.spaceId !== undefined ? overrides.spaceId : effectiveSpaceId;
+      const targetSpaceType = overrides?.spaceType ?? effectiveSpaceType;
       const selectionSnapshot = activeSelection;
 
       const payload = buildTurnPayload({
         mode: 'editor',
         chatId: activeChatId,
         spaceId: targetSpaceId,
-        spaceType: targetSpaceId && targetSpaceId !== 'personal' ? 'project' : 'personal',
+        spaceType: targetSpaceType,
         sources: extraSources,
         extraDocumentIds: overrides?.documentIds,
         webSearchEnabled: turnCtx.webSearchEnabled,
@@ -432,6 +441,7 @@ export default function AiTab() {
       getContent,
       engine,
       effectiveSpaceId,
+      effectiveSpaceType,
       activeChatId,
       activePageId,
     ],
@@ -459,6 +469,7 @@ export default function AiTab() {
         void handleSend(prompt.text, {
           isExternalHandoff: true,
           spaceId: prompt.spaceId,
+          spaceType: prompt.spaceType,
           documentIds: prompt.documentIds,
           attachedFiles: prompt.attachedFiles,
           webSearchSites:

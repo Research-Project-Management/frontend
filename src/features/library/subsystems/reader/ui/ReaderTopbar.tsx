@@ -312,7 +312,11 @@ export const ReaderTopbar = memo(function ReaderTopbar({
         ];
   }, [isMounted, tabs, libraryTitle, paper]);
 
-  const currentTabId = activeTabId || (paper ? paper.id : "library");
+  // Keep the first client render identical to SSR. The live activeTabId may be
+  // restored from the tab store before hydration completes, which otherwise
+  // flips aria-selected during hydration and causes a mismatch.
+  const fallbackTabId = paper ? paper.id : "library";
+  const currentTabId = isMounted ? (activeTabId || fallbackTabId) : fallbackTabId;
   const isDocumentActive = Boolean(activeTabId || paper) && currentTabId !== "library";
 
   const sensors = useSensors(

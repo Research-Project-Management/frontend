@@ -160,7 +160,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
         isReaderContext ? 'px-3' : 'px-3.5',
         isEmpty
           ? 'overflow-y-auto flex flex-col justify-center py-2 custom-scrollbar'
-          : 'overflow-y-auto py-2.5 space-y-3 custom-scrollbar',
+          : 'overflow-y-auto pt-3 pb-6 space-y-6 custom-scrollbar',
       )}
     >
       {isEmpty ? (

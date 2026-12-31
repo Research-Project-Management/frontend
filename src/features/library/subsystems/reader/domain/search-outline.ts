@@ -422,24 +422,11 @@ export function filterVisibleOutlineSections(
 export function resolveActiveOutlineSectionId(
   filteredSections: ReadonlyArray<FlattenedOutlineSection>,
   selectedOutlineId: string | null,
-  currentPage: number,
 ): string | null {
   if (filteredSections.length === 0) return null;
-  if (selectedOutlineId) {
-    const selected = filteredSections.find((s) => s.id === selectedOutlineId);
-    if (selected && selected.page === currentPage) {
-      return selected.id;
-    }
-  }
-  const exactMatch = filteredSections.find((s) => s.page === currentPage);
-  if (exactMatch) return exactMatch.id;
-  let bestPreceding: FlattenedOutlineSection | null = null;
-  for (const s of filteredSections) {
-    if (s.page && s.page <= currentPage) {
-      bestPreceding = s;
-    }
-  }
-  return bestPreceding?.id ?? null;
+  return selectedOutlineId && filteredSections.some((s) => s.id === selectedOutlineId)
+    ? selectedOutlineId
+    : null;
 }
 
 export function normalizeReaderAuthors(

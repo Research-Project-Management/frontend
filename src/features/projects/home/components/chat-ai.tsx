@@ -25,7 +25,7 @@ export default function ChatAi({ onSend }: ChatAiProps) {
     (s) => s.setPendingWorkspacePrompt,
   );
 
-  const { spaceId: defaultSpaceId } = useActiveAiSpace();
+  const { spaceId: defaultSpaceId, spaceType: defaultSpaceType } = useActiveAiSpace();
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const turnCtx = useTurnContext({ spaceId: defaultSpaceId });
 
@@ -44,6 +44,7 @@ export default function ChatAi({ onSend }: ChatAiProps) {
     setPendingWorkspacePrompt({
       text,
       spaceId: defaultSpaceId,
+      spaceType: defaultSpaceType,
       documentIds:
         turnCtx.enabledDocumentIds.length > 0
           ? turnCtx.enabledDocumentIds

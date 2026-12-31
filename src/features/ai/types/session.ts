@@ -7,6 +7,7 @@ import type {
   ResponseWidget,
   SourceItem,
 } from './message';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export const messageAttachmentSchema = z.object({
   id: z.string(),
@@ -41,6 +42,7 @@ export interface ChatSession {
   id: string;
   title: string;
   spaceId?: string | null;
+  spaceType: SpaceType;
   projectId?: string | null;
   messageCount?: number;
   lastMessage?: string;

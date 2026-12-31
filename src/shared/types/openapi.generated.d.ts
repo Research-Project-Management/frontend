@@ -4936,6 +4936,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{spaceId}/library/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an unattached library upload */
+        delete: operations["AttachmentStorageController_deleteUnattachedFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spaces/{spaceId}/library/files/{fileId}/content": {
         parameters: {
             query?: never;
@@ -10322,6 +10339,8 @@ export interface components {
             pageId: string | null;
             projectId: string | null;
             spaceId: string;
+            /** @enum {string} */
+            spaceType: "personal" | "project";
             title: string;
             /** Format: date-time */
             updatedAt: string;
@@ -10539,13 +10558,6 @@ export interface components {
         CommentDetailResponseDto: {
             comment: components["schemas"]["WorkItemCommentItemDto"];
         };
-        CommentListResponseDto: {
-            comments: components["schemas"]["CommentResponseDto"][];
-            /** @description Present only for paginated requests */
-            hasMore?: boolean;
-            /** @description Present only for paginated requests */
-            nextCursor?: string | null;
-        };
         CommentMutationResponseDto: {
             comment: components["schemas"]["CommentResponseDto"];
         };
@@ -10715,7 +10727,7 @@ export interface components {
             logMeta?: components["schemas"]["CompileLogMetaResponseDto"];
             logs: string;
             /** @enum {string} */
-            outcome?: "success" | "stopped-on-first-error" | "failure" | "timedout" | "terminated" | "validation-problems" | "clsi-unavailable";
+            outcome?: "success" | "stopped-on-first-error" | "failure" | "timedout" | "terminated" | "validation-problems" | "clsi-unavailable" | "rate-limited";
             outputFiles?: components["schemas"]["DiscoveredOutputFileResponseDto"][];
             /** @description Base64-encoded PDF (inline response mode). */
             pdf?: string;
@@ -10854,14 +10866,6 @@ export interface components {
         CreateAttachmentDto: Record<string, never>;
         CreateCapsuleDto: Record<string, never>;
         CreateCollectionDto: Record<string, never>;
-        CreateCommentDto: {
-            anchorEnd?: string;
-            anchorStart?: string;
-            baseDocRev?: number;
-            content: string;
-            line?: number;
-            lineEnd?: number;
-        };
         CreateDirectConversationDto: Record<string, never>;
         CreateDraftDto: {
             /** @description Primary assignee ID */
@@ -12491,7 +12495,7 @@ export interface components {
             rootDocPath: string | null;
             spaceId: string;
             success: boolean;
-            summary: components["schemas"]["ImportSummaryResponseDto"];
+            summary: components["schemas"]["IntegrationImportSummaryResponseDto"];
             /** Format: date-time */
             syncedAt: string;
             title: string;
@@ -12521,7 +12525,7 @@ export interface components {
             filesImported: number;
             repoFullName: string;
             success: boolean;
-            summary: components["schemas"]["ImportSummaryResponseDto"];
+            summary: components["schemas"]["IntegrationImportSummaryResponseDto"];
             /** Format: date-time */
             syncedAt: string;
         };
@@ -12644,18 +12648,6 @@ export interface components {
             subscriptions: components["schemas"]["FeedSubscriptionResponseDto"][];
             /** @example 4 */
             totalParsed: number;
-        };
-        ImportSummaryResponseDto: {
-            pageId: string;
-            projectId: string;
-            rootDocId: string;
-            rootDocPath?: Record<string, never> | null;
-            skippedFiles: string[];
-            title: string;
-            totalDocs: number;
-            totalEntries: number;
-            totalFiles: number;
-            totalFolders: number;
         };
         ImportUrlDto: {
             /** @description Target filename inside the project */
@@ -12940,6 +12932,18 @@ export interface components {
             spaceId: string;
             texlive: string;
             title: string;
+        };
+        IntegrationImportSummaryResponseDto: {
+            pageId: string;
+            projectId: string;
+            rootDocId: string;
+            rootDocPath: string | null;
+            skippedFiles: string[];
+            title: string;
+            totalDocs: number;
+            totalEntries: number;
+            totalFiles: number;
+            totalFolders: number;
         };
         IntegrationStatusResponseDto: {
             accountEmail?: string | null;
@@ -13447,6 +13451,7 @@ export interface components {
             /** @example true */
             success: boolean;
         };
+        LibraryUpdateStateDto: Record<string, never>;
         LibraryValidatePayloadResponseDto: {
             creatorChanges: {
                 [key: string]: unknown;
@@ -14093,6 +14098,18 @@ export interface components {
             type: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        PageImportSummaryResponseDto: {
+            pageId: string;
+            rootDocId: string;
+            rootDocPath?: Record<string, never> | null;
+            skippedFiles: string[];
+            spaceId: string;
+            title: string;
+            totalDocs: number;
+            totalEntries: number;
+            totalFiles: number;
+            totalFolders: number;
         };
         PageLabelResponseDto: {
             /** @example #3b82f6 */
@@ -15547,6 +15564,13 @@ export interface components {
             /** @example Collaborator */
             name: string;
         };
+        ReviewCommentListResponseDto: {
+            comments: components["schemas"]["CommentResponseDto"][];
+            /** @description Present only for paginated requests */
+            hasMore?: boolean;
+            /** @description Present only for paginated requests */
+            nextCursor?: string | null;
+        };
         ReviewCountsResponseDto: {
             acceptedSuggestionsCount: number;
             openCommentsCount: number;
@@ -15555,6 +15579,14 @@ export interface components {
             resolvedCommentsCount: number;
             totalResolvedCount: number;
             totalVisibleCount: number;
+        };
+        ReviewCreateCommentDto: {
+            anchorEnd?: string;
+            anchorStart?: string;
+            baseDocRev?: number;
+            content: string;
+            line?: number;
+            lineEnd?: number;
         };
         ReviewOverviewFileResponseDto: {
             comments: components["schemas"]["CommentResponseDto"][];
@@ -15593,6 +15625,12 @@ export interface components {
             ok: boolean;
             projectId: string;
             review: components["schemas"]["ReviewRoundResponseDto"];
+        };
+        ReviewUpdateCommentDto: {
+            content?: string;
+            resolved?: boolean;
+            /** @enum {string} */
+            status?: "open" | "resolved";
         };
         RevokedResponseDto: {
             /** @example true */
@@ -16756,12 +16794,6 @@ export interface components {
         };
         UpdateAnnotationDto: Record<string, never>;
         UpdateCollectionDto: Record<string, never>;
-        UpdateCommentDto: {
-            content?: string;
-            resolved?: boolean;
-            /** @enum {string} */
-            status?: "open" | "resolved";
-        };
         UpdateDraftDto: {
             /** @description Primary assignee ID */
             assigneeId?: string;
@@ -17149,7 +17181,6 @@ export interface components {
         };
         UpdateRunDto: Record<string, never>;
         UpdateSavedSearchDto: Record<string, never>;
-        UpdateStateDto: Record<string, never>;
         UpdateStickyDto: {
             /**
              * @description Design system sticky color token
@@ -17663,6 +17694,10 @@ export interface components {
             updatedAt: string;
             workItemId: string;
         };
+        WorkItemCommentListResponseDto: {
+            comments: components["schemas"]["WorkItemCommentItemDto"][];
+        };
+        WorkItemCreateCommentDto: Record<string, never>;
         WorkItemDetailResponseDto: {
             assignee?: components["schemas"]["WorkItemUserMinimalDto"] | null;
             assigneeId?: string | null;
@@ -17866,6 +17901,42 @@ export interface components {
         WorkItemStateMutationResponseDto: {
             state: components["schemas"]["WorkItemStateDto"];
             states: components["schemas"]["WorkItemStateDto"][];
+        };
+        WorkItemUpdateCommentDto: Record<string, never>;
+        WorkItemUpdateStateDto: {
+            /**
+             * @description Updated hex color for state indicator
+             * @example #A855F7
+             */
+            color?: string;
+            /**
+             * @description Updated description of the state purposes
+             * @example Waiting for security approval
+             */
+            description?: string;
+            /**
+             * @description Updated state group category
+             * @example started
+             * @enum {string}
+             */
+            group?: "backlog" | "unstarted" | "started" | "completed" | "cancelled";
+            /**
+             * @description Updated icon identifier or SVG name
+             * @example circle-dot
+             */
+            icon?: string;
+            /** @description Designate this state as the project default state */
+            isDefault?: boolean;
+            /**
+             * @description Updated display name of the state
+             * @example Peer Review
+             */
+            name?: string;
+            /**
+             * @description Updated sequence order index
+             * @example 3200
+             */
+            sequence?: number;
         };
         WorkItemUserMinimalDto: {
             avatar?: string | null;
@@ -25992,13 +26063,9 @@ export interface operations {
     };
     AttachmentStorageController_completeMultipart: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -26026,13 +26093,9 @@ export interface operations {
     };
     AttachmentStorageController_initiateMultipart: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -26060,13 +26123,10 @@ export interface operations {
     };
     AttachmentStorageController_abortMultipart: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 sessionId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -26093,12 +26153,10 @@ export interface operations {
         parameters: {
             query: {
                 partNumber: string;
-                spaceId: string;
             };
             header?: never;
             path: {
                 sessionId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -26123,13 +26181,10 @@ export interface operations {
     };
     AttachmentStorageController_batchMultipartPartUrls: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 sessionId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -26158,13 +26213,9 @@ export interface operations {
     };
     AttachmentStorageController_presignUpload: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -26192,13 +26243,9 @@ export interface operations {
     };
     AttachmentStorageController_completePresignedUpload: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -26533,12 +26580,10 @@ export interface operations {
         parameters: {
             query: {
                 itemId: string;
-                spaceId: string;
             };
             header?: never;
             path: {
                 attachmentId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -26554,13 +26599,10 @@ export interface operations {
     };
     AttachmentStorageController_getAttachmentPresignedUrl: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 attachmentId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -27369,13 +27411,9 @@ export interface operations {
     };
     CurationController_getDuplicates: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -27399,13 +27437,9 @@ export interface operations {
     };
     CurationController_dismissDuplicates: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -27433,13 +27467,9 @@ export interface operations {
     };
     CurationController_mergeDuplicates: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -27467,13 +27497,9 @@ export interface operations {
     };
     CurationController_mergeDuplicatesBatch: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -27501,13 +27527,9 @@ export interface operations {
     };
     CurationController_getQualityAudit: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -27534,12 +27556,9 @@ export interface operations {
             query: {
                 status: string;
                 limit: string;
-                spaceId: string;
             };
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -27563,13 +27582,10 @@ export interface operations {
     };
     CurationController_updateReviewCaseStatus: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -27820,13 +27836,9 @@ export interface operations {
     };
     FeedsController_markAllRead: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -27854,13 +27866,10 @@ export interface operations {
     };
     FeedsController_markItemRead: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -27889,13 +27898,9 @@ export interface operations {
     };
     FeedsController_exportOpml: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -27919,13 +27924,9 @@ export interface operations {
     };
     FeedsController_importOpml: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -27953,13 +27954,9 @@ export interface operations {
     };
     FeedsController_getSubscriptions: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -27983,13 +27980,9 @@ export interface operations {
     };
     FeedsController_subscribe: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -28017,13 +28010,10 @@ export interface operations {
     };
     FeedsController_unsubscribe: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 feedId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28040,13 +28030,10 @@ export interface operations {
     };
     FeedsController_updateSubscription: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 feedId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28075,13 +28062,10 @@ export interface operations {
     };
     FeedsController_getFeedItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 feedId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28106,13 +28090,10 @@ export interface operations {
     };
     FeedsController_markFeedAllRead: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 feedId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28135,15 +28116,31 @@ export interface operations {
             };
         };
     };
-    AttachmentStorageController_streamLibraryFile: {
+    AttachmentStorageController_deleteUnattachedFile: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 fileId: string;
-                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AttachmentStorageController_streamLibraryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
             };
             cookie?: never;
         };
@@ -28159,13 +28156,9 @@ export interface operations {
     };
     IngestionController_ingestUnified: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -28193,13 +28186,9 @@ export interface operations {
     };
     IngestionController_captureUrl: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -28227,13 +28216,9 @@ export interface operations {
     };
     IngestionController_confirmUrl: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -28291,13 +28276,10 @@ export interface operations {
     };
     IngestionController_getExplain: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28322,13 +28304,10 @@ export interface operations {
     };
     IngestionController_getStatus: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 runId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28353,13 +28332,10 @@ export interface operations {
     };
     IngestionController_getProgress: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 runId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28384,13 +28360,10 @@ export interface operations {
     };
     IngestionController_retry: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 runId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -28674,9 +28647,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -29410,7 +29381,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateStateDto"];
+                "application/json": components["schemas"]["LibraryUpdateStateDto"];
             };
         };
         responses: {
@@ -29443,7 +29414,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateStateDto"];
+                "application/json": components["schemas"]["LibraryUpdateStateDto"];
             };
         };
         responses: {
@@ -29708,13 +29679,9 @@ export interface operations {
     };
     RetractionController_checkLibrary: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -29794,13 +29761,9 @@ export interface operations {
     };
     RetractionController_getRetractedItems: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -29824,13 +29787,10 @@ export interface operations {
     };
     RetractionController_checkItem: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -29855,13 +29815,10 @@ export interface operations {
     };
     RetractionController_setManualFlag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -29890,13 +29847,10 @@ export interface operations {
     };
     RetractionController_removeManualFlag: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 itemId: string;
-                spaceId: string;
             };
             cookie?: never;
         };
@@ -29921,13 +29875,9 @@ export interface operations {
     };
     RetractionController_getStats: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -29951,13 +29901,9 @@ export interface operations {
     };
     RetractionController_syncLibrary: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -30808,13 +30754,9 @@ export interface operations {
     };
     AttachmentStorageController_uploadLibraryFile: {
         parameters: {
-            query: {
-                spaceId: string;
-            };
+            query?: never;
             header?: never;
-            path: {
-                spaceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -31701,7 +31643,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["CommentListResponseDto"];
+                        data: components["schemas"]["ReviewCommentListResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -31723,7 +31665,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateCommentDto"];
+                "application/json": components["schemas"]["ReviewCreateCommentDto"];
             };
         };
         responses: {
@@ -31785,7 +31727,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateCommentDto"];
+                "application/json": components["schemas"]["ReviewUpdateCommentDto"];
             };
         };
         responses: {
@@ -33120,7 +33062,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportSummaryResponseDto"];
+                    "application/json": components["schemas"]["PageImportSummaryResponseDto"];
                 };
             };
         };
@@ -33176,7 +33118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportSummaryResponseDto"];
+                    "application/json": components["schemas"]["PageImportSummaryResponseDto"];
                 };
             };
         };
@@ -34860,7 +34802,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateStateDto"];
+                "application/json": components["schemas"]["WorkItemUpdateStateDto"];
             };
         };
         responses: {
@@ -36228,7 +36170,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateCommentDto"];
+                "application/json": components["schemas"]["WorkItemUpdateCommentDto"];
             };
         };
         responses: {
@@ -37162,7 +37104,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["CommentListResponseDto"];
+                        data: components["schemas"]["WorkItemCommentListResponseDto"];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -37184,7 +37126,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateCommentDto"];
+                "application/json": components["schemas"]["WorkItemCreateCommentDto"];
             };
         };
         responses: {

@@ -23,7 +23,6 @@ import {
   Copy,
   FileArchive,
   FileText,
-  Settings,
   ChevronDown,
   Loader2,
   X,
@@ -48,7 +47,6 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 
 import { usePageStore } from '@/features/editor/core/store/editor.store';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
@@ -138,10 +136,6 @@ function ProjectTitleDropdown() {
     }
   });
 
-  const handleOpenSettings = () => {
-    useSettingsStore.getState().setSettingsPanelOpen(true);
-  };
-
   return (
     <>
       <DropdownMenu>
@@ -169,7 +163,7 @@ function ProjectTitleDropdown() {
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
               >
                 <Pencil className="size-3.5 text-muted-foreground shrink-0" />
-                <span>Rename page</span>
+                <span>Rename</span>
               </DropdownMenuItem>
 
               <DropdownMenuItem
@@ -200,16 +194,6 @@ function ProjectTitleDropdown() {
           >
             <FileArchive className="size-3.5 text-muted-foreground shrink-0" />
             <span>Download Source (.zip)</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem
-            onClick={handleOpenSettings}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
-          >
-            <Settings className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Settings</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

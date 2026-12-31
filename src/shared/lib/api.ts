@@ -354,14 +354,17 @@ export async function rawFetch(
 
   // Composite Timeout & Signal Controller
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let timeoutTriggered = false;
   let finalSignal: AbortSignal | undefined = (signal || undefined);
 
   if (timeout > 0) {
     const timeoutController = new AbortController();
     timeoutId = setTimeout(() => {
+      timeoutTriggered = true;
       try {
         timeoutController.abort(new DOMException(`Request timed out after ${timeout}ms`, 'TimeoutError'));
-      } catch {
+      } catch (_err) {
+        // Older runtimes may not support AbortController reasons.
         timeoutController.abort();
       }
     }, timeout);
@@ -396,13 +399,10 @@ export async function rawFetch(
       ...rest,
     });
   } catch (err: unknown) {
-    if (
-      err instanceof Error &&
-      (err.name === 'AbortError' || err.name === 'TimeoutError' || err.message?.includes('aborted') || err.message?.includes('timed out'))
-    ) {
-      if (timeoutId && (err.name === 'TimeoutError' || err.message?.includes('timed out'))) {
+    if (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError' || err.message?.includes('aborted'))) {
+      if (timeoutTriggered) {
         throw new ApiError({
-          message: `Request timed out after ${timeout}ms. Please ensure backend server is running.`,
+          message: `Request deadline exceeded after ${timeout}ms.`,
           statusCode: 408,
           code: 'TIMEOUT',
         });

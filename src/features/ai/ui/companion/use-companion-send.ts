@@ -12,6 +12,7 @@ import { MAX_READER_SCOPE_DOCS } from '../composer/ReaderScopePopover';
 
 export interface CompanionSendOverrides {
   spaceId?: string | null;
+  spaceType?: SpaceType;
   webSearchSites?: string[] | null;
   documentIds?: string[] | null;
   attachedFiles?: Array<{
@@ -77,6 +78,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
 
       const effectiveSpaceId =
         overrides?.spaceId !== undefined ? overrides.spaceId : activeSpaceId;
+      const effectiveSpaceType = overrides?.spaceType ?? activeSpaceType;
 
       const extraSources: SourceEntry[] = [];
       if (overrides?.attachedFiles?.length) {
@@ -166,7 +168,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       const sendOptions = buildTurnPayload({
         mode: usePaperEndpoint ? 'paper' : 'chat',
         spaceId: effectiveSpaceId,
-        spaceType: activeSpaceType,
+        spaceType: effectiveSpaceType,
         chatId: activeChatId,
         sources: cappedSources,
         attachmentSources: explicitTurnSources,
@@ -228,6 +230,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       setPendingPrompt(null);
       void handleSend(prompt.text, {
         spaceId: prompt.spaceId,
+        spaceType: prompt.spaceType,
         documentIds: prompt.documentIds,
         attachedFiles: prompt.attachedFiles,
         webSearchSites:

@@ -23,6 +23,10 @@ import {
   ThinkTagSplitter,
 } from './sse';
 
+// This bounds only time-to-first-response. After SSE headers arrive, the
+// server heartbeat and idle policy govern the lifetime of the stream.
+const AI_STREAM_CONNECT_TIMEOUT_MS = 60_000;
+
 export interface TurnRevertItemResult {
   tool: string;
   entity_id: string;
@@ -322,6 +326,7 @@ export class FluxHttpTransport implements AiTransportPort {
         Accept: 'text/event-stream',
       },
       signal,
+      timeout: AI_STREAM_CONNECT_TIMEOUT_MS,
     });
 
     if (!response.ok) {
@@ -375,6 +380,7 @@ export class FluxHttpTransport implements AiTransportPort {
           Accept: 'text/event-stream',
         },
         signal: request.signal,
+        timeout: AI_STREAM_CONNECT_TIMEOUT_MS,
       },
     );
 

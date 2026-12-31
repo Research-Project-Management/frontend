@@ -72,16 +72,28 @@ function extractRawDetail(err: unknown): string {
   return err instanceof Error ? cleanRawErrorMessage(err.message) : '';
 }
 
+function extractErrorCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err) {
+    const code = (err as { code?: unknown }).code;
+    return typeof code === 'string' ? code.toLowerCase() : '';
+  }
+  return '';
+}
+
 export function formatAiError(err: unknown, fallback: string): string {
   if (!(err instanceof Error)) return fallback;
   const cleaned = extractRawDetail(err);
+  const status = extractStatusCode(err);
+  const code = extractErrorCode(err);
+  if (code === 'timeout' || status === 408 || cleaned.toLowerCase().includes('deadline exceeded')) {
+    return 'The AI response is taking longer than expected — retry or reopen the conversation.';
+  }
   if (
     !cleaned ||
     cleaned.length > 96 ||
     /^\d{3}$/.test(cleaned) ||
     GENERIC_BACKEND_PHRASES.test(cleaned)
   ) {
-    const status = extractStatusCode(err);
     if (status === 401) return 'Session expired — sign in again to continue.';
     if (status === 403) return 'You do not have permission to use AI in this space.';
     if (status === 429) return 'Rate limit reached — wait a moment and try again.';
@@ -97,7 +109,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
   const errCode =
     err instanceof AiHttpError && typeof err.code === 'string'
       ? err.code.toLowerCase()
-      : '';
+      : extractErrorCode(err);
   const lower = `${errCode} ${rawMessage}`.toLowerCase();
   const specificDetail =
     rawMessage &&
@@ -158,6 +170,18 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       tone: 'warning',
       kind: 'byok',
       retryable: false,
+    };
+  }
+
+  if (errCode === 'timeout' || status === 408 || lower.includes('deadline exceeded')) {
+    return {
+      title: 'AI response is taking longer than expected',
+      description:
+        'The connection timed out before completion. The run may still be processing — retry or reopen the conversation.',
+      codeLabel: '408',
+      tone: 'warning',
+      kind: 'general',
+      retryable: true,
     };
   }
 

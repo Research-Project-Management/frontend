@@ -17,6 +17,7 @@ export function openCompanionWithExperimentPrompt(
   useAiCompanionStore.getState().setPendingPrompt({
     text: trimmed,
     spaceId: projectScopeId,
+    spaceType: isProject ? 'project' : 'personal',
   });
 }
 

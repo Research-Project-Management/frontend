@@ -88,6 +88,7 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
                   renderTextLayer={false}
                   renderAnnotationLayer={false}
                   onLoadError={() => {}}
+                  onRenderError={() => {}}
                   loading={
                     <div className="size-full flex items-center justify-center text-foreground text-11 font-mono">
                       {pageNum}

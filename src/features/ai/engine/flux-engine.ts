@@ -301,11 +301,18 @@ export class FluxThreadEngine implements ThreadEngine {
 
   hydrateMessages(
     messages: FluxMessage[],
-    meta?: { chatId?: string | null; title?: string; spaceId?: string | null; documentIds?: string[] },
+    meta?: {
+      chatId?: string | null;
+      title?: string;
+      spaceId?: string | null;
+      spaceType?: SpaceType;
+      documentIds?: string[];
+    },
   ): void {
     if (meta?.chatId !== undefined) this.chatId = meta.chatId;
     if (meta?.title !== undefined) this.title = meta.title;
     if (meta?.spaceId !== undefined) this.spaceId = meta.spaceId;
+    if (meta?.spaceType !== undefined) this.spaceType = meta.spaceType;
     if (meta?.documentIds !== undefined) this.documentIds = [...meta.documentIds];
     this.isLoadingHistory = false;
     this.error = null;

@@ -103,7 +103,7 @@ export function PdfPageCanvas({
   }, []);
 
   return (
-    <div ref={canvasContainerRef} className="relative w-full flex flex-col items-center justify-center min-h-[180px]">
+    <div ref={canvasContainerRef} className="relative w-full flex flex-col items-center justify-center min-h-[180px] bg-[#fcfcfb] [&_canvas]:bg-[#fcfcfb]">
       {pdfLoading ? (
         <div className="h-60 w-full rounded-md border border-border bg-card p-5 flex flex-col gap-3">
           <Skeleton className="h-4 w-2/3 rounded-sm mx-auto" />
@@ -246,7 +246,7 @@ export function PdfPagePreview({
       role="button"
       tabIndex={0}
       aria-label={`Open ${previewTitle || paper.filename || paper.title || 'document'} in Reader`}
-      className="relative w-full max-h-[220px] rounded-md border border-border bg-background overflow-y-auto overflow-x-hidden shadow-none cursor-pointer group"
+      className="relative w-full max-h-[220px] rounded-md border border-border bg-[#fcfcfb] overflow-y-auto overflow-x-hidden shadow-none cursor-pointer group"
     >
       <PdfPageCanvas
         key={paperUrl}

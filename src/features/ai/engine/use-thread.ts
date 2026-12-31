@@ -160,6 +160,7 @@ export function useAiThread({
             chatId: resolvedChatId,
             title: session.title || 'Chat',
             spaceId: resolvedSpaceId,
+            spaceType: session.spaceType,
             documentIds: session.documentIds ?? [],
           },
         );

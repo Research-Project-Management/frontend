@@ -58,7 +58,13 @@ export interface ThreadEngine {
   }): void;
   hydrateMessages(
     messages: FluxMessage[],
-    meta?: { chatId?: string | null; title?: string; spaceId?: string | null; documentIds?: string[] },
+    meta?: {
+      chatId?: string | null;
+      title?: string;
+      spaceId?: string | null;
+      spaceType?: SpaceType;
+      documentIds?: string[];
+    },
   ): void;
   rebindKey(newKey: string): void;
   dispose(): Promise<void>;

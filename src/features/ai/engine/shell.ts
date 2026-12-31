@@ -4,10 +4,12 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
+import type { SpaceType } from '@/shared/types/space.types';
 
 export interface PendingPromptData {
   text: string;
   spaceId?: string | null;
+  spaceType: SpaceType;
   documentIds?: string[] | null;
   attachedFiles?: Array<{
     id: string;

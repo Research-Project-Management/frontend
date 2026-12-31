@@ -1,9 +1,11 @@
 import type { CompileMode } from '@/features/editor/domain/types/compiler.types';
 
 export const COMPILATION_TIMEOUTS_MS = {
-  auto: 40_000,
+  // Keep the FE request contract aligned with the server tier caps. The HTTP
+  // transport adds headroom so the authoritative result can reach the client.
+  auto: 30_000,
   draft: 45_000,
-  full: 60_000,
+  full: 90_000,
 } as const;
 
 export interface CompileTimeoutInput {

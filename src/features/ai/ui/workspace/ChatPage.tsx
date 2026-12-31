@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useSpaceStore } from '@/features/shell/store/space.store';
-import { isProjectSpaceId } from '@/shared/lib/space-scope';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
@@ -112,6 +111,9 @@ export function ChatPage() {
   });
 
   const effectiveSpaceId = thread.spaceId ?? workspaceSpaceId;
+  const effectiveSpaceType = thread.spaceId
+    ? thread.spaceType
+    : workspaceSpaceType;
 
   const handleSessionReset = useCallback(() => {
     setAssignedChatId(null);
@@ -227,7 +229,7 @@ export function ChatPage() {
       const sendOptions = buildTurnPayload({
         mode: 'chat',
         spaceId: effectiveSpaceId,
-        spaceType: workspaceSpaceType,
+        spaceType: effectiveSpaceType,
         chatId: effectiveChatId,
         sources: effectiveSources,
         attachmentSources: turnCtx.sources,
@@ -238,7 +240,7 @@ export function ChatPage() {
       turnCtx.clearSources();
       await thread.send(trimmed, sendOptions);
     },
-    [thread, turnCtx, effectiveSpaceId, effectiveChatId, workspaceSpaceType],
+    [thread, turnCtx, effectiveSpaceId, effectiveSpaceType, effectiveChatId],
   );
 
   // Consume handoff prompt from Home AI Assistant (full-screen navigation)
@@ -268,7 +270,7 @@ export function ChatPage() {
     const sendOptions = buildTurnPayload({
       mode: 'chat',
       spaceId: targetSpaceId,
-      spaceType: isProjectSpaceId(targetSpaceId) ? 'project' : 'personal',
+      spaceType: prompt.spaceType,
       chatId: null,
       sources: attachedSources,
       attachmentSources: attachedSources,

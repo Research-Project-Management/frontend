@@ -195,7 +195,10 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
         activeTool === 'text' && 'cursor-text',
       )}
     >
-      {inWindow && (!pdfDocument || isReactPdfProp(pdfDocument)) ? (
+      {inWindow &&
+      Number.isFinite(effectivePageWidth) &&
+      effectivePageWidth > 0 &&
+      (!pdfDocument || isReactPdfProp(pdfDocument)) ? (
         <Page
           pdf={isReactPdfProp(pdfDocument) ? pdfDocument : undefined}
           pageNumber={pageNum}
@@ -207,6 +210,7 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
           devicePixelRatio={getCappedDevicePixelRatio(2)}
           onLoadSuccess={handlePageLoadSuccess}
           onLoadError={() => {}}
+          onRenderError={() => {}}
           loading={
             <DocumentPageSkeleton
               width={effectivePageWidth}

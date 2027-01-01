@@ -80,7 +80,7 @@ function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'U
   return {
     ...(data.name !== undefined ? { name: data.name } : {}),
     ...(data.priority !== undefined ? { priority: data.priority } : {}),
-    ...(data.modules !== undefined ? { modules: data.modules } : {}),
+    ...(data.modules ? { modules: data.modules } : {}),
     ...(data.identifier !== undefined ? { identifier: data.identifier } : {}),
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.institution !== undefined ? { institution: data.institution } : {}),

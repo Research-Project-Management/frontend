@@ -80,6 +80,7 @@ function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'U
   const payload: ApiSchema<'UpdateProjectDto'> = {
     ...(data.name !== undefined ? { name: data.name } : {}),
     ...(data.priority !== undefined ? { priority: data.priority } : {}),
+    modules: data.modules ?? [],
     ...(data.identifier !== undefined ? { identifier: data.identifier } : {}),
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.institution !== undefined ? { institution: data.institution } : {}),
@@ -95,9 +96,6 @@ function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'U
     ...(data.isFavorite !== undefined ? { isFavorite: data.isFavorite } : {}),
     ...(data.settings !== undefined ? { settings: data.settings } : {}),
   };
-  if (Array.isArray(data.modules)) {
-    payload.modules = data.modules;
-  }
   return payload;
 }
 

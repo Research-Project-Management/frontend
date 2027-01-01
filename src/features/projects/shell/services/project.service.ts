@@ -79,7 +79,7 @@ function toCreateProjectPayload(data: CreateProjectInput): ApiSchema<'CreateProj
 function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'UpdateProjectDto'> {
   const payload: ApiSchema<'UpdateProjectDto'> = {
     ...(data.name !== undefined ? { name: data.name } : {}),
-    ...(data.priority !== undefined ? { priority: data.priority } : {}),
+    priority: data.priority ?? 'none',
     modules: data.modules ?? [],
     ...(data.identifier !== undefined ? { identifier: data.identifier } : {}),
     ...(data.description !== undefined ? { description: data.description } : {}),

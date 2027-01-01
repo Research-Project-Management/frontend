@@ -94,7 +94,9 @@ function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'U
     ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
     ...(data.isArchived !== undefined ? { isArchived: data.isArchived } : {}),
     ...(data.isFavorite !== undefined ? { isFavorite: data.isFavorite } : {}),
-    ...(data.settings !== undefined ? { settings: data.settings } : {}),
+    ...(data.settings !== undefined
+      ? { settings: data.settings as Record<string, never> }
+      : {}),
   };
   return payload;
 }

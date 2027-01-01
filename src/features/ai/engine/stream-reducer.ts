@@ -147,8 +147,11 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
   switch (ev.type) {
     case 'meta': {
       let parts: readonly MessagePart[] = state.message.parts;
+      let content = state.message.content;
       let sources = state.message.sources;
       let {
+        openTextIndex,
+        openReasoningIndex,
         sourcesPartIndex,
         metaWidgetsPartIndex,
         editorPatchesPartIndex,
@@ -156,8 +159,24 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
       } = state;
       const nextTraceId =
         ev.traceId && ev.traceId !== state.message.traceId ? ev.traceId : undefined;
+      const hasNewResponse = Boolean(ev.response && ev.response !== state.message.response);
       let changed =
-        Boolean(ev.agent && ev.agent !== state.message.agent) || Boolean(nextTraceId);
+        Boolean(ev.agent && ev.agent !== state.message.agent) ||
+        Boolean(nextTraceId) ||
+        hasNewResponse;
+
+      const responseContent =
+        typeof ev.response?.content === 'string' ? ev.response.content : '';
+      if (!content.trim() && responseContent.trim()) {
+        parts = [
+          ...closeOpenBlocks(state),
+          { type: 'text', text: responseContent, streaming: false },
+        ];
+        content = responseContent;
+        openTextIndex = null;
+        openReasoningIndex = null;
+        changed = true;
+      }
 
       if (ev.sources?.length) {
         sources = ev.sources;
@@ -193,6 +212,7 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         ...state,
         message: {
           ...state.message,
+          content,
           parts: [...parts],
           sources,
           response: ev.response ?? state.message.response,
@@ -200,6 +220,8 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
           agent: ev.agent ?? state.message.agent,
           traceId: nextTraceId ?? state.message.traceId,
         },
+        openTextIndex,
+        openReasoningIndex,
         sourcesPartIndex,
         metaWidgetsPartIndex,
         editorPatchesPartIndex,

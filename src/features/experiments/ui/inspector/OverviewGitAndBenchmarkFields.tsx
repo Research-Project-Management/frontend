@@ -86,7 +86,7 @@ export function OverviewGitAndBenchmarkFields({
             <Input
               type="text"
               value={benchmarkDraft}
-              placeholder="—"
+              placeholder=""
               aria-label="Run benchmark dataset"
               onFocus={() => setIsBenchmarkFocused(true)}
               onChange={(e) => setBenchmarkDraft(e.target.value)}
@@ -123,7 +123,7 @@ export function OverviewGitAndBenchmarkFields({
             />
           ) : (
             <span className="block px-2 h-7 leading-7 font-mono truncate text-foreground">
-              {run.benchmarkName || '—'}
+              {run.benchmarkName || ''}
             </span>
           )}
         </dd>

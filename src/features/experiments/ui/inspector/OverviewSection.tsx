@@ -105,7 +105,7 @@ export function OverviewSection({
         <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
           <dt className={labelClass}>Status</dt>
           <dd className="flex items-center gap-1.5 min-w-0">
-            {editable ? (
+            {editable && (run.captureSource === 'manual' || run.captureSource === 'clone') ? (
               <Select
                 value={run.status}
                 onValueChange={(next) => {
@@ -169,6 +169,19 @@ export function OverviewSection({
         </div>
 
         <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
+          <dt className={labelClass}>Source</dt>
+          <dd className="px-2 h-7 leading-7 text-foreground">
+            {run.captureSource === 'sdk'
+              ? 'SDK'
+              : run.captureSource === 'system'
+                ? 'System'
+                : run.captureSource === 'clone'
+                  ? 'Cloned run'
+                : 'Manual backfill'}
+          </dd>
+        </div>
+
+        <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
           <dt className={labelClass}>Role</dt>
           <dd className="min-w-0">
             {editable ? (
@@ -217,7 +230,7 @@ export function OverviewSection({
           <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
             <dt className={labelClass}>Group</dt>
             <dd className="px-2 h-7 leading-7 truncate text-14 text-foreground">
-              {run.experiment?.name || '—'}
+              {run.experiment?.name || ''}
             </dd>
           </div>
         )}
@@ -252,7 +265,7 @@ export function OverviewSection({
                 </Select>
               ) : (
                 <span className="block px-2 h-7 leading-7 truncate text-foreground">
-                  {groupSweeps.find((sw) => sw.id === run.sweepId)?.name ?? '—'}
+                  {groupSweeps.find((sw) => sw.id === run.sweepId)?.name ?? ''}
                 </span>
               )}
             </dd>
@@ -289,7 +302,7 @@ export function OverviewSection({
                 </Select>
               ) : (
                 <span className="block px-2 h-7 leading-7 truncate text-foreground">
-                  {protocols.find((p) => p.id === run.protocolId)?.title ?? '—'}
+                  {protocols.find((p) => p.id === run.protocolId)?.title ?? ''}
                 </span>
               )}
             </dd>
@@ -299,11 +312,11 @@ export function OverviewSection({
         <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
           <dt className={labelClass}>Device</dt>
           <dd className="min-w-0">
-            {editable ? (
+            {editable && (run.captureSource === 'manual' || run.captureSource === 'clone') ? (
               <Input
                 type="text"
                 value={deviceDraft}
-                placeholder="—"
+                placeholder=""
                 aria-label="Run device"
                 onFocus={() => setIsDeviceFocused(true)}
                 onChange={(e) => setDeviceDraft(e.target.value)}
@@ -323,7 +336,7 @@ export function OverviewSection({
               />
             ) : (
               <span className="block px-2 h-7 leading-7 truncate text-foreground">
-                {run.device || '—'}
+                {run.device || ''}
               </span>
             )}
           </dd>

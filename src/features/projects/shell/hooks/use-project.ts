@@ -46,6 +46,7 @@ export {
   type UseProjectMembersReturn,
   useProjectMembers,
   useTrashedProjects,
+  useArchivedProjects,
   useDefaultStatesTemplate,
   useCheckProjectIdentifier,
   useAssignedProjectLabels,

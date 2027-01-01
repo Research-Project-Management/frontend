@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check, ChevronDown, Hash, Plus } from 'lucide-react';
@@ -35,6 +35,14 @@ const CreateChannelModal = dynamic(
 export function ProjectChatPage() {
   const params = useParams<{ spaceId: string }>();
   const projectId = params?.spaceId || '';
+  // The active channel and persisted last-channel preference are client state.
+  // Keep the first render structural-only so SSR and the browser hydrate the
+  // same tree before we resolve that state.
+  const isHydrated = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const { project } = useProject(projectId);
 
   const canManageChannels = hasProjectPermission(
@@ -111,7 +119,7 @@ export function ProjectChatPage() {
     <div className="flex-1 flex min-h-0 flex-col h-full bg-background overflow-hidden select-none">
       {/* Main Messaging Canvas (Single clean header from ChatWindow) */}
       <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden">
-        {isChannelsLoading && !currentConversation ? (
+        {!isHydrated || (isChannelsLoading && !currentConversation) ? (
           <div className="flex-1 flex flex-col p-4 space-y-4 overflow-hidden">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="flex items-start gap-3">

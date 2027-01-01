@@ -147,6 +147,8 @@ export const userProfileDataSchema = z.object({
 });
 
 export const yourWorkSummaryResponseSchema = z.object({
+  spaceId: z.string().optional(),
+  userId: z.string().optional(),
   assigned: z.array(yourWorkItemSchema).optional().default([]),
   created: z.array(yourWorkItemSchema).optional().default([]),
   dueSoon: z.array(yourWorkItemSchema).optional().default([]),

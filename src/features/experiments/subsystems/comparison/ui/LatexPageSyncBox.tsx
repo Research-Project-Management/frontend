@@ -44,7 +44,7 @@ export function LatexPageSyncBox({
   if (pages.length === 0) return null;
 
   return (
-    <div className="space-y-1.5 pt-1">
+    <section className="space-y-1.5 border-t border-border pt-3" aria-label="Sync to Page">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="text-12 font-medium text-foreground">Sync to Page</span>
         {syncedPageLink && (
@@ -104,6 +104,6 @@ export function LatexPageSyncBox({
           {isSyncing ? 'Syncing...' : 'Sync'}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

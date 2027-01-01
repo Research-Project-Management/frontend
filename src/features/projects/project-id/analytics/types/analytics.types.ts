@@ -108,6 +108,10 @@ export interface MemberWorkloadItem {
   pagesCount: number;
   libraryNotesCount: number;
   experimentRunsCount?: number;
+  fractionalCompleted: number;
+  highPriorityCompleted: number;
+  libraryItemsCount: number;
+  peerReviewCommentsCount: number;
 }
 
 export interface StateGroupCountItem {
@@ -136,6 +140,26 @@ export interface ProjectAnalyticsBreakdown {
   byStateGroup: StateGroupCountItem[];
   byPriority: PriorityCountItem[];
   byLabel: LabelBreakdownItem[];
+  byMilestoneMember: MilestoneMemberCrossTabRow[];
+}
+
+export interface MilestoneMemberStats {
+  userId: string;
+  name: string;
+  total: number;
+  completed: number;
+  fractionalCompleted: number;
+  inProgress: number;
+  overdue: number;
+}
+
+export interface MilestoneMemberCrossTabRow {
+  milestoneId: string;
+  milestoneName: string;
+  total: number;
+  completed: number;
+  completionRate: number;
+  members: MilestoneMemberStats[];
 }
 
 export interface WeeklyProgressReport {

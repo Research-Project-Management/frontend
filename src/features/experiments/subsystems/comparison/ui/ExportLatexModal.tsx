@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { Check, Copy, Download, SlidersHorizontal } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
 import { collectMetricKeys } from '../core/compare.vm';
@@ -82,7 +81,6 @@ export function ExportLatexModal({
 
   const [latex, setLatex] = useState('');
   const [copied, setCopied] = useState(false);
-  const [showOptions, setShowOptions] = useState(false);
   const [syncedPageLink, setSyncedPageLink] = useState<{ href: string; filePath: string } | null>(null);
   const [syncErr, setSyncErr] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -102,7 +100,6 @@ export function ExportLatexModal({
     if (!open) {
       setLatex('');
       setCopied(false);
-      setShowOptions(false);
       setSyncedPageLink(null);
       setSyncErr(null);
     }
@@ -257,7 +254,7 @@ export function ExportLatexModal({
             <Select
               value={mode}
               onValueChange={(val) => {
-                if (val !== 'booktabs' && val !== 'ieee' && val !== 'plain' && val !== 'macros') {
+                if (val !== 'booktabs' && val !== 'standard' && val !== 'macros') {
                   return;
                 }
                 const next: LatexExportMode = val;
@@ -292,102 +289,65 @@ export function ExportLatexModal({
               </SelectContent>
             </Select>
 
-            <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => setShowOptions((v) => !v)}
-                    aria-label="Options"
-                    aria-expanded={showOptions}
-                    className={cn(
-                      'size-6 cursor-pointer',
-                      showOptions
-                        ? 'bg-muted text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <SlidersHorizontal className="size-3.5" strokeWidth={1.5} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  Options
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={!latex || isGenerating}
-                    onClick={() => void handleCopy()}
-                    aria-label={copied ? 'Copied' : 'Copy LaTeX'}
-                    className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    {copied ? (
-                      <Check className="size-3.5" strokeWidth={1.75} />
-                    ) : (
-                      <Copy className="size-3.5" strokeWidth={1.5} />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {copied ? 'Copied' : 'Copy LaTeX'}
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={!latex || isGenerating}
-                    onClick={() =>
-                      downloadTex(
-                        latex,
-                        isMacros
-                          ? 'experiments_macros.tex'
-                          : `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`,
-                      )
-                    }
-                    aria-label="Download .tex"
-                    className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <Download className="size-3.5" strokeWidth={1.5} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  Download .tex
-                </TooltipContent>
-              </Tooltip>
-            </div>
           </div>
 
-          {showOptions && (
-            <ExportLatexOptionsPanel
-              allMetricKeys={allMetricKeys}
-              chosenKeys={chosenKeys}
-              onToggleMetricKey={toggleMetricKey}
-              isMacros={isMacros}
-              groupBySeed={groupBySeed}
-              includeSignificance={includeSignificance}
-              useSiunitx={useSiunitx}
-              highlightBest={highlightBest}
-              onToggleOption={(field, value) => setValue(field, value)}
-              register={register}
-            />
-          )}
+          <ExportLatexOptionsPanel
+            allMetricKeys={allMetricKeys}
+            chosenKeys={chosenKeys}
+            onToggleMetricKey={toggleMetricKey}
+            isMacros={isMacros}
+            groupBySeed={groupBySeed}
+            includeSignificance={includeSignificance}
+            useSiunitx={useSiunitx}
+            highlightBest={highlightBest}
+            onToggleOption={(field, value) => setValue(field, value)}
+            register={register}
+          />
 
-          <pre className="min-h-[210px] max-h-[40dvh] p-3.5 bg-muted/50 border border-border rounded-md font-mono text-11 overflow-auto text-foreground leading-relaxed select-all">
-            {targetRunIds.length === 0
-              ? '% Select runs to export LaTeX source.'
-              : latex || (isGenerating ? '% Generating LaTeX source...' : '% Ready.')}
-          </pre>
+          <section className="space-y-1.5" aria-label="LaTeX preview">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-12 font-medium text-foreground">Preview</span>
+              <div className="flex items-center gap-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={!latex || isGenerating}
+                      onClick={() => void handleCopy()}
+                      aria-label={copied ? 'Copied' : 'Copy LaTeX'}
+                      className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      {copied ? <Check className="size-3.5" strokeWidth={1.75} /> : <Copy className="size-3.5" strokeWidth={1.5} />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>{copied ? 'Copied' : 'Copy LaTeX'}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={!latex || isGenerating}
+                      onClick={() => downloadTex(latex, isMacros ? 'experiments_macros.tex' : `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`)}
+                      aria-label="Download .tex"
+                      className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <Download className="size-3.5" strokeWidth={1.5} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>Download .tex</TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+            <pre className="min-h-[210px] max-h-[40dvh] p-3.5 bg-muted/50 border border-border rounded-md font-mono text-11 overflow-auto text-foreground leading-relaxed select-all">
+              {targetRunIds.length === 0
+                ? '% Select runs to export LaTeX source.'
+                : latex || (isGenerating ? '% Generating LaTeX source...' : '% Ready.')}
+            </pre>
+          </section>
 
           <LatexPageSyncBox
             pages={experimentPages}

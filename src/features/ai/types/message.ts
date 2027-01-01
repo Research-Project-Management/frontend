@@ -96,6 +96,7 @@ export interface AIResponse {
     | 'insufficient_evidence'
     | 'refused'
     | 'needs_clarification';
+  content?: string;
   summary?: string;
   route?: string;
   outcome?: string;

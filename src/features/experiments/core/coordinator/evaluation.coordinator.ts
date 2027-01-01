@@ -3,11 +3,23 @@
 import {
   useAppendRunEvaluationsMutation,
   useCompareSamplesQuery,
+  useEvaluationCapabilitiesQuery,
   useFreezeRunMutation,
   usePowerTostQuery,
   useRliableReportQuery,
   useRunEvaluationsQuery,
 } from '../../sdk/queries/evaluation.queries';
+
+export function useEvaluationCapabilitiesCoordinator(
+  spaceId: string | null,
+  enabled = true,
+) {
+  const query = useEvaluationCapabilitiesQuery(spaceId, enabled);
+  return {
+    capabilities: query.data ?? [],
+    isLoading: query.isLoading,
+  };
+}
 
 export function useFreezeRunCoordinator(spaceId: string | null) {
   const freezeMutation = useFreezeRunMutation(spaceId);

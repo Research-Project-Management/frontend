@@ -98,7 +98,7 @@ export function ExportFigureModal({
     useForm<ExportFigureFormValues>({
       resolver: zodResolver(exportFigureSchema),
       defaultValues: {
-        metricKey: 'loss',
+        metricKey: '',
         format: 'pgfplots',
         groupBySeed: true,
         caption: '',
@@ -111,13 +111,15 @@ export function ExportFigureModal({
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (open && !wasOpenRef.current) {
-      const initialMetric = defaultMetricKey || availableMetrics[0] || 'loss';
-      const slug = initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const initialMetric = defaultMetricKey?.trim() || availableMetrics[0] || '';
+      const slug = initialMetric
+        ? initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_')
+        : 'figure';
       reset({
         metricKey: initialMetric,
         format: 'pgfplots',
         groupBySeed: true,
-        caption: `Convergence curve for ${initialMetric}.`,
+        caption: initialMetric ? `Convergence curve for ${initialMetric}.` : '',
         label: `fig:${slug}`,
         selectedPageId: experimentPages[0]?.id ?? '',
         targetPath: `figures/${slug}.tex`,
@@ -208,7 +210,7 @@ export function ExportFigureModal({
               </Label>
               <Input
                 id="fig-metric-key"
-                placeholder="loss"
+                placeholder="Metric name"
                 className="h-8 text-12 font-mono bg-background border-border rounded-md"
                 {...register('metricKey')}
               />

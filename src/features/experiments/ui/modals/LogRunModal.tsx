@@ -23,7 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
-import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
+import {
+  useExperimentDomainSpecsCoordinator,
+  useGroupMutationsCoordinator,
+} from '../../core/coordinator/group.coordinator';
 import { useRunMutationsCoordinator } from '../../core/coordinator/run.coordinator';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { deriveGroupCode } from '../../core/view-models/group.vm';
@@ -48,6 +51,7 @@ const keyValueEntrySchema = z.object({
 const logRunSchema = z.object({
   experimentId: z.string(),
   newGroupName: z.string(),
+  domain: z.enum(['ai-ml', 'systems', 'networks', 'databases', 'security', 'software-eng']).optional(),
   sweepId: z.string(),
   protocolId: z.string(),
   name: z.string().trim().min(1, 'Run name is required.').max(255),
@@ -83,6 +87,7 @@ export function LogRunModal({
 }: LogRunModalProps) {
   const { createRun, isCreating } = useRunMutationsCoordinator(spaceId);
   const { createGroup, isCreating: isCreatingGroup } = useGroupMutationsCoordinator(spaceId);
+  const { data: domainSpecs = [] } = useExperimentDomainSpecsCoordinator(spaceId, open && groups.length === 0);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const isPending = isCreating || isCreatingGroup;
 
@@ -99,6 +104,7 @@ export function LogRunModal({
     defaultValues: {
       experimentId: '',
       newGroupName: '',
+      domain: undefined,
       sweepId: NONE_OPTION,
       protocolId: NONE_OPTION,
       name: '',
@@ -120,6 +126,7 @@ export function LogRunModal({
       reset({
         experimentId: initialGroupId,
         newGroupName: '',
+        domain: undefined,
         sweepId: NONE_OPTION,
         protocolId: initialGroup?.protocolId ?? NONE_OPTION,
         name: '',
@@ -162,6 +169,10 @@ export function LogRunModal({
       setError('newGroupName', { message: 'Group name is required.' });
       return;
     }
+    if (groups.length === 0 && !values.domain) {
+      setError('domain', { message: 'Choose a domain.' });
+      return;
+    }
 
     const parsedMaps = buildRunKeyValueMaps(values.metrics, values.params);
     if (parsedMaps.error !== null) {
@@ -180,6 +191,7 @@ export function LogRunModal({
         const createdGroup = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,
+          domain: values.domain,
           silent: true,
         });
         targetExpId = createdGroup.id;
@@ -193,17 +205,8 @@ export function LogRunModal({
         status: values.status,
         device: values.device.trim() || undefined,
         benchmarkName: values.benchmarkName.trim() || undefined,
-        systemMetadata:
-          values.sourceRepository.trim() && values.sourceBranch.trim()
-            ? {
-                sourceCode: {
-                  provider: 'github',
-                  repository: values.sourceRepository.trim(),
-                  branch: values.sourceBranch.trim(),
-                  verified: true,
-                },
-              }
-            : undefined,
+        gitRepository: values.sourceRepository.trim() || undefined,
+        gitBranch: values.sourceBranch.trim() || undefined,
         hyperparameters: parsedMaps.hyperparameters,
         summaryMetrics: parsedMaps.summaryMetrics,
       });
@@ -235,7 +238,7 @@ export function LogRunModal({
       >
         <DialogHeader className="px-5 pt-4 pb-2 bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-            Log Run
+            Import historical run
           </DialogTitle>
           <DialogDescription className="sr-only">
             Record an experiment run with optional connected GitHub source and metric fields.
@@ -308,6 +311,33 @@ export function LogRunModal({
                   {errors.newGroupName.message}
                 </p>
               )}
+            </div>
+          )}
+
+          {groups.length === 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="log-run-new-group-domain" className="text-12 font-medium text-foreground">
+                Domain
+              </Label>
+              <Controller
+                control={control}
+                name="domain"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="log-run-new-group-domain" size="sm" className="w-full text-13">
+                      <SelectValue placeholder="Choose a domain" />
+                    </SelectTrigger>
+                    <SelectContent className="w-[var(--radix-select-trigger-width)]">
+                      {domainSpecs.map((domain) => (
+                        <SelectItem key={domain.id} value={domain.id} className="text-13">
+                          {domain.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.domain && <p className="text-12 text-destructive">{errors.domain.message}</p>}
             </div>
           )}
 
@@ -433,7 +463,7 @@ export function LogRunModal({
               className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
               {isPending && <Loader2 className="size-3.5 animate-spin" />}
-              {isPending ? 'Saving...' : 'Log Run'}
+              {isPending ? 'Saving...' : 'Import run'}
             </Button>
           </DialogFooter>
         </form>

@@ -23,11 +23,26 @@ export function LogRunSourceFields({
   onRepositoryChange,
   onBranchChange,
 }: LogRunSourceFieldsProps) {
-  const { connected, connect, isConnecting } = useGithubSourceCoordinator();
+  const { connected, connect, isConnecting, isLoading: isConnectionLoading } = useGithubSourceCoordinator();
   const { repositoriesQuery: reposQuery, branchesQuery } = useGithubRepositoriesCoordinator(
     Boolean(connected),
     repository,
   );
+  const branchOptions = Array.from(
+    new Set([
+      ...(branch.trim() ? [branch.trim()] : []),
+      ...(branchesQuery.data ?? []),
+    ]),
+  );
+
+  if (isConnectionLoading) {
+    return (
+      <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2.5 text-12 text-muted-foreground">
+        <Loader2 className="size-3.5 animate-spin" />
+        Checking GitHub connection…
+      </div>
+    );
+  }
 
   if (!connected) {
     return (
@@ -58,32 +73,40 @@ export function LogRunSourceFields({
             <SelectTrigger id="log-run-source-repository" className="h-8 w-full text-12 font-mono">
               <SelectValue
                 className="min-w-0 flex-1 text-left"
-                placeholder={reposQuery.isLoading ? 'Loading...' : 'Select repository'}
+                placeholder={reposQuery.isLoading ? 'Loading…' : 'Select repository'}
               />
             </SelectTrigger>
             <SelectContent className="w-[var(--radix-select-trigger-width)]">
               {(reposQuery.data ?? []).map((repo) => (
                 <SelectItem key={repo.id} value={repo.id} className="font-mono text-12">{repo.name}</SelectItem>
               ))}
+              {!reposQuery.isLoading && !reposQuery.isError && (reposQuery.data ?? []).length === 0 && (
+                <div className="px-2 py-1.5 text-12 text-muted-foreground">No repositories found.</div>
+              )}
             </SelectContent>
           </Select>
+          {reposQuery.isError && <p className="text-11 text-destructive">Could not load repositories.</p>}
         </div>
         <div className="space-y-1.5 min-w-0">
           <Label htmlFor="log-run-source-branch" className="text-12 font-medium text-foreground">Branch</Label>
-          <Select value={branch || undefined} onValueChange={onBranchChange} disabled={!repository}>
+          <Select value={branch || undefined} onValueChange={onBranchChange} disabled={!repository || branchesQuery.isError}>
             <SelectTrigger id="log-run-source-branch" className="h-8 w-full text-12 font-mono">
               <GitBranch className="size-3.5 text-muted-foreground" />
               <SelectValue
                 className="min-w-0 flex-1 text-left"
-                placeholder={branchesQuery.isLoading ? 'Loading...' : 'Select branch'}
+                placeholder={branchesQuery.isLoading ? 'Loading…' : 'Select branch'}
               />
             </SelectTrigger>
             <SelectContent className="w-[var(--radix-select-trigger-width)]">
-              {(branchesQuery.data ?? []).map((name) => (
+              {branchOptions.map((name) => (
                 <SelectItem key={name} value={name} className="font-mono text-12">{name}</SelectItem>
               ))}
+              {!branchesQuery.isLoading && !branchesQuery.isError && repository && branchOptions.length === 0 && (
+                <div className="px-2 py-1.5 text-12 text-muted-foreground">No branches found.</div>
+              )}
             </SelectContent>
           </Select>
+          {branchesQuery.isError && <p className="text-11 text-destructive">Could not load branches.</p>}
         </div>
       </div>
     </div>

@@ -125,7 +125,7 @@ export function LogRunEnvFields({
             value={device}
             onChange={(e) => onDeviceChange(e.target.value)}
             onPaste={trimPastedValue(onDeviceChange)}
-            placeholder="RTX 4090"
+            placeholder="Enter device"
             className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
@@ -139,7 +139,7 @@ export function LogRunEnvFields({
             value={benchmarkName}
             onChange={(e) => onBenchmarkNameChange?.(e.target.value)}
             onPaste={trimPastedValue((value) => onBenchmarkNameChange?.(value))}
-            placeholder="imagenet1k"
+            placeholder="Enter benchmark"
             className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>

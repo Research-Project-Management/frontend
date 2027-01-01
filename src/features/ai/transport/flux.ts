@@ -1,6 +1,7 @@
 import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import { apiRawFetch, hasAuthToken } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
+import { resolveCanonicalSpaceId } from '@/shared/lib/space-scope';
 import type { AiStreamEvent } from '../types/event';
 import {
   AI_SELECTED_MODEL_KEY,
@@ -74,7 +75,7 @@ export function normalizeSpaceId(value?: string | null): string | undefined {
   if (!trimmed) {
     return undefined;
   }
-  return trimmed;
+  return resolveCanonicalSpaceId(trimmed) || undefined;
 }
 
 async function* iterateSseEvents(

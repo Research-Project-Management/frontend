@@ -270,7 +270,7 @@ export function RunConditionFilterSection({
                   type="text"
                   value={customKey}
                   onChange={(e) => setCustomKey(e.target.value)}
-                  placeholder={customScope === 'metric' ? 'val_loss' : 'lr'}
+                  placeholder={customScope === 'metric' ? 'Metric name' : 'Parameter name'}
                   aria-label="Field name"
                   className="h-7 w-full min-w-0 px-2 font-mono text-11 bg-background border-border rounded-md"
                 />

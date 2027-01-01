@@ -124,6 +124,7 @@ export const ProjectSchema = z.object({
   targetDate: z.string().nullish().transform((v) => v ?? undefined),
   isActive: z.boolean().default(true).optional(),
   isArchived: z.boolean().default(false).optional(),
+  archivedAt: z.string().nullish().transform((v) => v ?? undefined),
   isFavorite: z.boolean().default(false).optional(),
   favoritedBy: z.array(z.string()).optional(),
   timezone: z.string().nullish().transform((v) => v ?? undefined),
@@ -142,6 +143,7 @@ export const ProjectSchema = z.object({
   yourRole: ProjectRoleEnum.or(z.string()).nullish().transform((v) => v ?? undefined),
   permissions: ProjectPermissionsSchema.optional(),
   settings: ProjectSettingsSchema.nullish().transform((v) => v ?? undefined),
+  labels: z.array(ProjectLabelItemSchema).optional(),
   projectLabelsList: z.array(ProjectLabelItemSchema).default([]).optional(),
   createdAt: z.string().or(z.date()).transform((v) => (typeof v === 'string' ? v : v.toISOString())),
   updatedAt: z.string().or(z.date()).transform((v) => (typeof v === 'string' ? v : v.toISOString())),
@@ -166,7 +168,7 @@ export const CreateProjectInputSchema = z.object({
   priority: ProjectPriorityEnum.optional(),
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  timezone: z.string().optional(),
+  labelIds: z.array(z.string()).optional(),
   modules: z.array(z.string()).optional(),
 });
 
@@ -204,7 +206,7 @@ export const UpdateProjectInputSchema = z.object({
   priority: ProjectPriorityEnum.optional(),
   startDate: z.string().nullable().optional(),
   targetDate: z.string().nullable().optional(),
-  timezone: z.string().optional(),
+  labelIds: z.array(z.string()).optional(),
   isActive: z.boolean().optional(),
   isArchived: z.boolean().optional(),
   isFavorite: z.boolean().optional(),

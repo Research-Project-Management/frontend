@@ -222,6 +222,103 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
   });
 
   describe('3. FluxThreadEngine, HITL, Cooperative Stop & ThreadPool LRU', () => {
+    it('surfaces an empty completed stream as a retryable error', async () => {
+      const mockTransport: AiTransportPort = {
+        async stream() {
+          async function* gen(): AsyncGenerator<AiStreamEvent> {
+            yield { type: 'done' };
+          }
+          return { events: gen() };
+        },
+        async resume() {
+          async function* gen(): AsyncGenerator<AiStreamEvent> {
+            yield { type: 'done' };
+          }
+          return { events: gen() };
+        },
+        cancel: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const engine = createFluxThreadEngine(
+        { threadKey: 'empty-response', spaceId: 'sp-1' },
+        mockTransport,
+      );
+
+      await engine.send('Explain this paper');
+
+      expect(engine.getSnapshot().status).toBe('error');
+      expect(engine.getSnapshot().error?.message).toBe('AI returned an empty response');
+    });
+
+    it('materializes meta response.content into message content and text part when no text-delta was streamed', async () => {
+      const mockTransport: AiTransportPort = {
+        async stream() {
+          async function* gen(): AsyncGenerator<AiStreamEvent> {
+            yield { type: 'tool-start', tool: 'list_work_items', callId: 'call-1' };
+            yield {
+              type: 'tool-end',
+              tool: 'list_work_items',
+              callId: 'call-1',
+              status: 'done',
+              output: { total: 2 },
+            };
+            yield {
+              type: 'meta',
+              agent: 'workspace_agent',
+              response: {
+                kind: 'action_result',
+                status: 'completed',
+                content: 'Found 2 work items in the workspace.',
+                blocks: [],
+              },
+            };
+            yield { type: 'done' };
+          }
+          return { chatIdHeader: 'chat-meta-content', events: gen() };
+        },
+        async resume() {
+          async function* gen(): AsyncGenerator<AiStreamEvent> {
+            yield { type: 'done' };
+          }
+          return { events: gen() };
+        },
+        cancel: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const engine = createFluxThreadEngine(
+        { threadKey: 'meta-response-content', spaceId: 'sp-1', spaceType: 'project' },
+        mockTransport,
+      );
+
+      await engine.send('List work items');
+
+      const snap = engine.getSnapshot();
+      expect(snap.status).toBe('idle');
+      expect(snap.error).toBeNull();
+      expect(snap.messages).toHaveLength(2);
+      expect(snap.messages[1].content).toBe('Found 2 work items in the workspace.');
+      expect(snap.messages[1].parts).toEqual([
+        expect.objectContaining({ type: 'tool', toolName: 'list_work_items', status: 'done' }),
+        { type: 'text', text: 'Found 2 work items in the workspace.', streaming: false },
+      ]);
+
+      // Does not duplicate text when text-delta was already streamed
+      let turn = createStreamTurnState('a-dup');
+      turn = reduceStreamEvent(turn, { type: 'text-delta', delta: 'Streamed text.' });
+      turn = reduceStreamEvent(turn, {
+        type: 'meta',
+        agent: 'direct',
+        response: {
+          kind: 'conversation_answer',
+          status: 'completed',
+          content: 'Streamed text.',
+          blocks: [],
+        },
+      });
+      expect(turn.message.content).toBe('Streamed text.');
+      expect(turn.message.parts.filter((p) => p.type === 'text')).toHaveLength(1);
+    });
+
     it('tracks streaming parts, handles HITL approve -> resume, and rebinds draft key atomically', async () => {
       const cancelSpy = vi.fn().mockResolvedValue(undefined);
       const mockTransport: AiTransportPort = {

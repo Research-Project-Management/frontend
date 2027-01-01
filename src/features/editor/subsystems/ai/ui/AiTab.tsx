@@ -394,6 +394,7 @@ export default function AiTab() {
         chatId: activeChatId,
         spaceId: targetSpaceId,
         spaceType: targetSpaceType,
+        activeModule: 'writing',
         sources: extraSources,
         extraDocumentIds: overrides?.documentIds,
         webSearchEnabled: turnCtx.webSearchEnabled,

@@ -5,7 +5,7 @@ import { Archive, Search } from 'lucide-react';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import {
-  useProjects,
+  useArchivedProjects,
   useRestoreProject,
   usePermanentDeleteProject,
 } from '../hooks/use-project';
@@ -29,7 +29,7 @@ export function ArchivePage() {
     isLoading: isProjectsLoading,
     isError: isProjectsError,
     error: projectsError,
-  } = useProjects();
+  } = useArchivedProjects();
 
   const restoreProjectMutation = useRestoreProject();
   const deleteProjectMutation = usePermanentDeleteProject();

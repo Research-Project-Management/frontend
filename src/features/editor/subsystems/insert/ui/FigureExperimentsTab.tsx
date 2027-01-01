@@ -69,14 +69,19 @@ export function FigureExperimentsTab({
   const effectiveMetricKey =
     selectedMetricKey && metricKeys.includes(selectedMetricKey)
       ? selectedMetricKey
-      : (metricKeys[0] ?? 'val_loss');
+      : (metricKeys[0] ?? '');
 
-  const safeStem = effectiveMetricKey.replace(/[^a-zA-Z0-9_-]/g, '_') || 'metric';
+  const safeStem = effectiveMetricKey.replace(/[^a-zA-Z0-9_-]/g, '_') || 'figure';
   const defaultLabel = label.trim() || `fig:${safeStem}`;
   const defaultTargetPath = `figures/${safeStem}.${format === 'svg' ? 'svg' : 'tex'}`;
 
   const handleResyncFigure = async (syncItem: PageSyncItem) => {
     if (!effectivePageId || resyncingId) return;
+    const metricKey = syncItem.metricKeys[0]?.trim();
+    if (!metricKey) {
+      toast.error('This figure has no metric selected.', { id: 'editor-exp-fig-metric-err' });
+      return;
+    }
     setResyncingId(syncItem.id);
     const inferredFormat: FigureExportFormat = syncItem.targetPath.endsWith('.svg')
       ? 'svg'
@@ -86,7 +91,7 @@ export function FigureExperimentsTab({
         pageId: effectivePageId,
         targetFilePath: syncItem.targetPath,
         runIds: syncItem.runIds,
-        metricKey: syncItem.metricKeys[0] ?? 'val_loss',
+        metricKey,
         format: inferredFormat,
         label: syncItem.tableLabel,
         groupBySeed,
@@ -104,7 +109,7 @@ export function FigureExperimentsTab({
   };
 
   const handleSyncAndInsert = async () => {
-    if (selectedRunIds.length === 0 || isExporting) return;
+    if (selectedRunIds.length === 0 || !effectiveMetricKey || isExporting) return;
     setIsExporting(true);
     try {
       if (effectivePageId) {
@@ -162,27 +167,30 @@ export function FigureExperimentsTab({
             onValueChange={handleGroupChange}
           />
 
-          <Select
-            value={effectiveMetricKey}
-            onValueChange={setSelectedMetricKey}
-          >
-            <SelectTrigger
-              aria-label="Metric curve key"
-              className="w-full h-8 text-12 font-mono bg-background border-border rounded-md cursor-pointer"
-            >
-              <SelectValue placeholder="Metric key" />
-            </SelectTrigger>
-            <SelectContent
-              position="popper"
-              className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-            >
-              {(metricKeys.length > 0 ? metricKeys : ['val_loss']).map((k) => (
-                <SelectItem key={k} value={k} className="text-12 font-mono rounded-md py-1.5 px-2">
-                  {k}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {metricKeys.length > 0 ? (
+            <Select value={effectiveMetricKey} onValueChange={setSelectedMetricKey}>
+              <SelectTrigger
+                aria-label="Metric curve key"
+                className="w-full h-8 text-12 font-mono bg-background border-border rounded-md cursor-pointer"
+              >
+                <SelectValue placeholder="Metric key" />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+              >
+                {metricKeys.map((k) => (
+                  <SelectItem key={k} value={k} className="text-12 font-mono rounded-md py-1.5 px-2">
+                    {k}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="h-8 rounded-md border border-border bg-muted/20 px-2 text-12 text-muted-foreground flex items-center">
+              No metrics recorded
+            </div>
+          )}
 
           <Select
             value={format}
@@ -257,7 +265,7 @@ export function FigureExperimentsTab({
           <Button
             type="button"
             size="sm"
-            disabled={selectedRunIds.length === 0 || isExporting}
+            disabled={selectedRunIds.length === 0 || !effectiveMetricKey || isExporting}
             onClick={() => void handleSyncAndInsert()}
             className="h-8 px-3 text-12 font-medium bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none"
           >

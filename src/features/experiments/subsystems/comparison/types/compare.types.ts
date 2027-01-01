@@ -1,6 +1,6 @@
 import type { ScalarValue } from '../../../types/common.types';
 
-export type LatexFormatStyle = 'booktabs' | 'ieee' | 'plain';
+export type LatexFormatStyle = 'booktabs' | 'standard';
 export type CompareMetricDirection = 'maximize' | 'minimize';
 
 export interface CompareMetricCell {

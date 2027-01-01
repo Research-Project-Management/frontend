@@ -1,5 +1,10 @@
 import { contractPostPath } from '@/shared/lib/contract-api';
+import type { ApiSchema } from '@/shared/lib/typed-api';
 import type { SpaceType } from '@/shared/types/space.types';
+
+type QueryDto = ApiSchema<'QueryDto'>;
+type ResumeDto = ApiSchema<'ResumeDto'>;
+type RunAcceptedDto = ApiSchema<'RunAcceptedResponseDto'>;
 
 export interface RunAccepted {
   runId: string;
@@ -16,14 +21,7 @@ function generateIdempotencyKey(): string {
     : `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function mapRunAccepted(res: {
-  run_id: string;
-  chat_id: string;
-  space_id: string;
-  space_type: SpaceType;
-  trace_id: string;
-  status: string;
-}): RunAccepted {
+function mapRunAccepted(res: RunAcceptedDto): RunAccepted {
   return {
     runId: res.run_id,
     chatId: res.chat_id,
@@ -34,51 +32,38 @@ function mapRunAccepted(res: {
   };
 }
 
-async function postThreadRunEndpoint(
-  endpoint: string,
+export async function startThreadRun(
   chatId: string,
-  body: Record<string, unknown>,
+  body: QueryDto,
   opts?: { idempotencyKey?: string; signal?: AbortSignal },
 ): Promise<RunAccepted> {
   const key = opts?.idempotencyKey ?? generateIdempotencyKey();
-  const res = await contractPostPath(
-    endpoint as '/api/v1/ai/chat/{chatId}/runs' | '/api/v1/ai/chat/{chatId}/runs/resume',
-    { chatId } as never,
-    body as never,
-    { headers: { 'Idempotency-Key': key }, signal: opts?.signal },
-  ) as {
-    run_id: string;
-    chat_id: string;
-    space_id: string;
-    space_type: SpaceType;
-    trace_id: string;
-    status: string;
-  };
-  return mapRunAccepted(res);
-}
-
-export async function startThreadRun(
-  chatId: string,
-  body: Record<string, unknown>,
-  opts?: { idempotencyKey?: string; signal?: AbortSignal },
-): Promise<RunAccepted> {
-  return postThreadRunEndpoint(
+  const res = await contractPostPath<
     '/api/v1/ai/chat/{chatId}/runs',
-    chatId,
+    RunAcceptedDto
+  >(
+    '/api/v1/ai/chat/{chatId}/runs',
+    { chatId },
     body,
-    opts,
+    { headers: { 'Idempotency-Key': key }, signal: opts?.signal },
   );
+  return mapRunAccepted(res);
 }
 
 export async function resumeThreadRun(
   chatId: string,
-  body: Record<string, unknown>,
+  body: ResumeDto,
   opts?: { idempotencyKey?: string; signal?: AbortSignal },
 ): Promise<RunAccepted> {
-  return postThreadRunEndpoint(
+  const key = opts?.idempotencyKey ?? generateIdempotencyKey();
+  const res = await contractPostPath<
     '/api/v1/ai/chat/{chatId}/runs/resume',
-    chatId,
+    RunAcceptedDto
+  >(
+    '/api/v1/ai/chat/{chatId}/runs/resume',
+    { chatId },
     body,
-    opts,
+    { headers: { 'Idempotency-Key': key }, signal: opts?.signal },
   );
+  return mapRunAccepted(res);
 }

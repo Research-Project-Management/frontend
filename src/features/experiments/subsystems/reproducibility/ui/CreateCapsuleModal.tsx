@@ -248,7 +248,7 @@ export function CreateCapsuleModal({
             </Label>
             <Input
               id="cap-cmd"
-              placeholder="python train.py --seed 42 --config configs/sota.yaml"
+               placeholder="Reproduction command"
               className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
               {...register('reproCommand')}
             />

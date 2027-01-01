@@ -29,6 +29,8 @@ export const experimentKeys = {
   groups: (spaceId: string, includeDeleted = false) =>
     ['experiments', spaceId, 'groups', { includeDeleted }] as const,
   domainSpecs: (spaceId: string) => ['experiments', spaceId, 'domain-specs'] as const,
+  evaluationCapabilities: (spaceId: string) =>
+    ['experiments', spaceId, 'evaluation-capabilities'] as const,
   groupImpact: (spaceId: string, groupId: string) =>
     ['experiments', spaceId, 'group-impact', groupId] as const,
   runsPrefix: (spaceId: string) => ['experiments', spaceId, 'runs-list'] as const,

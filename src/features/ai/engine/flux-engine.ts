@@ -454,6 +454,19 @@ export class FluxThreadEngine implements ThreadEngine {
         if (runId !== this.activeRunId) return;
         if (!hasErrored) {
           finalizeAssistant(controller.signal.aborted);
+          // A completed SSE stream without text, tools, citations, or widgets
+          // is not a successful answer. Surface it as a retryable error instead
+          // of leaving only the user's message on screen with no explanation.
+          const assistantMessage = assistantIndex === null
+            ? null
+            : this.messages[assistantIndex];
+          if (
+            !controller.signal.aborted &&
+            (!assistantMessage ||
+              (!assistantMessage.content.trim() && assistantMessage.parts.length === 0))
+          ) {
+            this.error = new Error('AI returned an empty response');
+          }
           const nextStatus = this.pendingHitlDecisionType === 'reject' ? 'rejected' : 'approved';
           this.messages = transitionHitlParts(this.messages, 'submitting', nextStatus).messages;
         } else {

@@ -159,7 +159,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                     title={grp?.name}
                     className="px-3 text-13 text-muted-foreground truncate max-w-[200px]"
                   >
-                    {grp?.name ?? '—'}
+                    {grp?.name ?? ''}
                   </td>
                   <td className="px-3">
                     <Badge variant="secondary" className="h-5 text-11">

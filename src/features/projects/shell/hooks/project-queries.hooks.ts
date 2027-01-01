@@ -7,6 +7,7 @@ import {
   ProjectService,
   projectKeys,
   fetchUserProjects,
+  fetchArchivedProjects,
   fetchTrashedProjects,
   fetchDefaultStatesTemplate,
   checkProjectIdentifierApi,
@@ -143,10 +144,12 @@ export function useProjectsQuery(): UseProjectsState & { refetch: () => Promise<
   );
 }
 
-export function useProjects(_options?: { isArchived?: boolean }): UseProjectsReturn {
+export function useProjects(options: { isArchived?: boolean } = {}): UseProjectsReturn {
+  const isArchived = options.isArchived === true;
   const query = useQuery({
-    queryKey: projectKeys.all(),
-    queryFn: ({ signal }: { signal?: AbortSignal }) => fetchUserProjects('all', signal),
+    queryKey: isArchived ? (['projects', 'archived'] as const) : projectKeys.all(),
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+      isArchived ? fetchArchivedProjects(signal) : fetchUserProjects('all', signal),
     staleTime: 60_000,
   });
 
@@ -465,6 +468,22 @@ export const useTrashedProjects = () => {
     projects,
     isLoading: query.isLoading,
     isError: query.isError,
+    refetch: query.refetch,
+  };
+};
+
+export const useArchivedProjects = () => {
+  const query = useQuery({
+    queryKey: ['projects', 'archived'] as const,
+    queryFn: ({ signal }) => fetchArchivedProjects(signal),
+    staleTime: 30_000,
+  });
+
+  return {
+    projects: query.data?.projects ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error as Error | null,
     refetch: query.refetch,
   };
 };

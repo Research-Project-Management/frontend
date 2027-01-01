@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { readActiveExperimentsTurnContext } from '../../context/experiments';
+import { readActiveBusinessModule } from '../../context/business';
 import { buildActiveReaderTurnContext } from '../../context/reader-context';
 import type { SourceEntry, SourceType } from '../../context/source.port';
 import { buildTurnPayload } from '../../context/turn-payload';
@@ -160,6 +161,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       }
 
       const experimentsCtx = readActiveExperimentsTurnContext(pathname, effectiveSpaceId);
+      const activeModule = readActiveBusinessModule(pathname);
       const readerContext = await buildActiveReaderTurnContext({
         spaceId: effectiveSpaceId,
         sources: cappedSources,
@@ -176,7 +178,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
         webSearchEnabled,
         webSearchSites,
         webSearchSitesOverride: overrides?.webSearchSites,
-        activeModule: experimentsCtx ? 'experiments' : undefined,
+        activeModule,
         experiments: experimentsCtx,
         readerContext,
         paper:

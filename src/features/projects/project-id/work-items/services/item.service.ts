@@ -81,6 +81,22 @@ export interface RelationResponse {
   relations?: Relation[];
 }
 
+export interface AssignmentResponse {
+  workItem: Item;
+  previousAssigneeId: string | null;
+  newAssigneeId: string | null;
+}
+
+export interface AssigneeListResponse {
+  assignees: Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    avatar: string | null;
+  }>;
+  primaryAssigneeId: string | null;
+}
+
 export interface ArchivedItemsResponse {
   workItems: Item[];
   counts?: { workItems: number; total: number };
@@ -100,6 +116,39 @@ export interface WorkItemMutationResponse {
   workItem: Item;
   requiresApproval?: boolean;
   approvalRequest?: WorkItemApprovalRequestSummary | null;
+}
+
+function normalizeWorkItemPayload(
+  data: CreateItemInput | UpdateItemInput,
+): Record<string, unknown> {
+  const {
+    parentId,
+    parentItemId,
+    parentWorkItemId,
+    spaceId: _spaceId,
+    assignee,
+    ...rest
+  } = data;
+
+  const canonicalParentId =
+    parentWorkItemId !== undefined
+      ? parentWorkItemId
+      : parentId !== undefined
+        ? parentId
+        : parentItemId;
+
+  return {
+    ...rest,
+    ...(canonicalParentId !== undefined
+      ? { parentWorkItemId: canonicalParentId }
+      : {}),
+    ...(assignee !== undefined
+      ? {
+          assignee:
+            typeof assignee === 'string' ? assignee : assignee?.id,
+        }
+      : {}),
+  };
 }
 
 const unwrapItem = (res: unknown): WorkItemMutationResponse => {
@@ -149,7 +198,7 @@ export const workItemApi = {
       unwrapItem(await contractGetPath('/api/v1/work-items/{workItemId}', { workItemId: id } as never) as { workItem: Item }),
 
     create: async ({ projectId, ...data }: CreateItemInput & { projectId: string }): Promise<{ workItem: Item }> =>
-      unwrapItem(await contractPostPath('/api/v1/spaces/{spaceId}/work-items', { spaceId: resolveCanonicalSpaceId(projectId) } as never, data as never) as { workItem: Item }),
+      unwrapItem(await contractPostPath('/api/v1/spaces/{spaceId}/work-items', { spaceId: resolveCanonicalSpaceId(projectId) } as never, normalizeWorkItemPayload(data) as never) as { workItem: Item }),
 
     update: async ({
       id,
@@ -158,7 +207,7 @@ export const workItemApi = {
       ...data
     }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<WorkItemMutationResponse> => {
       const targetId = id || workItemId || '';
-      return unwrapItem(await contractPutPath('/api/v1/work-items/{workItemId}', { workItemId: targetId } as never, data as never, { params: projectId ? { spaceId: resolveCanonicalSpaceId(projectId) } : undefined }) as { workItem: Item });
+      return unwrapItem(await contractPutPath('/api/v1/work-items/{workItemId}', { workItemId: targetId } as never, normalizeWorkItemPayload(data) as never, { params: projectId ? { spaceId: resolveCanonicalSpaceId(projectId) } : undefined }) as { workItem: Item });
     },
 
     delete: (id: string) =>
@@ -249,7 +298,7 @@ export const workItemApi = {
       contractPutPath('/api/v1/spaces/{spaceId}/states/reorder', { spaceId: resolveCanonicalSpaceId(projectId) } as never, { states } as never) as Promise<{ states: State[] }>,
 
     deleteState: (projectId: string, stateId: string, targetStateId?: string) =>
-      contractDeletePath('/api/v1/spaces/{spaceId}/states/{stateId}', { spaceId: resolveCanonicalSpaceId(projectId), stateId } as never, undefined, { params: targetStateId ? { targetStateId } : undefined }) as Promise<{ success: boolean; states: State[]; migratedTo?: string }>,
+      contractDeletePath('/api/v1/spaces/{spaceId}/states/{stateId}', { spaceId: resolveCanonicalSpaceId(projectId), stateId } as never, undefined, { params: targetStateId ? { targetStateId } : undefined }) as Promise<{ success: boolean; deletedId: string; states: State[] }>,
 
     resetStates: (projectId: string) =>
       contractPostPath('/api/v1/spaces/{spaceId}/states/reset', { spaceId: resolveCanonicalSpaceId(projectId) } as never, undefined) as Promise<{ states: State[] }>,
@@ -266,19 +315,19 @@ export const workItemApi = {
     },
 
     assign: (projectId: string, itemId: string, assigneeId: string | null) =>
-      contractPostPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assign', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, { assigneeId } as never) as Promise<{ message: string; workItem: Item }>,
+      contractPostPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assign', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, { assigneeId } as never) as Promise<AssignmentResponse>,
 
     unassign: (projectId: string, itemId: string) =>
-      contractPostPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/unassign', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, undefined) as Promise<{ message: string; workItem: Item }>,
+      contractPostPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/unassign', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, undefined) as Promise<AssignmentResponse>,
 
     setAssignees: (projectId: string, itemId: string, assigneeIds: string[]) =>
-      contractPutPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assignees', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, { assigneeIds } as never) as Promise<{ message: string; workItem: Item }>,
+      contractPutPath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assignees', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId } as never, { assigneeIds } as never) as Promise<AssigneeListResponse>,
 
     removeAssignee: (projectId: string, itemId: string, targetUserId: string) =>
-      contractDeletePath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assignees/{targetUserId}', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId, targetUserId } as never) as Promise<{ message: string; workItem: Item }>,
+      contractDeletePath('/api/v1/spaces/{spaceId}/work-items/{workItemId}/assignees/{targetUserId}', { spaceId: resolveCanonicalSpaceId(projectId), workItemId: itemId, targetUserId } as never) as Promise<AssigneeListResponse>,
 
     bulkAssign: (projectId: string, workItemIds: string[], assigneeId: string | null) =>
-      contractPostPath('/api/v1/spaces/{spaceId}/work-items/bulk-assign', { spaceId: resolveCanonicalSpaceId(projectId) } as never, { workItemIds, assigneeId } as never) as Promise<{ message: string; updatedCount: number }>,
+      contractPostPath('/api/v1/spaces/{spaceId}/work-items/bulk-assign', { spaceId: resolveCanonicalSpaceId(projectId) } as never, { workItemIds, assigneeId } as never) as Promise<{ updatedCount: number; workItemIds: string[]; assigneeId: string | null }>,
   },
 
   // ── 4. Relations (Dependencies) ───────────────────────────────────────────
@@ -351,7 +400,7 @@ export const workItemApi = {
   // ── 7. Attachments & Entity Links ─────────────────────────────────────────
   attachments: {
     presignAttachment: (itemId: string, data: { filename: string; mimeType?: string; size?: number }) =>
-      contractPostPath('/api/v1/work-items/{workItemId}/attachments/presign', { workItemId: itemId } as never, data as never) as Promise<{ uploadUrl: string; storageKey: string; publicUrl: string }>,
+      contractPostPath('/api/v1/work-items/{workItemId}/attachments/presign', { workItemId: itemId } as never, data as never) as Promise<{ signedUrl: string; uploadUrl: string; storageKey: string; fileUrl: string; publicUrl: string }>,
 
     getWorkItemAttachments: (itemId: string) =>
       contractGetPath('/api/v1/work-items/{workItemId}/attachments', { workItemId: itemId } as never) as Promise<{

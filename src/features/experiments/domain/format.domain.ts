@@ -1,7 +1,7 @@
 import { format, isValid, parseISO } from 'date-fns';
 
 export function formatDuration(durationMs: number | null | undefined): string {
-  if (durationMs === null || durationMs === undefined || durationMs < 0) return '--';
+  if (durationMs === null || durationMs === undefined || durationMs < 0) return '';
   const totalSec = Math.floor(durationMs / 1000);
   if (totalSec < 60) return `${totalSec}s`;
   const mins = Math.floor(totalSec / 60);
@@ -12,7 +12,7 @@ export function formatDuration(durationMs: number | null | undefined): string {
 }
 
 export function formatMetricValue(value: number | null | undefined): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--';
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
   if (Math.abs(value) >= 1000) return value.toFixed(1);
   return value.toFixed(4);
 }
@@ -25,9 +25,9 @@ export function formatMetricDelta(delta: number | null | undefined): string | nu
 }
 
 export function formatBytes(rawBytes: string | number | null | undefined): string {
-  if (rawBytes === null || rawBytes === undefined) return '--';
+  if (rawBytes === null || rawBytes === undefined) return '';
   const bytes = typeof rawBytes === 'string' ? Number(rawBytes) : rawBytes;
-  if (!Number.isFinite(bytes) || bytes < 0) return '--';
+  if (!Number.isFinite(bytes) || bytes < 0) return '';
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
   const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
@@ -36,10 +36,10 @@ export function formatBytes(rawBytes: string | number | null | undefined): strin
 }
 
 export function formatShortDate(iso: string | null | undefined): string {
-  if (!iso) return '--';
+  if (!iso) return '';
   const parsed = parseISO(iso);
   const date = isValid(parsed) ? parsed : new Date(iso);
-  if (!isValid(date)) return '--';
+  if (!isValid(date)) return '';
   return format(date, 'MMM d, yyyy');
 }
 

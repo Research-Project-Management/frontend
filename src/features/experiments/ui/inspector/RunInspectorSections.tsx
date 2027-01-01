@@ -24,6 +24,8 @@ import { NotesSection } from './NotesSection';
 import { OverviewSection } from './OverviewSection';
 import { ParamsSection } from './ParamsSection';
 import { RunArtifactsSection } from './RunArtifactsSection';
+import { RunArtifactModal } from './RunArtifactModal';
+import { RunLogModal } from './RunLogModal';
 import { RunTagsField } from './RunTagsField';
 import { RunInspectorEditModal, type EditorKind } from './RunInspectorEditModal';
 import { Button } from '@/shared/components/ui/button';
@@ -248,9 +250,6 @@ export function RunInspectorSections({
             spaceId={spaceId}
             run={run}
             editable={editableRun}
-            enabled={isInspectorOpen && expanded.artifacts}
-            isAdding={addingArtifactRunId === run.id}
-            onAddingChange={(open) => setAddingArtifactRunId(open ? run.id : null)}
           />
         </InspectorSection>
 
@@ -309,8 +308,6 @@ export function RunInspectorSections({
             showFilter={isLogFilterOpen}
             logFilter={logFilter}
             onLogFilterChange={setLogFilter}
-            isAddingLog={addingLogRunId === run.id}
-            onAddingLogChange={(open) => setAddingLogRunId(open ? run.id : null)}
             onAppendLogEntry={(entry) => appendLogEntry([entry])}
             isAppendingLog={isAppendingLog}
           />
@@ -321,11 +318,13 @@ export function RunInspectorSections({
           title="Notes"
           isExpanded={expanded.notes}
           onToggle={() => onToggleSection('notes')}
+          onEdit={editableRun ? () => setEditorKind('notes') : undefined}
+          editLabel="Edit"
         >
           <NotesSection
             key={run.id}
             notes={run.notes}
-            canEdit={editableRun}
+            canEdit={false}
             onSaveNotes={(notes) => updateRun({ runId: run.id, body: { notes } })}
           />
         </InspectorSection>
@@ -362,6 +361,7 @@ export function RunInspectorSections({
         metrics={run.summaryMetrics}
         params={run.hyperparameters}
         tags={run.tags ?? []}
+        notes={run.notes}
         onOpenChange={(open) => setEditorKind(open ? editorKind : null)}
         onSaveMetrics={(summaryMetrics) => {
           updateRun({
@@ -392,6 +392,19 @@ export function RunInspectorSections({
           });
         }}
         onSaveTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
+        onSaveNotes={(notes) => updateRun({ runId: run.id, body: { notes } })}
+      />
+      <RunArtifactModal
+        spaceId={spaceId}
+        runId={run.id}
+        open={addingArtifactRunId === run.id}
+        onOpenChange={(open) => setAddingArtifactRunId(open ? run.id : null)}
+      />
+      <RunLogModal
+        open={addingLogRunId === run.id}
+        onOpenChange={(open) => setAddingLogRunId(open ? run.id : null)}
+        onSubmit={(entry) => appendLogEntry([entry])}
+        isSubmitting={isAppendingLog}
       />
     </>
   );

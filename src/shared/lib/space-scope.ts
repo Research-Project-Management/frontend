@@ -102,7 +102,7 @@ export function getCanonicalActiveSpaceId(): string | null {
  */
 export function resolveCanonicalSpaceId(spaceId?: string | null): string {
   const resolved = typeof spaceId === 'string' ? spaceId.trim() : '';
-  const isPersonalAlias = resolved === '' || resolved.toLowerCase() === 'personal';
+  const isPersonalAlias = isPersonalSpaceId(resolved);
   // Identity hydration is a prerequisite for a personal scope. Do not emit a
   // sentinel such as `personal`: every transport boundary must receive a real
   // Space.id or an empty value that can be rejected/filled by the owning layer.

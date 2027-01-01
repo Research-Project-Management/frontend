@@ -8,7 +8,7 @@ import {
   FolderPlus,
   MoreVertical,
   Pencil,
-  Play,
+  History,
   Trash2,
 } from 'lucide-react';
 import {
@@ -117,8 +117,8 @@ export function GroupNavSection({
                 onClick={() => openModal('log-run')}
                 className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted focus:bg-muted"
               >
-                <Play className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                <span>Log Run...</span>
+                <History className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>Import historical run...</span>
               </ContextMenuItem>
             </ContextMenuContent>
           )}
@@ -194,8 +194,8 @@ export function GroupNavSection({
                           onClick={() => openModal('log-run', { experimentId: group.id })}
                           className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted"
                         >
-                          <Play className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          <span>Log Run...</span>
+                          <History className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                          <span>Import historical run...</span>
                         </ContextMenuItem>
                         <ContextMenuItem
                           onClick={() =>
@@ -255,8 +255,8 @@ export function GroupNavSection({
                           onClick={() => openModal('log-run', { experimentId: group.id })}
                           className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted"
                         >
-                          <Play className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          <span>Log Run...</span>
+                          <History className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                          <span>Import historical run...</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() =>

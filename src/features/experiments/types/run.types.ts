@@ -9,8 +9,10 @@ export interface ExperimentRunItem {
   sweepId: string | null;
   protocolId: string | null;
   name: string;
+  captureSource: 'manual' | 'sdk' | 'system' | 'clone';
   status: RunStatus;
   device: string | null;
+  gitRepository: string | null;
   gitBranch: string | null;
   gitCommit: string | null;
   durationMs: number | null;
@@ -143,6 +145,7 @@ export interface CreateRunPayload {
   worldSize?: number;
   nodeRank?: number;
   gitBranch?: string;
+  gitRepository?: string;
   gitCommit?: string;
   hyperparameters?: Record<string, unknown>;
   summaryMetrics?: Record<string, unknown>;
@@ -162,6 +165,7 @@ export interface UpdateRunPayload {
   worldSize?: number | null;
   nodeRank?: number | null;
   gitBranch?: string | null;
+  gitRepository?: string | null;
   gitCommit?: string | null;
   tags?: string[];
   notes?: string | null;
@@ -205,8 +209,6 @@ export interface AcmDomainSpec {
   readonly id: AcmDomainId;
   readonly label: string;
   readonly acmCategory: string;
-  readonly sampleParams: ParamMap;
-  readonly sampleMetrics: MetricMap;
 }
 
 export interface RunSortOptions {

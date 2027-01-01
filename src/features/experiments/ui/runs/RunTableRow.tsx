@@ -293,9 +293,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                   <ArchivalTag value={vm.gitCommitShort} borderless={false} />
                 )}
               </span>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
+            ) : null}
           </td>
         )}
 

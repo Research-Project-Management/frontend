@@ -85,7 +85,7 @@ describe('Experiments Frontend Pure Domain', () => {
   });
 
   it('formats durations and metric values cleanly', () => {
-    expect(formatDuration(null)).toBe('--');
+    expect(formatDuration(null)).toBe('');
     expect(formatDuration(45_000)).toBe('45s');
     expect(formatDuration(125_000)).toBe('2m 5s');
     expect(formatMetricValue(0.84567)).toBe('0.8457');

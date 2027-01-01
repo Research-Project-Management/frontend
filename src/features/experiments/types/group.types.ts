@@ -30,7 +30,7 @@ export interface ExperimentItem {
 export interface CreateGroupPayload {
   code: string;
   name: string;
-  domain?: AcmDomainId;
+  domain: AcmDomainId;
   hypothesis?: string;
   conclusionStatus?: ConclusionStatus;
   conclusionSummary?: string;

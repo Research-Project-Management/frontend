@@ -78,9 +78,9 @@ export interface RunRowPresentation {
 export function toRunRowPresentation(run: ExperimentRunItem): RunRowPresentation {
   return {
     id: run.id,
-    name: run.name || 'Untitled run',
-    groupLabel: run.experiment?.name?.trim() || '—',
-    device: run.device?.trim() || '—',
+    name: run.name?.trim() || '',
+    groupLabel: run.experiment?.name?.trim() || '',
+    device: run.device?.trim() || '',
     gitRef: run.gitBranch?.trim() || null,
     gitCommitShort: run.gitCommit ? run.gitCommit.slice(0, 7) : null,
     durationLabel: formatDuration(run.durationMs),

@@ -84,6 +84,7 @@ export const ProjectArchiveService = {
     spaceId: string,
     payload: { workItemIds: string[] },
   ): Promise<{
+    kind: 'delete';
     success: boolean;
     deletedWorkItems: number;
     message: string;

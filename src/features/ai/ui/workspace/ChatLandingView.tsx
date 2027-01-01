@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/shared/components/ui/button';
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { CornerDownRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type {
@@ -67,6 +67,18 @@ export function ChatLandingView({
   onStop,
 }: ChatLandingViewProps) {
   const [isComposerFocused, setIsComposerFocused] = useState(false);
+  const isHydrated = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+
+  // workspaceSpaceId comes from a client-persisted store. The server cannot
+  // know it, so choosing suggestions during the first render would produce a
+  // different text tree and trigger a hydration replacement.
+  const suggestions = isHydrated && workspaceSpaceId
+    ? WORKSPACE_SUGGESTIONS
+    : PERSONAL_SUGGESTIONS;
 
   return (
     <>
@@ -121,10 +133,7 @@ export function ChatLandingView({
               Suggestions
             </p>
             <div className="flex flex-col">
-              {(workspaceSpaceId
-                ? WORKSPACE_SUGGESTIONS
-                : PERSONAL_SUGGESTIONS
-              ).map((item, idx, list) => (
+              {suggestions.map((item, idx, list) => (
                 <Button variant="ghost"
                   key={item.id}
                   type="button"

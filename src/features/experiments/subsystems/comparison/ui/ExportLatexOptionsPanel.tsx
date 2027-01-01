@@ -13,14 +13,13 @@ import { Button } from '@/shared/components/ui/button';
 export type LatexExportMode = LatexFormatStyle | 'macros';
 
 export const EXPORT_MODES: ReadonlyArray<{ id: LatexExportMode; label: string }> = [
-  { id: 'booktabs', label: 'Table · Booktabs' },
-  { id: 'ieee', label: 'Table · IEEEtran' },
-  { id: 'plain', label: 'Table · Plain' },
-  { id: 'macros', label: 'Prose Macros' },
+  { id: 'booktabs', label: 'LaTeX table · Booktabs' },
+  { id: 'standard', label: 'LaTeX table · Standard rules' },
+  { id: 'macros', label: 'LaTeX macros' },
 ];
 
 export const exportLatexSchema = z.object({
-  mode: z.enum(['booktabs', 'ieee', 'plain', 'macros']),
+  mode: z.enum(['booktabs', 'standard', 'macros']),
   chosenKeys: z.array(z.string()),
   caption: z.string(),
   tableLabel: z.string(),

@@ -144,7 +144,7 @@ export function CompareSeedGroupsTable({
                 const cfgSummary =
                   Object.entries(grp.hyperparameters)
                     .map(([k, v]) => `${k}=${String(v)}`)
-                    .join(', ') || 'default';
+                    .join(', ');
                 return (
                   <tr key={grp.groupKey} className="h-8 hover:bg-muted">
                     <td

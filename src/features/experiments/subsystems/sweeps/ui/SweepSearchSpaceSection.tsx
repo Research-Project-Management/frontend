@@ -73,7 +73,7 @@ export function SweepSearchSpaceSection({
         <Input
           value={paramKeyDraft}
           onChange={(e) => setParamKeyDraft(e.target.value)}
-          placeholder="Parameter name (e.g. learning_rate)"
+            placeholder="Parameter name"
           aria-label="Parameter name"
           className="h-7 w-full min-w-0 text-11 font-mono bg-background border-border rounded-md"
         />
@@ -188,7 +188,7 @@ export function SweepSearchSpaceSection({
           <Input
             value={secKeyDraft}
             onChange={(e) => setSecKeyDraft(e.target.value)}
-            placeholder="latency_ms"
+              placeholder="Metric name"
             aria-label="Secondary objective key"
             className="h-7 min-w-0 text-11 font-mono bg-background border-border rounded-md"
           />

@@ -61,7 +61,7 @@ const DEFAULT_PROJECT_MODULES = [
 function toCreateProjectPayload(data: CreateProjectInput): ApiSchema<'CreateProjectDto'> {
   return {
     name: data.name,
-    priority: data.priority ?? 'medium',
+    priority: data.priority ?? 'none',
     modules: data.modules ?? DEFAULT_PROJECT_MODULES,
     ...(data.identifier ? { identifier: data.identifier } : {}),
     ...(data.description ? { description: data.description } : {}),
@@ -72,26 +72,29 @@ function toCreateProjectPayload(data: CreateProjectInput): ApiSchema<'CreateProj
     ...(data.startDate ? { startDate: data.startDate } : {}),
     ...(data.targetDate ? { targetDate: data.targetDate } : {}),
     ...(data.stateId ? { stateId: data.stateId } : {}),
+    ...(data.labelIds ? { labelIds: data.labelIds } : {}),
   };
 }
 
 function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'UpdateProjectDto'> {
   return {
-    name: data.name,
-    priority: data.priority ?? 'medium',
-    modules: data.modules ?? DEFAULT_PROJECT_MODULES,
-    ...(data.identifier ? { identifier: data.identifier } : {}),
-    ...(data.description ? { description: data.description } : {}),
-    ...(data.institution ? { institution: data.institution } : {}),
-    ...(data.avatar ? { avatar: data.avatar } : {}),
-    ...(data.cover ? { cover: data.cover } : {}),
-    ...(data.coverImage ? { coverImage: data.coverImage } : {}),
-    ...(data.startDate ? { startDate: data.startDate } : {}),
-    ...(data.targetDate ? { targetDate: data.targetDate } : {}),
-    ...(data.stateId ? { stateId: data.stateId } : {}),
+    ...(data.name !== undefined ? { name: data.name } : {}),
+    ...(data.priority !== undefined ? { priority: data.priority } : {}),
+    ...(data.modules !== undefined ? { modules: data.modules } : {}),
+    ...(data.identifier !== undefined ? { identifier: data.identifier } : {}),
+    ...(data.description !== undefined ? { description: data.description } : {}),
+    ...(data.institution !== undefined ? { institution: data.institution } : {}),
+    ...(data.avatar !== undefined ? { avatar: data.avatar } : {}),
+    ...(data.cover !== undefined ? { cover: data.cover } : {}),
+    ...(data.coverImage !== undefined ? { coverImage: data.coverImage } : {}),
+    ...(data.startDate !== undefined ? { startDate: data.startDate } : {}),
+    ...(data.targetDate !== undefined ? { targetDate: data.targetDate } : {}),
+    ...(data.stateId !== undefined ? { stateId: data.stateId } : {}),
+    ...(data.labelIds !== undefined ? { labelIds: data.labelIds } : {}),
     ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
     ...(data.isArchived !== undefined ? { isArchived: data.isArchived } : {}),
     ...(data.isFavorite !== undefined ? { isFavorite: data.isFavorite } : {}),
+    ...(data.settings !== undefined ? { settings: data.settings } : {}),
   };
 }
 
@@ -110,6 +113,13 @@ export const fetchUserProjects = (
   signal,
   params: filter ? { type: filter } : undefined,
 }) as Promise<ProjectListResponse>;
+
+export const fetchArchivedProjects = (signal?: AbortSignal) =>
+  contractGetPath<'/api/v1/projects/archived', { projects: Project[] }>(
+    '/api/v1/projects/archived',
+    {},
+    { signal },
+  );
 
 export const fetchProjects = (
   signal?: AbortSignal,

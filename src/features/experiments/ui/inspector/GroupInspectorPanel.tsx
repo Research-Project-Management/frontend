@@ -94,7 +94,7 @@ export function GroupInspectorPanel({
   const status: ConclusionStatus = group.conclusionStatus ?? 'open';
   const activeConclusion =
     CONCLUSION_OPTIONS.find((opt) => opt.value === status) ?? CONCLUSION_OPTIONS[0];
-  const domainLabel = domainSpecs.find((d) => d.id === group.domain)?.label ?? group.domain ?? '—';
+  const domainLabel = domainSpecs.find((d) => d.id === group.domain)?.label ?? group.domain ?? '';
   const linkedPaper = group.paperRefId
     ? papers.find((p) => p.id === group.paperRefId) ?? null
     : null;
@@ -302,14 +302,14 @@ export function GroupInspectorPanel({
               <dd className="min-w-0">
                 {canEdit ? (
                   <Select
-                    value={group.domain ?? 'ai-ml'}
+                    value={group.domain ?? ''}
                     onValueChange={(next) => {
                       const preset = domainSpecs.find((p) => p.id === next);
                       if (preset) void updateGroup({ id: group.id, body: { domain: preset.id } });
                     }}
                   >
                     <SelectTrigger size="sm" aria-label="Research domain" className={triggerClass}>
-                      <SelectValue />
+                    <SelectValue placeholder="Choose a domain" />
                     </SelectTrigger>
                     <SelectContent
                       position="popper"

@@ -83,7 +83,7 @@ export function RunContextMenu({
       >
         <ContextMenuItem onClick={() => onInspect(run.id)} className={MENU_ITEM_CLASS}>
           <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Inspect details</span>
+          <span>Open details</span>
         </ContextMenuItem>
 
         {!isTrash && canEdit && onCloneRun && (
@@ -235,7 +235,7 @@ export function RunRowActions({
         >
           <DropdownMenuItem onClick={() => onInspect(run.id)} className={MENU_ITEM_CLASS}>
             <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-            <span>Inspect details</span>
+            <span>Open details</span>
           </DropdownMenuItem>
 
           {!isTrash && canEdit && onCloneRun && (

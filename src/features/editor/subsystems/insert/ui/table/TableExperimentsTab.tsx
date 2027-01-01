@@ -177,7 +177,7 @@ export function TableExperimentsTab({
           <Select
             value={formatOption}
             onValueChange={(v) => {
-              if (v === 'booktabs' || v === 'ieee' || v === 'plain' || v === 'macros') {
+              if (v === 'booktabs' || v === 'standard' || v === 'macros') {
                 setFormatOption(v);
               }
             }}
@@ -195,14 +195,11 @@ export function TableExperimentsTab({
               <SelectItem value="booktabs" className="text-12 rounded-md py-1.5 px-2">
                 Booktabs
               </SelectItem>
-              <SelectItem value="ieee" className="text-12 rounded-md py-1.5 px-2">
-                IEEEtran
-              </SelectItem>
-              <SelectItem value="plain" className="text-12 rounded-md py-1.5 px-2">
-                Plain
+              <SelectItem value="standard" className="text-12 rounded-md py-1.5 px-2">
+                Standard rules
               </SelectItem>
               <SelectItem value="macros" className="text-12 rounded-md py-1.5 px-2">
-                Prose Macros
+                LaTeX macros
               </SelectItem>
             </SelectContent>
           </Select>

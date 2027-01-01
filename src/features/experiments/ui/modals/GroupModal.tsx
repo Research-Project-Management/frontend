@@ -91,7 +91,7 @@ export function GroupModal({
     resolver: zodResolver(groupFormSchema),
     defaultValues: {
       name: '',
-      domain: 'ai-ml',
+      domain: undefined,
       conclusionStatus: 'open',
       conclusionSummary: '',
       protocolId: NO_PROTOCOL_VALUE,
@@ -106,7 +106,7 @@ export function GroupModal({
       if (editPayload) {
         reset({
           name: editPayload.name,
-          domain: editPayload.domain ?? 'ai-ml',
+          domain: editPayload.domain,
           conclusionStatus: editPayload.conclusionStatus ?? 'open',
           conclusionSummary: editPayload.conclusionSummary ?? '',
           protocolId: editPayload.protocolId ?? NO_PROTOCOL_VALUE,
@@ -116,7 +116,7 @@ export function GroupModal({
       } else {
         reset({
           name: '',
-          domain: 'ai-ml',
+          domain: undefined,
           conclusionStatus: 'open',
           conclusionSummary: '',
           protocolId: NO_PROTOCOL_VALUE,
@@ -235,7 +235,7 @@ export function GroupModal({
                       size="sm"
                       className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
                     >
-                      <SelectValue />
+                      <SelectValue placeholder="Choose a domain" />
                     </SelectTrigger>
                     <SelectContent
                       position="popper"

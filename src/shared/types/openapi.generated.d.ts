@@ -1781,6 +1781,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/github/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve the current commit for a GitHub branch */
+        get: operations["IntegrationsController_getGithubCommit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/github/pages/import": {
         parameters: {
             query?: never;
@@ -3527,6 +3544,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ExperimentsController_listDomains"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{spaceId}/experiments/evaluation-capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExperimentsController_listEvaluationCapabilities"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8984,13 +9017,6 @@ export interface components {
             acmCategory: string;
             id: string;
             label: string;
-            minimizeKeys: string[];
-            sampleMetrics: {
-                [key: string]: unknown;
-            };
-            sampleParams: {
-                [key: string]: unknown;
-            };
             subfields: components["schemas"]["AcmSubfieldResponseDto"][];
         };
         AcmSubfieldResponseDto: {
@@ -9236,7 +9262,10 @@ export interface components {
             count: number;
         };
         AppendLogsDto: Record<string, never>;
-        AppendMessagesDto: Record<string, never>;
+        AppendMessagesDto: {
+            documentIds?: string[];
+            messages: components["schemas"]["SessionMessageInputDto"][];
+        };
         AppendMetricsDto: Record<string, never>;
         ArchiveCountsDto: {
             total: number;
@@ -10447,6 +10476,22 @@ export interface components {
             /** @example true */
             success: boolean;
         };
+        ClientTurnContextDto: {
+            active_module?: string;
+            allowed_domains?: string[];
+            attached_sources?: Record<string, never>[];
+            blocked_domains?: string[];
+            experiments?: {
+                [key: string]: unknown;
+            };
+            images?: Record<string, never>[];
+            reader_context?: {
+                [key: string]: unknown;
+            };
+            search_mode?: string;
+            source_types?: string[];
+            target_urls?: string[];
+        };
         ClsiCompilersHealthDto: {
             biber: components["schemas"]["BinaryStatusResponseDto"];
             bibtex: components["schemas"]["BinaryStatusResponseDto"];
@@ -10908,7 +10953,8 @@ export interface components {
             code: string;
             conclusionStatus?: string;
             conclusionSummary?: string;
-            domain?: string;
+            /** @enum {string} */
+            domain: "ai-ml" | "systems" | "networks" | "databases" | "security" | "software-eng";
             hypothesis?: string;
             name: string;
             paperRefId?: string;
@@ -11198,7 +11244,14 @@ export interface components {
         CreateProtocolDto: Record<string, never>;
         CreateRunDto: Record<string, never>;
         CreateSavedSearchDto: Record<string, never>;
-        CreateSessionDto: Record<string, never>;
+        CreateSessionDto: {
+            documentIds?: string[];
+            messages?: components["schemas"]["SessionMessageInputDto"][];
+            pageId?: string;
+            /** @description Canonical Space.id */
+            spaceId?: string;
+            title?: string;
+        };
         CreateStateDto: {
             /**
              * @description Hex color for the state badge and Kanban column indicator
@@ -11572,9 +11625,9 @@ export interface components {
         };
         DocSyncIncrementalResponseDto: {
             flushedLiveSessions: string[];
-            projectId: string;
             rejected: string[];
             rootPageId: string;
+            spaceId: string;
             synced: string[];
             total: number;
         };
@@ -11700,6 +11753,16 @@ export interface components {
             updatedAt: string;
             url: string;
         };
+        EvaluationCapabilityResponseDto: {
+            acceptedSignalTypes: string[];
+            description: string;
+            id: string;
+            label: string;
+            manualInputSupported: boolean;
+            rendererAvailable: boolean;
+            /** @enum {string} */
+            status: "available" | "planned";
+        };
         ExecuteSavedSearchMetaDto: {
             cursor?: string | null;
             hasNextPage?: boolean;
@@ -11813,6 +11876,7 @@ export interface components {
             frozenReason: string | null;
             gitBranch?: string | null;
             gitCommit?: string | null;
+            gitRepository?: string | null;
             hyperparameters: {
                 [key: string]: unknown;
             };
@@ -12451,7 +12515,11 @@ export interface components {
             meta: components["schemas"]["FeedItemsPaginationMetaDto"];
             nextCursor?: string | null;
         };
-        GetKnowledgeBulkDto: Record<string, never>;
+        GetKnowledgeBulkDto: {
+            ids?: string[];
+            /** @description Canonical Space.id */
+            spaceId?: string;
+        };
         GitRepoInfoResponseDto: {
             branch: string;
             canPush: boolean;
@@ -12783,12 +12851,12 @@ export interface components {
             options?: {
                 [key: string]: unknown;
             } | null;
-            projectId?: string | null;
             /** @example POSSIBLE_DUPLICATE */
             reason: string;
             resolution?: string | null;
             /** Format: date-time */
             resolvedAt?: string | null;
+            spaceId?: string | null;
             /** @example OPEN */
             status: string;
             targetItemId?: string | null;
@@ -12824,10 +12892,10 @@ export interface components {
             percentage: number;
             /** @example 3 */
             processed: number;
-            /** @example project-uuid */
-            projectId: string;
             /** @example run-uuid */
             runId: string;
+            /** @example project-uuid */
+            spaceId: string;
             /** @example 2026-12-16T00:00:00.000Z */
             startedAt: string;
             /** @example RUNNING */
@@ -12856,15 +12924,13 @@ export interface components {
             lastError?: string | null;
             /** @example 1 */
             processedItems: number;
-            /** @example project-uuid */
-            projectId: string;
             /** @example RESOLVED */
             resolutionStatus?: string;
             reviews?: components["schemas"]["IngestionReviewCaseResponseDto"][];
             /** @example doi */
             sourceType: string;
-            /** @example space-uuid */
-            spaceId?: string;
+            /** @example project-uuid */
+            spaceId: string;
             stages: components["schemas"]["IngestionStageResponseDto"][];
             /** Format: date-time */
             startedAt: string;
@@ -13286,13 +13352,13 @@ export interface components {
             pages?: string | null;
             pmcid?: string | null;
             pmid?: string | null;
-            /** Format: uuid */
-            projectId?: string | null;
             publicationDate?: string | null;
             publicationTitle?: string | null;
             publisher?: string | null;
             retractionNature?: string | null;
             shortTitle?: string | null;
+            /** Format: uuid */
+            spaceId?: string | null;
             tags?: string[];
             title: string;
             type?: string | null;
@@ -14024,7 +14090,6 @@ export interface components {
             mimeType: string;
             name: string;
             pageId: string | null;
-            projectId: string;
             rev: number;
             sizeBytes: number;
             spaceId: string;
@@ -14354,7 +14419,7 @@ export interface components {
             /** @description Epoch milliseconds */
             lastSeen: number;
             name: string;
-            projectId?: string | null;
+            spaceId?: string | null;
             transport?: string;
             userId?: string;
         };
@@ -14985,7 +15050,55 @@ export interface components {
             /** @example 1 */
             missingYear: number;
         };
-        QueryDto: Record<string, never>;
+        QueryDto: {
+            activeFileId?: string;
+            activeFilePath?: string;
+            chatId?: string;
+            compileErrors?: {
+                [key: string]: unknown;
+            };
+            context?: components["schemas"]["ClientTurnContextDto"];
+            contextAfter?: string;
+            contextBefore?: string;
+            currentEnvironment?: string;
+            currentSection?: string;
+            cursorColumn?: number;
+            cursorContext?: string;
+            cursorLine?: number;
+            documentIds?: string[];
+            documentStructure?: string | Record<string, never>[];
+            documentStructureSummary?: string;
+            ephemeral?: boolean;
+            /** @enum {string} */
+            evidenceScope?: "space" | "web" | "any";
+            fileContent?: string;
+            filename?: string;
+            groundingRequired?: boolean;
+            intentHint?: string;
+            messages?: components["schemas"]["QueryMessageDto"][];
+            modelId?: string;
+            pageId?: string;
+            query?: string;
+            selection?: string;
+            selectionEndColumn?: number;
+            selectionEndLine?: number;
+            selectionStartColumn?: number;
+            selectionStartLine?: number;
+            /** @description Canonical Space.id, never a project id or alias */
+            spaceId: string;
+            /** @enum {string} */
+            spaceType: "personal" | "project";
+            useRag?: boolean;
+            userSelection?: string | Record<string, never>;
+            webSearchSites?: string[];
+        };
+        QueryMessageDto: {
+            attachments?: Record<string, never>[];
+            content: string;
+            /** @enum {string} */
+            role: "user" | "assistant" | "system";
+            sources?: Record<string, never>[];
+        };
         QueueMetricsResponseDto: {
             cache?: {
                 [key: string]: unknown;
@@ -15201,7 +15314,9 @@ export interface components {
             /** @description New leaf name of file or folder */
             name: string;
         };
-        RenameSessionDto: Record<string, never>;
+        RenameSessionDto: {
+            title: string;
+        };
         ReorderCollectionsDto: Record<string, never>;
         ReorderCollectionsResponseDto: {
             collections: components["schemas"]["LibraryCollectionResponseDto"][];
@@ -15357,8 +15472,8 @@ export interface components {
         ResolvedPageSummaryDto: {
             content: string;
             id: string;
-            projectId: string;
             rev: number;
+            spaceId: string;
             version: number;
         };
         RestoreArchivesOutcomeDto: {
@@ -15420,7 +15535,22 @@ export interface components {
             id: string;
             title?: string | null;
         };
-        ResumeDto: Record<string, never>;
+        ResumeDto: {
+            chatId: string;
+            decision: {
+                [key: string]: unknown;
+            };
+            documentIds?: string[];
+            /** @enum {string} */
+            evidenceScope?: "space" | "web" | "any";
+            groundingRequired?: boolean;
+            modelId?: string;
+            pageId?: string;
+            /** @description Canonical Space.id, never a project id or alias */
+            spaceId: string;
+            /** @enum {string} */
+            spaceType: "personal" | "project";
+        };
         RetractionCheckResultResponseDto: {
             /** Format: date-time */
             checkedAt: string;
@@ -15556,7 +15686,9 @@ export interface components {
             status: "reverted" | "already_gone" | "failed";
             tool: string;
         };
-        RevertTurnDto: Record<string, never>;
+        RevertTurnDto: {
+            entityIds?: string[];
+        };
         ReviewAuthorResponseDto: {
             avatar?: string;
             email?: string;
@@ -15602,7 +15734,7 @@ export interface components {
         };
         ReviewOverviewResponseDto: {
             files: components["schemas"]["ReviewOverviewFileResponseDto"][];
-            projectId: string;
+            spaceId: string;
             totals: components["schemas"]["ReviewCountsResponseDto"];
         };
         ReviewRoundResponseDto: {
@@ -15623,8 +15755,8 @@ export interface components {
             docId: string;
             /** @example true */
             ok: boolean;
-            projectId: string;
             review: components["schemas"]["ReviewRoundResponseDto"];
+            spaceId: string;
         };
         ReviewUpdateCommentDto: {
             content?: string;
@@ -15643,7 +15775,10 @@ export interface components {
              */
             revokedCount: number;
         };
-        RewindThreadDto: Record<string, never>;
+        RewindThreadDto: {
+            checkpointId: string;
+            revertTraceIds?: string[];
+        };
         RliableMethodAggregateDto: {
             benchmarkCount: number;
             iqm: number;
@@ -15719,6 +15854,8 @@ export interface components {
             step: number;
         };
         RunExperimentRefDto: {
+            /** @enum {string} */
+            captureSource: "manual" | "sdk" | "system";
             code: string;
             /** Format: uuid */
             id: string;
@@ -15937,7 +16074,6 @@ export interface components {
             pageId: string | null;
             parentId: string | null;
             path: string;
-            projectId: string;
             rev: number | null;
             sizeBytes: number;
             sortOrder: number;
@@ -15945,6 +16081,15 @@ export interface components {
             /** @enum {string} */
             type: "FOLDER" | "DOC" | "FILE";
             updatedAt: string;
+        };
+        SessionMessageInputDto: {
+            attachments?: Record<string, never>[];
+            content: string;
+            /** @enum {string} */
+            role: "user";
+            selectionContext?: {
+                [key: string]: unknown;
+            };
         };
         SessionSummaryResponseDto: {
             /** Format: date-time */
@@ -16018,8 +16163,7 @@ export interface components {
             isAutomatic: boolean;
             labels: components["schemas"]["VersionLabelDto"][];
             pageId?: string;
-            projectId: string;
-            spaceId?: string;
+            spaceId: string;
             summary?: Record<string, never>;
             version: number;
         };
@@ -16408,10 +16552,10 @@ export interface components {
             entityType: string;
             /** @example chg-uuid */
             id: string;
-            /** @example project-uuid */
-            projectId?: string | null;
             /** @example 1042 */
             seq: string;
+            /** @example project-uuid */
+            spaceId?: string | null;
             /** @example user-uuid */
             userId?: string | null;
             /** @example 3 */
@@ -16536,10 +16680,10 @@ export interface components {
             entityType: string;
             /** @example tomb-uuid */
             id: string;
-            /** @example project-uuid */
-            projectId?: string | null;
             /** @example 980 */
             seq: string;
+            /** @example project-uuid */
+            spaceId?: string | null;
             /** @example user-uuid */
             userId?: string | null;
         };
@@ -17536,8 +17680,7 @@ export interface components {
             isAutomatic: boolean;
             labels: components["schemas"]["VersionLabelDto"][];
             pageId?: string;
-            projectId: string;
-            spaceId?: string;
+            spaceId: string;
             summary?: Record<string, never>;
             version: number;
         };
@@ -18852,7 +18995,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    chatId?: string;
+                    /** Format: binary */
+                    file: string;
+                    promoteToKb?: boolean;
+                    /** @description Canonical Space.id */
+                    spaceId?: string;
+                    tags?: string;
+                    title?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -21201,6 +21357,35 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: string[];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_getGithubCommit: {
+        parameters: {
+            query: {
+                repoFullName: string;
+                branch: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;
@@ -25069,6 +25254,34 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AcmDomainSpecResponseDto"][];
+                        requestId?: string;
+                        /** @enum {boolean} */
+                        success: true;
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    ExperimentsController_listEvaluationCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EvaluationCapabilityResponseDto"][];
                         requestId?: string;
                         /** @enum {boolean} */
                         success: true;

@@ -1,6 +1,7 @@
 import { contractGetPath, contractPostPath } from '@/shared/lib/contract-api';
 import type {
   EvaluationKind,
+  EvaluationCapability,
   EvaluationSampleDiffResult,
   PowerTostReport,
   RliableMultiBenchmarkReport,
@@ -9,6 +10,10 @@ import type {
 import type { ExperimentRunItem } from '../../types/run.types';
 
 export const evaluationClient = {
+  listCapabilities(spaceId: string) {
+    return contractGetPath('/api/v1/spaces/{spaceId}/experiments/evaluation-capabilities', { spaceId } as never) as Promise<EvaluationCapability[]>;
+  },
+
   listForRun(
     spaceId: string,
     runId: string,

@@ -7,6 +7,18 @@ export type EvaluationKind =
   | 'media_step'
   | 'eval_samples';
 
+export type EvaluationCapabilityStatus = 'available' | 'planned';
+
+export interface EvaluationCapability {
+  id: EvaluationKind;
+  label: string;
+  description: string;
+  acceptedSignalTypes: string[];
+  manualInputSupported: boolean;
+  rendererAvailable: boolean;
+  status: EvaluationCapabilityStatus;
+}
+
 export interface ConfusionMatrixSummary {
   labels: string[];
   matrix: number[][];

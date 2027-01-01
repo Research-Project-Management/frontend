@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, FolderPlus, KeyRound, Play, Trash2 } from 'lucide-react';
+import { BookOpen, FolderPlus, History, KeyRound, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
@@ -178,8 +178,8 @@ export function TopbarActionMenu({
           }
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
-          <Play className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Record Run</span>
+          <History className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span>Import historical run</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem

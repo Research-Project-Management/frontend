@@ -5,20 +5,23 @@ import { Plus, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
+import { Textarea } from '@/shared/components/ui/textarea';
 import { KeyValueRowsField, buildRunKeyValueMaps, type KeyValueRowEntry } from '../modals/KeyValueRowsField';
 import type { MetricMap, ParamMap, ScalarValue } from '../../types/common.types';
 
-export type EditorKind = 'metrics' | 'params' | 'tags';
+export type EditorKind = 'metrics' | 'params' | 'tags' | 'notes';
 
 interface RunInspectorEditModalProps {
   kind: EditorKind | null;
   metrics: MetricMap;
   params: ParamMap;
   tags: string[];
+  notes: string | null;
   onOpenChange: (open: boolean) => void;
   onSaveMetrics: (next: Record<string, number>) => void;
   onSaveParams: (next: Record<string, ScalarValue>) => void;
   onSaveTags: (next: string[]) => void;
+  onSaveNotes: (next: string | null) => void;
 }
 
 function toRows(values: Record<string, unknown>): KeyValueRowEntry[] {
@@ -30,18 +33,27 @@ export function RunInspectorEditModal({
   metrics,
   params,
   tags,
+  notes,
   onOpenChange,
   onSaveMetrics,
   onSaveParams,
   onSaveTags,
+  onSaveNotes,
 }: RunInspectorEditModalProps) {
   const [metricRows, setMetricRows] = useState<KeyValueRowEntry[]>(() => toRows(metrics));
   const [paramRows, setParamRows] = useState<KeyValueRowEntry[]>(() => toRows(params));
   const [tagRows, setTagRows] = useState<string[]>(() => [...tags]);
+  const [notesDraft, setNotesDraft] = useState(notes ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const isOpen = kind !== null;
-  const title = kind === 'metrics' ? 'Edit metrics' : kind === 'params' ? 'Edit hyperparameters' : 'Edit tags';
+  const title = kind === 'metrics'
+    ? 'Edit metrics'
+    : kind === 'params'
+      ? 'Edit hyperparameters'
+      : kind === 'notes'
+        ? 'Edit notes'
+        : 'Edit tags';
 
   const save = () => {
     if (kind === 'metrics' || kind === 'params') {
@@ -62,6 +74,8 @@ export function RunInspectorEditModal({
         return;
       }
       onSaveTags(next);
+    } else if (kind === 'notes') {
+      onSaveNotes(notesDraft.trim() || null);
     }
     onOpenChange(false);
   };
@@ -112,6 +126,21 @@ export function RunInspectorEditModal({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {kind === 'notes' && (
+          <div className="space-y-1.5">
+            <label htmlFor="run-notes" className="text-12 font-medium text-foreground">Notes</label>
+            <Textarea
+              id="run-notes"
+              autoFocus
+              rows={6}
+              value={notesDraft}
+              onChange={(event) => setNotesDraft(event.target.value)}
+              placeholder="Add a note about this run"
+              className="min-h-32 resize-y text-12 leading-relaxed"
+            />
           </div>
         )}
 

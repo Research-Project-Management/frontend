@@ -148,6 +148,7 @@ function useProjectArchiveMutation(config: {
     },
     onSettled: (_data: unknown, _error: Error | null, variables?: ProjectIdVariables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.all() });
+      queryClient.invalidateQueries({ queryKey: ['projects', 'archived'] });
       if (variables?.projectId) {
         queryClient.invalidateQueries({ queryKey: projectKeys.byId(variables.projectId) });
       }

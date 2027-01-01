@@ -6,6 +6,21 @@ import { evaluationClient } from '../clients/evaluation.client';
 import { experimentKeys } from '../keys';
 import { sdkNotify, sdkNotifyError } from '../ports';
 
+export function useEvaluationCapabilitiesQuery(
+  spaceId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: experimentKeys.evaluationCapabilities(spaceId ?? 'none'),
+    queryFn: () => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return evaluationClient.listCapabilities(spaceId);
+    },
+    enabled: Boolean(spaceId && enabled),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useRunEvaluationsQuery(
   spaceId: string | null,
   runId: string | null,

@@ -191,7 +191,7 @@ export function LogRunModal({
         const createdGroup = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,
-          domain: values.domain,
+          domain: values.domain ?? 'ai-ml',
           silent: true,
         });
         targetExpId = createdGroup.id;

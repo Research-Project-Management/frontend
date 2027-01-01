@@ -145,6 +145,7 @@ export function CreateSweepModal({
         const grp = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,
+          domain: 'ai-ml',
           silent: true,
         });
         targetExpId = grp.id;

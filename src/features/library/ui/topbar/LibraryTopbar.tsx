@@ -35,7 +35,7 @@ import {
 } from "@/features/library/core/coordinator/navigation.coordinator";
 import type { Item } from "@/features/library/types/core.types";
 import { Input } from "@/shared/components/ui/input";
-import { partitionLibraryUploadFiles } from "@/features/library/subsystems/ingestion/domain/upload-file-policy";
+import { partitionLibraryUploadFiles } from '@/features/library/core/view-models/library.view-model';
 
 interface BreadcrumbSwitcherOption {
   id: string;

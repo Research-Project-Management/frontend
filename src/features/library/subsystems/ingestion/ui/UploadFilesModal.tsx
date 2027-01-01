@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import {
   LIBRARY_UPLOAD_EXTENSIONS,
   partitionLibraryUploadFiles,
-} from '@/features/library/subsystems/ingestion/domain/upload-file-policy';
+} from '@/features/library/core/view-models/library.view-model';
 import { UPLOAD_LIMITS } from '@/config/limits';
 
 interface UploadFilesModalProps {

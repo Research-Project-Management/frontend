@@ -43,7 +43,7 @@ import {
 } from '@/features/library/core/view-models/library.view-model';
 import { getItemTypeDefinition } from '@/features/library/core/view-models/library.view-model';
 import { Button } from '@/shared/components/ui/button';
-import { itemCanOpenInReader } from '@/features/library/subsystems/reader/domain/reader-attachments';
+import { itemCanOpenInReader } from '@/features/library/core/view-models/library.view-model';
 
 interface ItemTableRowProps {
   item: Item;

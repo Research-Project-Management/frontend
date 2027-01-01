@@ -63,7 +63,7 @@ import { getCollectionBreadcrumbPath } from '@/features/library/core/view-models
 import { type ParsedFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.view-model';
 import { saveFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import type { Item, DuplicateGroup, Collection } from '@/features/library/types/core.types';
-import { partitionLibraryUploadFiles } from '@/features/library/subsystems/ingestion/domain/upload-file-policy';
+import { partitionLibraryUploadFiles } from '@/features/library/core/view-models/library.view-model';
 
 const DuplicateMergeInspector = dynamic(
   () => import('@/features/library/subsystems/curation/ui/DuplicateMergeInspector').then((m) => m.DuplicateMergeInspector),

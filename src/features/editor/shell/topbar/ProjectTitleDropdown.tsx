@@ -18,6 +18,7 @@ import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   Pencil,
   Copy,
@@ -49,6 +50,7 @@ import { Input } from '@/shared/components/ui/input';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
+import { pagesService } from '@/features/editor/core/sdk';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
 
 import { projectRenameSchema, type ProjectRenameInput } from '@/features/editor/domain/types/core.types';
@@ -80,12 +82,24 @@ function ProjectTitleDropdown() {
 
   const nonMainPageTitle =
     currentPageTitle && currentPageTitle !== 'main.tex' ? currentPageTitle : undefined;
+  const targetPageId = currentPageId || params?.pageId || '';
+  const { data: resolvedPage } = useQuery({
+    queryKey: ['editor-title-page-meta', targetPageId],
+    queryFn: () => pagesService.docs.getById(targetPageId),
+    enabled: Boolean(!workspaceTitle && !nonMainPageTitle && targetPageId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const resolvedPageTitle =
+    resolvedPage?.title && resolvedPage.title !== 'main.tex' ? resolvedPage.title : undefined;
   const displayTitle =
     workspaceTitle ||
     nonMainPageTitle ||
+    resolvedPageTitle ||
     storeProjectName ||
     project?.name ||
     currentPageTitle ||
+    resolvedPage?.title ||
     'Untitled page';
 
   const { getContent } = useEditorInstance();

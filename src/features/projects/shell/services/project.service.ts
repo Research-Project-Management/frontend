@@ -89,7 +89,7 @@ function toUpdateProjectPayload(data: Partial<UpdateProjectInput>): ApiSchema<'U
     ...(data.coverImage ? { coverImage: data.coverImage } : {}),
     ...(data.startDate ? { startDate: data.startDate } : {}),
     ...(data.targetDate ? { targetDate: data.targetDate } : {}),
-    ...(data.stateId !== undefined ? { stateId: data.stateId } : {}),
+    ...(data.stateId ? { stateId: data.stateId } : {}),
     ...(data.labelIds !== undefined ? { labelIds: data.labelIds } : {}),
     ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
     ...(data.isArchived !== undefined ? { isArchived: data.isArchived } : {}),

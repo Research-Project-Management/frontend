@@ -23,6 +23,7 @@ export default defineConfig({
     include: ['tests/unit/**/*.{test,spec}.{ts,tsx}'],
     passWithNoTests: true,
     pool: 'threads',
+    maxWorkers: 2,
     isolate: true,
     testTimeout: 30000,
     hookTimeout: 30000,

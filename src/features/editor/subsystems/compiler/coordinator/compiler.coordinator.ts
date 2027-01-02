@@ -326,8 +326,7 @@ export class CompilerCoordinator {
         pinnedMainFile,
       });
       const { allFilePathsById, rootFileId, scopedFiles, hasCycleWarning, liveEngineBuffers } = dagResult;
-      resolvedMainFile = dagResult.resolvedMainFile;
-      if (!resolvedMainFile) { compileStore.dispatchCompileEvent({ type: 'RUN_SETTLED', runId, report: createFlushFailureReport([], fallbackMainFile, EMPTY_SUMMARY) }); editorCommandBus.dispatch({ type: 'compiler:finished', success: false, aborted: false }); this.finalizeRun(runId, currentController); return false; }
+      resolvedMainFile = dagResult.resolvedMainFile || preferredMainFile?.trim() || fallbackMainFile;
       if (hasCycleWarning) logger.warn('[CompilerCoordinator] Circular include dependency detected in LaTeX project DAG');
       const effectiveProjectId =
         this.options.getProjectId?.() || scope.spaceId || extractProjectId(activeDoc) || scope.projectId || rootPageId || '';

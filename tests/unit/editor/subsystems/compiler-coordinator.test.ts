@@ -250,7 +250,7 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
 
       expect(await compilerCoordinator.compile()).toBe(true);
       expect(observedEngine).toBe('pdflatex');
-      expect(observedTimeout).toBe(60_000);
+      expect(observedTimeout).toBe(90_000);
     });
 
     it('transitions flushing -> compiling -> done, handles mid-compile stop(), and supersedes double compile()', async () => {

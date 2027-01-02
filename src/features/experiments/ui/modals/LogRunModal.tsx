@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Folder, Loader2 } from 'lucide-react';
-import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -40,31 +39,8 @@ import {
 } from './KeyValueRowsField';
 import { LogRunEnvFields, NONE_OPTION } from './LogRunEnvFields';
 import { LogRunSourceFields } from './LogRunSourceFields';
-
+import { logRunSchema, type LogRunFormValues } from './log-run-form';
 export { parseScalarParamValue };
-
-const keyValueEntrySchema = z.object({
-  key: z.string(),
-  value: z.string(),
-});
-
-const logRunSchema = z.object({
-  experimentId: z.string(),
-  newGroupName: z.string(),
-  domain: z.enum(['ai-ml', 'systems', 'networks', 'databases', 'security', 'software-eng']).optional(),
-  sweepId: z.string(),
-  protocolId: z.string(),
-  name: z.string().trim().min(1, 'Run name is required.').max(255),
-  status: z.enum(['running', 'completed', 'failed', 'cancelled']),
-  device: z.string(),
-  benchmarkName: z.string(),
-  sourceRepository: z.string(),
-  sourceBranch: z.string(),
-  metrics: z.array(keyValueEntrySchema),
-  params: z.array(keyValueEntrySchema),
-});
-
-type LogRunFormValues = z.infer<typeof logRunSchema>;
 
 interface LogRunModalProps {
   open: boolean;

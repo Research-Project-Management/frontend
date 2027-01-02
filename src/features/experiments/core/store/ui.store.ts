@@ -16,6 +16,7 @@ import type {
   SweepMethod,
 } from '../../types/common.types';
 import type { RunStatus } from '../../types/run.types';
+import { toActiveModalState } from '../../types/modal-state';
 
 export const INITIAL_RUN_DISPLAY_OPTIONS: RunDisplayOptions = {
   columns: {
@@ -164,66 +165,6 @@ const INITIAL_TRANSIENT_UI_STATE = {
   collapseDdp: false,
   isInspectorOpen: false,
 };
-
-const isModalRec = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const mStr = (v: unknown) => (typeof v === 'string' ? v : '');
-const mOptStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
-const mNullStr = (v: unknown) => (v === null ? null : typeof v === 'string' ? v : undefined);
-const mStrArr = (v: unknown) =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined;
-
-function toModalDirections(raw: unknown): Record<string, 'maximize' | 'minimize'> | undefined {
-  if (!isModalRec(raw)) return undefined;
-  const out: Record<string, 'maximize' | 'minimize'> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (v === 'maximize' || v === 'minimize') out[k] = v;
-  }
-  return out;
-}
-
-function toActiveModalState(id: ExperimentsModalId, raw: unknown): ActiveModalState {
-  const r = isModalRec(raw) ? raw : undefined;
-  switch (id) {
-    case 'rename-group': {
-      const d = r?.domain;
-      const domain: ModalPayloadMap['rename-group']['domain'] =
-        d === 'ai-ml' || d === 'systems' || d === 'networks' || d === 'databases' || d === 'security' || d === 'software-eng' ? d : undefined;
-      const c = r?.conclusionStatus;
-      const conclusionStatus: ModalPayloadMap['rename-group']['conclusionStatus'] =
-        c === 'open' || c === 'validated' || c === 'refuted' || c === 'inconclusive' ? c : undefined;
-      return {
-        id,
-        payload: {
-          groupId: mStr(r?.groupId), code: mStr(r?.code), name: mStr(r?.name), domain,
-          hypothesis: typeof r?.hypothesis === 'string' ? r.hypothesis : null,
-          conclusionStatus, conclusionSummary: mNullStr(r?.conclusionSummary),
-          protocolId: mNullStr(r?.protocolId), paperRefId: mNullStr(r?.paperRefId),
-        },
-      };
-    }
-    case 'delete-group':
-      return { id, payload: { groupId: mStr(r?.groupId), code: mStr(r?.code), name: mStr(r?.name) } };
-    case 'log-run':
-      return { id, payload: r ? { experimentId: mOptStr(r.experimentId) } : undefined };
-    case 'delete-run':
-      return { id, payload: { runIds: mStrArr(r?.runIds) ?? [], label: mStr(r?.label), permanent: typeof r?.permanent === 'boolean' ? r.permanent : undefined } };
-    case 'export-latex':
-      return { id, payload: r ? { runIds: mStrArr(r.runIds), metricDirections: toModalDirections(r.metricDirections) } : undefined };
-    case 'export-figure':
-      return { id, payload: r ? { runIds: mStrArr(r.runIds), metricKeys: mStrArr(r.metricKeys) } : undefined };
-    case 'create-sweep':
-      return { id, payload: r ? { experimentId: mOptStr(r.experimentId) } : undefined };
-    case 'create-capsule':
-      return { id, payload: r ? { runId: mOptStr(r.runId) } : undefined };
-    case 'connect-sdk':
-      return { id, payload: r ? { experimentId: mOptStr(r.experimentId) } : undefined };
-    case 'revoke-token':
-      return { id, payload: { tokenId: mStr(r?.tokenId), tokenName: mStr(r?.tokenName) } };
-    default:
-      return { id, payload: undefined };
-  }
-}
 
 export const useExperimentsUIStore = create<ExperimentsUIState>((set) => ({
   ...INITIAL_TRANSIENT_UI_STATE,

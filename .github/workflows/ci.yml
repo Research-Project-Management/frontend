@@ -61,8 +61,10 @@ jobs:
       - name: Enforce New-Code Coverage (>= 80% on PR diff)
         if: github.event_name == 'pull_request'
         run: |
-          git fetch origin "${{ github.base_ref }}"
-          pnpm exec tsx scripts/gates/verify-diff-coverage.ts --base="origin/${{ github.base_ref }}" --min=80
+          git fetch origin "$BASE_REF"
+          pnpm exec tsx scripts/gates/verify-diff-coverage.ts --base="origin/$BASE_REF" --min=80
+        env:
+          BASE_REF: ${{ github.base_ref }}
 
       - name: Verify Production Build
         run: pnpm run build

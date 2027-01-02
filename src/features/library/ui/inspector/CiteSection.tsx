@@ -528,7 +528,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                   "[&_a]:underline [&_a]:text-foreground [&_a]:break-all hover:[&_a]:text-primary",
                 )}
                 dangerouslySetInnerHTML={{
-                  __html: sanitizedHtml,
+                  __html: DOMPurify.sanitize(sanitizedHtml),
                 }}
               />
             ) : (
